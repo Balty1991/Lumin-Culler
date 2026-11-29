@@ -2452,7 +2452,7 @@ export const ro = {
   "lx.count.series": "{count} serii",
   "lx.stat.waiting": "de decis",
   "lx.count.waiting": "{count} de decis",
-  "lx.count.out": "{count} la „Nu păstrez”",
+  "lx.count.out": "{count} la „Nu păstrez”",
   "lx.today.seeAll": "Vezi care și de ce",
   "lx.clean.more": "+ încă {count} poze",
   "lx.clean.why.rejected": "Pusă la „Nu păstrez”",

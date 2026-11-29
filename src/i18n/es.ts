@@ -327,7 +327,7 @@ export const dict: Record<string, string> = {
   "lx.count.series": "{count} ráfagas",
   "lx.stat.waiting": "por decidir",
   "lx.count.waiting": "{count} por decidir",
-  "lx.count.out": "{count} en «Hoy no»",
+  "lx.count.out": "{count} en «Hoy no»",
   "lx.today.seeAll": "Ver cuáles y por qué",
   "lx.clean.more": "+ {count} fotos más",
   "lx.clean.why.rejected": "En «Hoy no»",

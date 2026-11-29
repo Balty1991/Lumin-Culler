@@ -2366,7 +2366,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.count.series": "{count} bursts",
   "lx.stat.waiting": "to decide",
   "lx.count.waiting": "{count} to decide",
-  "lx.count.out": "{count} in “Don't keep”",
+  "lx.count.out": "{count} in “Don't keep”",
   "lx.today.seeAll": "See which and why",
   "lx.clean.more": "+ {count} more photos",
   "lx.clean.why.rejected": "In \"Don't keep\"",
