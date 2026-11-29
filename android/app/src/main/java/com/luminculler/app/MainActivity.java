@@ -23,7 +23,6 @@ import com.luminculler.app.plugins.ObjectDetectionPlugin;
 import com.luminculler.app.plugins.FaceMeshPlugin;
 import com.luminculler.app.plugins.TextRecognitionPlugin;
 import com.luminculler.app.plugins.PoseDetectionPlugin;
-import com.luminculler.app.plugins.SegmentationPlugin;
 import com.luminculler.app.plugins.DiagnosticsPlugin;
 import com.luminculler.app.plugins.HeicDecoderPlugin;
 import com.luminculler.app.plugins.ImageDescriptionPlugin;
@@ -160,14 +159,9 @@ public class MainActivity extends BridgeActivity {
         // de proba nelegat niciodata de analiza reala (vezi nativeAnalysis.ts),
         // iar modelul lui intra in FIECARE instalare degeaba.
         //
-        // Segmentation a fost scos atunci din acelasi motiv si s-a intors acum
-        // cu un motiv: bokeh-ul din editor. Bug real, raportat de utilizator de
-        // trei ori ("Bokeh, nu detecteaza persoana, sa o separe de fundal") —
-        // linia de mai jos lipsea, deci Capacitor.isPluginAvailable('Segmentation')
-        // intorcea false pe telefon, orice ar fi facut partea de JS, si bokeh-ul
-        // cadea mereu pe rezerva cu caseta fetei. Modelul care vine cu el nu mai
-        // e selfie_multiclass (16,4 MB), ci selfie_segmenter (249 KB) — vezi
-        // pasul "Bundle native segmentation model" din workflow-urile de build.
+        // Segmentation (separarea omului de fundal) s-a intors o vreme pentru
+        // bokeh-ul din editor si a plecat din nou odata cu editorul (3.6.3+):
+        // nimic din triere nu-l citea. Modelul lui nu mai intra in APK.
         registerPlugin(StageOnePlugin.class);
         registerPlugin(ImageAnalysisPlugin.class);
         registerPlugin(ImageLabelingPlugin.class);
@@ -175,7 +169,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(FaceMeshPlugin.class);
         registerPlugin(TextRecognitionPlugin.class);
         registerPlugin(PoseDetectionPlugin.class);
-        registerPlugin(SegmentationPlugin.class);
         // Jurnalul de pasi. Se porneste PRIMUL, inainte de orice plugin, ca sa
         // prinda si o cadere survenita in timpul pornirii. Vezi
         // plugins/CrashLog.kt: singurul lucru care supravietuieste unei
@@ -220,8 +213,9 @@ public class MainActivity extends BridgeActivity {
         // Editorul a fost scos (3.6.3+): modelele lui descărcate pe telefon nu mai folosesc
         // nimănui, deci se șterg o dată, pe un fir separat (pot fi ~250 MB).
         new Thread(() -> {
+            // modnet_q.onnx: fundalul estompat din editor („Portret”); „Poza vie” folosește doar adâncimea.
             for (String f : new String[] { "migan_fp16.tflite", "lama_fp32.onnx", "realesr_general_x4v3.tflite",
-                    "u2netp.tflite", "slimsam_encoder_q.onnx", "slimsam_decoder_q.onnx" }) {
+                    "u2netp.tflite", "slimsam_encoder_q.onnx", "slimsam_decoder_q.onnx", "modnet_q.onnx" }) {
                 java.io.File file = new java.io.File(getFilesDir(), f);
                 if (file.exists()) file.delete();
             }

@@ -35,7 +35,6 @@ import { DEFAULT_HEAL_RADIUS, MIN_HEAL_RADIUS, MAX_HEAL_RADIUS, type HealStroke 
 import { XIcon, UndoIcon, SparkleIcon, LayersIcon, TrashIcon, SunIcon, ApertureIcon, BarChartIcon, FocusIcon, EditIcon, CropIcon , CheckIcon } from './icons';
 import { applyStyle, foldStyleSample, styleDelta, styleIsReady, styleTopKeys } from '../core/editStyle';
 import { readEditStyle, readEditStyleEnabled, writeEditStyle } from '../state/editStyleStore';
-import { isNativeSegmentationAvailable, segmentPersonMask } from '../core/nativeSegmentation';
 import { t, plural } from '../i18n';
 
 // Doar cele 10 chei numerice cu slider in UI — rotationDeg (auto-indreptare)
@@ -778,7 +777,8 @@ export function EditPanel() {
    * fara oameni intr-un browser, sliderul nu apare — unul care nu poate face
    * nimic pe poza din fata omului e mai rau decat unul lipsa.
    */
-  const bokehAvailable = isNativeSegmentationAvailable() || !!bokehSubject;
+  // Segmentarea nativă a plecat odată cu editorul din aplicație: aici rămâne doar caseta feței.
+  const bokehAvailable = !!bokehSubject;
 
   /**
    * Peste cat "persoana" o masca nu mai e o masca. Peste 95% din cadru sters
@@ -824,39 +824,7 @@ export function EditPanel() {
     // Caseta se pune imediat, ca sa se vada ceva din prima; conturul o
     // inlocuieste cand soseste. Asa sliderul raspunde instant, nu dupa model.
     if (bokehSubject) setAdjustments(prev => ({ ...prev, bokehSubject }));
-    if (!isNativeSegmentationAvailable()) {
-      if (!bokehSubject) setBokehSource('none');
-      return;
-    }
-
-    const forPhoto = photo.id;
-    void (async () => {
-      try {
-        const rec = await db.previews.get(forPhoto) ?? await db.thumbnails.get(forPhoto);
-        if (!rec) { setBokehSource(bokehSubject ? 'face' : 'none'); return; }
-        // Caseta fetei merge mai departe ca REPER de orientare: daca masca zice
-        // "nu e persoana" fix acolo unde stim ca e fata, se inverseaza singura.
-        // Vezi shouldInvert in core/nativeSegmentation.ts.
-        const { image, personCoverage, focusY } = await segmentPersonMask(rec.blob, bokehSubject ?? undefined);
-        if (openPhotoIdRef.current !== forPhoto) return;
-        // O masca in care "persoana" e tot cadrul ar sterge complet copia
-        // estompata si poza ar ramane neatinsa — exact simptomul "sliderul nu
-        // face nimic". Una in care nu e nimeni ar estompa inclusiv omul. In
-        // ambele cazuri modelul n-a gasit de fapt o persoana, deci caseta
-        // fetei e o aproximare mai buna decat masca lui.
-        if (personCoverage > MAX_USABLE_PERSON_COVERAGE || personCoverage < MIN_USABLE_PERSON_COVERAGE) {
-          setBokehSource(bokehSubject ? 'face' : 'none');
-          return;
-        }
-        // Planul de focalizare merge odata cu masca: fara el, estomparea ar
-        // fi iesit din nou uniforma pe tot fundalul. Vezi applyBokeh.
-        setAdjustments(prev => ({ ...prev, bokehMask: image, bokehFocusY: focusY ?? undefined }));
-        setBokehSource('mask');
-      } catch {
-        // Segmentarea a picat pe telefonul asta — ramane caseta fetei, daca e.
-        if (openPhotoIdRef.current === forPhoto) setBokehSource(bokehSubject ? 'face' : 'none');
-      }
-    })();
+    setBokehSource(bokehSubject ? 'face' : 'none');
   }, [bokehSubject, photo, adjustments.bokeh]);
 
   /**

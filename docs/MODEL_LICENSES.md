@@ -12,7 +12,6 @@ Ce intră în aplicație, și ce a fost scos.
 | ML Kit Image Labeling, modelul de bază din SDK | etichete de scenă, inclusiv animale | inclus în ML Kit, gratuit, offline, fără fișier separat. Termenii ML Kit (Google): folosire în aplicație, fără a redistribui modelul de unul singur |
 | ML Kit Object Detection, modelul de bază din SDK | cutia animalului, ca să nu înglobăm tot cadrul | aceiași termeni ML Kit. Clasificatorul implicit e grosier; specia vine din Image Labeling |
 | ML Kit Image Analysis, text (fața ML Kit a ieșit din APK) | rezervă | aceiași termeni ML Kit |
-| Selfie segmenter | bokeh în editor | Apache 2.0, model MediaPipe |
 
 ## Doar APK-ul de test, nu în Play
 
@@ -37,6 +36,7 @@ Nu există un checkpoint public de MobileFaceNet pe care să-l băgăm în Play 
 | Human.js mesh, iris, emoție, CenterNet | nu sunt citite pe Android. Nu intră nici în APK-ul de test |
 | Human.js `faceres` și `blazeface` în release | licența de mai sus. Workflow-ul de release nu le copiază și nu setează `VITE_TEST_IDENTITY` |
 | MobileCLIP-S0 și `onnxruntime-web` | licență de cercetare, runtime wasm de ~25 MB, nefolosit pe drumul de triere |
+| Selfie segmenter (`selfie_segmenter.tflite`) | bokeh-ul din editor; editorul a fost scos (3.6.3+), deci modelul nu mai intră în APK |
 
 ## Ce nu măsurăm pe o poză fără serie
 
@@ -50,7 +50,7 @@ Pe APK-ul de test, după ce rezultatul e deja pe ecran, un pas de fundal (concur
 | --- | --- | --- | --- |
 | SFace int8 (`face_sface_int8.onnx`, OpenCV Zoo) | recunoașterea fețelor (`FaceEmbedPlugin.kt`), în APK | README-ul OpenCV Zoo: „All files in this directory are licensed under Apache 2.0”. Nicio restricție comercială scrisă. Setul de antrenare al fișierului nu e numit; lucrarea SFace folosește CASIA-WebFace, VGGFace2, MS1M | **păstrat** (avem voie după licența declarată; rămâne o notă despre datele de antrenare) |
 | Zero-DCE (`zerodce_512_fp16.tflite`) | luminarea pozelor întunecate | depozitul autorilor: „for non-commercial use only”, CC BY-NC 4.0 | **scos**, înlocuit cu SCI |
-| SCI (Self-Calibrated Illumination, CVPR 2022), greutățile „medium” | luminarea pozelor întunecate (`SciLowLight.kt`, scris în cod, fără fișier) | depozitul vis-opt-group/SCI, `CVPR/LICENSE`: MIT, Copyright (c) 2022 Tengyu Ma | **folosit**. Testat în CI față de modelul original |
+| SCI (Self-Calibrated Illumination, CVPR 2022), greutățile „medium” | luminarea pozelor întunecate, în editor | depozitul vis-opt-group/SCI, `CVPR/LICENSE`: MIT, Copyright (c) 2022 Tengyu Ma | **scos** odată cu editorul (3.6.3+) |
 
 ## Motoarele descărcabile (Setări → Motoare AI)
 
@@ -62,13 +62,13 @@ Nu sunt în APK. Se descarcă la cerere, de pe pagina publică a modelului. Lice
 | search | clip-ViT-B-32-multilingual-v1 (sentence-transformers) | Apache 2.0 | ok |
 | describe | Florence-2-base-ft (Microsoft, export onnx-community) | MIT | ok |
 | joy | FER+ (`emotion-ferplus-8`, ONNX Model Zoo) | MIT (README ONNX Model Zoo; etichetele FER+ de la Microsoft, tot MIT). Pozele FER2013 de sub ele vin de la concursul Kaggle, ai cărui termeni nu au fost citiți | ok, verificat pe 13 nov. (notă despre datele de antrenare, ca la SFace) |
-| select | SlimSAM-77 | Apache 2.0 | ok |
-| portrait | MODNet | Apache 2.0: „The code, models, and demos in this repository … are released under the Apache License 2.0” | ok, verificat pe 13 nov. |
-| portrait | Depth Anything V2 Small | Apache 2.0 (doar varianta Small) | ok |
-| eraser | MI-GAN | MIT | ok |
-| eraserHd | LaMa | Apache 2.0 | ok |
-| clarity | Real-ESRGAN general x4v3 | BSD-3-Clause | ok |
-| cutout | U²-Net-p | Apache 2.0 | ok |
+| select | SlimSAM-77 | Apache 2.0 | **scos** odată cu editorul; fișierele descărcate se șterg la pornire |
+| portrait | MODNet | Apache 2.0 | **scos**: era fundalul estompat din editor; fișierul descărcat se șterge la pornire |
+| portrait | Depth Anything V2 Small | Apache 2.0 (doar varianta Small) | ok, doar pentru „Poza vie” |
+| eraser | MI-GAN | MIT | **scos** odată cu editorul |
+| eraserHd | LaMa | Apache 2.0 | **scos** odată cu editorul |
+| clarity | Real-ESRGAN general x4v3 | BSD-3-Clause | **scos** odată cu editorul |
+| cutout | U²-Net-p | Apache 2.0 | **scos** odată cu editorul |
 | film | RIFE 4.9 | MIT | ok |
 | translate_* | OPUS-MT (Helsinki-NLP) | CC BY 4.0: cere menționarea autorilor | ok, cu mențiune în „Despre” |
 

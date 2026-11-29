@@ -1,6 +1,5 @@
-import { registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { weakDevice } from '../core/deviceClass';
-import { portraitAvailable } from '../core/portraitEdit';
 import { extensionFor, pickFilmMimeType as pickMimeType } from '../core/recapVideoRender';
 import { loadEditable, originalUri } from './sharp';
 import { startStoryMusic, type MusicMood } from './storyMusic';
@@ -10,7 +9,7 @@ import type { BurstFilm } from './burstFilm';
 /**
  * lumin/livePhoto.ts
  * „Poza vie”: dintr-o singură poză, o mișcare 3D de câteva secunde. Adâncimea
- * vine de la Depth Anything (același motor ca la Portret, pe telefon), iar
+ * vine de la modelul de adâncime, pe telefon (pluginul nativ „Portrait”), iar
  * mișcarea o face placa video: ce e aproape se mișcă mai mult decât fundalul,
  * ca și cum camera ar pluti ușor prin scenă.
  */
@@ -20,7 +19,7 @@ const Portrait = registerPlugin<DepthApi>('Portrait');
 export type LiveMotion = 'orbit' | 'zoom' | 'sway';
 
 export function livePhotoAvailable(): boolean {
-  return portraitAvailable() && !!pickMimeType() && typeof WebGLRenderingContext !== 'undefined';
+  return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('Portrait') && !!pickMimeType() && typeof WebGLRenderingContext !== 'undefined';
 }
 
 const VERT = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*0.5+0.5, 0.5-p.y*0.5); gl_Position = vec4(p,0.0,1.0); }`;

@@ -17,14 +17,12 @@ export interface Credit {
 }
 
 export const MODEL_CREDITS: Credit[] = [
-  { name: 'SCI (Self-Calibrated Illumination)', use: 'lowLight', author: 'Copyright (c) 2022 Tengyu Ma', license: 'MIT', url: 'https://github.com/vis-opt-group/SCI' },
   { name: 'CLIP ViT-B/32', use: 'clip', author: 'OpenAI', license: 'MIT', url: 'https://github.com/openai/CLIP' },
   { name: 'clip-ViT-B-32-multilingual-v1', use: 'search', author: 'sentence-transformers (UKP Lab)', license: 'Apache-2.0', url: 'https://huggingface.co/sentence-transformers/clip-ViT-B-32-multilingual-v1' },
   { name: 'Florence-2 base', use: 'describe', author: 'Microsoft', license: 'MIT', url: 'https://huggingface.co/microsoft/Florence-2-base-ft' },
   { name: 'FER+ (emotion-ferplus-8)', use: 'joy', author: 'Microsoft · ONNX Model Zoo', license: 'MIT', url: 'https://github.com/onnx/models' },
   { name: 'SFace', use: 'faces', author: 'Zhong et al. · OpenCV Zoo', license: 'Apache-2.0', url: 'https://github.com/opencv/opencv_zoo' },
-  { name: 'MediaPipe (Face Landmarker, Pose, Selfie Segmenter, Image Embedder)', use: 'faces', author: 'Google', license: 'Apache-2.0', url: 'https://github.com/google-ai-edge/mediapipe' },
-  { name: 'MODNet', use: 'portrait', author: 'Zhanghan Ke et al.', license: 'Apache-2.0', url: 'https://github.com/ZHKKKe/MODNet' },
+  { name: 'MediaPipe (Face Landmarker, Pose, Image Embedder)', use: 'faces', author: 'Google', license: 'Apache-2.0', url: 'https://github.com/google-ai-edge/mediapipe' },
   { name: 'Depth Anything V2 Small', use: 'portrait', author: 'Lihe Yang et al.', license: 'Apache-2.0', url: 'https://github.com/DepthAnything/Depth-Anything-V2' },
   { name: 'RIFE', use: 'film', author: 'Zhewei Huang et al.', license: 'MIT', url: 'https://github.com/hzwer/ECCV2022-RIFE' },
   { name: 'OPUS-MT', use: 'translate', author: 'Helsinki-NLP (Jörg Tiedemann et al.)', license: 'CC-BY-4.0', url: 'https://github.com/Helsinki-NLP/Opus-MT' }
