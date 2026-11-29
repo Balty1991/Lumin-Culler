@@ -6,7 +6,6 @@ import { useTr } from './context';
 import { useLx } from './lxStore';
 import { useLxPhotos } from './useLxPhotos';
 import { Icon } from './icons';
-import { Thumb } from './Thumb';
 import { FaceThumb } from './FaceThumb';
 import { usePeopleFaces } from './faces';
 import { burstFilmAvailable } from './burstFilm';
@@ -21,11 +20,8 @@ import { FamilyPickSheet } from './FamilyPick';
 import { FilmCreator } from './FilmCreator';
 import { photoTime } from './days';
 import { Recaps } from './Recaps';
-import { EnhanceSheet } from './Enhance';
 import { CollageCreator } from './CollageCreator';
 import { BrainScreen } from './BrainScreen';
-import type { PhotoView } from '../state/store';
-import { beautyScore } from './beauty';
 
 /**
  * lumin/Studio.tsx
@@ -213,49 +209,18 @@ export function StudioScreen({ onClose }: { onClose: () => void }) {
 
 const STUDIO_ORDER: ToolId[] = ['reel', 'collage', 'family', 'film', 'yearMin', 'growth', 'look', 'joy', 'capsule', 'cover'];
 
-/** Tab-ul Studio: editorul, filmele și amintirile, în ordinea în care se folosesc. */
+/** Tab-ul Studio: filmele și amintirile, în ordinea în care se folosesc. */
 export function StudioTab() {
   const tr = useTr();
   const tools = useTools();
   const ordered = STUDIO_ORDER.map(id => tools.find(t => t.id === id)).filter((t): t is Tool => !!t);
   const rest = tools.filter(t => !STUDIO_ORDER.includes(t.id));
   const [open, setOpen] = useState<Tool | null>(null);
-  const [enhance, setEnhance] = useState<PhotoView | null>(null);
-  // Poza din vitrină: una dintre cele mai reușite, alta în fiecare zi — editorul se deschide pe ea.
-  const all = useLxPhotos();
-  const star = useMemo(() => {
-    const top = all.filter(p => !p.aside && p.status !== 'rejected').sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 12);
-    return top.length ? top[Math.floor(Date.now() / 86_400_000) % top.length] : null;
-  }, [all]);
-  const openEditor = () => {
-    if (star) setEnhance(star);
-    else useLx.getState().setTab('days');
-  };
   return (
     <div className="lx-screen">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.studio.title')}</h1></header>
       <p className="lx-sub">{tr('lx.studio.intro')}</p>
-      {/* Vitrina: poza ta cât ecranul de lată, cu editorul la o atingere. */}
-      {star && (
-        <button className="lx-studio-hero" onClick={openEditor}>
-          <Thumb id={star.id} lqip={star.lqip} edits={star.edits} full />
-          <span className="lx-studio-hero-shade" aria-hidden="true" />
-          <span className="lx-studio-hero-text">
-            <i><Icon name="sparkle" size={14} /> {tr('lx.studio.hero.badge')}</i>
-            <b>{tr('lx.studio.hero.title')}</b>
-            <small>{tr('lx.studio.hero.sub')}</small>
-            <em>{tr('lx.studio.hero.cta')} →</em>
-          </span>
-        </button>
-      )}
       <div className="lx-studio-grid">
-        {!star && (
-          <button className="lx-studio-tile c-films" onClick={openEditor}>
-            <span className="lx-studio-glyph"><Icon name="sparkle" size={26} /></span>
-            <b>{tr('lx.enhance.title')}</b>
-            <small>{tr('lx.enhance.style')}</small>
-          </button>
-        )}
         {ordered.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}
       </div>
       {rest.length > 0 && (
@@ -266,7 +231,6 @@ export function StudioTab() {
       )}
       <BrainScreen embedded />
       {open && <ToolSheet tool={open} onClose={() => setOpen(null)} />}
-      {enhance && <EnhanceSheet photo={enhance} onClose={() => setEnhance(null)} />}
     </div>
   );
 }

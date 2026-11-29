@@ -1,8 +1,6 @@
 import { useHoldAnalysis } from './useHoldAnalysis';
 import { recordTwinDecision } from './twin';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/scoreThresholds';
-import { AiRetouch } from './AiRetouch';
-import { onDeviceEditAvailable } from '../core/onDeviceEdit';
 import { memo, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { canVoiceSearch, haptic, hdrViewOn, isUltraHdr, setHdrMode, voiceSearch } from '../core/device';
 import { useLx } from './lxStore';
@@ -19,10 +17,7 @@ import { personalWhyFull, useWhyContext } from './why';
 import { TwinCompare, betterTwin } from './TwinCompare';
 import { learnFromOpen, learnFromShare } from './signals';
 import { findVisuallySimilar } from './visualSimilar';
-import { InstaSheet } from './InstaSheet';
 import { folderCounts, inFolder, SMART_FOLDERS, type SmartFolder } from './smartFolders';
-import { MagicSheet } from './MagicSheet';
-import { TextSheet } from './TextSheet';
 import { hidePhotos } from './PrivatePhotos';
 import { CaptionSheet, CloudLine } from './CloudParts';
 import { cloudAvailable, cloudConcepts, cloudEnabled, cloudSearchText, readVerdicts } from './cloud';
@@ -48,9 +43,7 @@ import { livePhotoAvailable } from './livePhoto';
 import { RephotoSheet, canRephoto } from './Rephoto';
 import { FamilyVote } from './FamilyVote';
 import { Tunnel3D } from './Tunnel3D';
-import { logError } from '../core/errorLog';
 import { saveEditedBlob } from './saveEdited';
-import { EnhanceSheet } from './Enhance';
 import { SCREEN_SIZE, ZOOM_SIZE, originalUri, sharpUrl, sizeFor } from './sharp';
 import { CleanupCard } from './Cleanup';
 import { intlTag, baseLocale } from '../i18n';
@@ -696,16 +689,9 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   // Cât te uiți la o poză, citirea galeriei așteaptă: poza clară vine imediat, nu după rând
   // (văzut într-o înregistrare: ecran gol câteva secunde la deschidere, în timpul citirii).
   useHoldAnalysis();
-  const [enhancing, setEnhancing] = useState<boolean | 'perfect'>(false);
   const [writing, setWriting] = useState(false);
-  const [insta, setInsta] = useState(false);
-  const [magic, setMagic] = useState(false);
   const [more, setMore] = useState(false);
   // „Vinde”: poza produsului pe fundal alb, gata pentru Vinted/OLX (doar unde decupajul rulează pe telefon).
-  const [selling, setSelling] = useState(false);
-  const [canSell, setCanSell] = useState(false);
-  useEffect(() => { void onDeviceEditAvailable().then(a => setCanSell(a.cutout)); }, []);
-  const [texting, setTexting] = useState(false);
   const [comparing, setComparing] = useState(false);
   const tr = useTr();
   const why = useWhyContext();
@@ -774,7 +760,6 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (enhancing) return;
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowLeft') go(-1);
@@ -998,14 +983,12 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
         {/* Patru acțiuni egale, mereu încăpute (raportat: butoanele ieșeau din ecran);
             restul uneltelor stau sub „Mai mult”, grupate într-o grilă. */}
         <div className="lx-viewer-tools2">
-          <button className="lx-tbtn magic" onClick={() => setEnhancing(true)}><span><Icon name="sparkle" /></span>{tr('lx.viewer.enhanceShort')}</button>
-          <button className="lx-tbtn" onClick={() => setMagic(true)}><span><Icon name="eraser" /></span>{tr('lx.magic.erase')}</button>
           <button className="lx-tbtn" onClick={shield.share}><span><Icon name="share" /></span>{tr('lx.wall.share')}</button>
+          {onSimilar && <button className="lx-tbtn" onClick={() => onSimilar(p.id)}><span><Icon name="similar" /></span>{tr('lx.viewer.similarShort')}</button>}
           <button className={more ? 'lx-tbtn on' : 'lx-tbtn'} aria-expanded={more} onClick={() => setMore(v => !v)}><span><Icon name="more" /></span>{tr('lx.viewer.more')}</button>
         </div>
         {more && (
           <div className="lx-more-grid">
-            <button onClick={() => { setMore(false); setEnhancing('perfect'); }}><span><Icon name="sparkle" /></span>{tr('lx.recipe.oneTap')}</button>
             {bestFix.length > 0 && <button disabled={bestBusy} onClick={() => void makeBestTake()}><span><Icon name="sparkle" /></span>{tr('lx.bestTake.button')}</button>}
             {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="sparkle" /></span>{tr('lx.live.title')}</button>}
             {canRephoto() && p.capturedAt !== undefined && Date.now() - p.capturedAt > 90 * 86_400_000 && <button onClick={() => setTool('rephoto')}><span><Icon name="target" /></span>{tr('lx.rephoto.title')}</button>}
@@ -1013,10 +996,6 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
             <button onClick={shield.open}><span><Icon name="lock" /></span>{tr('lx.shield.title')}</button>
             <button onClick={() => setCapsuleOpen(true)}><span><Icon name="lock" /></span>{tr('lx.capsule.button')}</button>
             {burstFilmAvailable() && <button onClick={() => setFilmOpen(true)}><span><Icon name="film" /></span>{tr('lx.burstFilm.button')}</button>}
-            {onSimilar && <button onClick={() => onSimilar(p.id)}><span><Icon name="similar" /></span>{tr('lx.viewer.similarShort')}</button>}
-            <button onClick={() => setInsta(true)}><span><Icon name="square" /></span>{tr('lx.insta.button')}</button>
-            {canSell && <button onClick={() => setSelling(true)}><span><Icon name="tag" /></span>{tr('lx.sell.button')}</button>}
-            <button onClick={() => setTexting(true)}><span><Icon name="text" /></span>{tr('lx.text.button')}</button>
             {p.ocrText && p.ocrText.trim().length > 8 && (
               <button onClick={() => { void navigator.clipboard?.writeText(p.ocrText!.trim()).then(() => useStore.getState().setNotice(tr('lx.viewer.textCopied')), () => {}); }}>
                 <span><Icon name="copy" /></span>{tr('lx.viewer.copyText')}
@@ -1041,19 +1020,14 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
           </button>
         </div>
       </div>
-      {enhancing && <EnhanceSheet photo={p} recipe={enhancing === 'perfect' ? 'perfect' : undefined} onClose={() => setEnhancing(false)} />}
       {comparing && twin && <TwinCompare photo={p} twin={twin} onClose={() => setComparing(false)} />}
       {writing && <CaptionSheet photo={p} onClose={() => setWriting(false)} />}
-      {insta && <InstaSheet photo={p} onClose={() => setInsta(false)} />}
       {tool === 'live' && <LivePhotoSheet photoId={id} onClose={() => setTool(null)} />}
       {tool === 'rephoto' && <RephotoSheet photoId={id} takenAt={p.capturedAt} onClose={() => setTool(null)} />}
       {tool === 'vote' && <FamilyVote ids={burstIds.split(',')} onClose={() => setTool(null)} />}
       {shield.sheet}
       {capsuleOpen && <CapsuleCreator initialIds={[id]} onClose={() => setCapsuleOpen(false)} />}
       {filmOpen && <FilmCreator startId={id} initialIds={burstIds ? burstIds.split(',') : [id]} onClose={() => setFilmOpen(false)} />}
-      {magic && <MagicSheet photo={p} onClose={() => setMagic(false)} />}
-      {selling && <AiRetouch photo={p} kind="cutout" onClose={() => setSelling(false)} />}
-      {texting && <TextSheet photo={p} onClose={() => setTexting(false)} />}
     </div>,
     document.body
   );

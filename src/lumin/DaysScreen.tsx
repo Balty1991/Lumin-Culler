@@ -24,7 +24,6 @@ import { PERSON_GROUPS, readPersonGroups, setPersonGroup, type PersonGroup } fro
 import { bestSpread } from './momentAlbums';
 import { makeLayoutCollage, shareCollage } from './collage';
 import { makeJournal, shareYearBook } from './yearBook';
-import { enhanceAll, notYetEnhanced, batchLook } from './Enhance';
 import { learnFromShare } from './signals';
 import { PeopleGrid } from './People';
 import { CleanupCard } from './Cleanup';
@@ -36,7 +35,7 @@ import { ArchiveEntry } from './ArchiveView';
 import { decideRestIfAllowed } from './autoSort';
 import { readWholeGallery } from './galleryReader';
 import type { PhotoView } from '../state/store';
-import { intlTag, plural } from '../i18n';
+import { intlTag } from '../i18n';
 import { reasonsFor } from './reasons';
 import { beautyScore } from './beauty';
 
@@ -459,7 +458,6 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
       {!editing && <PersonTimeButtons name={name} list={list} />}
       {!editing && <FaceCheckButton name={name} />}
       {!editing && <FindPersonButton name={name} count={list.length} />}
-      {!editing && <EnhanceAllButton ids={list.filter(p => p.status === 'selected' && !p.edits).map(p => p.id)} />}
       {!editing && <SharePersonButton name={name} list={list} />}
       {!editing && canMakePhoneAlbums() && list.some(p => p.status === 'selected') && (
         <button className="lx-btn ghost wide" onClick={() => void copyToPhoneAlbum(name, list.filter(p => p.status === 'selected'))}>{tr('lx.phone.personAlbum', { name })}</button>
@@ -556,31 +554,6 @@ function PhotoGrid({ list, why }: { list: PhotoView[]; title: string; why?: bool
   );
 }
 
-/** „✨ Mai frumoase”: toate pozele păstrate ale zilei, cu stilul Natural, ca și copii. */
-function EnhanceAllButton({ ids: all }: { ids: string[] }) {
-  const tr = useTr();
-  const premiumLocked = useStore(s => s.premiumLocked);
-  const [progress, setProgress] = useState<string | null>(null);
-  const [, bump] = useState(0);
-  // Doar pozele încă neînfrumusețate: butonul nu mai face copii duplicate.
-  const ids = notYetEnhanced(all);
-  if (ids.length < 2 && progress === null) return null;
-  const mine = batchLook().mine;
-  const run = (natural: boolean) => {
-    // „În stilul tău” pe o zi întreagă e în Pro; o poză pe rând și „Natural” pe zi rămân gratuite.
-    if (!natural && useStore.getState().gatePremium('styles')) return;
-    setProgress('0');
-    void enhanceAll(ids, (d, t) => setProgress(`${d}/${t}`), natural).finally(() => { setProgress(null); bump(n => n + 1); });
-  };
-  if (progress !== null) return <button className="lx-link" disabled>✨ {tr('lx.enhance.allProgress', { progress })}</button>;
-  return (
-    <>
-      {mine && <button className="lx-link" onClick={() => run(false)}>✦ {tr('lx.enhance.allMine', { count: ids.length })}{premiumLocked && <b className="lx-pro">PRO</b>}</button>}
-      {(!mine || premiumLocked) && <button className="lx-link" onClick={() => run(true)}>✨ {tr('lx.enhance.all', { count: ids.length })}</button>}
-    </>
-  );
-}
-
 function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
   const locale = useStore(s => s.locale);
   const exportSelection = useStore(s => s.exportSelection);
@@ -623,7 +596,6 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
             <span className="lx-links">
               {canMakePhoneAlbums() && <button className="lx-link" onClick={() => void copyToPhoneAlbum(label, day.kept)}>{tr('lx.phone.toAlbum')}</button>}
               <button className="lx-link" onClick={() => void exportSelection('apps', day.kept.map(p => p.id)).then(() => learnFromShare(day.kept))}>{tr('lx.day.share', { count: day.kept.length })}</button>
-              <EnhanceAllButton ids={day.kept.filter(p => !p.edits).map(p => p.id)} />
               <StoryButton ids={day.kept.map(p => p.id)} title={capitalizeFirst(label)} subtitle={tr('lx.story.daySub', { count: day.kept.length })} />
               <CollageButton photos={day.kept} title={capitalizeFirst(label)} subtitle={tr('lx.story.daySub', { count: day.kept.length })} />
             </span>

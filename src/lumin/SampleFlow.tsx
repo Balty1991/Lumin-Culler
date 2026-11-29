@@ -8,7 +8,6 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { seriesExtras } from './LumiFeed';
-import { EnhanceSheet } from './Enhance';
 import { startFullRead, storedSampleResult } from './galleryReader';
 import { useLxPhotos } from './useLxPhotos';
 import { translateSceneTag } from '../core/sceneTagLabels';
@@ -35,7 +34,6 @@ export function SampleResultCard() {
   const reader = useLx(s => s.reader);
   const setTab = useLx(s => s.setTab);
   const photos = useLxPhotos();
-  const [editing, setEditing] = useState<PhotoView | null>(null);
   const result = live ?? storedSampleResult();
   // Pentru toată galeria: Android să nu oprească citirea când omul iese din aplicație.
   const [battery, setBattery] = useState<BatteryRestriction>('unknown');
@@ -99,11 +97,6 @@ export function SampleResultCard() {
             <i aria-hidden="true">🎯</i><span><b>{tr('lx.sample.train')}</b><small>{tr('lx.sample.trainSub')}</small></span>
           </button>
         )}
-        {sum.best[0] && (
-          <button className="lx-sample-step" onClick={() => setEditing(sum.best[0])}>
-            <i aria-hidden="true">✨</i><span><b>{tr('lx.sample.edit')}</b><small>{tr('lx.sample.editSub')}</small></span>
-          </button>
-        )}
         <button className="lx-sample-step" onClick={() => setTab('days')}>
           <i aria-hidden="true">🖼️</i><span><b>{tr('lx.sample.see')}</b><small>{tr('lx.sample.seeSub')}</small></span>
         </button>
@@ -129,7 +122,6 @@ export function SampleResultCard() {
       <button className="lx-btn primary wide" onClick={full}>
         {result.left > 0 ? tr('lx.sample.full', { count: result.left }) : tr('lx.sample.fullPlain')}
       </button>
-      {editing && <EnhanceSheet photo={editing} recipe="perfect" onClose={() => setEditing(null)} />}
     </section>
   );
 }

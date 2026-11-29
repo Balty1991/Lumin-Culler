@@ -24,13 +24,8 @@ export const MODEL_CREDITS: Credit[] = [
   { name: 'FER+ (emotion-ferplus-8)', use: 'joy', author: 'Microsoft · ONNX Model Zoo', license: 'MIT', url: 'https://github.com/onnx/models' },
   { name: 'SFace', use: 'faces', author: 'Zhong et al. · OpenCV Zoo', license: 'Apache-2.0', url: 'https://github.com/opencv/opencv_zoo' },
   { name: 'MediaPipe (Face Landmarker, Pose, Selfie Segmenter, Image Embedder)', use: 'faces', author: 'Google', license: 'Apache-2.0', url: 'https://github.com/google-ai-edge/mediapipe' },
-  { name: 'SlimSAM', use: 'select', author: 'Zigeng Chen et al.', license: 'Apache-2.0', url: 'https://github.com/czg1225/SlimSAM' },
   { name: 'MODNet', use: 'portrait', author: 'Zhanghan Ke et al.', license: 'Apache-2.0', url: 'https://github.com/ZHKKKe/MODNet' },
   { name: 'Depth Anything V2 Small', use: 'portrait', author: 'Lihe Yang et al.', license: 'Apache-2.0', url: 'https://github.com/DepthAnything/Depth-Anything-V2' },
-  { name: 'MI-GAN', use: 'eraser', author: 'Picsart AI Research', license: 'MIT', url: 'https://github.com/Picsart-AI-Research/MI-GAN' },
-  { name: 'LaMa', use: 'eraser', author: 'Samsung AI Center', license: 'Apache-2.0', url: 'https://github.com/advimman/lama' },
-  { name: 'Real-ESRGAN', use: 'clarity', author: 'Xintao Wang et al.', license: 'BSD-3-Clause', url: 'https://github.com/xinntao/Real-ESRGAN' },
-  { name: 'U²-Net', use: 'cutout', author: 'Xuebin Qin et al.', license: 'Apache-2.0', url: 'https://github.com/xuebinqin/U-2-Net' },
   { name: 'RIFE', use: 'film', author: 'Zhewei Huang et al.', license: 'MIT', url: 'https://github.com/hzwer/ECCV2022-RIFE' },
   { name: 'OPUS-MT', use: 'translate', author: 'Helsinki-NLP (Jörg Tiedemann et al.)', license: 'CC-BY-4.0', url: 'https://github.com/Helsinki-NLP/Opus-MT' }
 ];

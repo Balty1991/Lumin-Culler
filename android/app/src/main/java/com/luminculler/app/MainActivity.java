@@ -9,12 +9,10 @@ import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 import com.luminculler.app.plugins.StageOnePlugin;
-import com.luminculler.app.plugins.EditModelsPlugin;
 import com.luminculler.app.plugins.TranslatePlugin;
 import com.luminculler.app.plugins.ImageAnalysisPlugin;
 import com.luminculler.app.plugins.FaceEmbedPlugin;
 import com.luminculler.app.plugins.ClipPlugin;
-import com.luminculler.app.plugins.SamPlugin;
 import com.luminculler.app.plugins.PortraitPlugin;
 import com.luminculler.app.plugins.FlorencePlugin;
 import com.luminculler.app.plugins.EmotionPlugin;
@@ -171,7 +169,6 @@ public class MainActivity extends BridgeActivity {
         // e selfie_multiclass (16,4 MB), ci selfie_segmenter (249 KB) — vezi
         // pasul "Bundle native segmentation model" din workflow-urile de build.
         registerPlugin(StageOnePlugin.class);
-        registerPlugin(EditModelsPlugin.class);
         registerPlugin(ImageAnalysisPlugin.class);
         registerPlugin(ImageLabelingPlugin.class);
         registerPlugin(ObjectDetectionPlugin.class);
@@ -190,7 +187,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ImageEmbedderPlugin.class);
         registerPlugin(FaceEmbedPlugin.class);
         registerPlugin(ClipPlugin.class);
-        registerPlugin(SamPlugin.class);
         registerPlugin(PortraitPlugin.class);
         registerPlugin(FlorencePlugin.class);
         registerPlugin(EmotionPlugin.class);
@@ -221,6 +217,15 @@ public class MainActivity extends BridgeActivity {
         // butoanele ca un om. Build-ul de release rămâne fără depanare.
         if (getResources().getBoolean(R.bool.cp_webview_debug)) android.webkit.WebView.setWebContentsDebuggingEnabled(true);
         super.onCreate(savedInstanceState);
+        // Editorul a fost scos (3.6.3+): modelele lui descărcate pe telefon nu mai folosesc
+        // nimănui, deci se șterg o dată, pe un fir separat (pot fi ~250 MB).
+        new Thread(() -> {
+            for (String f : new String[] { "migan_fp16.tflite", "lama_fp32.onnx", "realesr_general_x4v3.tflite",
+                    "u2netp.tflite", "slimsam_encoder_q.onnx", "slimsam_decoder_q.onnx" }) {
+                java.io.File file = new java.io.File(getFilesDir(), f);
+                if (file.exists()) file.delete();
+            }
+        }, "cp-old-models").start();
         // Ecran întreg (după super.onCreate, când fereastra are decorul) și pe Android 8–14 (pe 15+ e oricum impus): barele de sistem
         // devin transparente, iar --safe-top/--safe-bottom (mai jos) păstrează
         // conținutul în afara lor.

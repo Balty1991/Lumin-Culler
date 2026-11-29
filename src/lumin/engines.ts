@@ -26,16 +26,9 @@ export const ENGINES: Engine[] = [
     { file: 'florence_tokenizer.json', url: `${FL}/tokenizer.json`, min: 1e6 },
     ...['vision_encoder_int8', 'embed_tokens_int8', 'encoder_model_int8', 'decoder_model_int8'].map((n, i) => ({ file: `florence_${n}.onnx`, url: `${FL}/onnx/${n}.onnx`, min: [80e6, 30e6, 35e6, 80e6][i] }))] },
   { id: 'joy', mb: 35, files: [{ file: 'emotion_ferplus8.onnx', url: `${HF}/onnxmodelzoo/emotion-ferplus-8/resolve/main/emotion-ferplus-8.onnx`, min: 30e6 }] },
-  { id: 'select', mb: 14, files: [
-    { file: 'slimsam_encoder_q.onnx', url: `${HF}/Xenova/slimsam-77-uniform/resolve/main/onnx/vision_encoder_quantized.onnx`, min: 8e6 },
-    { file: 'slimsam_decoder_q.onnx', url: `${HF}/Xenova/slimsam-77-uniform/resolve/main/onnx/prompt_encoder_mask_decoder_quantized.onnx`, min: 4e6 }] },
   { id: 'portrait', mb: 34, files: [
     { file: 'modnet_q.onnx', url: `${HF}/Xenova/modnet/resolve/main/onnx/model_quantized.onnx`, min: 5e6 },
     { file: 'depth_anything_v2_small_q.onnx', url: `${HF}/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx`, min: 20e6 }] },
-  { id: 'eraser', mb: 14, files: [{ file: 'migan_fp16.tflite', url: `${HF}/litert-community/MI-GAN-512-Places2-LiteRT/resolve/main/migan_fp16.tflite`, min: 10e6 }] },
-  { id: 'eraserHd', mb: 208, files: [{ file: 'lama_fp32.onnx', url: `${HF}/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx`, min: 200e6 }] },
-  { id: 'clarity', mb: 5, files: [{ file: 'realesr_general_x4v3.tflite', url: `${HF}/litert-community/real-esrgan-x4v3-litert/resolve/main/realesr_general_x4v3.tflite`, min: 2e6 }] },
-  { id: 'cutout', mb: 5, files: [{ file: 'u2netp.tflite', url: `${HF}/abhimanyu666/u2nettflite/resolve/main/u2netp.tflite`, min: 3e6 }] },
   { id: 'film', mb: 21, files: [{ file: 'rife49_mit.onnx', url: `${HF}/edgetools/rife/resolve/main/rife49.onnx`, min: 18e6 }] },
   // Descrierea AI în limba aplicației (OPUS-MT, Apache-2.0): câte un motor pe limbă.
   ...(['ro', 'de', 'it', 'es', 'fr'] as const).map(l => ({ id: `translate_${l}`, mb: 107, lang: l, files: [
@@ -187,7 +180,7 @@ export function enginesFor(locale: string): Engine[] {
 
 /** Descrierea și Guma HD nu rulează pe telefoanele slabe: nu le așteptăm. */
 export function engineSkipped(id: string, weak: boolean): boolean {
-  return weak && (id === 'describe' || id === 'eraserHd');
+  return weak && id === 'describe';
 }
 
 /**
@@ -197,7 +190,7 @@ export function engineSkipped(id: string, weak: boolean): boolean {
  * - mari (descrieri, Guma HD, traducerea): doar pe Wi-Fi în fundal, altfel la prima folosire.
  */
 export const ESSENTIAL_ENGINES = ['clip', 'joy'];
-const LARGE_ENGINES = new Set(['describe', 'eraserHd']);
+const LARGE_ENGINES = new Set(['describe']);
 export function essentialMb(): number {
   return ENGINES.filter(e => ESSENTIAL_ENGINES.includes(e.id)).reduce((a, e) => a + e.mb, 0);
 }

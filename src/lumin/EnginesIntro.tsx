@@ -30,7 +30,7 @@ export function EnginesIntro() {
     // Descărcarea și prima citire pe ecranul „Lucrez la galeria ta”, nu ascunse pe Azi.
     if (m === 'any') useLx.getState().setWorkMode(true);
   };
-  const perks = ['lx.intro.perk.taste', 'lx.intro.perk.search', 'lx.intro.perk.edit', 'lx.intro.perk.film'] as const;
+  const perks = ['lx.intro.perk.taste', 'lx.intro.perk.search', 'lx.intro.perk.film'] as const;
   return createPortal(
     <div className="lx lx-perm" role="dialog" aria-modal="true" aria-labelledby="lx-perm-title">
       <div className="lx-perm-sheet">
