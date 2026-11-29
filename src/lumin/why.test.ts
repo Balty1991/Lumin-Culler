@@ -20,11 +20,11 @@ describe('personalWhy', () => {
   it('din serie: spune că e una mai clară, când chiar e', () => {
     const ctx = { loved: [], subjects: [], groupBest: new Map([['g', 90]]), groupBestSharp: new Map([['g', 85]]), groupSize: new Map([['g', 3]]) };
     const s = personalWhy({ ...base, sharpness: 50, aiScore: 40, status: 'rejected', aiDecided: true, groupId: 'g', personNames: [] }, ctx, tr);
-    expect(s).toMatch(/^Am pus-o la Nu păstrez: e aproape la fel cu una mai clară din aceeași serie/);
+    expect(s).toMatch(/^Am pus-o la Nu păstrez: e aproape la fel cu una mai clară/);
   });
   it('cea mai bună din serie e spusă ca motiv de păstrare', () => {
     const ctx = { loved: [], subjects: [], groupBest: new Map([['g', 90]]), groupBestSharp: new Map([['g', 80]]), groupSize: new Map([['g', 3]]) };
     const s = personalWhy({ ...base, status: 'selected', aiDecided: true, groupId: 'g', personNames: [] }, ctx, tr);
-    expect(s).toMatch(/^Am păstrat-o: e cea mai reușită din serie/);
+    expect(s).toMatch(/^Am păstrat-o: e cea mai reușită dintre pozele aproape la fel/);
   });
 });

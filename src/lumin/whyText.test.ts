@@ -29,13 +29,13 @@ describe('explainWhy', () => {
 
   it('pusă la Nu păstrez de AI: o dublură mai slabă, cu una mai clară', () => {
     const r = explainWhy({ ...base, status: 'rejected', aiScore: 40, sharpness: 50, bestSmile: 0 }, { loved: [], betterTwin: { sharper: true } }, tr);
-    expect(r.sentence).toBe('Am pus-o la Nu păstrez: e aproape la fel cu una mai clară din aceeași serie.');
-    expect(r.chips).toEqual([{ label: 'una mai bună în serie', tone: 'bad' }]);
+    expect(r.sentence).toBe('Am pus-o la Nu păstrez: e aproape la fel cu una mai clară.');
+    expect(r.chips).toEqual([{ label: 'are o dublură mai bună', tone: 'bad' }]);
   });
 
   it('nu spune „mai clară” dacă celălalt cadru nu e mai clar', () => {
     const r = explainWhy({ ...base, status: 'rejected', aiScore: 40, bestSmile: 0 }, { loved: [], betterTwin: { sharper: false } }, tr);
-    expect(r.sentence).toContain('una mai reușită din aceeași serie');
+    expect(r.sentence).toContain('una mai reușită');
     expect(r.sentence).not.toContain('mai clară');
   });
 

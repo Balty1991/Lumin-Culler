@@ -8,6 +8,7 @@ import { buildWeeklyReport, markWeeklyDone, weeklyDone } from './weeklyReport';
 import { Thumb } from './Thumb';
 import { photoTime } from './days';
 import { intlTag } from '../i18n';
+import { rejectWhyKey } from './reasons';
 
 /**
  * lumin/WeeklyClean.tsx
@@ -65,7 +66,7 @@ export function WeeklyClean() {
               <span className="lx-clean-thumb"><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>
               <span className="lx-clean-text">
                 <b>{when(p)}</b>
-                <small>{tr(p.status === 'rejected' ? 'lx.clean.why.rejected' : 'lx.clean.why.extra')}</small>
+                <small>{p.status === 'rejected' ? tr('lx.clean.why.rejectedBecause', { why: tr(rejectWhyKey(p)) }) : tr('lx.clean.why.extra')}</small>
               </span>
             </button>
           </li>

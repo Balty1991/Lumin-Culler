@@ -54,6 +54,16 @@ export function reasonsFor(p: ReasonInput): Reason[] {
 }
 
 /**
+ * De ce a ajuns o poză la „Nu păstrez”, într-un cuvânt-două: primul motiv rău (mișcată,
+ * întunecată…), altfel „dublură” dacă e dintr-un grup de poze aproape la fel.
+ */
+export function rejectWhyKey(p: ReasonInput): string {
+  const bad = reasonsFor(p).find(r => r.tone === 'bad');
+  if (bad) return bad.key;
+  return p.groupId ? 'lx.day.why.seriesOther' : 'lx.day.why.plain';
+}
+
+/**
  * „Lumină de apus” doar la ora potrivită (raportat: apărea pe poze făcute la prânz,
  * când culorile erau doar calde). Răsăritul și apusul aproximative pentru România,
  * pe lună; fără oră cunoscută, semnalul din analiză rămâne.

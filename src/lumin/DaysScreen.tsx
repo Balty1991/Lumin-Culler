@@ -35,8 +35,8 @@ import { ArchiveEntry } from './ArchiveView';
 import { decideRestIfAllowed } from './autoSort';
 import { readWholeGallery } from './galleryReader';
 import type { PhotoView } from '../state/store';
-import { intlTag } from '../i18n';
-import { reasonsFor } from './reasons';
+import { intlTag, plural } from '../i18n';
+import { reasonsFor, rejectWhyKey } from './reasons';
 import { beautyScore } from './beauty';
 
 const MAIN_VIEWS: GalleryView[] = ['wall', 'moments', 'people', 'days'];
@@ -529,13 +529,8 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
 /** De ce a păstrat-o sau a scos-o, într-un cuvânt-două, sub poză (cerut: „să vezi care sunt
  *  și de ce le-a ales și respins pe celelalte”). */
 function whyLabel(p: PhotoView, tr: (k: string) => string): string {
-  const rs = reasonsFor(p);
-  if (p.status === 'rejected') {
-    const bad = rs.find(r => r.tone === 'bad');
-    if (bad) return tr(bad.key);
-    return tr(p.groupId ? 'lx.day.why.seriesOther' : 'lx.day.why.plain');
-  }
-  const good = rs.find(r => r.tone === 'good');
+  if (p.status === 'rejected') return tr(rejectWhyKey(p));
+  const good = reasonsFor(p).find(r => r.tone === 'good');
   return good ? tr(good.key) : tr('lx.reason.best');
 }
 
@@ -575,7 +570,7 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
         <div><b className="warm">{day.waiting.length}</b><span>{tr('lx.stat.waiting')}</span></div>
         <div><b>{day.rejected.length}</b><span>{tr('lx.stat.notToday')}</span></div>
       </section>
-      <p className="lx-day-note">{tr('lx.day.totalNote', { count: day.photos.length - day.aside.length })}{day.aside.length > 0 ? ' ' + tr('lx.day.asideNote', { count: day.aside.length }) : ''}</p>
+      <p className="lx-day-note">{tr('lx.day.totalNote', { count: day.photos.length - day.aside.length })}{day.aside.length > 0 ? ' ' + tr(plural(day.aside.length, 'lx.day.asideNote.one', 'lx.day.asideNote'), { count: day.aside.length }) : ''}</p>
 
       {day.waiting.length > 0 && (
         <section className="lx-card lx-decide">
@@ -626,6 +621,7 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
       {day.rejected.length > 0 && (
         <section className="lx-section">
           <div className="lx-section-head"><h2>{tr('lx.day.notToday')}</h2></div>
+          <p className="lx-day-note">{tr('lx.day.notTodayNote')}</p>
           <PhotoGrid list={day.rejected} title={tr('lx.day.notToday')} why />
           <CleanupCard photos={day.rejected} />
         </section>

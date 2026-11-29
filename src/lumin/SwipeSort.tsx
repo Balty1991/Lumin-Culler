@@ -1,4 +1,5 @@
 import { usePacedPhotos } from './useLxPhotos';
+import { devUnlimitedAvailable } from '../core/entitlement';
 import { isBeginner } from './beginner';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useStore } from '../state/store';
@@ -316,7 +317,8 @@ export function SwipeSort() {
               <div className="lx-card-ai">
                 <span className={`lx-verdict ${ai}`}>
                   <i className="lx-dot" />{tr(`lx.ai.${ai}`)}
-                  <b>{shown.aiScore}</b>
+                  {/* Scorul brut, fără etichetă, încurca: doar în build-urile de test. */}
+                  {devUnlimitedAvailable && <b>{shown.aiScore}</b>}
                 </span>
                 <p className="lx-why">{whyText}</p>
                 <CloudLine id={shown.id} />

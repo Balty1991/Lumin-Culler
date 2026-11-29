@@ -493,7 +493,8 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           <div className="lx-wall-seg" role="tablist">
             {(['all', 'kept', 'waiting', 'notToday'] as Filter[]).map(f => (
               <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? 'on' : ''} onClick={() => withTransition(() => setFilter(f))}>
-                <span>{tr(`lx.wall.${f}`)}</span><b>{count(f)}</b>
+                {/* Același semn ca pe dale (★ păstrată, punct = „Nu păstrez”): legenda, fără un rând în plus. */}
+                <span>{tr(`lx.wall.${f}`)}</span><b>{f === 'kept' && <i className="lx-seg-mark star" aria-hidden="true">★</i>}{f === 'notToday' && <i className="lx-seg-mark dot" aria-hidden="true" />}{count(f)}</b>
               </button>
             ))}
           </div>
@@ -574,7 +575,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
                   <span className="lx-hero-badge">✦ {tr('lx.wall.best')}</span>
                   {/* Luna e deja în titlul secțiunii; aici ziua pozei (nu același titlu de două ori). */}
                   <b>{new Date(photoTime(hero.p)).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
-                  <span>{reasonsFor(hero.p).filter(r => r.tone === 'good').map(r => tr(r.key)).join(' · ') || `AI ${hero.p.aiScore}`}</span>
+                  <span>{reasonsFor(hero.p).filter(r => r.tone === 'good').map(r => tr(r.key)).join(' · ') || tr('lx.reason.best')}</span>
                 </span>
               </button>
             )}
@@ -976,7 +977,8 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
           <span className={`lx-chip ${p.status === 'selected' ? 'good' : p.status === 'rejected' ? 'bad' : 'info'}`}>
             {tr(p.status === 'selected' ? 'lx.wall.state.kept' : p.status === 'rejected' ? 'lx.wall.state.notToday' : 'lx.wall.state.waiting')}
           </span>
-          <span className="lx-chip info">AI {p.aiScore}</span>
+          {/* Scorul brut („AI 57”) nu-i spune nimic unui om nou: doar în build-urile de test. */}
+          {devUnlimitedAvailable && <span className="lx-chip info">AI {p.aiScore}</span>}
           {whyNow.chips.map(c => <span key={c.label} className={`lx-chip ${c.tone}`}>{c.label}</span>)}
         </div>
         </>}
