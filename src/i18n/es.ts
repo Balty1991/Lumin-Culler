@@ -329,6 +329,7 @@ export const dict: Record<string, string> = {
   "lx.count.waiting": "{count} por decidir",
   "lx.count.out": "{count} en «Hoy no»",
   "lx.today.seeAll": "Ver cuáles y por qué",
+  "lx.story.today": "Fotos de hoy",
   "lx.day.why.seriesOther": "guardé otra de la serie",
   "lx.day.why.plain": "no destaca",
   "lx.today.asideSep.one": "📱 Aparté una captura para no mezclarla con tus fotos.",

@@ -4,7 +4,8 @@ import { useLxPhotos, visiblePhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
-import { dayLabel } from './format';
+import { capitalizeFirst } from './format';
+import { intlTag } from '../i18n';
 import { photoTime } from './days';
 import { buildStories, type Story } from './stories';
 import { readRitualDays } from '../core/ritualStreak';
@@ -44,7 +45,13 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
   const go = (d: number) => setIndex(n => Math.max(0, Math.min(stories.length - 1, Math.min(n, stories.length - 1) + d)));
   const ids = story.photos.map(p => p.id);
   const count = story.photos.length;
-  const day = dayLabel(photoTime(story.cover), locale);
+  // Data pozei pe fiecare cadru, cu anul când nu e anul ăsta (cerut: sus scrie data de azi,
+  // iar poveștile arătau poze din alte zile fără să spună de când sunt).
+  const shot = photoTime(story.cover);
+  const sameYear = new Date(shot).getFullYear() === new Date().getFullYear();
+  const day = capitalizeFirst(new Date(shot).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) }));
+  const isToday = startOfDay(shot) === startOfDay(Date.now());
+  const dayInTitle = story.kind === 'memory' || story.kind === 'best' || story.kind === 'forgotten';
   const text = {
     year: { badge: tr('lx.year.badge'), title: tr('lx.year.story', { year: story.year ?? '' }), sub: tr('lx.year.sub'), cta: tr('lx.year.cta') },
     today: { badge: tr('lx.ritual60.badge'), title: tr('lx.ritual60.title'), sub: tr('lx.ritual60.sub', { count }), cta: tr('lx.ritual60.cta') },
@@ -102,6 +109,7 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
 
       <div className="lx-story-caption" key={story.id}>
         <span className="lx-story-badge">{text.badge}</span>
+        {!dayInTitle && <span className="lx-story-when">📷 {isToday ? tr('lx.story.today') : day}</span>}
         <h1>{text.title}</h1>
         <p>{text.sub}</p>
         <button className="lx-story-cta" onClick={act}>{text.cta} <span aria-hidden="true">→</span></button>

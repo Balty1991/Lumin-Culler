@@ -58,6 +58,7 @@ export function Tunnel3D({ list, onOpen, onClose }: { list: PhotoView[]; onOpen:
     return out;
   }, [list, locale, who]);
   const shown = useMemo(() => entries.filter(e => e.kind === 'photo').length, [entries]);
+  const dayFmt = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), [locale]);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const label = useRef<HTMLSpanElement>(null);
@@ -300,10 +301,13 @@ export function Tunnel3D({ list, onOpen, onClose }: { list: PhotoView[]; onOpen:
       cx.globalAlpha = 1;
       drawn.current = hits;
 
-      // Luna în care ești acum, sus.
+      // Ziua pozei din față, sus (cerut: „la fiecare dată să știi pe unde ești când derulezi”).
       if (label.current) {
         let lab = '';
-        for (let k = Math.max(0, Math.round(p)); k >= 0; k--) { const e = entries[k]; if (e?.kind === 'month') { lab = e.label; break; } }
+        const at = Math.max(0, Math.round(p));
+        for (let k = at; k < entries.length && k < at + 4; k++) { const e = entries[k]; if (e?.kind === 'photo') { const t = photoTime(e.photo); if (t) lab = dayFmt.format(new Date(t)); break; } }
+        if (lab) lab = lab[0].toUpperCase() + lab.slice(1);
+        else for (let k = at; k >= 0; k--) { const e = entries[k]; if (e?.kind === 'month') { lab = e.label; break; } }
         if (label.current.textContent !== lab) label.current.textContent = lab;
       }
       // Memoria: pozele departe de fereastră se eliberează.

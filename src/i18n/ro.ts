@@ -2454,6 +2454,7 @@ export const ro = {
   "lx.count.waiting": "{count} de decis",
   "lx.count.out": "{count} la Nu păstrez",
   "lx.today.seeAll": "Vezi care și de ce",
+  "lx.story.today": "Poze de azi",
   "lx.day.why.seriesOther": "am păstrat alta din serie",
   "lx.day.why.plain": "nu iese în evidență",
   "lx.today.asideSep.one": "📱 Ți-am pus deoparte o captură de ecran, ca să n-o amestec cu pozele.",

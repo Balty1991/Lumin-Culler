@@ -2621,3 +2621,5 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-grid-why { position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 3px 7px; border-radius: 8px; font-size: 11.5px; line-height: 1.25; color: #fff; background: rgb(0 0 0 / .58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .lx-grid-why.rejected { color: #ffd4c2; }
 .lx-grid-why.selected { color: #c9f7dc; }
+/* Poveștile de pe Azi: data pozei pe fiecare cadru. */
+.lx-story-when { display: block; margin: 8px 0 -2px; font-size: 13px; font-weight: 600; color: rgb(255 255 255 / .86); text-shadow: 0 1px 6px rgb(0 0 0 / .5); }

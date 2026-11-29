@@ -2368,6 +2368,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.count.waiting": "{count} to decide",
   "lx.count.out": "{count} in Don't keep",
   "lx.today.seeAll": "See which and why",
+  "lx.story.today": "Today's photos",
   "lx.day.why.seriesOther": "kept another from the series",
   "lx.day.why.plain": "doesn't stand out",
   "lx.today.asideSep.one": "📱 I set aside one screenshot so it doesn't mix with your photos.",
