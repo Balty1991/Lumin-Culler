@@ -21,7 +21,9 @@ interface LxState {
   sortTitle: string | null;
   /** Ritualul zilei: sortare cu cronometru de 60 s și recapitularea „Ziua ta în 3 poze”. */
   sortRitual: boolean;
-  openSort: (ids: string[], title?: string, ritual?: boolean) => void;
+  openSort: (ids: string[], title?: string, ritual?: boolean, timer?: boolean) => void;
+  /** Ritualul fără cronometru (la „Te-am ghicit?”: un „57” fără etichetă nu spunea nimic). */
+  sortTimer: boolean;
   /** Poza mare, doar de privit (glisezi liber), pornind de la `index`. */
   viewer: { ids: string[]; index: number } | null;
   openViewer: (ids: string[], index?: number) => void;
@@ -69,7 +71,8 @@ export const useLx = create<LxState>((set, get) => ({
   sortIds: null,
   sortTitle: null,
   sortRitual: false,
-  openSort: (ids, title, ritual) => set({ sortIds: ids, sortTitle: title ?? null, sortRitual: !!ritual }),
+  sortTimer: true,
+  openSort: (ids, title, ritual, timer = true) => set({ sortIds: ids, sortTitle: title ?? null, sortRitual: !!ritual, sortTimer: timer }),
   viewer: null,
   openViewer: (ids, index = 0) => openWithTransition(() => set({ viewer: ids.length ? { ids, index: Math.max(0, Math.min(ids.length - 1, index)) } : null })),
   closeViewer: () => closeWithTransition(() => set({ viewer: null }), get().viewer ? get().viewer!.ids[get().viewer!.index] : undefined),

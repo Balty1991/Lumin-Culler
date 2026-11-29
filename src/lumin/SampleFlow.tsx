@@ -282,7 +282,7 @@ export function WorkModeOverlay() {
         {!finished && !forSample && eta && <p className="lx-work-eta">{eta}</p>}
         {!finished && <p className="lx-work-tip">{tr(forSample ? 'lx.sample.readingSub' : 'lx.work.tip')}</p>}
         {finished && guessIds.length >= 6 && (
-          <button className="lx-btn primary wide lx-work-guess" onClick={() => { close(); markGuessDone(); useLx.getState().openSort(guessIds, tr('lx.work.guessTitle'), true); }}>
+          <button className="lx-btn primary wide lx-work-guess" onClick={() => { close(); markGuessDone(); useLx.getState().openSort(guessIds, tr('lx.work.guessTitle'), true, false); }}>
             {tr('lx.work.guess', { count: guessIds.length })}
           </button>
         )}
@@ -400,7 +400,7 @@ export function GuessCard() {
       <span className="lx-eyebrow">{tr('lx.guess.eyebrow')}</span>
       <b>{tr('lx.work.guessTitle')}</b>
       <span>{tr('lx.guess.sub', { count: ids.length })}</span>
-      <button className="lx-btn primary wide" onClick={() => { close(); useLx.getState().openSort(ids, tr('lx.work.guessTitle'), true); }}>
+      <button className="lx-btn primary wide" onClick={() => { close(); useLx.getState().openSort(ids, tr('lx.work.guessTitle'), true, false); }}>
         {tr('lx.guess.go')}
       </button>
     </section>

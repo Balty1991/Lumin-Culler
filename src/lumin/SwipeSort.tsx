@@ -47,6 +47,7 @@ export function SwipeSort() {
   const title = useLx(s => s.sortTitle);
   const close = useLx(s => s.closeSort);
   const ritual = useLx(s => s.sortRitual);
+  const showTimer = useLx(s => s.sortTimer);
   // Cronometrul ritualului: 60 s, fără presiune — după minut doar spune că a trecut.
   const [elapsed, setElapsed] = useState(0);
   const [took, setTook] = useState<number | null>(null);
@@ -282,7 +283,7 @@ export function SwipeSort() {
         <div className="lx-sort-title">
           <b>{title ?? tr('lx.sort.title')}</b>
           {current && <span>{index + 1} / {queue.length}</span>}
-          {ritual && current && (
+          {ritual && showTimer && current && (
             <span className={`lx-ritual-ring${elapsed >= 60 ? ' over' : ''}`} style={{ ['--p' as string]: Math.min(1, elapsed / 60) }} role="timer" aria-label={`${Math.max(0, 60 - elapsed)} s`}>
               <b>{Math.max(0, 60 - elapsed)}</b>
             </span>
@@ -358,7 +359,7 @@ export function SwipeSort() {
               ))}
             </div>
           )}
-          {ritual && !lesson && elapsed >= 60 && elapsed < 66 && <div className="lx-lesson" role="status">{tr('lx.ritual60.over')}</div>}
+          {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="lx-lesson" role="status">{tr('lx.ritual60.over')}</div>}
 
           <div className="lx-sort-actions">
             <button className="lx-round drop" onClick={() => decide(false)} aria-label={tr('lx.notToday')}>
