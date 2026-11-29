@@ -977,7 +977,8 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
           <span className={`lx-chip ${p.status === 'selected' ? 'good' : p.status === 'rejected' ? 'bad' : 'info'}`}>
             {tr(p.status === 'selected' ? 'lx.wall.state.kept' : p.status === 'rejected' ? 'lx.wall.state.notToday' : 'lx.wall.state.waiting')}
           </span>
-          <span className="lx-chip info">AI {p.aiScore}</span>
+          {/* Scorul brut („AI 57”) nu-i spune nimic unui om nou: doar în build-urile de test. */}
+          {devUnlimitedAvailable && <span className="lx-chip info">AI {p.aiScore}</span>}
           {whyNow.chips.map(c => <span key={c.label} className={`lx-chip ${c.tone}`}>{c.label}</span>)}
         </div>
         </>}

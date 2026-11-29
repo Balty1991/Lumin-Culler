@@ -1,11 +1,11 @@
 import { buildMorningReport, markMorningSeen, morningSeen } from './morningReport';
 import { useReaderYielding } from './readerYield';
-import { GuessCard, SampleResultCard } from './SampleFlow';
+import { GuessCard, SampleResultCard, useGuessIds } from './SampleFlow';
 import { storedSampleResult } from './galleryReader';
 import { claimPaywall, setPaywallContext, trialDaysLeft } from './paywallMoment';
 import { formatBytes } from '../core/freedSpace';
 import { listPhotosInRange, readGalleryDateRange, readGalleryOverview, readPhotoFiles } from '../core/nativeMediaLibrary';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TrainingCard } from './TrainingCard';
 import { useLxPhotos } from './useLxPhotos';
 import { todayMissingCount, useStore } from '../state/store';
@@ -152,6 +152,7 @@ export function TodayScreen() {
 
   const percent = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
 
+  const guessing = useGuessIds().length > 0;
   const stories = useStories();
   // Poveștile pe tot ecranul țin locul antetului și al pozei zilei. În timpul unui
   // import cerut de om rămâne ecranul de progres, ca să se vadă ce se întâmplă.
@@ -383,12 +384,9 @@ export function TodayScreen() {
           poza uitată și cifrele zilei stau la „Mai multe”. */}
       {!showStories && !beginner && <OnThisDay heroCoversFirst={!busy} />}
 
-      {/* Galeria ta: starea sortării, curățenia și AI-ul, grupate într-un singur bloc. */}
-      {!focusSample && <section className="lx-section">
-        <div className="lx-section-head"><h2>{tr('lx.today.galleryGroup')}</h2></div>
-        <div className="lx-today-group">
-        <GalleryStatus />
-
+      {/* Galeria ta: starea sortării, curățenia și AI-ul, grupate într-un singur bloc.
+          Cât stă sus „Te-am ghicit?”, al doilea card „AI-ul tău” (cu altă chemare) doar încurca. */}
+      {!focusSample && <GallerySection ai={guessing ? null : (
         <button className="lx-card lx-ai-mini" onClick={() => setTab('brain')}>
           <Orb mood="learn" size={44} />
           <div>
@@ -397,8 +395,7 @@ export function TodayScreen() {
           </div>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
-        </div>
-      </section>}
+      )} />}
 
       {/* Restul stă strâns: Azi rămâne scurt (cerut de audit: peste 20 de blocuri). */}
       {!beginner && <details className="lx-more">
@@ -440,16 +437,31 @@ export function TodayScreen() {
   );
 }
 
-/** „Galeria ta: 34% sortată” — un rând pe Azi, cu drum spre Galerie → Luni. */
-function GalleryStatus() {
+/** „Galeria ta: 34% sortată” — un rând pe Azi, cu drum spre Galerie → Luni — și cardul AI-ului. Fără niciunul, nici titlul. */
+function GallerySection({ ai }: { ai: ReactNode }) {
   const tr = useTr();
   const photos = useLxPhotos();
   const progress = useStore(s => s.progress);
-  const setTab = useLx(s => s.setTab);
-  const setView = useLx(s => s.setGalleryView);
   const busy = !!progress && progress.phase !== 'finalizat';
   const counts = useGalleryMonths(busy ? -1 : photos.length);
-  if (!counts || counts.size === 0) return null;
+  const hasStatus = !!counts && counts.size > 0;
+  if (!hasStatus && !ai) return null;
+  return (
+    <section className="lx-section">
+      <div className="lx-section-head"><h2>{tr('lx.today.galleryGroup')}</h2></div>
+      <div className="lx-today-group">
+        {hasStatus && <GalleryStatus counts={counts} />}
+        {ai}
+      </div>
+    </section>
+  );
+}
+
+function GalleryStatus({ counts }: { counts: NonNullable<ReturnType<typeof useGalleryMonths>> }) {
+  const tr = useTr();
+  const photos = useLxPhotos();
+  const setTab = useLx(s => s.setTab);
+  const setView = useLx(s => s.setGalleryView);
   const rows = buildCoverage(counts, photos);
   const gallery = rows.reduce((a, r) => a + r.inGallery, 0);
   const sorted = rows.reduce((a, r) => a + r.seen - r.waiting, 0);

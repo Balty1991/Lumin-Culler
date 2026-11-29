@@ -358,7 +358,31 @@ export function pickGuessIds(photos: readonly PhotoView[]): string[] {
 }
 const GUESS_KEY = 'cp.guess.done';
 function guessDone(): boolean { try { return localStorage.getItem(GUESS_KEY) === '1'; } catch { return true; } }
-function markGuessDone(): void { try { localStorage.setItem(GUESS_KEY, '1'); } catch { /* fără stocare */ } }
+const guessListeners = new Set<() => void>();
+function markGuessDone(): void {
+  try { localStorage.setItem(GUESS_KEY, '1'); } catch { /* fără stocare */ }
+  for (const f of guessListeners) f();
+}
+
+/**
+ * Alegerile de verificat pentru „Te-am ghicit?” (gol cât cardul nu are ce arăta). Azi îl
+ * folosește și ca să nu pună dedesubt încă un card „AI-ul tău” cu altă chemare.
+ */
+export function useGuessIds(): string[] {
+  const photos = useLxPhotos();
+  const [hidden, setHidden] = useState(guessDone);
+  useEffect(() => {
+    const f = () => setHidden(true);
+    guessListeners.add(f);
+    return () => { guessListeners.delete(f); };
+  }, []);
+  return useMemo(() => {
+    if (hidden) return [];
+    const mine = photos.filter(p => p.aiDecided && !p.aside).sort((a, b) => b.importedAt - a.importedAt).slice(0, 300);
+    const ids = pickGuessIds(mine);
+    return ids.length >= 6 ? ids : [];
+  }, [photos, hidden]);
+}
 
 /**
  * „Te-am ghicit?” rămâne pe Azi până omul face verificarea sau o închide (raportat: apărea doar
@@ -367,15 +391,9 @@ function markGuessDone(): void { try { localStorage.setItem(GUESS_KEY, '1'); } c
  */
 export function GuessCard() {
   const tr = useTr();
-  const photos = useLxPhotos();
-  const [hidden, setHidden] = useState(guessDone);
-  const ids = useMemo(() => {
-    if (hidden) return [];
-    const mine = photos.filter(p => p.aiDecided && !p.aside).sort((a, b) => b.importedAt - a.importedAt).slice(0, 300);
-    return pickGuessIds(mine);
-  }, [photos, hidden]);
-  if (hidden || ids.length < 6) return null;
-  const close = () => { markGuessDone(); setHidden(true); };
+  const ids = useGuessIds();
+  if (ids.length === 0) return null;
+  const close = markGuessDone;
   return (
     <section className="lx-card lx-guess" role="status">
       <button className="lx-auto-close" onClick={close} aria-label={tr('lx.close')}>✕</button>

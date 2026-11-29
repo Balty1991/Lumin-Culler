@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { devUnlimitedAvailable } from '../core/entitlement';
 import { useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
@@ -38,11 +39,11 @@ export function TwinCompare({ photo, twin, onClose }: { photo: PhotoView; twin: 
       <div className="lx-twin-pair">
         <figure>
           <Thumb id={twin.id} lqip={twin.lqip} edits={twin.edits} full />
-          <figcaption><b>{tr('lx.twin.better')}</b> · AI {twin.aiScore}</figcaption>
+          <figcaption><b>{tr('lx.twin.better')}</b>{devUnlimitedAvailable && ` · AI ${twin.aiScore}`}</figcaption>
         </figure>
         <figure>
           <Thumb id={photo.id} lqip={photo.lqip} edits={photo.edits} full />
-          <figcaption><b>{tr('lx.twin.this')}</b> · AI {photo.aiScore}</figcaption>
+          <figcaption><b>{tr('lx.twin.this')}</b>{devUnlimitedAvailable && ` · AI ${photo.aiScore}`}</figcaption>
         </figure>
       </div>
       <div className="lx-twin-actions">
