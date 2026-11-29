@@ -6,6 +6,8 @@ import { useTr } from './context';
 import { formatBytes } from '../core/freedSpace';
 import { buildWeeklyReport, markWeeklyDone, weeklyDone } from './weeklyReport';
 import { Thumb } from './Thumb';
+import { photoTime } from './days';
+import { intlTag } from '../i18n';
 
 /**
  * lumin/WeeklyClean.tsx
@@ -33,6 +35,7 @@ export function WeeklyClean() {
   if (report.photos.length < 3 || weeklyDone(report.week)) return null;
 
   const ids = report.photos.map(p => p.id);
+  const when = (p: (typeof report.photos)[number]) => { const t = photoTime(p); return t ? new Date(t).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long' }) : ''; };
   const run = async () => {
     const st = useStore.getState();
     if (st.gatePremium('cleanup')) return;
@@ -53,9 +56,22 @@ export function WeeklyClean() {
         report.rejected > 0 ? tr('lx.weekly.rejected', { count: report.rejected }) : '',
         report.bytes > 0 ? tr('lx.feed.frees', { size: formatBytes(report.bytes, locale) }) : ''
       ].filter(Boolean).join(' · ')}</span>
-      <div className="lx-weekly-strip">
-        {report.photos.slice(0, 6).map(p => <span key={p.id}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>)}
-      </div>
+      {/* Fiecare poză cu ziua ei și de ce pleacă (raportat: „nu înțelegi ce ștergi, ce serii,
+          de când, la ce se referă pozele în plus”). */}
+      <ul className="lx-clean-list">
+        {report.photos.slice(0, 4).map(p => (
+          <li key={p.id}>
+            <button onClick={() => useLx.getState().openViewer(ids, ids.indexOf(p.id))}>
+              <span className="lx-clean-thumb"><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>
+              <span className="lx-clean-text">
+                <b>{when(p)}</b>
+                <small>{tr(p.status === 'rejected' ? 'lx.clean.why.rejected' : 'lx.clean.why.extra')}</small>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {report.photos.length > 4 && <small className="lx-weekly-note">{tr('lx.clean.more', { count: report.photos.length - 4 })}</small>}
       <div className="lx-decide-actions">
         <button className="lx-btn primary" disabled={busy} onClick={() => void run()}>{tr('lx.weekly.go')}</button>
         <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.feed.see')}</button>

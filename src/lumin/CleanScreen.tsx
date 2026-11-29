@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useStore } from '../state/store';
 import { useLxPhotos } from './useLxPhotos';
-import { useLx } from './lxStore';
 import { useTr } from './context';
 import { formatBytes } from '../core/freedSpace';
 import { seriesExtras } from './LumiFeed';
@@ -9,7 +8,6 @@ import { CleanupCard } from './Cleanup';
 import { Housekeeping } from './Housekeeping';
 import { VideoCleanup } from './VideoCleanup';
 import { FreedCard } from './TwinParts';
-import { Icon } from './icons';
 import { WeeklyClean } from './WeeklyClean';
 import { FolderClean } from './FolderClean';
 import { BurstTidy } from './BurstTidy';
@@ -25,7 +23,6 @@ export function CleanScreen() {
   const tr = useTr();
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
-  const openSort = useLx(s => s.openSort);
   const sum = useMemo(() => {
     const series = seriesExtras(photos);
     const rejected = photos.filter(p => !p.aside && p.status === 'rejected' && p.mediaUri);
@@ -58,16 +55,8 @@ export function CleanScreen() {
 
       <WeeklyClean />
       <BurstTidy photos={photos.filter(p => !p.aside)} />
-      {sum.series.extras.length > 0 && (
-        <button className="lx-burst-tidy" onClick={() => openSort(sum.series.extras.map(p => p.id), tr('lx.story.series.badge'))}>
-          <span className="lx-burst-tidy-icon"><Icon name="faces" size={18} /></span>
-          <span className="lx-burst-tidy-text">
-            <b>{tr('lx.story.series.title', { count: sum.series.extras.length })}</b>
-            <small>{tr('lx.story.series.sub', { sets: sum.series.sets })}</small>
-          </span>
-          <span aria-hidden="true">›</span>
-        </button>
-      )}
+      {/* Un singur card pentru serii (erau două, „79” și „85 în plus”, și nu se înțelegea
+          diferența): BurstTidy arată fiecare serie cu ziua ei și alegi ce rămâne. */}
       <CleanupCard photos={photos.filter(p => !p.aside)} />
       <FolderClean />
       <Housekeeping />

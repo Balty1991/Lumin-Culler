@@ -4,6 +4,8 @@ import { useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
 import { Icon } from './icons';
 import { Thumb } from './Thumb';
+import { photoTime } from './days';
+import { intlTag } from '../i18n';
 
 /**
  * „Seriile, dintr-o atingere”: în fiecare rafală/serie cu mai multe poze
@@ -39,6 +41,7 @@ export function BurstTidy({ photos }: { photos: readonly PhotoView[] }) {
 
 function BurstTidySheet({ groups, onClose }: { groups: Array<[string, PhotoView[]]>; onClose: () => void }) {
   const tr = useTr();
+  const locale = useStore(s => s.locale);
   const setNotice = useStore(s => s.setNotice);
   const [keep, setKeep] = useState<Record<string, string>>({});
   const [skip, setSkip] = useState<Set<string>>(new Set());
@@ -84,6 +87,8 @@ function BurstTidySheet({ groups, onClose }: { groups: Array<[string, PhotoView[
           const off = skip.has(gid);
           return (
             <section key={gid} className={off ? 'lx-tidy-group off' : 'lx-tidy-group'}>
+              {/* De când e seria și câte poze are (raportat: „ce serii, de când, de unde”). */}
+              <b className="lx-tidy-when">{new Date(photoTime(members[0])).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {tr('lx.burstTidy.groupCount', { count: members.length })}</b>
               <div className="lx-tidy-row">
                 {members.map(m => {
                   const isKeep = keep[gid] === m.id;
