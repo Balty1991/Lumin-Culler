@@ -2,6 +2,23 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.6.4
+
+```
+<ro>
+• Mai simplă: aplicația face un singur lucru, bine – îți ține galeria în ordine. Editorul a plecat.
+• Alegere mai precisă: pozele de noapte și fundalul estompat nu mai sunt luate drept mișcate; tremuratul e prins mai bine; în serie câștigă cadrul cu ochii deschiși.
+• Azi: „Ai făcut 15 poze, ți-am păstrat 5” – vezi care și de ce.
+• Curățenie: la fiecare poză, ziua și motivul.
+</ro>
+<en-US>
+• Simpler: the app does one thing well – keeps your gallery in order. The editor is gone.
+• More precise picks: night shots and blurred backgrounds no longer count as shaken; camera shake is caught better; in a burst the eyes-open frame wins.
+• Today: "You took 15 photos, I kept 5" – see which and why.
+• Clean up: the day and the reason for every photo.
+</en-US>
+```
+
 ## 3.6.3
 
 ```
