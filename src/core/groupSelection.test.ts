@@ -54,6 +54,44 @@ describe('pickBestInGroup', () => {
     expect(result).toBe('eyes-open');
   });
 
+  it('un cadru cu ochii închiși nu câștigă rafala doar fiindcă e puțin mai clar', () => {
+    // În rafală claritatea variază din zgomot cu ~20%; ochii închiși strică portretul.
+    const result = pickBestInGroup([
+      candidate({ id: 'clipit', faceCount: 1, allEyesOpen: false, bestSmile: 0.7, sharpness: 86 }),
+      candidate({ id: 'ochi', faceCount: 1, allEyesOpen: true, bestSmile: 0.7, sharpness: 62 })
+    ]);
+    expect(result).toBe('ochi');
+    // ...dar un cadru cu ochii deschiși și complet neclar nu e salvat de ochi
+    expect(pickBestInGroup([
+      candidate({ id: 'clipit', faceCount: 1, allEyesOpen: false, sharpness: 85 }),
+      candidate({ id: 'neclar', faceCount: 1, allEyesOpen: true, sharpness: 15 })
+    ])).toBe('clipit');
+  });
+
+  it('la un grup, rămâne cadrul în care nu clipește nimeni din grupul principal (calea de pe telefon)', () => {
+    // pe telefon `allEyesOpen` urmează regula omului (fața principală / jumătate din grup),
+    // deci e `true` în ambele cadre; diferența o face fracția fețelor principale
+    expect(pickBestInGroup([
+      candidate({ id: 'bunica-clipeste', faceCount: 4, allEyesOpen: true, mainEyesOpenRatio: 0.75, sharpness: 66 }),
+      candidate({ id: 'toti', faceCount: 4, allEyesOpen: true, mainEyesOpenRatio: 1, sharpness: 62 })
+    ])).toBe('toti');
+  });
+
+  it('cadrul mișcat (aparatul a tremurat) pierde în fața celui stabil, deși muchiile lui par clare', () => {
+    expect(pickBestInGroup([
+      candidate({ id: 'tremurat', sharpness: 52, motionRatio: 0.05, peakSharpness: 90 }),
+      candidate({ id: 'stabil', sharpness: 46, motionRatio: 0.38, peakSharpness: 70 })
+    ])).toBe('stabil');
+  });
+
+  it('noaptea: cadrele se compară corect și când unul e mai întunecat', () => {
+    // același detaliu, unul cu expunerea mai mică: claritatea măsurată scade doar din lumină
+    expect(pickBestInGroup([
+      candidate({ id: 'mai-luminos-dar-miscat', sharpness: 30, exposure: 30, motionRatio: 0.1 }),
+      candidate({ id: 'intunecat-clar', sharpness: 22, exposure: 16, motionRatio: 0.4 })
+    ])).toBe('intunecat-clar');
+  });
+
   it('uses groupEyesOpenRatio (not just allEyesOpen) for multi-face frames', () => {
     const result = pickBestInGroup([
       candidate({ id: 'half-closed', faceCount: 3, allEyesOpen: false, groupEyesOpenRatio: 0.33 }),

@@ -15,7 +15,7 @@
  * Intoarce CHEI de traducere, nu text: traducerea traieste in i18n.
  */
 
-import { landscapeSharpness } from './learning/ContextEngine';
+import { clippingDefect, exposureDefect, judgedSharpness, type QualitySignals } from './qualityJudge';
 
 /**
  * Pragurile de claritate, EXPORTATE — pana acum comentariul de aici promitea
@@ -26,8 +26,6 @@ import { landscapeSharpness } from './learning/ContextEngine';
  */
 export const SHARP_LOW = 45;
 export const SHARP_HIGH = 70;
-const EXPOSURE_OFF = 15;
-const CLIPPING = 0.06;
 const EYES_OPEN_OK = 0.999;
 const FRAMING_LOW = 0.35;
 const FRAMING_GOOD = 0.6;
@@ -41,8 +39,10 @@ const FRAMING_GOOD = 0.6;
  * textul explicativ vorbeste despre celalalt, cele doua ecrane se contrazic —
  * exact ce s-a raportat. Aici e singurul loc in care se alege intre ele.
  */
-export function effectiveSharpness(a: { faceCount: number; sharpness: number }): number {
-  return a.faceCount > 0 ? a.sharpness : landscapeSharpness(a.sharpness) * 100;
+export function effectiveSharpness(a: Omit<QualitySignals, 'exposure'> & { exposure?: number }): number {
+  // Și raportată la lumină, cu fundalul topit și mișcarea judecate ca atare — vezi core/qualityJudge.ts.
+  // Fără expunere cunoscută, fără corecția de întuneric.
+  return judgedSharpness({ ...a, exposure: a.exposure ?? 50 });
 }
 
 export interface MetricSummary {
@@ -50,13 +50,7 @@ export interface MetricSummary {
   tone: 'ok' | 'warn';
 }
 
-export interface TechnicalSignals {
-  faceCount: number;
-  sharpness: number;
-  exposure: number;
-  highlightClipping?: number;
-  shadowClipping?: number;
-}
+export type TechnicalSignals = QualitySignals;
 
 export interface SubjectSignals {
   faceCount: number;
@@ -82,11 +76,13 @@ export interface FramingSignals {
  */
 export function technicalSummary(a: TechnicalSignals, effectiveSharpness: number): MetricSummary {
   if (effectiveSharpness < SHARP_LOW) return { key: 'metrics.summary.technical.soft', tone: 'warn' };
-  const off = a.exposure - 50;
-  if (off < -EXPOSURE_OFF) return { key: 'metrics.summary.technical.under', tone: 'warn' };
-  if (off > EXPOSURE_OFF) return { key: 'metrics.summary.technical.over', tone: 'warn' };
-  if ((a.highlightClipping ?? 0) > CLIPPING) return { key: 'metrics.summary.technical.highlights', tone: 'warn' };
-  if ((a.shadowClipping ?? 0) > CLIPPING) return { key: 'metrics.summary.technical.shadows', tone: 'warn' };
+  // Noaptea cu luminile aprinse nu e „subexpusă”, iar cerul ei negru nu e „umbre înfundate”.
+  const exposure = exposureDefect(a);
+  if (exposure === 'dark') return { key: 'metrics.summary.technical.under', tone: 'warn' };
+  if (exposure === 'bright') return { key: 'metrics.summary.technical.over', tone: 'warn' };
+  const clipping = clippingDefect(a);
+  if (clipping === 'highlights') return { key: 'metrics.summary.technical.highlights', tone: 'warn' };
+  if (clipping === 'shadows') return { key: 'metrics.summary.technical.shadows', tone: 'warn' };
   if (effectiveSharpness >= SHARP_HIGH) return { key: 'metrics.summary.technical.clean', tone: 'ok' };
   return { key: 'metrics.summary.technical.fine', tone: 'ok' };
 }

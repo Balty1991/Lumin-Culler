@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
 import { formatBytes } from '../core/freedSpace';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
-import { DEFECT_SHARPNESS } from '../core/importPipeline';
+import { blurDefect, lowKeyWithLights } from '../core/qualityJudge';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { photoTime } from './days';
@@ -27,9 +27,12 @@ export function matchClean(p: PhotoView, kind: Kind, months: number, now = Date.
   switch (kind) {
     case 'screenshot': return p.aside === 'screenshot';
     case 'document': return p.aside === 'document';
-    case 'blurry': return !p.aside && p.personNames.length === 0 && p.sharpness < DEFECT_SHARPNESS;
+    // Aceeași judecată ca motorul (core/qualityJudge.ts): un peisaj neted, noaptea sau un
+    // subiect clar pe fundal topit nu ajung la coș ca „neclare”.
+    case 'blurry': return !p.aside && p.personNames.length === 0 && p.subjectInFocus !== true && blurDefect(p);
     case 'rejected': return p.status === 'rejected';
-    case 'dark': return !p.aside && p.personNames.length === 0 && p.exposure < 18;
+    // Întunecată, nu noaptea cu luminile aprinse (orașul, focul de tabără, tortul cu lumânări).
+    case 'dark': return !p.aside && p.personNames.length === 0 && p.exposure < 18 && !lowKeyWithLights(p);
   }
 }
 

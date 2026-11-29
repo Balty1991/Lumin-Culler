@@ -22,6 +22,7 @@ import { db, type AnalysisRecord, type ContextModelRecord, type EmbeddingMemoryR
 import { affinity, readEmbeddingMemory, recordEmbeddingDecision, resetEmbeddingMemory } from './embeddingMemory';
 import { tagAffinity, readTagMemory, recordTagDecision, resetTagMemory } from './tagMemory';
 import { hasProminentFace, subjectProminence } from '../subjectProminence';
+import { judgedSharpness } from '../qualityJudge';
 import { t, type Locale } from '../../i18n';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -665,7 +666,10 @@ export function extractFeatures(
 ): FeatureVector {
   const features: FeatureVector = {
     // "subiect uman prominent", nu "exista o fata" — vezi hasProminentSubject
-    sharpness: hasProminentSubject(a) ? a.sharpness / 100 : landscapeSharpness(a.sharpness),
+    // Raportată la lumină (noaptea nu e neclară), cu subiectul clar pe fundal
+    // topit socotit clar și cu aparatul tremurat socotit mișcat — vezi core/qualityJudge.ts.
+    // Pe o analiză veche, fără câmpurile noi, și la expunere normală: exact ca înainte.
+    sharpness: judgedSharpness(a, hasProminentSubject(a)) / 100,
     // distance from mid-exposure — lets the model learn a *preference direction*
     exposureBalance: 1 - Math.abs(a.exposure - 50) / 50,
     exposureRaw: a.exposure / 100,           // raw value → can learn "prefers darker"

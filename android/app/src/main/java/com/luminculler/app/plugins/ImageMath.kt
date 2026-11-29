@@ -112,6 +112,93 @@ object ImageMath {
         return gray
     }
 
+    // ── Fundal topit, aparat tremurat, lumini noaptea ───────────────────────
+    // Port 1:1 din src/core/sharpnessMaps.ts (acolo sunt si testele formulelor).
+    // Judecata care le foloseste e in src/core/qualityJudge.ts.
+
+    private const val PEAK_GRID = 4
+
+    /** Varianta laplacianului pe cele mai clare doua zone dintr-o grila 4x4. */
+    fun peakTileVariance(gray: FloatArray, w: Int, h: Int): Double {
+        val tw = w / PEAK_GRID
+        val th = h / PEAK_GRID
+        if (tw < 4 || th < 4) return 0.0
+        val vars = DoubleArray(PEAK_GRID * PEAK_GRID)
+        for (gy in 0 until PEAK_GRID) {
+            for (gx in 0 until PEAK_GRID) {
+                val x0 = max(1, gx * tw)
+                val x1 = min(w - 1, (gx + 1) * tw)
+                val y0 = max(1, gy * th)
+                val y1 = min(h - 1, (gy + 1) * th)
+                var sum = 0.0
+                var sumSq = 0.0
+                var n = 0
+                for (y in y0 until y1) {
+                    for (x in x0 until x1) {
+                        val i = y * w + x
+                        val lap = (gray[i - w] + gray[i + w] + gray[i - 1] + gray[i + 1] - 4 * gray[i]).toDouble()
+                        sum += lap
+                        sumSq += lap * lap
+                        n++
+                    }
+                }
+                vars[gy * PEAK_GRID + gx] = if (n > 0) max(0.0, sumSq / n - (sum / n) * (sum / n)) else 0.0
+            }
+        }
+        vars.sort()
+        return (vars[vars.size - 1] + vars[vars.size - 2]) / 2.0
+    }
+
+    /** 0..1: energia celei mai slabe din 4 directii fata de cea mai puternica. Sub ~0,2 = urma de miscare. */
+    fun motionRatio(gray: FloatArray, w: Int, h: Int): Double {
+        var eh = 0.0
+        var ev = 0.0
+        var ed1 = 0.0
+        var ed2 = 0.0
+        var n = 0
+        for (y in 1 until h - 1) {
+            for (x in 1 until w - 1) {
+                val i = y * w + x
+                val c2 = 2.0 * gray[i]
+                val dh = gray[i - 1] + gray[i + 1] - c2
+                val dv = gray[i - w] + gray[i + w] - c2
+                val d1 = gray[i - w - 1] + gray[i + w + 1] - c2
+                val d2 = gray[i - w + 1] + gray[i + w - 1] - c2
+                eh += dh * dh
+                ev += dv * dv
+                ed1 += d1 * d1
+                ed2 += d2 * d2
+                n++
+            }
+        }
+        if (n == 0) return 1.0
+        val hi = max(max(eh, ev), max(ed1, ed2))
+        if (hi / n < 1e-9) return 1.0
+        val lo = min(min(eh, ev), min(ed1, ed2))
+        return jsRound(lo / hi * 1000) / 1000
+    }
+
+    /** Luminanta (0..100) sub care stau 99% din pixeli; acelasi esantionaj (1 din 4) ca exposureScore. */
+    fun brightLevel(pixels: IntArray): Int {
+        val hist = IntArray(256)
+        var count = 0
+        var i = 0
+        while (i < pixels.size) {
+            val lum = floor(luminance(pixels[i])).toInt()
+            hist[max(0, min(255, lum))]++
+            count++
+            i += 4
+        }
+        if (count == 0) return 0
+        val need = kotlin.math.ceil(count * 0.99).toLong()
+        var acc = 0L
+        for (level in 0 until 256) {
+            acc += hist[level]
+            if (acc >= need) return jsRound(level / 255.0 * 100).toInt()
+        }
+        return 100
+    }
+
     /**
      * Catchlight ("lumina in ochi", Faza 4 — vezi FaceMeshPlugin.kt pentru
      * decupajul per-ochi care alimenteaza aici): un varf de luminanta

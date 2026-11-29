@@ -280,6 +280,10 @@ export interface PhotoView {
    */
   highlightClipping?: number;
   shadowClipping?: number;
+  /** Claritatea zonelor celor mai clare, urma de mișcare, luminile — vezi core/qualityJudge.ts. Absente la analizele vechi. */
+  peakSharpness?: number;
+  motionRatio?: number;
+  brightLevel?: number;
   /** Placeholder minuscul blurat, disponibil sincron — vezi PhotoRecord.lqip. Absent pe importuri vechi. */
   lqip?: string;
   /** Ajustari de baza non-destructive (expunere/contrast/...) — vezi core/imageAdjust.ts si PhotoRecord.edits. Absent = fara ajustari. */
@@ -1171,7 +1175,10 @@ function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined): Photo
     textCoverage: analysis?.textCoverage,
     ocrText: analysis?.ocrText,
     highlightClipping: analysis?.highlightClipping,
-    shadowClipping: analysis?.shadowClipping
+    shadowClipping: analysis?.shadowClipping,
+    peakSharpness: analysis?.peakSharpness,
+    motionRatio: analysis?.motionRatio,
+    brightLevel: analysis?.brightLevel
   };
 }
 
@@ -3853,7 +3860,11 @@ export const useStore = create<AppState>((set, get) => ({
         groupSmileRatio: m.groupSmileRatio,
         allEyesOpen: m.allEyesOpen,
         groupEyesOpenRatio: m.groupEyesOpenRatio,
+        mainEyesOpenRatio: a?.mainEyesOpenRatio,
         groupAwkwardRatio: m.groupAwkwardRatio ?? a?.groupAwkwardRatio,
+        peakSharpness: a?.peakSharpness,
+        motionRatio: a?.motionRatio,
+        brightLevel: a?.brightLevel,
         subjectInFocus: a?.subjectInFocus,
         highlightClipping: a?.highlightClipping,
         avgEyeContact: a?.avgEyeContact,

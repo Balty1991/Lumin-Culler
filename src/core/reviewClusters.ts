@@ -1,4 +1,5 @@
-import { DEFECT_SHARPNESS, DEFECT_EYES_OPEN_RATIO, hasNoRecognizableSubject } from './importPipeline';
+import { DEFECT_EYES_OPEN_RATIO, hasNoRecognizableSubject } from './importPipeline';
+import { blurDefect } from './qualityJudge';
 
 /**
  * core/reviewClusters.ts
@@ -53,6 +54,11 @@ export interface ClusterablePhoto {
   groupId?: string;
   highlightClipping?: number;
   shadowClipping?: number;
+  /** Aceleasi semnale pe care le citeste judecata clarității (core/qualityJudge.ts). */
+  subjectInFocus?: boolean;
+  peakSharpness?: number;
+  motionRatio?: number;
+  brightLevel?: number;
   /** Vezi cauza `noSubject` — aceleasi campuri pe care le citeste si motorul. */
   sceneTags?: string[];
   textCoverage?: number;
@@ -98,7 +104,9 @@ const CAUSE_ORDER: ReviewCause[] = ['blurry', 'eyesClosed', 'series', 'exposure'
 
 /** Cauza dominanta a unei poze. Vezi CAUSE_ORDER pentru ordine. */
 export function causeOf(photo: ClusterablePhoto, seriesIds: ReadonlySet<string>): ReviewCause {
-  if (photo.sharpness < DEFECT_SHARPNESS) return 'blurry';
+  // Aceeasi judecata ca motorul (hasNamedDefect): un peisaj neted, o poza de noapte
+  // sau un subiect clar pe fundal topit nu sunt „miscate”.
+  if (blurDefect(photo)) return 'blurry';
   if (photo.faceCount > 0) {
     // La un singur om, `allEyesOpen`; la grup, fractiunea — acelasi prag ca
     // motorul, ca sa nu existe doua definitii ale "ochilor inchisi".

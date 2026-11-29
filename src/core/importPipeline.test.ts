@@ -38,7 +38,9 @@ describe('toHashInput', () => {
       groupEyesOpenRatio: undefined,
       avgEyeContact: undefined,
       faceEmbeddings: [],
-      colorHarmonyScore: undefined
+      colorHarmonyScore: undefined,
+      // fără cusur numit: claritate 77, expunere 52, ochii deschiși
+      flawed: false
     });
   });
 
@@ -282,5 +284,31 @@ describe('decidePhotoStatus cu praguri adaptate', () => {
 
   it('nu slabeste nici blocarea unui subiect confirmat neclar', () => {
     expect(decidePhotoStatus(BUNA_PENTRU_LOTUL_ASTA, baseAnalysis({ faceCount: 1, subjectInFocus: false }), adaptate)).toBe('review');
+  });
+});
+
+describe('decidePhotoStatus: noaptea, mișcarea și fundalul topit', () => {
+  const portret = { faceCount: 1, faces: [{ box: [0.3, 0.2, 0.3, 0.4] as [number, number, number, number], faceScore: 1, smile: 0.7, eyesOpen: { left: 1, right: 1 }, isBlinking: false, personId: null, personName: null, similarity: 0 }] };
+
+  it('portretul reușit la lumina lumânărilor e păstrat ca orice portret reușit (întunericul nu e un cusur)', () => {
+    const noapte = baseAnalysis({ ...portret, sharpness: 34, exposure: 18, brightLevel: 96, highlightClipping: 0.01, shadowClipping: 0.12 });
+    expect(hasNamedDefect(noapte)).toBe(false);
+    expect(decidePhotoStatus(SELECT_THRESHOLD - 8, noapte)).toBe('selected');
+  });
+
+  it('același portret, doar întunecat (fără lumini), nu e aruncat, dar nici păstrat singur', () => {
+    const intunecat = baseAnalysis({ ...portret, sharpness: 34, exposure: 18, brightLevel: 32, highlightClipping: 0, shadowClipping: 0.12 });
+    expect(hasNamedDefect(intunecat)).toBe(true);
+    expect(decidePhotoStatus(SELECT_THRESHOLD - 8, intunecat)).toBe('review');
+  });
+
+  it('cadrul mișcat (aparatul a tremurat) cu scor mic e respins, deși muchiile pe o direcție par clare', () => {
+    const miscat = baseAnalysis({ ...portret, sharpness: 50, exposure: 50, motionRatio: 0.06, peakSharpness: 85 });
+    expect(decidePhotoStatus(REJECT_THRESHOLD - 5, miscat)).toBe('rejected');
+  });
+
+  it('o floare clară pe fundal topit nu primește „cusur”', () => {
+    const floare = baseAnalysis({ sharpness: 16, peakSharpness: 70, motionRatio: 0.35, sceneTags: ['flower'] });
+    expect(hasNamedDefect(floare)).toBe(false);
   });
 });

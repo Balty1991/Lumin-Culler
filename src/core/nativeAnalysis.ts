@@ -49,7 +49,7 @@ import { hasManufacturedTag } from './smartInbox';
 import type { NativeImageSource } from './nativeImageSource';
 import { record, timed, timedSync } from './stageTiming';
 import { readFaceEngine, MESH_BLINK_THRESHOLD, type FaceEngine } from './faceEngine';
-import { eyesOpenFromFlags, faceBlinks } from './blinkVerdict';
+import { eyesOpenFromFlags, faceBlinks, mainFaces } from './blinkVerdict';
 
 /**
  * Acelasi prag ca groupSmileRatio din faceAnalysis.worker.ts (web) — "zambet
@@ -816,6 +816,11 @@ export async function analyzeNative(
     groupSmileRatio: faces.length ? faces.filter(f => f.smile >= GROUP_SMILE_THRESHOLD).length / faces.length : undefined,
     // Fețele mici din fundal nu decid; râsul nu e clipit (core/blinkVerdict.ts).
     allEyesOpen: eyesOpenFromFlags(faces),
+    // Și cât din grupul principal are ochii deschiși — pentru alegerea cadrului din rafală.
+    ...(() => {
+      const main = faces.length > 1 ? mainFaces(faces) : [];
+      return main.length ? { mainEyesOpenRatio: main.filter(f => !f.isBlinking).length / main.length } : {};
+    })(),
     sceneType,
     aiScore: 0, // completat ulterior de ContextEngine.predict() in importPipeline.ts, la fel ca pe web
     analyzedAt: Date.now(),

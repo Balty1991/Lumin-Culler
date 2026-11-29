@@ -8,7 +8,8 @@ import { jankSpan } from './jankLog';
 import { decodeHeicToJpegBlob, isHeicDecodingSupported } from './nativeHeicDecoder';
 import { db, type AnalysisRecord, type PhotoRecord } from './db';
 import { analysisPool, withTimeout } from './workerPool';
-import { contextEngine, landscapeSharpness, type Prediction } from './learning/ContextEngine';
+import { contextEngine, type Prediction } from './learning/ContextEngine';
+import { blurDefect, clippingDefect, exposureDefect } from './qualityJudge';
 import { groupPhotosByHash } from './hashComparePool';
 import type { HashInput } from '../workers/hashCompare.worker';
 import { parseExif } from './exifParser';
@@ -297,9 +298,10 @@ function showsKnownPerson(analysis: Pick<AnalysisRecord, 'knownFaceCount'>): boo
  * afle care e cea care conteaza. Asa, culoarea nu e o parere despre poza — e
  * exact afirmatia "asta a contat la scor".
  */
-export const DEFECT_SHARPNESS = 45;
-const DEFECT_EXPOSURE_OFF = 15;
-const DEFECT_CLIPPING = 0.06;
+// Claritatea, expunerea si zonele arse se judeca intr-un singur loc, pentru
+// toata aplicatia — vezi core/qualityJudge.ts (intunericul nu e neclaritate,
+// fundalul topit nu e neclaritate, noaptea nu e subexpunere).
+export { DEFECT_SHARPNESS } from './qualityJudge';
 /** Sub atatea fete cu ochii deschisi, poza de grup chiar are o problema. */
 export const DEFECT_EYES_OPEN_RATIO = 0.8;
 
@@ -322,14 +324,13 @@ export const DEFECT_EYES_OPEN_RATIO = 0.8;
 export function hasNamedDefect(
   a: Pick<AnalysisRecord, 'faceCount' | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping'
     | 'allEyesOpen' | 'groupEyesOpenRatio' | 'subjectInFocus'>
+    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel'>>
 ): boolean {
-  // Claritatea se judeca altfel cand exista un om in cadru decat pe un peisaj —
-  // acelasi calcul ca in aiExplanationGenerator.effectiveSharpness.
-  const sharpness = a.faceCount > 0 ? a.sharpness : landscapeSharpness(a.sharpness) * 100;
-  if (sharpness < DEFECT_SHARPNESS) return true;
-  if (Math.abs(a.exposure - 50) > DEFECT_EXPOSURE_OFF) return true;
-  if ((a.highlightClipping ?? 0) > DEFECT_CLIPPING) return true;
-  if ((a.shadowClipping ?? 0) > DEFECT_CLIPPING) return true;
+  // Claritatea se judeca altfel cand exista un om in cadru decat pe un peisaj,
+  // raportata la lumina si cu fundalul topit socotit clar — vezi core/qualityJudge.ts.
+  if (blurDefect(a)) return true;
+  if (exposureDefect(a)) return true;
+  if (clippingDefect(a)) return true;
   if (a.subjectInFocus === false) return true;
   if (a.faceCount > 0) {
     const eyesOpen = a.groupEyesOpenRatio ?? (a.allEyesOpen ? 1 : 0);
@@ -351,7 +352,8 @@ const PET_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i
 export function decidePhotoStatus(
   score: number,
   analysis: Pick<AnalysisRecord, 'faceCount' | 'knownFaceCount' | 'sceneTags' | 'textCoverage' | 'subjectInFocus'
-    | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'allEyesOpen' | 'groupEyesOpenRatio'>,
+    | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'allEyesOpen' | 'groupEyesOpenRatio'>
+    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel'>>,
   thresholds: Thresholds = FIXED_THRESHOLDS
 ): PhotoRecord['status'] {
   const moment = isMoment(analysis as Parameters<typeof isMoment>[0]);
@@ -1011,10 +1013,15 @@ export function toHashInput(id: string, dHash: string, a: AnalysisRecord, captur
     groupSmileRatio: a.groupSmileRatio,
     allEyesOpen: a.allEyesOpen,
     groupEyesOpenRatio: a.groupEyesOpenRatio,
+    mainEyesOpenRatio: a.mainEyesOpenRatio,
     groupAwkwardRatio: a.groupAwkwardRatio,
     subjectInFocus: a.subjectInFocus,
     highlightClipping: a.highlightClipping,
     avgEyeContact: a.avgEyeContact,
+    peakSharpness: a.peakSharpness,
+    motionRatio: a.motionRatio,
+    brightLevel: a.brightLevel,
+    flawed: hasNamedDefect(a),
     faceEmbeddings: a.faces.map(f => f.embedding).filter((e): e is number[] => !!e && e.length > 0),
     imageEmbedding: a.imageEmbedding,
     clipEmbedding: a.clipEmbedding,
@@ -1794,13 +1801,14 @@ export async function importFiles(
   // multiplica cu marimea burst-ului.
   const demotedIds: string[] = [];
   const scoreById = new Map<string, number>();
-  for (const h of [...hashes, ...existingHashes]) scoreById.set(h.id, h.score ?? 0);
+  const flawedById = new Map<string, boolean>();
+  for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); }
   for (const g of groupResults) {
     // Din fiecare serie rămâne doar poza cu scorul cel mai mare. Vezi core/seriesVerdict.ts.
     const outcome = seriesVerdict(
       g.memberIds.flatMap(id => {
         const rec = recordById.get(id);
-        return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided }] : [];
+        return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided, flawed: flawedById.get(id) }] : [];
       }),
       thresholds,
       g.bestId

@@ -393,6 +393,36 @@ export interface AnalysisRecord {
   highlightClipping?: number;
   shadowClipping?: number;
   /**
+   * Claritatea celor mai clare zone din cadru (media celor mai clare două
+   * pătrate dintr-o grilă 4×4), pe aceeași scară 0..100 ca `sharpness`.
+   * Un subiect clar pe un fundal topit are `sharpness` mic și `peakSharpness`
+   * mare; o poză mișcată sau neclară le are pe amândouă mici. Absent la pozele
+   * analizate înainte de câmp — atunci judecata rămâne cea de dinainte.
+   * Vezi core/qualityJudge.ts.
+   */
+  peakSharpness?: number;
+  /**
+   * La un grup: fracția fețelor PRINCIPALE (core/blinkVerdict.mainFaces — fără
+   * trecătorii mici din fundal) cu ochii deschiși. `allEyesOpen` spune doar dacă
+   * poza e „cu ochii închiși” după regula omului (fața principală sau jumătate
+   * din grup); asta spune și când clipește UNUL singur, ca dintr-o rafală să
+   * rămână cadrul în care nu clipește nimeni. Doar la 2+ fețe; absent = nemăsurat.
+   */
+  mainEyesOpenRatio?: number;
+  /**
+   * Cât de egal e detaliul pe direcții (0..1): energia celei mai slabe din
+   * patru direcții față de cea mai puternică. Aparatul tremurat lasă o urmă
+   * într-o singură direcție, deci valoarea scade mult (sub ~0,2); o poză
+   * obișnuită stă pe la 0,26–0,5. Absent = nemăsurat.
+   */
+  motionRatio?: number;
+  /**
+   * Luminanța sub care stau 99% din pixeli (0..100). O scenă de noapte cu
+   * luminile aprinse are expunerea medie mică, dar luminile sus; o poză doar
+   * subexpusă le are pe toate jos. Absent = nemăsurat.
+   */
+  brightLevel?: number;
+  /**
    * Inclinarea orizontului fata de linia perfect orizontala, in grade (0 =
    * perfect drept). Calculata din directia dominanta a gradientilor de margine
    * — doar pentru poze fara fete (unde compozitia geometrica pe fata principala

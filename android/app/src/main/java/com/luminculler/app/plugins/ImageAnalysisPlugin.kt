@@ -112,6 +112,10 @@ class ImageAnalysisPlugin : Plugin() {
             focusBokeh.subjectSharpness,
             ImageMath.laplacianSharpness(smallGray, SMALL_SIZE, SMALL_SIZE)
         )
+        // Fundal topit, aparat tremurat, lumini noaptea — judecate in src/core/qualityJudge.ts.
+        val peakSharpness = ImageMath.varianceToSharpnessScore(ImageMath.peakTileVariance(smallGray, SMALL_SIZE, SMALL_SIZE))
+        val motionRatio = ImageMath.motionRatio(smallGray, SMALL_SIZE, SMALL_SIZE)
+        val brightLevel = ImageMath.brightLevel(smallPixels)
         val color = ImageMath.analyzeColor(smallPixels, exposure)
         val composition = ImageMath.scoreComposition(faces)
 
@@ -144,6 +148,9 @@ class ImageAnalysisPlugin : Plugin() {
         result.put("exposure", exposure)
         result.put("highlightClipping", clipping.highlight)
         result.put("shadowClipping", clipping.shadow)
+        result.put("peakSharpness", peakSharpness)
+        result.put("motionRatio", motionRatio)
+        result.put("brightLevel", brightLevel)
         horizonTiltDeg?.let { result.put("horizonTiltDeg", it) }
         result.put("ruleOfThirds", composition.ruleOfThirds)
         result.put("headroom", composition.headroom)

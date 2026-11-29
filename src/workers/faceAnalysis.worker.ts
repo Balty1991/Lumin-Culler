@@ -19,6 +19,7 @@
  *   const result = await api.analyze(photoId, Comlink.transfer(bitmap, [bitmap]));
  */
 
+import { brightLevel, motionRatio, peakTileVariance } from '../core/sharpnessMaps';
 import * as Comlink from 'comlink';
 import { Human, type Config, type FaceResult, type ObjectResult, type BackendEnum } from '@vladmandic/human';
 import type { AnalysisRecord, FaceInsight, KnownPerson } from '../core/db';
@@ -1156,6 +1157,12 @@ export class FaceAnalysisService {
     // focusul separat de fundal — vezi scoreFocusAndBokeh
     const mainObject = subjects.length === 0 ? mainObjectBox(result.object) : undefined;
     const focusBokeh = scoreFocusAndBokeh(smallGray, smallImg.width, smallImg.height, subjects, mainObject);
+    // Cele mai clare zone, urma de mișcare și luminile — vezi core/sharpnessMaps.ts și qualityJudge.ts.
+    const peakSharpness = varianceToSharpnessScore(peakTileVariance(smallGray, smallImg.width, smallImg.height));
+    const streakRatio = motionRatio(smallGray, smallImg.width, smallImg.height);
+    const lumSample: number[] = [];
+    for (let i = 0; i + 2 < smallImg.data.length; i += 16) lumSample.push(0.299 * smallImg.data[i] + 0.587 * smallImg.data[i + 1] + 0.114 * smallImg.data[i + 2]);
+    const lights = brightLevel(lumSample);
     const color = analyzeColor(smallImg, exposure);
     // balans de alb pe ten — vezi hasNaturalSkinTone; ignoram fetele unde nu s-a
     // putut masura (regiune prea mica/neutra), nu le tratam ca "nenatural"
@@ -1200,6 +1207,9 @@ export class FaceAnalysisService {
         : undefined,
       highlightClipping: clipping.highlight,
       shadowClipping: clipping.shadow,
+      peakSharpness,
+      motionRatio: streakRatio,
+      brightLevel: lights,
       ...(horizonTiltDeg !== null ? { horizonTiltDeg } : {}),
       compositionScore,
       leadingLinesDetected: leadingLines,

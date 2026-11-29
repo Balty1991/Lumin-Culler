@@ -1,5 +1,6 @@
 import { db } from '../core/db';
-import { useStore } from '../state/store';
+import { useStore, type PhotoView } from '../state/store';
+import { hasNamedDefect } from '../core/importPipeline';
 import { blendWithPrior, buildTasteModel, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
 import { readPairs } from '../core/learning/pairs';
 import { photoTime } from './days';
@@ -9,7 +10,7 @@ import { photoTime } from './days';
  * Modelul de gust personal (core/learning/personalTaste.ts) pus la lucru:
  *  - se antrenează din pozele hotărâte de om (păstrate / scoase) care au amprentă CLIP;
  *  - dacă ghicește bine alegeri nevăzute (≥70%), ajustează deciziile AI-ului:
- *      foarte probabil păstrată (≥85%) și încă „de ales” → păstrată;
+ *      foarte probabil păstrată (≥85%), încă „de ales” și fără cusur → păstrată (vezi tasteActions);
  *      foarte probabil scoasă (≤15%), fără oameni → „Nu păstrez” (din „de ales”) sau „de ales” (din păstrate);
  *      cu oameni, niciodată scoasă: cel mult rămâne „de ales”.
  * Deciziile omului nu se ating.
@@ -31,6 +32,49 @@ export function seriesPairs(photos: readonly { id: string; groupId?: string | nu
     for (const w of g.kept) for (const l of g.dropped) if (n++ < 6) out.push({ w, l });
   }
   return out;
+}
+
+/** Ce citește tasteActions dintr-o poză (un subset din PhotoView). */
+export type TastePhoto = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aside' | 'groupId' | 'faceCount' | 'allEyesOpen' | 'aiScore'
+  | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'groupEyesOpenRatio' | 'subjectInFocus'
+  | 'peakSharpness' | 'motionRatio' | 'brightLevel'>;
+
+/** Peste atât, gustul tău spune „ai păstra-o”; sub TASTE_DROP, „n-ai păstra-o”. */
+const TASTE_KEEP = 0.85;
+const TASTE_DROP = 0.15;
+
+/**
+ * Ce mută gustul, din pozele încă hotărâte de AI. Pură, ca să se poată testa.
+ *
+ * Gustul vine din amprenta CLIP, care spune CE e în poză, nu dacă e reușită:
+ * o poză mișcată cu copilul tău seamănă perfect cu pozele pe care le păstrezi.
+ * De aceea gustul nu are voie să păstreze singur:
+ *  - o poză cu un cusur numit (mișcată, prost expusă, ochii închiși, subiectul neclar);
+ *  - o poză deja la „Nu păstrez” (acolo a ajuns pentru un cusur, sau fiindcă era
+ *    dublura mai slabă dintr-o serie — „de ales” înseamnă doar ce e încă nehotărât);
+ *  - un al doilea cadru dintr-o serie care are deja unul păstrat (raportat de
+ *    multe ori: „toate pozele aproape identice păstrate”).
+ */
+export function tasteActions(photos: readonly TastePhoto[], probOf: (p: TastePhoto) => number | undefined): { keep: string[]; toReview: string[]; drop: string[] } {
+  const seriesKept = new Set(photos.filter(p => p.groupId && p.status === 'selected').map(p => p.groupId as string));
+  const keep: string[] = [], toReview: string[] = [], drop: string[] = [];
+  for (const p of photos) {
+    if (p.aiDecided === false || p.aside) continue;
+    const prob = probOf(p);
+    if (prob === undefined) continue;
+    const people = (p.faceCount ?? 0) > 0;
+    if (prob >= TASTE_KEEP) {
+      const undecided = p.status !== 'selected' && p.status !== 'rejected';
+      if (!undecided || p.allEyesOpen === false || hasNamedDefect(p)) continue;
+      if (p.groupId && seriesKept.has(p.groupId)) continue;
+      keep.push(p.id);
+      if (p.groupId) seriesKept.add(p.groupId);
+    } else if (prob <= TASTE_DROP && !people) {
+      if (p.status === 'selected') toReview.push(p.id);
+      else if (p.status !== 'rejected') drop.push(p.id);
+    }
+  }
+  return { keep, toReview, drop };
 }
 
 export interface TasteRun { trained: boolean; accuracy: number; n: number; kept: number; dropped: number }
@@ -77,19 +121,10 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     all.forEach((p, i) => { const e = allA[i]?.clipEmbedding; if (e?.length) tasteById.set(p.id, Math.round(blendWithPrior(model, e, p.aiScore / 100) * 1000) / 1000); });
     if (tasteById.size) useStore.setState(s => ({ photos: s.photos.map(p => (tasteById.has(p.id) ? { ...p, tasteP: tasteById.get(p.id) } : p)) }));
 
-    const open = st.photos.filter(p => p.aiDecided !== false && !p.aside);
-    const openA = open.map(p => allA[all.indexOf(p)]);
-    const keep: string[] = [], toReview: string[] = [], drop: string[] = [];
-    open.forEach((p, i) => {
-      const e = openA[i]?.clipEmbedding;
-      if (!e?.length) return;
-      const prob = blendWithPrior(model, e, p.aiScore / 100);
-      const people = (p.faceCount ?? 0) > 0;
-      if (prob >= 0.85 && p.status !== 'selected' && p.allEyesOpen !== false) keep.push(p.id);
-      else if (prob <= 0.15 && !people) {
-        if (p.status === 'selected') toReview.push(p.id);
-        else if (p.status !== 'rejected') drop.push(p.id);
-      }
+    const embOfAll = new Map(all.map((p, i) => [p.id, allA[i]?.clipEmbedding]));
+    const { keep, toReview, drop } = tasteActions(st.photos, p => {
+      const e = embOfAll.get(p.id);
+      return e?.length ? blendWithPrior(model, e, p.aiScore / 100) : undefined;
     });
     const kept = keep.length ? await st.promoteAutoPicks(keep) : 0;
     if (toReview.length) await useStore.getState().softenAutoKeeps(toReview);

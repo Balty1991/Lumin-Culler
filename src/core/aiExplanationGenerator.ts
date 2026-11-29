@@ -23,6 +23,7 @@
 import type { AnalysisRecord, ContextModelRecord } from './db';
 import { explainFactors } from './learning/ContextEngine';
 import { effectiveSharpness, SHARP_HIGH, SHARP_LOW } from './metricSummary';
+import { exposureDefect, lowKeyWithLights } from './qualityJudge';
 import { plural, t, type Locale } from '../i18n';
 
 /**
@@ -323,16 +324,18 @@ export function generateSuggestions(a: AnalysisRecord, locale: Locale = 'ro'): S
   if (effectiveSharpness(a) < 45) {
     s.push({ text: t(locale, 'aiSuggest.blur'), when: 'nextTime' });
   }
-  const exposureDiff = a.exposure - 50;
-  if (exposureDiff < -15) {
+  // Aceeași judecată ca decizia (core/qualityJudge.ts): noaptea nu e „subexpusă”.
+  const exposure = exposureDefect(a);
+  if (exposure === 'dark') {
     s.push({ text: t(locale, 'aiSuggest.underexposed'), when: 'nextTime' });
-  } else if (exposureDiff > 15) {
+  } else if (exposure === 'bright') {
     s.push({ text: t(locale, 'aiSuggest.overexposed'), when: 'nextTime' });
   }
-  if ((a.highlightClipping ?? 0) > 0.06) {
+  const night = lowKeyWithLights(a);
+  if ((a.highlightClipping ?? 0) > (night ? 0.12 : 0.06)) {
     s.push({ text: t(locale, 'aiSuggest.highlights'), when: 'now', fix: 'highlights' });
   }
-  if ((a.shadowClipping ?? 0) > 0.06) {
+  if (!night && (a.shadowClipping ?? 0) > 0.06) {
     s.push({ text: t(locale, 'aiSuggest.shadows'), when: 'now', fix: 'shadows' });
   }
   if (a.iso !== undefined && a.iso >= 1600) {

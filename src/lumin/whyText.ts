@@ -1,4 +1,5 @@
 import { reasonsFor, type ReasonInput } from './reasons';
+import { judgedSharpness } from '../core/qualityJudge';
 
 /**
  * lumin/whyText.ts
@@ -86,7 +87,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   if (keep && k.bestOfSeries) add(tr('lx.why2.bestOfSeries'), tr('lx.reason.best'), 'good');
 
   // 5. Ce se vede în poză. Fundalul topit cu subiectul clar nu e „mișcată”.
-  const focusOnly = p.sharpness < 40 && p.subjectInFocus === true;
+  const focusOnly = judgedSharpness(p) < 40 && p.subjectInFocus === true;
   const seen = reasonsFor({ ...p, sharpness: focusOnly ? 60 : p.sharpness })
     .filter(r => r.key !== 'lx.reason.series' && !r.key.startsWith('lx.reason.aside'));
   if (keep && focusOnly) add(tr('lx.why2.focus'), tr('lx.why2.chip.focus'), 'good');

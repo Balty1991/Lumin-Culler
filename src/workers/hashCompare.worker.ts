@@ -54,6 +54,12 @@ export interface HashInput extends Partial<Omit<GroupCandidate, 'id'>> {
   capturedAt?: number;
   /** `capturedAt` vine din EXIF, nu din data fisierului — vezi closeInTimeTo. */
   capturedAtExact?: boolean;
+  /**
+   * Cadrul are un cusur numit (neclar/mișcat, ochii închiși, subiectul neclar,
+   * prost expus) — vezi hasNamedDefect. Folosit de core/seriesVerdict.ts: un
+   * cadru cu cusur nu păstrează momentul când unul curat are scorul apropiat.
+   */
+  flawed?: boolean;
 }
 
 export interface GroupUpdate {
@@ -697,10 +703,14 @@ export class HashCompareService {
           groupSmileRatio: m.groupSmileRatio,
           allEyesOpen: m.allEyesOpen ?? true,
           groupEyesOpenRatio: m.groupEyesOpenRatio,
+          mainEyesOpenRatio: m.mainEyesOpenRatio,
           groupAwkwardRatio: m.groupAwkwardRatio,
           subjectInFocus: m.subjectInFocus,
           highlightClipping: m.highlightClipping,
-          avgEyeContact: m.avgEyeContact
+          avgEyeContact: m.avgEyeContact,
+          peakSharpness: m.peakSharpness,
+          motionRatio: m.motionRatio,
+          brightLevel: m.brightLevel
         })), learnedWeight);
         for (const m of members) onUpdate?.({ photoId: m.id, groupId });
         groups.push({ groupId, memberIds: members.map(m => m.id), bestId });

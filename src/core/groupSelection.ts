@@ -13,6 +13,8 @@
  * circulare sau a trage tot bundle-ul aplicatiei intr-un worker.
  */
 
+import { judgedSharpness } from './qualityJudge';
+
 export interface GroupCandidate {
   id: string;
   sharpness: number;              // 0..100
@@ -23,6 +25,8 @@ export interface GroupCandidate {
   groupSmileRatio?: number;        // 0..1, doar la faceCount > 1
   allEyesOpen: boolean;
   groupEyesOpenRatio?: number;     // 0..1, doar la faceCount > 1
+  /** Fractia fetelor principale cu ochii deschisi (AnalysisRecord.mainEyesOpenRatio), cand groupEyesOpenRatio lipseste. */
+  mainEyesOpenRatio?: number;
   avgEyeContact?: number;          // 0..1
   /**
    * Fractiune de fete prinse "la mijlocul vorbirii"/cascat (vezi
@@ -37,6 +41,10 @@ export interface GroupCandidate {
   subjectInFocus?: boolean;
   /** Fractiune de pixeli arsi in highlights, 0..1 — absent = neutru. */
   highlightClipping?: number;
+  /** Claritatea zonelor celor mai clare, urma de miscare, luminile — vezi core/qualityJudge.ts. Absente = neutru. */
+  peakSharpness?: number;
+  motionRatio?: number;
+  brightLevel?: number;
   /** Scorul dat de motorul invatat (0..100). Absent = se foloseste doar ierarhia fixa de mai jos. */
   aiScore?: number;
   /**
@@ -49,6 +57,17 @@ export interface GroupCandidate {
 
 /** Cat ramane din claritatea globala cand subiectul insusi e confirmat neclar — vezi fixedScore. */
 const SUBJECT_BLUR_DISCOUNT = 0.6;
+
+/**
+ * Cat costa ochii inchisi ai fetei principale, pe langa partea lor din `faceQuality`.
+ *
+ * Fara asta, ochii valorau 0.075 din scor (jumatate din 0.15), adica mai putin
+ * decat o diferenta de ~20% de claritate intre doua cadre din aceeasi rafala —
+ * iar intr-o rafala claritatea variaza exact atat, din zgomot. Cadrul cu ochii
+ * inchisi, putin mai clar, castiga seria, iar cel bun era respins. Un om nu
+ * alege asa: ochii inchisi strica portretul, oricat de clar ar fi.
+ */
+const BLINK_PENALTY = 0.1;
 
 /**
  * Scor compozit 0..1 pentru un candidat — nu doar un tiebreak lexicografic
@@ -67,7 +86,7 @@ function fixedScore(c: GroupCandidate): number {
   const faceQuality = c.faceCount > 0
     ? Math.max(0,
         0.5 * (c.faceCount > 1 ? c.groupSmileRatio ?? c.bestSmile : c.bestSmile)
-        + 0.5 * (c.faceCount > 1 ? c.groupEyesOpenRatio ?? (c.allEyesOpen ? 1 : 0) : (c.allEyesOpen ? 1 : 0))
+        + 0.5 * (c.faceCount > 1 ? c.groupEyesOpenRatio ?? c.mainEyesOpenRatio ?? (c.allEyesOpen ? 1 : 0) : (c.allEyesOpen ? 1 : 0))
         - (c.groupAwkwardRatio ?? 0))
     : 0.5;
   const eyeContact = c.avgEyeContact ?? 0.5;
@@ -82,7 +101,15 @@ function fixedScore(c: GroupCandidate): number {
   // ramana criteriul dominant cu greutatea ei intreaga — un cadru complet neclar
   // nu are voie sa castige o serie oricat de bine ar sta la restul.
   // Necunoscut (absent, web/inregistrari vechi) nu sconteaza nimic.
-  const clarity = (c.sharpness / 100) * (c.subjectInFocus === false ? SUBJECT_BLUR_DISCOUNT : 1);
+  // Claritatea judecata ca la decizie (noaptea nu e neclara, aparatul tremurat e miscat) —
+  // vezi core/qualityJudge.ts. Fara campurile noi si la expunere normala, cu un om in cadru:
+  // exact claritatea masurata.
+  const judged = judgedSharpness({
+    faceCount: c.faceCount, sharpness: c.sharpness, exposure: c.exposure, subjectInFocus: c.subjectInFocus,
+    peakSharpness: c.peakSharpness, motionRatio: c.motionRatio, brightLevel: c.brightLevel
+  });
+  const clarity = (judged / 100) * (c.subjectInFocus === false ? SUBJECT_BLUR_DISCOUNT : 1);
+  const blink = c.faceCount > 0 && !c.allEyesOpen ? BLINK_PENALTY : 0;
   // Highlights arse: dintre defectele care despart doua cadre dintr-o rafala,
   // singurul complet ireparabil la editare — detaliul chiar lipseste din fisier.
   const highlights = 1 - Math.min(1, Math.max(0, c.highlightClipping ?? 0));
@@ -92,7 +119,8 @@ function fixedScore(c: GroupCandidate): number {
     0.07 * highlights +
     0.18 * (c.compositionScore ?? 0.5) +
     0.15 * faceQuality +
-    0.07 * eyeContact
+    0.07 * eyeContact -
+    blink
   );
 }
 

@@ -13,6 +13,14 @@
  *   sub pragul de respingere: nu se aruncă tot momentul, dar nici nu se laudă);
  * - celelalte sunt respinse.
  * Egalitățile se rup după alegerea grupării (`preferredId`), apoi după id.
+ *
+ * Două excepții, fiindcă într-o rafală scorul diferă adesea din zgomot:
+ * - un cadru cu cusur numit (ochii închiși, mișcat, subiectul neclar) nu
+ *   păstrează momentul când un cadru curat are scorul cel mult FLAW_MARGIN
+ *   mai mic — altfel câștiga seria cel cu ochii închiși, cu 2 puncte în plus;
+ * - la cel mult NOISE_MARGIN puncte de primul, câștigă alegerea grupării
+ *   (`preferredId`: ochii, zâmbetul, claritatea, gustul tău — vezi
+ *   core/groupSelection.ts), nu o zecimală de scor.
  * Documentele și capturile nu intră în serii (vezi asideOf).
  *
  * Fără dependințe de DB: primește membri, întoarce statusurile noi.
@@ -25,7 +33,14 @@ export interface SeriesMember {
   status: PhotoStatus;
   /** false = l-a decis omul; nu se schimbă. Absent = motorul. */
   aiDecided?: boolean;
+  /** Are un cusur numit (vezi hasNamedDefect). Absent = fără cusur cunoscut. */
+  flawed?: boolean;
 }
+
+/** Cu cât poate fi mai mic scorul unui cadru curat ca să-l înlocuiască pe primul, care are un cusur. */
+export const FLAW_MARGIN = 12;
+/** Sub atâtea puncte, diferența de scor dintr-o rafală e zgomot: decide alegerea grupării. */
+export const NOISE_MARGIN = 3;
 
 export interface SeriesOutcome {
   keepId: string;
@@ -44,7 +59,15 @@ export function seriesVerdict(
     || (a.id === preferredId ? -1 : b.id === preferredId ? 1 : 0)
     || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   );
-  const keep = ranked[0];
+  let keep = ranked[0];
+  if (keep.flawed) {
+    const clean = ranked.find(m => !m.flawed && m.score >= keep.score - FLAW_MARGIN);
+    if (clean) keep = clean;
+  }
+  const preferred = preferredId !== undefined ? ranked.find(m => m.id === preferredId) : undefined;
+  if (preferred && preferred !== keep && preferred.score >= keep.score - NOISE_MARGIN && (!preferred.flawed || keep.flawed)) {
+    keep = preferred;
+  }
   const changes = new Map<string, PhotoStatus>();
   for (const m of members) {
     if (m.aiDecided === false) continue;

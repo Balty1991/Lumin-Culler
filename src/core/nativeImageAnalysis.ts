@@ -17,6 +17,10 @@ export interface NativeImageAnalysisResult {
   exposure: number;
   highlightClipping: number;
   shadowClipping: number;
+  /** Absente pe un APK mai vechi decât câmpurile — vezi AnalysisRecord.peakSharpness/motionRatio/brightLevel. */
+  peakSharpness?: number;
+  motionRatio?: number;
+  brightLevel?: number;
   horizonTiltDeg?: number;
   ruleOfThirds: number;
   headroom: number;

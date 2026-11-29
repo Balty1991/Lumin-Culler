@@ -43,4 +43,40 @@ describe('seriesVerdict', () => {
   it('o poză singură nu e serie', () => {
     expect(seriesVerdict([{ id: 'a', score: 50, status: 'review' }], T)).toBeNull();
   });
+
+  it('cadrul cu ochii închiși nu păstrează momentul când unul curat are scorul apropiat', () => {
+    const out = seriesVerdict([
+      { id: 'clipit', score: 82, status: 'selected', flawed: true },
+      { id: 'bun', score: 74, status: 'rejected' },
+      { id: 'slab', score: 50, status: 'rejected' }
+    ], T)!;
+    expect(out.keepId).toBe('bun');
+    expect(Object.fromEntries(out.changes)).toEqual({ clipit: 'rejected', bun: 'selected' });
+  });
+
+  it('...dar nici nu aruncă un cadru mult mai bun pentru unul curat, slab', () => {
+    const out = seriesVerdict([
+      { id: 'clipit', score: 90, status: 'selected', flawed: true },
+      { id: 'moale', score: 60, status: 'review' }
+    ], T)!;
+    expect(out.keepId).toBe('clipit');
+  });
+
+  it('la o diferență de zgomot, decide alegerea grupării (ochi, zâmbet, claritate), nu zecimala', () => {
+    const out = seriesVerdict([
+      { id: 'a', score: 80, status: 'selected' },
+      { id: 'b', score: 78, status: 'review' }
+    ], T, 'b')!;
+    expect(out.keepId).toBe('b');
+    // peste marjă, scorul rămâne regula
+    expect(seriesVerdict([
+      { id: 'a', score: 85, status: 'selected' },
+      { id: 'b', score: 78, status: 'review' }
+    ], T, 'b')!.keepId).toBe('a');
+    // alegerea grupării nu aduce înapoi un cadru cu cusur peste unul curat
+    expect(seriesVerdict([
+      { id: 'a', score: 80, status: 'selected' },
+      { id: 'b', score: 79, status: 'review', flawed: true }
+    ], T, 'b')!.keepId).toBe('a');
+  });
 });

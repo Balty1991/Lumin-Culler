@@ -1,0 +1,168 @@
+/**
+ * core/qualityJudge.ts
+ * „E neclară? E prea întunecată?” spus o singură dată, pentru toată aplicația:
+ * decizia de la import (hasNamedDefect), scorul (ContextEngine), explicațiile,
+ * Curățenia pe criterii și alegerea cadrului dintr-o serie citesc de aici.
+ *
+ * Ce repară față de citirea directă a lui `sharpness` / `exposure`:
+ *
+ *  1. Întunericul nu e neclaritate. Claritatea e varianța laplacianului, care
+ *     crește cu contrastul: aceeași scenă, de 3 ori mai întunecată, iese de ~3
+ *     ori „mai neclară”, deși e la fel de clară. Măsurat pe pozele reale din
+ *     docs/real-photo-samples (vezi qualityJudge.eval.test.ts): întunecate
+ *     controlat, 16 din 20 ieșeau „neclare”; acum 3. Sub expunerea 40, claritatea se
+ *     raportează la luminozitate (cel mult ×2,5).
+ *
+ *  2. Fundalul topit nu e neclaritate. Fără oameni în cadru, claritatea era
+ *     media pe tot cadrul, deci o floare clară pe un fundal estompat ieșea
+ *     „neclară”. Acum contează și cele mai clare zone (`peakSharpness`).
+ *
+ *  3. Mișcat e altceva decât neclar. Aparatul tremurat lasă detaliul într-o
+ *     singură direcție (`motionRatio` mic); acolo zonele „clare” sunt doar
+ *     muchiile paralele cu mișcarea, deci nu salvează poza.
+ *
+ *  4. Noaptea nu e o poză subexpusă. Un oraș noaptea are media mică, dar
+ *     luminile sus (`brightLevel`, zone arse mici); o poză doar întunecată le
+ *     are pe toate jos. Cerul negru al nopții nici nu e „umbre înfundate”.
+ *
+ * Toate câmpurile noi sunt opționale: o analiză veche, fără ele, e judecată
+ * exact ca înainte (cu excepția punctului 1, care are nevoie doar de expunere).
+ *
+ * Fără dependințe: folosit și din workere (gruparea seriilor).
+ */
+
+/** Sub atât (scara 0..100, după judecată), poza e neclară. */
+export const DEFECT_SHARPNESS = 45;
+/** Peste atâtea puncte față de 50, expunerea e un defect (dacă nu e noapte, vezi mai jos). */
+export const DEFECT_EXPOSURE_OFF = 15;
+/** Peste această fracțiune de pixeli arși / înfundați, se pierde detaliu. */
+export const DEFECT_CLIPPING = 0.06;
+
+export interface QualitySignals {
+  faceCount: number;
+  sharpness: number;
+  exposure: number;
+  highlightClipping?: number;
+  shadowClipping?: number;
+  subjectInFocus?: boolean;
+  peakSharpness?: number;
+  motionRatio?: number;
+  brightLevel?: number;
+}
+
+/**
+ * Peisajele n-au o față după care să judeci, deci claritatea lor globală se
+ * citește pe o curbă mai blândă (gamma 0,6): cer, ceață, apă sunt netede
+ * fără să fie neclare. Aceeași curbă ca înainte (ContextEngine.landscapeSharpness).
+ */
+export function landscapeCurve(raw: number): number {
+  return Math.pow(Math.max(0, Math.min(100, raw)) / 100, 0.6) * 100;
+}
+
+/** Sub expunerea asta, claritatea se raportează la luminozitate. */
+const DARK_REFERENCE = 40;
+/** Cel mult de atâtea ori: zgomotul unei poze foarte întunecate nu trebuie să pară detaliu. */
+const DARK_GAIN_MAX = 2.5;
+
+/** Cu cât se înmulțește claritatea măsurată, după cât de întunecată e poza. */
+export function darkGain(exposure: number): number {
+  if (!Number.isFinite(exposure) || exposure >= DARK_REFERENCE) return 1;
+  return Math.min(DARK_GAIN_MAX, DARK_REFERENCE / Math.max(1, exposure));
+}
+
+/**
+ * Urma aparatului tremurat. Pe pozele reale nemișcate, cea mai slabă direcție
+ * are cel puțin ~0,26 din energia celei mai puternice; mișcate controlat (4–7
+ * pixeli, orizontal sau pe diagonală), sub 0,2 în 57 din 60.
+ */
+const STREAK_RATIO = 0.2;
+/**
+ * O textură chiar clară și pe o singură direcție (jaluzele, un gard, dungi)
+ * are și ea `motionRatio` mic — dar are claritatea mare. Mișcatele măsurate
+ * stau sub ~55 (claritatea măsurată, fără corecția de întuneric); peste prag
+ * nu se mai numește mișcare.
+ */
+const STREAK_MAX_SHARPNESS = 65;
+
+/** Aparatul a tremurat: detaliul a rămas într-o singură direcție, iar poza nu e clară. */
+export function cameraShake(a: QualitySignals): boolean {
+  if (a.motionRatio === undefined || !Number.isFinite(a.motionRatio)) return false;
+  // Fața e clară față de fundal: aparatul a stat, s-a mișcat (eventual) fundalul.
+  if (a.faceCount > 0 && a.subjectInFocus === true) return false;
+  return a.motionRatio < STREAK_RATIO && a.sharpness < STREAK_MAX_SHARPNESS;
+}
+
+/**
+ * Cât din claritatea celor mai clare zone contează: un subiect clar mic pe
+ * un fundal topit nu e totuna cu o poză clară peste tot, dar nici neclară.
+ */
+const PEAK_SHARE = 0.8;
+
+/**
+ * Claritatea, așa cum o judecă un om, 0..100: raportată la luminozitate,
+ * cu subiectul clar pe fundal topit socotit clar și cu mișcarea socotită mișcare.
+ *
+ * @param humanSubject cadrul e judecat după un om (implicit: are fețe). ContextEngine
+ *   trimite aici „subiect uman prominent”, ca un trecător mic să nu schimbe judecata.
+ */
+export function judgedSharpness(a: QualitySignals, humanSubject = a.faceCount > 0): number {
+  const gain = darkGain(a.exposure);
+  const raw = Math.min(100, Math.max(0, a.sharpness) * gain);
+  const shaken = cameraShake(a);
+  let judged: number;
+  if (humanSubject) judged = raw;
+  else {
+    const peak = !shaken && a.peakSharpness !== undefined && Number.isFinite(a.peakSharpness)
+      ? Math.min(100, Math.max(0, a.peakSharpness) * gain * PEAK_SHARE)
+      : 0;
+    judged = landscapeCurve(Math.max(raw, peak));
+  }
+  return shaken ? Math.min(judged, DEFECT_SHARPNESS - 1) : judged;
+}
+
+/** E neclară sau mișcată (subiectul confirmat neclar se numără separat, în hasNamedDefect). */
+export function blurDefect(a: QualitySignals): boolean {
+  return judgedSharpness(a) < DEFECT_SHARPNESS;
+}
+
+/** Sub atât, cadrul e practic negru (buzunar, capac): nu poate fi „noapte”. */
+const BLACK_FRAME_EXPOSURE = 6;
+/** Peste atât, cele mai luminoase 1% din cadru sunt lumini adevărate (felinare, ferestre, ecrane). */
+const NIGHT_BRIGHT_LEVEL = 60;
+/** Sau: măcar atâția pixeli arși, adică surse de lumină în cadru. */
+const NIGHT_LIGHTS = 0.003;
+/** O scenă de noapte are lumini arse; abia peste atât e prea mult. */
+const NIGHT_HIGHLIGHT_CLIPPING = 0.12;
+
+/**
+ * Scenă de noapte / în semiîntuneric, cu lumini în cadru: întunecată deliberat,
+ * nu subexpusă. Măsurat: 17 din 20 de scene de noapte (luminile aprinse), 0 din
+ * 20 de poze doar întunecate.
+ */
+export function lowKeyWithLights(a: Pick<QualitySignals, 'exposure' | 'brightLevel' | 'highlightClipping'>): boolean {
+  if (!(a.exposure < 50 - DEFECT_EXPOSURE_OFF) || a.exposure < BLACK_FRAME_EXPOSURE) return false;
+  return (a.brightLevel ?? 0) >= NIGHT_BRIGHT_LEVEL || (a.highlightClipping ?? 0) >= NIGHT_LIGHTS;
+}
+
+/** Peste atâta expunere medie, poza e arsă oricum ar fi. */
+const BRIGHT_ALWAYS = 80;
+/** Între 65 și 80, „prea luminoasă” cere și detaliu pierdut în lumini: zăpada, plaja, un perete alb nu sunt arse. */
+const BRIGHT_CLIPPING = 0.02;
+
+/** Expunerea e un defect: prea întunecată (fără să fie noapte) sau arsă. */
+export function exposureDefect(a: Pick<QualitySignals, 'exposure' | 'brightLevel' | 'highlightClipping'>): 'dark' | 'bright' | null {
+  const off = a.exposure - 50;
+  if (off < -DEFECT_EXPOSURE_OFF) return lowKeyWithLights(a) ? null : 'dark';
+  if (off > DEFECT_EXPOSURE_OFF) {
+    if (a.exposure > BRIGHT_ALWAYS || a.highlightClipping === undefined || a.highlightClipping > BRIGHT_CLIPPING) return 'bright';
+  }
+  return null;
+}
+
+/** Detaliu pierdut în lumini sau în umbre. Noaptea, cerul negru și felinarele arse sunt firești. */
+export function clippingDefect(a: Pick<QualitySignals, 'exposure' | 'brightLevel' | 'highlightClipping' | 'shadowClipping'>): 'highlights' | 'shadows' | null {
+  const night = lowKeyWithLights(a);
+  if ((a.highlightClipping ?? 0) > (night ? NIGHT_HIGHLIGHT_CLIPPING : DEFECT_CLIPPING)) return 'highlights';
+  if (!night && (a.shadowClipping ?? 0) > DEFECT_CLIPPING) return 'shadows';
+  return null;
+}

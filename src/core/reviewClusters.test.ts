@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clusterReviewQueue, causeOf, worthSummarising, MIN_QUEUE_FOR_SUMMARY, type ClusterablePhoto } from './reviewClusters';
-import { DEFECT_SHARPNESS, DEFECT_EYES_OPEN_RATIO, hasNoRecognizableSubject } from './importPipeline';
+import { DEFECT_SHARPNESS, DEFECT_EYES_OPEN_RATIO, hasNamedDefect, hasNoRecognizableSubject } from './importPipeline';
 
 /**
  * core/reviewClusters.test.ts
@@ -28,8 +28,14 @@ describe('cauza dominanta', () => {
     // Poza care intra in "neclare" trebuie sa fie exact poza pentru care bara de
     // claritate se face rosie in panoul de metrici. Doua praguri ar insemna
     // doua pareri in aceeasi aplicatie.
-    expect(causeOf(poza({ id: 'a', sharpness: DEFECT_SHARPNESS - 0.01 }), fara)).toBe('blurry');
-    expect(causeOf(poza({ id: 'b', sharpness: DEFECT_SHARPNESS }), fara)).toBe('other');
+    // Cu un om in cadru, claritatea se citeste direct.
+    expect(causeOf(poza({ id: 'a', faceCount: 1, sharpness: DEFECT_SHARPNESS - 0.01 }), fara)).toBe('blurry');
+    expect(causeOf(poza({ id: 'b', faceCount: 1, sharpness: DEFECT_SHARPNESS }), fara)).toBe('other');
+    // Fara oameni, motorul judeca peisajul pe curba lui (si hasNamedDefect la fel):
+    // un cer neted, masurat 30, nu e „miscat”.
+    const peisaj = poza({ id: 'c', sharpness: 30 });
+    expect(causeOf(peisaj, fara)).toBe('other');
+    expect(hasNamedDefect({ ...peisaj, groupEyesOpenRatio: undefined })).toBe(false);
   });
 
   it('foloseste EXACT pragul motorului pentru ochi, la grup', () => {
