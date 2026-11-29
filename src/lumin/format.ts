@@ -21,9 +21,17 @@ export function daySummary(d: Day, tr: Tr): string {
   const memories = d.photos.length - d.aside.length;
   const parts: string[] = [];
   if (memories > 0) {
-    parts.push(`${tr(plural(memories, 'lx.count.photos.one', 'lx.count.photos'), { count: memories })} → ${tr(plural(d.kept.length, 'lx.count.kept.one', 'lx.count.kept'), { count: d.kept.length })}`);
+    parts.push(`${tr(plural(memories, 'lx.count.photos.one', 'lx.count.photos'), { count: memories })}: ${tr(plural(d.kept.length, 'lx.count.kept.one', 'lx.count.kept'), { count: d.kept.length })}`);
   }
-  if (d.aside.length > 0) parts.push(tr(plural(d.aside.length, 'lx.count.docs.one', 'lx.count.docs'), { count: d.aside.length }));
-  if (d.series.length > 0) parts.push(tr(plural(d.series.length, 'lx.count.series.one', 'lx.count.series'), { count: d.series.length }));
+  // Capturile nu intră în „poze”: spuse ca un plus, să nu pară că nu se adună.
+  if (d.aside.length > 0) parts.push(`+ ${tr(plural(d.aside.length, 'lx.count.docs.one', 'lx.count.docs'), { count: d.aside.length })}`);
+  return parts.join(' · ');
+}
+
+/** „1 păstrată · 10 de decis · 4 la Nu păstrez”: cele trei care fac totalul zilei. */
+export function dayBreakdown(d: Day, tr: Tr): string {
+  const parts = [tr(plural(d.kept.length, 'lx.count.kept.one', 'lx.count.kept'), { count: d.kept.length })];
+  if (d.waiting.length) parts.push(tr('lx.count.waiting', { count: d.waiting.length }));
+  if (d.rejected.length) parts.push(tr('lx.count.out', { count: d.rejected.length }));
   return parts.join(' · ');
 }

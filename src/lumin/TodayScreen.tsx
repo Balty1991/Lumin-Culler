@@ -26,7 +26,7 @@ import { Thumb } from './Thumb';
 import { readTwin } from './twin';
 import { AutonomyOfferCard } from './TwinParts';
 import { plural } from '../i18n';
-import { dayLabel, daySummary } from './format';
+import { dayLabel, daySummary, dayBreakdown } from './format';
 import { buildCoverage, useGalleryMonths } from './coverage';
 import { onThisDay } from './momentAlbums';
 import { StoryButton } from './Story';
@@ -209,6 +209,12 @@ export function TodayScreen() {
                     ? tr(plural(today.waiting.length, 'lx.today.keptNone.ask.one', 'lx.today.keptNone.ask'), { count: today.waiting.length })
                     : tr('lx.today.keptNone')}</em>
             </h1>
+            {/* Cifrele zilei spuse pe nume, cu acces la toate pozele (raportat: „scrie 15, dar în
+                dreapta sunt 10, nu mai înțelegi nimic”). */}
+            {today.aside.length > 0 && <p className="lx-sub">{tr(plural(today.aside.length, 'lx.today.asideSep.one', 'lx.today.asideSep'), { count: today.aside.length })}</p>}
+            <button className="lx-today-break" onClick={() => { setTab('days'); setOpenDay(todayStart); }}>
+              {dayBreakdown(today, tr)} <b>{tr('lx.today.seeAll')} ›</b>
+            </button>
             {today.waiting.length === 0 && <p className="lx-sub">{tr('lx.today.allDone')}</p>}
           </div>
         ) : (
@@ -315,7 +321,6 @@ export function TodayScreen() {
               <button key={p.id} role="listitem" className="lx-pick" style={{ animationDelay: `${i * 60}ms` }}
                 onClick={() => useLx.getState().openViewer(today.kept.map(k => k.id), i)}>
                 <Thumb id={p.id} lqip={p.lqip} edits={p.edits} className="lx-pick-img" />
-                <span className="lx-pick-score">{p.aiScore}</span>
                 <span className="lx-pick-why">
                   {reasonsFor(p).filter(r => r.tone === 'good').slice(0, 1).map(r => tr(r.key))[0] ?? tr('lx.reason.best')}
                 </span>
