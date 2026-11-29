@@ -215,7 +215,10 @@ export function TodayScreen() {
             <button className="lx-today-break" onClick={() => { setTab('days'); setOpenDay(todayStart); }}>
               {dayBreakdown(today, tr)} <b>{tr('lx.today.seeAll')} ›</b>
             </button>
-            {today.waiting.length === 0 && <p className="lx-sub">{tr('lx.today.allDone')}</p>}
+            {/* „Nu păstrez” nu înseamnă șters (raportat: „nu e clar ce se șterge”): spus pe față. */}
+            {today.rejected.length > 0
+              ? <p className="lx-sub">{tr('lx.today.outNote')}</p>
+              : today.waiting.length === 0 && <p className="lx-sub">{tr('lx.today.allDone')}</p>}
           </div>
         ) : (
           <div className="lx-hero-text">
@@ -402,13 +405,7 @@ export function TodayScreen() {
         <summary>{tr('lx.today.more')}</summary>
         <StudioStrip />
         {!showStories && <ForgottenCard />}
-        {!focusSample && today && (today.series.length > 0 || today.aside.length > 0 || today.rejected.length > 0) && (
-        <section className="lx-stats">
-          <div><b>{today.series.length}</b><span>{tr(plural(today.series.length, 'lx.stat.series.one', 'lx.stat.series'))}</span></div>
-          <div><b>{today.rejected.length}</b><span>{tr('lx.stat.notToday')}</span></div>
-          <div><b>{today.aside.length}</b><span>{tr('lx.stat.aside')}</span></div>
-        </section>
-      )}
+        {/* Cifrele zilei („serii / nu păstrez / bonuri”) repetau, în alte cuvinte, rândul de sus. */}
 
         <WeekVote />
         <BeenHereCard />

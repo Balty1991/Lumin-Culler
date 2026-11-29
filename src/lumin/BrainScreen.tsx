@@ -14,7 +14,7 @@ import { CloudSection } from './CloudParts';
 import { AutonomyPicker, FreedCard, SafetyLine, TwinHero } from './TwinParts';
 import { Housekeeping } from './Housekeeping';
 import { VideoCleanup } from './VideoCleanup';
-import { baseLocale, plural } from '../i18n';
+import { baseLocale } from '../i18n';
 
 /**
  * lumin/BrainScreen.tsx
@@ -57,14 +57,7 @@ export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
     return () => { alive = false; };
   }, [locale, refresh]);
 
-  const memory = useMemo(() => {
-    const groups = new Set(photos.filter(p => p.groupId).map(p => p.groupId));
-    return {
-      seen: photos.length,
-      series: groups.size,
-      decided: photos.filter(p => p.status === 'selected' || p.status === 'rejected').length
-    };
-  }, [photos]);
+  const memory = useMemo(() => ({ seen: photos.length }), [photos]);
 
   const levelKey = level >= 1 ? 'lx.brain.level.trained' : level >= 0.3 ? 'lx.brain.level.learning' : 'lx.brain.level.new';
 
@@ -88,20 +81,24 @@ export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
       <SafetyLine />
       <TastePortrait />
 
-      <section className="lx-group">
-        <h2>{tr('lx.twin.autonomy')}</h2>
-        <AutonomyPicker />
-      </section>
+      {/* În Studio, „cât îmi dai voie” stă deja în Setări, iar curățenia (spațiu eliberat, capturi
+          vechi, video) în Curățenie: aceleași carduri în trei locuri derutau. */}
+      {!embedded && (
+        <section className="lx-group">
+          <h2>{tr('lx.twin.autonomy')}</h2>
+          <AutonomyPicker />
+        </section>
+      )}
 
-      <FreedCard />
+      {!embedded && <FreedCard />}
       <CloudSection />
-      <Housekeeping />
-      <VideoCleanup />
+      {!embedded && <Housekeeping />}
+      {!embedded && <VideoCleanup />}
 
-      <section className="lx-stats four">
+      {/* Fără „serii”: cuvânt tehnic, iar cifra nu-i spunea nimic omului. */}
+      <section className="lx-stats">
         <div><b>{memory.seen}</b><span>{tr('lx.brain.seen')}</span></div>
         <div><b>{lessons}</b><span>{tr('lx.brain.lessons')}</span></div>
-        <div><b>{memory.series}</b><span>{tr(plural(memory.series, 'lx.stat.series.one', 'lx.stat.series'))}</span></div>
         <div><b>{persons.length}</b><span>{tr('lx.brain.people')}</span></div>
       </section>
 

@@ -493,7 +493,8 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           <div className="lx-wall-seg" role="tablist">
             {(['all', 'kept', 'waiting', 'notToday'] as Filter[]).map(f => (
               <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? 'on' : ''} onClick={() => withTransition(() => setFilter(f))}>
-                <span>{tr(`lx.wall.${f}`)}</span><b>{count(f)}</b>
+                {/* Același semn ca pe dale (★ păstrată, punct = „Nu păstrez”): legenda, fără un rând în plus. */}
+                <span>{tr(`lx.wall.${f}`)}</span><b>{f === 'kept' && <i className="lx-seg-mark star" aria-hidden="true">★</i>}{f === 'notToday' && <i className="lx-seg-mark dot" aria-hidden="true" />}{count(f)}</b>
               </button>
             ))}
           </div>
@@ -574,7 +575,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
                   <span className="lx-hero-badge">✦ {tr('lx.wall.best')}</span>
                   {/* Luna e deja în titlul secțiunii; aici ziua pozei (nu același titlu de două ori). */}
                   <b>{new Date(photoTime(hero.p)).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
-                  <span>{reasonsFor(hero.p).filter(r => r.tone === 'good').map(r => tr(r.key)).join(' · ') || `AI ${hero.p.aiScore}`}</span>
+                  <span>{reasonsFor(hero.p).filter(r => r.tone === 'good').map(r => tr(r.key)).join(' · ') || tr('lx.reason.best')}</span>
                 </span>
               </button>
             )}

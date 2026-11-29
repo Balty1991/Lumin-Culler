@@ -16,12 +16,15 @@ export function monthLabel(start: number, locale: string): string {
   return capitalizeFirst(new Date(start).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' }));
 }
 
-/** „9 poze → 2 păstrate · 3 documente”, cu pluralul corect și documentele separat. */
+/**
+ * „9 poze: 2 păstrate · 3 de decis · 4 la „Nu păstrez” · + 1 captură”: toate cifrele care fac
+ * totalul (raportat: „5 poze: una păstrată” — și celelalte patru unde sunt?).
+ */
 export function daySummary(d: Day, tr: Tr): string {
   const memories = d.photos.length - d.aside.length;
   const parts: string[] = [];
   if (memories > 0) {
-    parts.push(`${tr(plural(memories, 'lx.count.photos.one', 'lx.count.photos'), { count: memories })}: ${tr(plural(d.kept.length, 'lx.count.kept.one', 'lx.count.kept'), { count: d.kept.length })}`);
+    parts.push(`${tr(plural(memories, 'lx.count.photos.one', 'lx.count.photos'), { count: memories })}: ${dayBreakdown(d, tr)}`);
   }
   // Capturile nu intră în „poze”: spuse ca un plus, să nu pară că nu se adună.
   if (d.aside.length > 0) parts.push(`+ ${tr(plural(d.aside.length, 'lx.count.docs.one', 'lx.count.docs'), { count: d.aside.length })}`);
