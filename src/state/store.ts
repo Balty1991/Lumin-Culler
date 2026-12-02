@@ -3,6 +3,7 @@
  * Managementul starii (Zustand) — separat de UI. Include fluxul de comparare
  * a seriilor: alegi cea mai buna poza dintr-un grup de cadre similare.
  */
+import { devUnlimitedAvailable } from '../core/entitlement';
 import { blurDefect } from '../core/qualityJudge';
 import { recordBlurOutcome } from '../core/defectTolerance';
 import { hamming64 } from '../core/dhash';
@@ -4252,7 +4253,8 @@ export const useStore = create<AppState>((set, get) => ({
       batchHistory: changes.length
         ? pushBatchHistory(state.batchHistory, makeBatchEvent(t(locale, 'store.batchEvent.rescore', { count: changes.length }), changes))
         : state.batchHistory,
-      notice: quotaError ? quotaNotice(locale) : t(locale, 'store.rescore.notice', { total: photos.length, changed: changes.length })
+      // Cifra tehnică doar în build-urile de test (raportat: „Re-analizate 24 de poze — 24 au schimbat starea” nu spune nimic unui om).
+      notice: quotaError ? quotaNotice(locale) : devUnlimitedAvailable ? t(locale, 'store.rescore.notice', { total: photos.length, changed: changes.length }) : state.notice
     }));
     await get().applyMoments();
     return { total: photos.length, changed: changes.length };
