@@ -33,26 +33,6 @@ export function joyByDay(photos: readonly PhotoView[], year: number): Map<number
   return out;
 }
 
-export function EmotionYearCard() {
-  const tr = useTr();
-  const photos = useLxPhotos();
-  const [open, setOpen] = useState(false);
-  const smiles = useMemo(() => photos.filter(p => p.faceCount > 0 && p.bestSmile >= 0.6).length, [photos]);
-  if (smiles < 10) return null;
-  return (
-    <>
-      <button className="lx-card lx-profile-card" onClick={() => setOpen(true)}>
-        <span className="lx-joy-badge" aria-hidden="true">
-          {[0.9, 0.3, 0.6, 1, 0.5, 0.8, 0.2, 0.7, 0.4].map((v, i) => <i key={i} style={{ opacity: v }} />)}
-        </span>
-        <span><b>{tr('lx.joy.title')}</b><small>{tr('lx.joy.sub', { count: smiles })}</small></span>
-        <span aria-hidden="true">›</span>
-      </button>
-      {open && <EmotionYear onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
 export function EmotionYear({ onClose }: { onClose: () => void }) {
   const tr = useTr();
   const locale = useStore(s => s.locale);

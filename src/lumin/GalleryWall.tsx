@@ -759,7 +759,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   const [capsuleOpen, setCapsuleOpen] = useState(false);
   const [tool, setTool] = useState<null | 'live' | 'rephoto' | 'vote'>(null);
   // Trimite: cu scutul (fețe străine estompate, fără locație) când e ceva de protejat.
-  const shield = useShieldedShare(p, () => void exportSelection('apps', [p.id]).then(() => learnFromShare([p])));
+  const shield = useShieldedShare(p, () => void exportSelection('apps', [p.id]).then(n => { if (n) void learnFromShare([p]); }));
   const makeBestTake = async () => {
     setBestBusy(true);
     try {
@@ -1026,27 +1026,28 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
         </div>
         {more && (
           <div className="lx-more-grid">
-            {bestFix.length > 0 && <button disabled={bestBusy} onClick={() => void makeBestTake()}><span><Icon name="sparkle" /></span>{tr('lx.bestTake.button')}</button>}
-            {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="sparkle" /></span>{tr('lx.live.title')}</button>}
-            {canRephoto() && p.capturedAt !== undefined && Date.now() - p.capturedAt > 90 * 86_400_000 && <button onClick={() => setTool('rephoto')}><span><Icon name="target" /></span>{tr('lx.rephoto.title')}</button>}
-            {burstIds.split(',').length >= 2 && <button onClick={() => setTool('vote')}><span><Icon name="check" /></span>{tr('lx.vote.title')}</button>}
+            {/* Sub fiecare unealtă, un rând cu ce face (raportat: „nu știu ce face fiecare funcție”). */}
+            {bestFix.length > 0 && <button disabled={bestBusy} onClick={() => void makeBestTake()}><span><Icon name="sparkle" /></span>{tr('lx.bestTake.button')}<small>{tr('lx.more.d.bestTake')}</small></button>}
+            {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="sparkle" /></span>{tr('lx.live.title')}<small>{tr('lx.more.d.live')}</small></button>}
+            {canRephoto() && p.capturedAt !== undefined && Date.now() - p.capturedAt > 90 * 86_400_000 && <button onClick={() => setTool('rephoto')}><span><Icon name="target" /></span>{tr('lx.rephoto.title')}<small>{tr('lx.more.d.rephoto')}</small></button>}
+            {burstIds.split(',').length >= 2 && <button onClick={() => setTool('vote')}><span><Icon name="check" /></span>{tr('lx.vote.title')}<small>{tr('lx.more.d.vote')}</small></button>}
             {/* Trei unelte diferite aveau același lacăt (trimite protejat, capsulă, privată):
                 lacătul rămâne doar la „Privată”, care chiar încuie poza. */}
-            <button onClick={shield.open}><span><Icon name="faces" /></span>{tr('lx.shield.title')}</button>
-            <button onClick={() => setCapsuleOpen(true)}><span><Icon name="clock" /></span>{tr('lx.capsule.button')}</button>
-            {burstFilmAvailable() && <button onClick={() => setFilmOpen(true)}><span><Icon name="film" /></span>{tr('lx.burstFilm.button')}</button>}
+            <button onClick={shield.open}><span><Icon name="faces" /></span>{tr('lx.shield.title')}<small>{tr('lx.more.d.shield')}</small></button>
+            <button onClick={() => setCapsuleOpen(true)}><span><Icon name="clock" /></span>{tr('lx.capsule.button')}<small>{tr('lx.more.d.capsule')}</small></button>
+            {burstFilmAvailable() && <button onClick={() => setFilmOpen(true)}><span><Icon name="film" /></span>{tr('lx.burstFilm.button')}<small>{tr('lx.more.d.burstFilm')}</small></button>}
             {p.ocrText && p.ocrText.trim().length > 8 && (
               <button onClick={() => { void navigator.clipboard?.writeText(p.ocrText!.trim()).then(() => useStore.getState().setNotice(tr('lx.viewer.textCopied')), () => {}); }}>
-                <span><Icon name="copy" /></span>{tr('lx.viewer.copyText')}
+                <span><Icon name="copy" /></span>{tr('lx.viewer.copyText')}<small>{tr('lx.more.d.copyText')}</small>
               </button>
             )}
-            {cloudAvailable() && <button onClick={() => setWriting(true)}><span><Icon name="pen" /></span>{tr('lx.caption.button')}</button>}
-            <button onClick={() => void hidePhotos([p.id], tr).then(done => { if (done) { if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2)); } })}><span><Icon name="lock" /></span>{tr('lx.private.hide')}</button>
+            {cloudAvailable() && <button onClick={() => setWriting(true)}><span><Icon name="pen" /></span>{tr('lx.caption.button')}<small>{tr('lx.more.d.caption')}</small></button>}
+            <button onClick={() => void hidePhotos([p.id], tr).then(done => { if (done) { if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2)); } })}><span><Icon name="lock" /></span>{tr('lx.private.hide')}<small>{tr('lx.more.d.private')}</small></button>
             {p.status === 'rejected' && p.mediaUri && (
               <button className="danger" onClick={() => void deleteRejectedPhotos([p.id]).then(r => {
                 if (!r.deleted) return;
                 if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2));
-              })}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}</button>
+              })}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}<small>{tr('lx.more.d.delete')}</small></button>
             )}
           </div>
         )}
@@ -1088,7 +1089,8 @@ function SelectionBar() {
   useEffect(() => () => clear(), [clear]);
   if (!active && !sheet) return null;
   const chosen = ids.map(id => photos.find(p => p.id === id)).filter((p): p is PhotoView => !!p);
-  const send = () => { void useStore.getState().exportSelection('apps', ids).then(() => learnFromShare(chosen)); };
+  // Învață „păstrez” doar din pozele care chiar au plecat; după trimitere, selecția se închide.
+  const send = () => { void useStore.getState().exportSelection('apps', ids).then(n => { if (n) { void learnFromShare(chosen); clear(); } }); };
   return (
     <>
       {active && createPortal(

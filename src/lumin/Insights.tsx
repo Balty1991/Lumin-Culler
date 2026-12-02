@@ -160,36 +160,6 @@ async function renderCover(p: PhotoProfile, t: { mast: string; issue: string; li
   return new Promise(res => c.toBlob(b => res(b), 'image/jpeg', 0.92));
 }
 
-/** Pe Azi: „Profilul tău foto din octombrie”, cu cardul gata de distribuit. */
-export function ProfileCard() {
-  const tr = useTr();
-  const photos = useLxPhotos();
-  const locale = useStore(s => s.locale);
-  const [open, setOpen] = useState<false | 'profile' | 'cover'>(false);
-  const period = useMemo(() => profilePeriod(), []);
-  const profile = useMemo(() => photoProfile(photos, period.from, period.to), [photos, period]);
-  if (profile.total < 15) return null;
-  const month = new Date(period.from).toLocaleDateString(intlTag(locale), { month: 'long' });
-  return (
-    <>
-      <button className="lx-card lx-profile-card" onClick={() => setOpen('profile')}>
-        <span className="lx-profile-badge"><Icon name="sparkle" size={22} /></span>
-        <span>
-          <b>{tr('lx.profile.cardTitle', { month })}</b>
-          <small>{tr(`lx.profile.arch.${profile.archetype}`)} · {tr('lx.profile.keptOf', { kept: profile.kept, total: profile.total })}</small>
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
-      <button className="lx-card lx-profile-card" onClick={() => setOpen('cover')}>
-        <span className="lx-profile-badge cover" aria-hidden="true">C</span>
-        <span><b>{tr('lx.cover.cardTitle', { month })}</b><small>{tr('lx.cover.cardSub')}</small></span>
-        <span aria-hidden="true">›</span>
-      </button>
-      {open && <ProfileSheet profile={profile} initialMode={open} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
 function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: PhotoProfile; initialMode?: 'profile' | 'cover'; onClose: () => void }) {
   const tr = useTr();
   const locale = useStore(s => s.locale);
@@ -257,8 +227,8 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
       </div>
       <div className="lx-viewer-info">
         <div className="lx-decide-actions">
-          <button className="lx-btn ghost" disabled={!blob || empty} onClick={() => blob && void saveEditedBlob(blob, mode === 'cover' ? 'coperta' : 'profil').then(ok => useStore.getState().setNotice(tr(ok ? 'lx.profile.saved' : 'lx.magic.failed')))}>{tr('lx.burstFilm.save')}</button>
-          <button className="lx-btn primary" disabled={!blob || empty} onClick={() => blob && void shareCollage(blob, `cherrypic-profil-${Date.now()}.jpg`, tr('lx.profile.shareText'))}>↗ {tr('lx.wall.share')}</button>
+          <button className="lx-btn ghost" disabled={!blob || empty} onClick={() => blob && void saveEditedBlob(blob, mode === 'cover' ? 'coperta' : 'profil').then(ok => useStore.getState().setNotice(tr(ok ? (mode === 'cover' ? 'lx.cover.saved' : 'lx.profile.saved') : 'lx.magic.failed')))}>{tr('lx.burstFilm.save')}</button>
+          <button className="lx-btn primary" disabled={!blob || empty} onClick={() => blob && void shareCollage(blob, `cherrypic-${mode === 'cover' ? 'coperta' : 'profil'}-${Date.now()}.jpg`, tr('lx.profile.shareText'))}>↗ {tr('lx.wall.share')}</button>
         </div>
       </div>
     </div>,
@@ -269,25 +239,6 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
 /* ───────────── Duelul ───────────── */
 
 const ROUNDS = 10;
-
-/** Pe Azi: invitația la duel, când sunt serii nedecise. */
-export function DuelCard() {
-  const tr = useTr();
-  const photos = useLxPhotos();
-  const [open, setOpen] = useState(false);
-  const pairs = useMemo(() => duelPairs(photos, ROUNDS), [photos]);
-  if (pairs.length < 3 && !open) return null;
-  return (
-    <>
-      <button className="lx-card lx-duel-card" onClick={() => setOpen(true)}>
-        <span className="lx-duel-vs">VS</span>
-        <span><b>{tr('lx.duel.title')}</b><small>{tr('lx.duel.sub', { count: pairs.length })}</small></span>
-        <span aria-hidden="true">›</span>
-      </button>
-      {open && <Duel pairs={pairs} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
 
 function Duel({ pairs, onClose }: { pairs: [PhotoView, PhotoView][]; onClose: () => void }) {
   const tr = useTr();
@@ -322,7 +273,14 @@ function Duel({ pairs, onClose }: { pairs: [PhotoView, PhotoView][]; onClose: ()
           <div className="lx-duel-meter"><span>{tr('lx.duel.score')}</span><b>{round ? Math.round((agree / round) * 100) : 0}%</b></div>
         </div>
       )}
-      {done ? (
+      {!pairs.length ? (
+        // Fără serii (poze aproape la fel), duelul n-are ce compara: spune asta, nu „0 din 0”.
+        <div className="lx-duel-end">
+          <b>{tr('lx.duel.emptyTitle')}</b>
+          <p>{tr('lx.duel.empty')}</p>
+          <button className="lx-btn primary" onClick={onClose}>{tr('lx.duel.done')}</button>
+        </div>
+      ) : done ? (
         <div className="lx-duel-end">
           <div className="lx-duel-ring" style={{ ['--p' as string]: `${pairs.length ? (agree / pairs.length) * 100 : 0}` }}><span>{agree}/{pairs.length}</span></div>
           <b>{tr('lx.duel.endTitle', { agree, total: pairs.length })}</b>

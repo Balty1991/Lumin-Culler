@@ -391,7 +391,11 @@ export function TodayScreen() {
       {/* Galeria ta: starea sortării, curățenia și AI-ul, grupate într-un singur bloc.
           Cât stă sus „Te-am ghicit?”, al doilea card „AI-ul tău” (cu altă chemare) doar încurca. */}
       {!focusSample && <GallerySection ai={guessing ? null : (
-        <button className="lx-card lx-ai-mini" onClick={() => setTab('brain')}>
+        <button className="lx-card lx-ai-mini" onClick={() => {
+          // „AI-ul tău” stă la capătul filei Studio: duce direct acolo, nu în capul listei de unelte.
+          setTab('brain');
+          window.setTimeout(() => document.getElementById('lx-brain-embedded')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+        }}>
           <Orb mood="learn" size={44} />
           <div>
             <b>{tr('lx.brain.title')}</b>

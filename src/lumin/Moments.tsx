@@ -70,30 +70,6 @@ export function BeenHereCard() {
 
 /* ───────────── „Premierele” ───────────── */
 
-export function FirstsCard() {
-  const tr = useTr();
-  const photos = useLxPhotos();
-  const [open, setOpen] = useState<string | null>(null);
-  const people = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const p of photos) for (const name of p.personNames ?? []) n.set(name, (n.get(name) ?? 0) + 1);
-    return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k]) => k)
-      .filter(name => firstsOf(photos, name).length >= 2).slice(0, 4);
-  }, [photos]);
-  if (!people.length) return null;
-  return (
-    <section className="lx-card lx-growth-card">
-      <span className="lx-profile-badge" aria-hidden="true">1</span>
-      <div>
-        <b>{tr('lx.firsts.title')}</b>
-        <small>{tr('lx.firsts.sub')}</small>
-        <div className="lx-chips">{people.map(n => <button key={n} className="lx-chip-btn" onClick={() => setOpen(n)}>{n}</button>)}</div>
-      </div>
-      {open && <FirstsSheet name={open} onClose={() => setOpen(null)} />}
-    </section>
-  );
-}
-
 const WRONG_KEY = 'lx.firsts.wrong';
 function readWrong(): Record<string, Record<string, string[]>> {
   try { return JSON.parse(localStorage.getItem(WRONG_KEY) ?? '{}') as Record<string, Record<string, string[]>>; } catch { return {}; }
@@ -158,48 +134,6 @@ export function FirstsSheet({ name, onClose }: { name: string; onClose: () => vo
 }
 
 /* ───────────── „Un an într-un minut” ───────────── */
-
-export function YearMinuteCard() {
-  const tr = useTr();
-  const photos = useLxPhotos();
-  const locale = useStore(s => s.locale);
-  const years = useMemo(() => {
-    const out: number[] = [];
-    const ys = [...new Set(photos.filter(p => p.capturedAt).map(p => new Date(p.capturedAt!).getFullYear()))].sort((a, b) => b - a);
-    for (const y of ys) if (yearDays(photos, y).length >= 20) out.push(y);
-    return out.slice(0, 4);
-  }, [photos]);
-  const [busy, setBusy] = useState<number | null>(null);
-  const [pct, setPct] = useState(0);
-  const [film, setFilm] = useState<BurstFilm | null>(null);
-  if (!years.length || !burstFilmAvailable()) return null;
-  const make = async (year: number) => {
-    setBusy(year); setPct(0);
-    try {
-      const days = yearDays(photos, year);
-      const tag = intlTag(locale);
-      const f = await makeYearMinute(days.map(p => ({ id: p.id, at: p.capturedAt! })),
-        at => new Date(at).toLocaleDateString(tag, { day: 'numeric', month: 'short' }), tr('lx.yearMin.cardTitle', { year }), 'happy', setPct);
-      if (f) setFilm(f); else useStore.getState().setNotice(tr('lx.magic.failed'));
-    } catch (e) {
-      logError('yearMinute', e instanceof Error ? e.message : String(e), 'Moments');
-      useStore.getState().setNotice(tr('lx.magic.failed'));
-    } finally { setBusy(null); setPct(0); }
-  };
-  return (
-    <section className="lx-card lx-growth-card">
-      <span className="lx-profile-badge" aria-hidden="true">60″</span>
-      <div>
-        <b>{tr('lx.yearMin.title')}</b>
-        <small>{busy !== null ? tr('lx.yearMin.making', { percent: Math.round(pct * 100) }) : tr('lx.yearMin.sub')}</small>
-        <div className="lx-chips">
-          {years.map(y => <button key={y} className={busy === y ? 'lx-chip-btn on' : 'lx-chip-btn'} disabled={busy !== null} onClick={() => void make(y)}>{y}</button>)}
-        </div>
-      </div>
-      {film && <FilmSheet film={film} onClose={() => setFilm(null)} />}
-    </section>
-  );
-}
 
 /** Din Studio: alegi anul, se face filmul, apoi îl vezi. */
 export function YearMinuteSheet({ onClose }: { onClose: () => void }) {

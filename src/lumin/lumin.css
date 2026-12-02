@@ -1394,6 +1394,8 @@ html, body { overflow-x: hidden; }
 /* ── Lustru 2026-11 ─────────────────────────────────────────────── */
 /* „Mai mult”: Șterge pe un rând al lui, jos, ca acțiune separată (nu o dală rătăcită). */
 .lx-more-grid button.danger { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 48px; background: rgb(255 90 90 / .07); }
+.lx-more-grid button small { display: block; font-size: 10.5px; font-weight: 500; line-height: 1.2; opacity: .7; }
+.lx-more-grid button.danger small { display: inline; margin-left: 2px; }
 .lx-more-grid button { transition: transform .12s ease, background .15s; }
 .lx-more-grid button:active { transform: scale(.97); background: rgb(255 255 255 / .08); }
 /* Ce vede AI-ul în poză. */
