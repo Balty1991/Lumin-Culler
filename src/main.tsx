@@ -1,4 +1,5 @@
 import { devUnlimitedAvailable } from './core/entitlement';
+import { applyDefectTolerance } from './core/defectTolerance';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
@@ -56,6 +57,8 @@ watchBackgroundMemory();
 
 // Jurnalul de probleme (doar pe telefon; omul îl trimite din Setări dacă vrea).
 installErrorLog();
+// Judecata pornește cu ce a învățat din salvările tale (core/defectTolerance.ts).
+applyDefectTolerance();
 
 // Daca rularea precedenta a fost omorata in timpul unei analize, partea nativa
 // stie in ce model s-a intamplat — vezi core/nativeDiagnostics.ts. Se spune o

@@ -120,9 +120,13 @@ export function judgedSharpness(a: QualitySignals, humanSubject = a.faceCount > 
   return shaken ? Math.min(judged, DEFECT_SHARPNESS - 1) : judged;
 }
 
+/** Cât de îngăduitor e pragul de claritate, învățat din salvările omului (core/defectTolerance.ts). */
+let blurTolerance = 0;
+export function setBlurTolerance(t: number): void { blurTolerance = Math.max(0, Math.min(0.25, t)); }
+
 /** E neclară sau mișcată (subiectul confirmat neclar se numără separat, în hasNamedDefect). */
 export function blurDefect(a: QualitySignals): boolean {
-  return judgedSharpness(a) < DEFECT_SHARPNESS;
+  return judgedSharpness(a) < DEFECT_SHARPNESS * (1 - blurTolerance);
 }
 
 /** Sub atât, cadrul e practic negru (buzunar, capac): nu poate fi „noapte”. */

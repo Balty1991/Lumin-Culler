@@ -3,6 +3,8 @@
  * Managementul starii (Zustand) — separat de UI. Include fluxul de comparare
  * a seriilor: alegi cea mai buna poza dintr-un grup de cadre similare.
  */
+import { blurDefect } from '../core/qualityJudge';
+import { recordBlurOutcome } from '../core/defectTolerance';
 import { hamming64 } from '../core/dhash';
 import { jankMark } from '../core/jankLog';
 import { create } from 'zustand';
@@ -3567,8 +3569,13 @@ export const useStore = create<AppState>((set, get) => ({
     // core/aiDecision.ts.
     // Ecranul întâi, baza de date imediat după: butonul răspunde pe loc
     // (raportat: „dacă dau Păstrez, răspunde greu”).
+    const wasAi = get().photos.find(p => p.id === id)?.aiDecided !== false;
     set(state => ({ photos: state.photos.map(p => (p.id === id ? { ...p, status, aiDecided: false } : p)) }));
     await db.photos.update(id, { status, aiDecided: false });
+    // Ai salvat o poză scoasă de motor pentru că „e mișcată”: data viitoare e mai îngăduitor.
+    if (wasAi && previousStatus === 'rejected' && status === 'selected') {
+      void db.analyses.get(id).then(a => { if (a && blurDefect(a)) recordBlurOutcome(true); }).catch(() => {});
+    }
     const { quotaError } = await syncOriginal(id, status);
     if (quotaError) set({ notice: quotaNotice(get().locale) });
     if (status === 'selected' || status === 'rejected') {
@@ -4314,6 +4321,11 @@ export const useStore = create<AppState>((set, get) => ({
 
     const ids = actuallyDeleted.map(p => p.id);
     const idSet = new Set(ids);
+    // Ce a scos motorul ca „mișcat” și ai șters tu: judecata a fost bună (core/defectTolerance.ts).
+    try {
+      const gone = await db.analyses.bulkGet(actuallyDeleted.filter(p => p.aiDecided !== false).map(p => p.id));
+      recordBlurOutcome(false, gone.filter(a => !!a && blurDefect(a)).length);
+    } catch { /* doar statistică */ }
     recordFreed(actuallyDeleted.reduce((sum, p) => sum + (p.sizeBytes ?? 0), 0));
     // „Anulează”, câteva secunde: pozele sunt în coșul galeriei și se pot pune înapoi.
     setLastTrash(actuallyDeleted.map(p => p.mediaUri!).filter(Boolean));
