@@ -11,6 +11,8 @@ on:
 jobs:
   eval:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -27,3 +29,11 @@ jobs:
             quality-clip.json
             quality-clip-vectors.json
           retention-days: 7
+      # Artefactele nu se pot citi din sesiunile de lucru: măsurătorile ajung și în ramura ci-date.
+      - name: Măsurătorile în ramura ci-date
+        run: |
+          mkdir -p date && cp quality-clip.json quality-clip-vectors.json date/ && cd date
+          git init -q -b ci-date
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Calitate ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-date
