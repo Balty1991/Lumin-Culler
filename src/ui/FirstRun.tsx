@@ -165,17 +165,12 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
           <section className="fr-step" key="photos">
             <span className="v3-kicker">{tr('fr.photos.kicker')}</span>
             <h2 className="fr-title small">{tr('fr.photos.title')}</h2>
-            <p className="fr-lead">{tr('fr.photos.lead')}</p>
-            {/* O atingere, și AI-ul pornește mai aproape de om (un părinte: o poză în plus cu copiii).
-                Era doar în Setări, unde un om nou nu ajunge în primele minute. */}
-            <div className="fr-modes" role="radiogroup" aria-label={tr('lx.mode.title')}>
-              <small>{tr('lx.mode.title')}</small>
-              {SORT_MODES.map(m => (
-                <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); writeSortMode(m); }}>
-                  <b>{tr(`lx.mode.${m}`)}</b><span>{tr(`lx.mode.${m}.sub`)}</span>
-                </button>
-              ))}
-            </div>
+            {/* În browser nu există citirea automată, iar butonul e „Aleg eu fotografiile”: textul
+                spune ce urmează de fapt, nu „citesc galeria”. */}
+            <p className="fr-lead">{tr(native ? 'fr.photos.lead' : 'fr.photos.leadPick')}</p>
+            {/* Prima frică a unui om nou (testul cu un om de 64 de ani): „îmi șterge pozele?”.
+                Spus și pe ecranul unde dă acces la galerie, nu doar pe primul. */}
+            <p className="fr-safe"><span aria-hidden="true">🔒</span><span>{tr('fr.photos.safe')}</span></p>
             {native && (
               <div className="fr-permission" aria-hidden="true">
                 <span>{tr('welcome.permission.limited')}</span>
@@ -197,7 +192,20 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
                 <span>{tr('setup.pick')}</span><span className="v3-mono">→</span>
               </button>
             )}
-            <p className="v3-kicker v3-center">{tr('aiProfile.private')}</p>
+            {/* O atingere, și AI-ul pornește mai aproape de om (un părinte: o poză în plus cu copiii).
+                Era doar în Setări, unde un om nou nu ajunge în primele minute. Sub buton, marcat
+                opțional: butonul principal rămâne vizibil fără derulare, iar cine nu știe ce să
+                aleagă nu e oprit de patru întrebări. */}
+            <div className="fr-modes" role="radiogroup" aria-label={tr('lx.mode.title')}>
+              <small>{tr('fr.modes.optional')}</small>
+              {SORT_MODES.map(m => (
+                <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); writeSortMode(m); }}>
+                  <b>{tr(`lx.mode.${m}`)}</b><span>{tr(`lx.mode.${m}.sub`)}</span>
+                </button>
+              ))}
+              <p className="fr-modes-note">{tr('fr.modes.note')}</p>
+            </div>
+            <p className="fr-trust v3-center">{tr('aiProfile.private')}</p>
           </section>
         )}
       </div>
