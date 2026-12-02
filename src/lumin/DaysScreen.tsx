@@ -531,7 +531,8 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
 function whyLabel(p: PhotoView, tr: (k: string) => string): string {
   if (p.status === 'rejected') return tr(rejectWhyKey(p));
   const good = reasonsFor(p).find(r => r.tone === 'good');
-  return good ? tr(good.key) : tr('lx.reason.best');
+  // Fără un motiv anume, „Păstrată”: „Cea mai bună” pe fiecare poză păstrată se contrazicea.
+  return good ? tr(good.key) : tr('lx.day.whyKept');
 }
 
 function PhotoGrid({ list, why }: { list: PhotoView[]; title: string; why?: boolean }) {

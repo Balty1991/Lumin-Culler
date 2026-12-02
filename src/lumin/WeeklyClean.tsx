@@ -74,7 +74,7 @@ export function WeeklyClean() {
       </ul>
       {report.photos.length > 4 && <small className="lx-weekly-note">{tr('lx.clean.more', { count: report.photos.length - 4 })}</small>}
       <div className="lx-decide-actions">
-        <button className="lx-btn primary" disabled={busy} onClick={() => void run()}>{tr('lx.weekly.go')}</button>
+        <button className="lx-btn primary" disabled={busy} onClick={() => void run()}>{tr('lx.weekly.go', { count: report.photos.length })}</button>
         <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.feed.see')}</button>
       </div>
       <small className="lx-weekly-note">{tr(premiumLocked ? 'lx.weekly.noteFree' : 'lx.weekly.note')}</small>

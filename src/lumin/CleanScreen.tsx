@@ -32,13 +32,15 @@ export function CleanScreen() {
     const tidyGroups = new Map<string, number>();
     for (const p of photos) if (p.groupId && !p.aside && p.status !== 'rejected') tidyGroups.set(p.groupId, (tidyGroups.get(p.groupId) ?? 0) + 1);
     const tidy = [...tidyGroups.values()].some(n => n >= 2);
-    return { series, rejected, count: ids.size, bytes, tidy };
+    // „Galeria e curată” doar când chiar nu e nimic la „Nu păstrez” (nici măcar ce nu se poate șterge de aici).
+    const anyRejected = photos.some(p => !p.aside && p.status === 'rejected');
+    return { series, rejected, count: ids.size, bytes, tidy, anyRejected };
   }, [photos]);
 
   return (
     <div className="lx-screen lx-clean">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.clean.title')}</h1></header>
-      {(sum.count > 0 || !sum.tidy) && <section className="lx-clean-hero">
+      {(sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && <section className="lx-clean-hero">
         {sum.count > 0 && <span className="lx-eyebrow">{tr('lx.clean.heroEyebrow')}</span>}
         {sum.count > 0 ? (
           <>
@@ -62,6 +64,15 @@ export function CleanScreen() {
       <Housekeeping />
       <VideoCleanup />
       <FreedCard />
+      {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
+      <section className="lx-clean-how">
+        <b>{tr('lx.clean.how.title')}</b>
+        <ol>
+          <li>{tr('lx.clean.how.step1')}</li>
+          <li>{tr('lx.clean.how.step2')}</li>
+          <li>{tr('lx.clean.how.step3')}</li>
+        </ol>
+      </section>
     </div>
   );
 }

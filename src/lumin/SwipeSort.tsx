@@ -289,7 +289,8 @@ export function SwipeSort() {
             </span>
           )}
         </div>
-        <button className="lx-icon-btn" onClick={back} disabled={index === 0} aria-label={tr('lx.undo')}>↺</button>
+        {/* „Înapoi” scris, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere. */}
+        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0} aria-label={tr('lx.undo')}>↺ {tr('lx.sort.back')}</button>
       </header>
       {current && (
         <div className="lx-sort-bar" aria-hidden="true"><i style={{ width: `${(index / queue.length) * 100}%` }} /></div>
