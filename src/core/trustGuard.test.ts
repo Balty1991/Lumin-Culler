@@ -27,3 +27,14 @@ describe('plasa de siguranță a seriilor', () => {
     expect(out?.changes.get('more')).toBe('review');
   });
 });
+
+import { defectConfirmed } from './importPipeline';
+describe('al doilea judecător (CLIP) înainte de respingere', () => {
+  const miscata = { faceCount: 0, sharpness: 5, exposure: 50, highlightClipping: 0, shadowClipping: 0, subjectInFocus: undefined, allEyesOpen: true, groupEyesOpenRatio: undefined } as never;
+  it('fără vector CLIP (poze vechi), cusurul rămâne cusur', () => {
+    expect(defectConfirmed(miscata)).toBe(true);
+  });
+  it('dacă CLIP nu vede poza mișcată, nu e scoasă singură', () => {
+    expect(defectConfirmed({ ...(miscata as object), clipEmbedding: new Array(512).fill(0) } as never)).toBe(false);
+  });
+});

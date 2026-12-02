@@ -10,6 +10,7 @@ import { db, type AnalysisRecord, type PhotoRecord } from './db';
 import { analysisPool, withTimeout } from './workerPool';
 import { contextEngine, type Prediction } from './learning/ContextEngine';
 import { blurDefect, clippingDefect, exposureDefect } from './qualityJudge';
+import { qualityOf } from './clip/clipEngine';
 import { groupPhotosByHash } from './hashComparePool';
 import type { HashInput } from '../workers/hashCompare.worker';
 import { parseExif } from './exifParser';
@@ -315,11 +316,33 @@ export function hasNamedDefect(
  */
 const PET_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 
+/** Sub atât, CLIP vede și el poza „mișcată” (măsurat pe COCO: prinde 84–96% din cele mișcate). */
+export const CLIP_SHARP_CONFIRM = 0.4;
+/** Sub atât, CLIP vede și el poza „întunecată”. */
+export const CLIP_DARK_CONFIRM = 0.5;
+
+/**
+ * Al doilea judecător înainte de o respingere singură: când singurul cusur e „mișcată” sau
+ * „întunecată”, CLIP (care rulează oricum pe fiecare poză) trebuie să-l vadă și el. Măsurat pe
+ * 400 de poze COCO stricate controlat (scripts/quality-eval/clipiqa.py): pozele bune marcate greșit
+ * scad de la 8% la 4%, portretele pe fundal topit de la 14% la 9%; pozele negre rămân prinse 100%.
+ * Ce scapă ajunge „de decis”, nu păstrat. Fără vector CLIP (poze vechi), judecata rămâne ca înainte.
+ */
+export function defectConfirmed(a: Parameters<typeof hasNamedDefect>[0] & { clipEmbedding?: number[] }): boolean {
+  if (!hasNamedDefect(a)) return false;
+  const e = a.clipEmbedding;
+  if (!e || e.length !== 512) return true;
+  const blur = blurDefect(a), dark = exposureDefect(a) === 'dark';
+  if (!blur && !dark) return true;
+  const parts = qualityOf(e).parts;
+  return (blur && (parts.sharp ?? 0) < CLIP_SHARP_CONFIRM) || (dark && (parts.exposure ?? 0) < CLIP_DARK_CONFIRM);
+}
+
 export function decidePhotoStatus(
   score: number,
   analysis: Pick<AnalysisRecord, 'faceCount' | 'knownFaceCount' | 'sceneTags' | 'textCoverage' | 'subjectInFocus'
     | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'allEyesOpen' | 'groupEyesOpenRatio'>
-    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel'>>,
+    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'clipEmbedding'>>,
   thresholds: Thresholds = FIXED_THRESHOLDS
 ): PhotoRecord['status'] {
   const moment = isMoment(analysis as Parameters<typeof isMoment>[0]);
@@ -331,7 +354,7 @@ export function decidePhotoStatus(
   // „Nu păstrez”. Un peisaj sau o mâncare cu scor mic, dar fără cusur, rămâne „de decis”.
   if (analysis.faceCount === 0 && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t))) {
     const junk = hasNoRecognizableSubject(analysis) || onlyManufacturedSubject(analysis);
-    if (score <= thresholds.reject && (junk || hasNamedDefect(analysis)) && !moment) return 'rejected';
+    if (score <= thresholds.reject && (junk || defectConfirmed(analysis)) && !moment) return 'rejected';
     if (score < thresholds.select && junk) return 'rejected';
   }
   // Momentele (tortul, joaca, râsul): păstrate cu o marjă mai largă, cât poza nu e chiar ratată.
