@@ -60,9 +60,9 @@ function useTools(): Tool[] {
 }
 
 /** Fără poze păstrate: spune ce lipsește și închide (nu în timpul afișării). */
-function NoReel({ onClose }: { onClose: () => void }) {
+function NoReel({ onClose, msg = 'lx.reel.needKept' }: { onClose: () => void; msg?: string }) {
   const tr = useTr();
-  useEffect(() => { useStore.getState().setNotice(tr('lx.reel.needKept')); onClose(); }, [onClose, tr]);
+  useEffect(() => { useStore.getState().setNotice(tr(msg)); onClose(); }, [onClose, tr, msg]);
   return null;
 }
 
@@ -79,7 +79,8 @@ function ToolSheet({ tool, onClose }: { tool: Tool; onClose: () => void }) {
       const month = Date.now() - 31 * 86_400_000;
       const ids = photos.filter(p => !p.aside && p.status === 'selected' && (p.faceCount ?? 0) > 0 && photoTime(p) >= month)
         .sort((a, b) => b.aiScore - a.aiScore).slice(0, 20).map(p => p.id);
-      if (ids.length < 3) return <NoReel onClose={onClose} />;
+      // Mesajul lui, nu cel de la Reel (raportat la test: „Luna pentru bunici” spunea „fac un Reel”).
+      if (ids.length < 3) return <NoReel onClose={onClose} msg="lx.grandMonth.needKept" />;
       const name = new Intl.DateTimeFormat(useStore.getState().locale, { month: 'long' }).format(new Date());
       return <CollageCreator onClose={onClose} initialIds={ids} initialTitle={tr('lx.grandMonth.title', { month: name.replace(/^./, c => c.toUpperCase()) })} sendAllLabel />;
     }
@@ -128,6 +129,12 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
       </header>
       <div className="lx-fm-body">
         <p className="lx-hint center">{sorted.length ? tr('lx.studio.pickPerson') : tr('lx.studio.noPeople')}</p>
+        {/* Fără oameni numiți: duce direct acolo unde îi numești, nu doar spune unde e. */}
+        {!sorted.length && (
+          <button className="lx-btn primary small lx-studio-goPeople" onClick={() => { onClose(); useLx.getState().setTab('days'); useLx.getState().setGalleryView('people'); }}>
+            {tr('lx.studio.openPeople')}
+          </button>
+        )}
         <div className="lx-studio-people">
           {sorted.map(p => (
             <button key={p.name} onClick={() => onPick(p.name)}>
@@ -225,7 +232,7 @@ export function StudioTab() {
       </div>
       {rest.length > 0 && (
         <section className="lx-studio-cat">
-          <h3>{tr('lx.studio.all')}</h3>
+          <h3>{tr('lx.studio.more')}</h3>
           <div className="lx-studio-grid">{rest.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}</div>
         </section>
       )}

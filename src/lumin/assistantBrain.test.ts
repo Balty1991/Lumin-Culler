@@ -23,6 +23,14 @@ describe('asistentul galeriei', () => {
     const r = answer('cele mai bune poze cu Mia', photos);
     expect(r.kind === 'results' && r.best && r.photos.map(x => x.id)).toEqual(['mare', 'mia2']);
   });
+  it('răspunde la întrebările despre confidențialitate, fără să strice adăugarea și căutarea', () => {
+    for (const q of ['Ce faci cu pozele mele?', 'Le trimiți pe internet?', 'Do you upload my photos?', 'what do you do with my data', 'Unde pleacă pozele?']) {
+      expect(answer(q, photos).kind, q).toBe('privacy');
+    }
+    expect(answer('găsește dublurile', photos).kind).toBe('cleanup');
+    expect(answer('Adaugă poze', photos).kind).toBe('add');
+    expect(answer('Mia la mare', photos).kind).toBe('results');
+  });
   it('înțelege curățenia, statisticile, antrenamentul și adăugarea', () => {
     const c = answer('șterge duplicatele', photos);
     expect(c.kind === 'cleanup' && c.photos.map(x => x.id)).toEqual(['s2']);
