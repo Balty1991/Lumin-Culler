@@ -475,3 +475,25 @@ h1, h2, h3, .brand-name { font-family: var(--font-display); letter-spacing: -0.0
 .fr-modes button b { font-size: 14px; }
 .fr-modes button span { font-size: 11.5px; line-height: 1.3; color: var(--text-dim, #a6adbb); }
 .fr-modes button.on { border-color: rgb(var(--accent-rgb) / .8); background: rgb(var(--accent-rgb) / .14); box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / .5) inset; }
+
+/* Prima pornire, ușor de citit și de atins (testul cu un om de 64 de ani, cu ochelari de citit):
+   nimic sub 13 px, fiecare buton cel puțin 44 px înălțime, liniile mici în culoarea textului
+   secundar, nu în cea mai stinsă. */
+.fr .locale-toggle-option { min-height: 44px; min-width: 44px; font-size: 14px; padding: 0 10px; }
+.fr-skip { min-height: 44px; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--text-dim); }
+.fr-demo-link { min-height: 44px; font-size: 15px; }
+.fr-trust { font-size: 13.5px; line-height: 1.45; }
+.fr .v3-kicker { font-size: 12.5px; letter-spacing: .08em; color: var(--text-dim); }
+.fr-hint { font-size: 13.5px; color: var(--text-dim); }
+.fr-safe { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 16px;
+  font-size: 15px; line-height: 1.45; color: var(--text);
+  border: 1px solid rgb(var(--pick-rgb) / .35); background: rgb(var(--pick-rgb) / .08); }
+.fr-safe > span:first-child { flex: none; }
+.fr-modes small { font-size: 13.5px; letter-spacing: .02em; text-transform: none; }
+.fr-modes button { min-height: 64px; }
+.fr-modes button b { font-size: 15px; }
+.fr-modes button span { font-size: 13px; }
+.fr-modes-note { grid-column: 1 / -1; margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--text-dim); }
+@media (max-height: 880px) {
+  .fr-feats span { font-size: 13px; }
+}

@@ -36,6 +36,18 @@ const THEMES: Theme[] = ['dark', 'light', 'auto'];
 const MODE_ICON: Record<SortMode, string> = { everyday: '☀', parent: '♡', seller: '◫', creator: '✦' };
 
 /**
+ * Numele limbii în limba ei („Română”, „Deutsch”), cum o recunoaște cine o vorbește;
+ * „DE” sau „ES” nu spun nimic unui om care n-a văzut coduri de limbă. Fără Intl: codul.
+ */
+function languageName(code: string): string {
+  try {
+    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
+    if (name && name !== code) return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+  } catch { /* motor fără Intl.DisplayNames */ }
+  return code.toUpperCase();
+}
+
+/**
  * lumin/SettingsScreen.tsx
  * „Setări”: tot ce ține de om, pe un singur ecran — cât de strict e AI-ul,
  * limba, tema, seara, abonamentul, copia memoriei AI și golirea sesiunii.
@@ -77,12 +89,39 @@ export function SettingsScreen() {
   };
 
   return (
-    <div className="lx-screen">
+    <div className="lx-screen lx-settings">
       <header className="lx-head">
         <button className="lx-icon-btn" onClick={() => useLx.getState().setTab('today')} aria-label={tr('lx.back')}>‹</button>
         <h1 className="lx-title small">{tr('lx.settings.title')}</h1>
         <span />
       </header>
+
+      {/* Întâi ce caută un om care citește greu sau a nimerit altă limbă: textul mare, limba,
+          tema și turul (testul cu un om de 64 de ani: „Text mare” era la a treia derulare). */}
+      <section className="lx-group">
+        <h2>{tr('lx.settings.easy')}</h2>
+        <TextSizeRow />
+        <div className="lx-row stack">
+          <span><b>{tr('lx.settings.language')}</b></span>
+          <div className="lx-seg small lx-seg-grid" role="radiogroup" aria-label={tr('lx.settings.language')}>
+            {LOCALES.map(l => (
+              <button key={l} role="radio" aria-checked={locale === l} lang={l} className={locale === l ? 'on' : ''} onClick={() => setLocale(l)}>{languageName(l)}</button>
+            ))}
+          </div>
+        </div>
+        <div className="lx-row stack">
+          <span><b>{tr('lx.settings.theme')}</b></span>
+          <div className="lx-seg small" role="radiogroup" aria-label={tr('lx.settings.theme')}>
+            {THEMES.map(v => (
+              <button key={v} role="radio" aria-checked={theme === v} className={theme === v ? 'on' : ''} onClick={() => setTheme(v)}>{tr(`lx.settings.theme.${v}`)}</button>
+            ))}
+          </div>
+        </div>
+        <button className="lx-row button" onClick={() => useLx.getState().setTourOpen(true)}>
+          <span><b>{tr('lx.tour.open')}</b><small>{tr('lx.tour.openSub')}</small></span>
+          <span className="lx-chev" aria-hidden="true">›</span>
+        </button>
+      </section>
 
       <button className={premium ? 'lx-card lx-pro-card active' : 'lx-card lx-pro-card'} onClick={() => setPremiumOpen(true)}>
         <span className="lx-pro-badge">PRO</span>
@@ -96,6 +135,8 @@ export function SettingsScreen() {
       <section className="lx-group">
         <h2>{tr('lx.twin.autonomy')}</h2>
         <AutonomyPicker />
+        {/* Spus o dată, pentru toate trei: „Decid tot” sună a ștergere fără întrebare. */}
+        <p className="lx-safe-note"><span aria-hidden="true">🔒</span><span>{tr('lx.settings.safeNote')}</span></p>
       </section>
 
       <section className="lx-group">
@@ -127,31 +168,10 @@ export function SettingsScreen() {
 
       <section className="lx-group">
         <h2>{tr('lx.settings.look')}</h2>
-        <div className="lx-row">
-          <span>{tr('lx.settings.language')}</span>
-          <div className="lx-seg small">
-            {LOCALES.map(l => (
-              <button key={l} className={locale === l ? 'on' : ''} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>
-            ))}
-          </div>
-        </div>
-        <div className="lx-row">
-          <span>{tr('lx.settings.theme')}</span>
-          <div className="lx-seg small">
-            {THEMES.map(v => (
-              <button key={v} className={theme === v ? 'on' : ''} onClick={() => setTheme(v)}>{tr(`lx.settings.theme.${v}`)}</button>
-            ))}
-          </div>
-        </div>
         <PaletteRow />
-        <TextSizeRow />
         <HapticsRow />
         <HdrRow />
         {devUnlimitedAvailable && <DevUnlimitedRow />}
-        <button className="lx-row button" onClick={() => useLx.getState().setTourOpen(true)}>
-          <span><b>{tr('lx.tour.open')}</b><small>{tr('lx.tour.openSub')}</small></span>
-          <span aria-hidden="true">›</span>
-        </button>
       </section>
 
       <BackgroundWork />
@@ -313,12 +333,14 @@ function TextSizeRow() {
   const [scale, setScale] = useState<TextScale>(readTextScale);
   const pick = (v: TextScale) => { setTextScale(v); setScale(v); };
   return (
-    <div className="lx-row">
+    <div className="lx-row stack">
       <span><b>{tr('lx.textSize.title')}</b><small>{tr('lx.textSize.sub')}</small></span>
-      <div className="lx-seg small" role="radiogroup" aria-label={tr('lx.textSize.title')}>
-        {TEXT_SCALES.map(v => (
+      {/* Trei butoane late, cu numele mărimii sub „A” (înainte: trei „A” de 30 px, fără nume). */}
+      <div className="lx-seg small lx-textsize" role="radiogroup" aria-label={tr('lx.textSize.title')}>
+        {TEXT_SCALES.map((v, i) => (
           <button key={v} role="radio" aria-checked={scale === v} className={scale === v ? 'on' : ''} onClick={() => pick(v)}>
-            <span style={{ fontSize: `${Math.round(13 * v)}px` }}>A</span>
+            <span aria-hidden="true" style={{ fontSize: `${Math.round(15 * v)}px` }}>A</span>
+            <small>{tr(`lx.textSize.s${i + 1}`)}</small>
           </button>
         ))}
       </div>
@@ -333,7 +355,7 @@ function HdrRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.hdr.title')}</b><small>{tr('lx.hdr.sub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? '✓' : tr('lx.autoBackup.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
     </button>
   );
 }
@@ -345,7 +367,7 @@ function HapticsRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.haptics.title')}</b><small>{tr('lx.haptics.sub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? '✓' : tr('lx.autoBackup.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
     </button>
   );
 }
@@ -362,7 +384,7 @@ function DevUnlimitedRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.dev.unlimited')}</b><small>{tr('lx.dev.unlimitedSub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? '✓' : tr('lx.autoBackup.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
     </button>
   );
 }
@@ -375,7 +397,7 @@ function PeopleAlbumsAutoRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.phone.peopleAuto')}</b><small>{tr('lx.phone.peopleAutoSub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? '✓' : tr('lx.autoBackup.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
     </button>
   );
 }
@@ -397,7 +419,7 @@ function AutoBackupRow() {
         <b>{tr('lx.autoBackup.title')}</b>
         <small>{on && last ? tr('lx.autoBackup.last', { date: new Date(last).toLocaleDateString() }) : tr('lx.autoBackup.sub')}</small>
       </span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? '✓' : tr('lx.autoBackup.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
     </button>
   );
 }

@@ -85,9 +85,11 @@ export function AppTour({ onClose }: { onClose: () => void }) {
         )}
         <h2 id="lx-tour-title">{tr(`lx.tour.${step.key}.title`)}</h2>
         <p>{tr(`lx.tour.${step.key}.body`)}</p>
-        <div className="lx-tour-dots" aria-label={tr('lx.tour.step', { n: i + 1, total: STEPS.length })}>
+        <div className="lx-tour-dots" aria-hidden="true">
           {STEPS.map((s, k) => <i key={s.key} className={k === i ? 'on' : ''} />)}
         </div>
+        {/* Scris, nu doar puncte: cine nu numără punctele știe cât mai e. */}
+        <p className="lx-tour-count">{tr('lx.tour.step', { n: i + 1, total: STEPS.length })}</p>
         <div className="lx-tour-actions">
           {!last && <button className="lx-btn ghost small" onClick={close}>{tr('lx.tour.skip')}</button>}
           {i > 0 && <button className="lx-btn ghost small" onClick={() => setI(i - 1)}>{tr('lx.tour.back')}</button>}
