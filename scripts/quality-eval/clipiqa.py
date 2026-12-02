@@ -60,6 +60,12 @@ PAIRS = {
              ["a bad photo", "a low quality photo", "an accidental photo taken by mistake"]),
 }
 V = {k: (emb_txt(p), emb_txt(n)) for k, (p, n) in PAIRS.items()}
+# Frazele pe care le folosește aplicația acum (src/core/clip/clipLabels.json → qkeys / q).
+lab = json.load(open("src/core/clip/clipLabels.json"))
+QK = lab["qkeys"]
+Q = np.frombuffer(base64.b64decode(lab["q"]), dtype=np.float16).astype(np.float32).reshape(len(QK) * 2, 512)
+def app_parts(e):
+    return {f"q_{k}": round(float(1 / (1 + np.exp(-(e @ Q[2 * i] - e @ Q[2 * i + 1]) * 100))), 4) for i, k in enumerate(QK)}
 
 def probs(e):
     out = {}
@@ -79,7 +85,7 @@ for k in range(0, len(pick), 8):
             m = measure(v)
             q = probs(e)
             rows.append({"id": iid, "people": iid in people, "variant": name, **m,
-                         "clipSharp": round(float(q["sharp"]), 4), "clipLight": round(float(q["light"]), 4), "clipGood": round(float(q["good"]), 4)})
+                         "clipSharp": round(float(q["sharp"]), 4), "clipLight": round(float(q["light"]), 4), "clipGood": round(float(q["good"]), 4), **app_parts(e)})
     print(f"{min(k + 8, len(pick))}/{len(pick)}", flush=True)
 
 json.dump(rows, open("quality-clip.json", "w"))
@@ -93,19 +99,23 @@ by = {}
 for r in rows: by.setdefault(r["variant"], []).append(r)
 lines = ["## CLIP ca al doilea judecător de calitate (COCO val2017, %d poze)" % len(pick), "",
          "AUC = cât de bine desparte poza bună de cea stricată (1 = perfect, 0,5 = la întâmplare).", "",
-         "| stricăciune | claritate (motorul) | CLIP clară | lumină (expunere) | CLIP lumină | CLIP bună |", "|---|---|---|---|---|---|"]
+         "| stricăciune | claritate (motorul) | CLIP clară | app: sharp | lumină (expunere) | CLIP lumină | app: exposure | CLIP bună | app: accident |", "|---|---|---|---|---|---|---|---|---|"]
 orig = by["original"]
 for name, rs in by.items():
     if name == "original": continue
     lines.append(f"| {name} | {auc([o['sharpness'] for o in orig], [x['sharpness'] for x in rs]):.2f} | "
                  f"{auc([o['clipSharp'] for o in orig], [x['clipSharp'] for x in rs]):.2f} | "
+                 f"{auc([o['q_sharp'] for o in orig], [x['q_sharp'] for x in rs]):.2f} | "
                  f"{auc([o['exposure'] for o in orig], [x['exposure'] for x in rs]):.2f} | "
                  f"{auc([o['clipLight'] for o in orig], [x['clipLight'] for x in rs]):.2f} | "
-                 f"{auc([o['clipGood'] for o in orig], [x['clipGood'] for x in rs]):.2f} |")
+                 f"{auc([o['q_exposure'] for o in orig], [x['q_exposure'] for x in rs]):.2f} | "
+                 f"{auc([o['clipGood'] for o in orig], [x['clipGood'] for x in rs]):.2f} | "
+                 f"{auc([o['q_accident'] for o in orig], [x['q_accident'] for x in rs]):.2f} |")
 lines.append("")
 for name in ("original", "bokeh", "night", "blur", "shake", "dark", "black"):
     rs = by[name]
-    lines.append(f"- {name}: CLIP clară medie {np.mean([x['clipSharp'] for x in rs]):.2f}, lumină {np.mean([x['clipLight'] for x in rs]):.2f}, bună {np.mean([x['clipGood'] for x in rs]):.2f}")
+    pct = lambda key: " / ".join(f"{np.percentile([x[key] for x in rs], q):.2f}" for q in (5, 25, 50, 75, 95))
+    lines.append(f"- {name}: app sharp p5/25/50/75/95 {pct('q_sharp')} · app exposure {pct('q_exposure')} · CLIP clară {pct('clipSharp')} · CLIP lumină {pct('clipLight')}")
 def b64(v): return base64.b64encode(v.astype(np.float16).tobytes()).decode()
 lines += ["", "```"] + [f"{k.upper()}_POS={b64(p)}\n{k.upper()}_NEG={b64(n)}" for k, (p, n) in V.items()] + ["```"]
 txt = "\n".join(lines); print(txt); open(OUT, "a").write(txt + "\n")
