@@ -121,26 +121,6 @@ function useCompanions(name: string | null): string[] {
   }, [photos, name]);
 }
 
-export function LookalikeCard() {
-  const tr = useTr();
-  const people = usePeopleByCount();
-  const [open, setOpen] = useState<string | null>(null);
-  if (people.length < 2) return null;
-  return (
-    <section className="lx-card lx-growth-card">
-      <span className="lx-profile-badge" aria-hidden="true">≈</span>
-      <div>
-        <b>{tr('lx.look.title')}</b>
-        <small>{tr('lx.look.sub')}</small>
-        <div className="lx-chips">
-          {people.slice(0, 4).map(n => <button key={n} className="lx-chip-btn" onClick={() => setOpen(n)}>{n}</button>)}
-        </div>
-      </div>
-      {open && <LookalikeSheet name={open} onClose={() => setOpen(null)} />}
-    </section>
-  );
-}
-
 /** Fețele oamenilor (din „Oameni”), după nume: pentru alegere și pentru scanare. */
 function useFaceMap() {
   const persons = useStore(s => s.persons);

@@ -219,7 +219,7 @@ function RecapsSheet({ onClose }: { onClose: () => void }) {
         <span className="lx-viewer-date">{tr('lx.studio.t.recaps')}</span>
         <span />
       </header>
-      <div className="lx-fm-body lx-recaps-sheet"><Recaps /></div>
+      <div className="lx-fm-body lx-recaps-sheet"><Recaps empty={<p className="lx-hint center">{tr('lx.recaps.empty')}</p>} /></div>
     </div>,
     document.body
   );

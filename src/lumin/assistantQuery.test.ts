@@ -7,7 +7,7 @@ const now = new Date(2026, 10, 12, 15).getTime(); // joi, 12 nov. 2026
 const DAY = 86_400_000;
 const p = (id: string, ago: number, extra: Partial<PhotoView> = {}) =>
   ({ id, fileName: id, importedAt: now - ago * DAY, capturedAt: now - ago * DAY, status: 'review', aiScore: 60, faceCount: 1, allEyesOpen: true,
-    sharpness: 0.8, personNames: [], sceneTags: [], ...extra }) as unknown as PhotoView;
+    sharpness: 80, personNames: [], sceneTags: [], ...extra }) as unknown as PhotoView;
 
 describe('ce înțelege asistentul', () => {
   it('timpul: ieri, săptămâna trecută, vara trecută, un an', () => {
@@ -34,7 +34,7 @@ describe('ce înțelege asistentul', () => {
       p('ieri-ami', 1, { personNames: ['Ami'], status: 'selected' }),
       p('ieri-mancare', 1, { sceneTags: ['Food'] }),
       p('veche-ami', 30, { personNames: ['Ami'] }),
-      p('neclara', 2, { sharpness: 0.1 })
+      p('neclara', 2, { sharpness: 10 })
     ];
     const r1 = answer('pozele cu Amy de ieri', photos, now);
     expect(r1.kind === 'results' && r1.photos.map(x => x.id)).toEqual(['ieri-ami']);

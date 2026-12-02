@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { maybeAskForReview } from '../state/reviewPrompt';
 import { createPortal } from 'react-dom';
 import { useStore } from '../state/store';
@@ -34,7 +35,10 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
   const locale = useStore(s => s.locale);
   const all = useLxPhotos();
   const pool = useMemo(() => {
-    const kept = all.filter(p => !p.aside && p.status !== 'rejected' && p.mediaUri);
+    // Pe telefon, doar pozele care mai sunt în galerie (au mediaUri); în browser pozele importate
+    // n-au mediaUri, iar filtrul lăsa colajul gol, cu „Pregătesc pozele…” la nesfârșit.
+    const native = Capacitor.isNativePlatform();
+    const kept = all.filter(p => !p.aside && p.status !== 'rejected' && (p.mediaUri || !native));
     return [...kept].sort((a, b) =>
       (b.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0)
       || photoTime(b) - photoTime(a));
@@ -48,6 +52,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
   });
   const [opts, setOpts] = useState<CollageOptions>({ model: 'bento', format: 'portrait', bg: 'blur', gap: 0.4, radius: 0.5, title: initialTitle ?? defaultTitle(locale), subtitle: '' });
   const [imgs, setImgs] = useState<Pic[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const cache = useRef(new Map<string, Pic>());
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,7 +70,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
         if (img) out.push(img);
         if (!alive) return;
       }
-      if (alive) setImgs(out);
+      if (alive) { setImgs(out); setLoaded(true); }
     })();
     return () => { alive = false; };
   }, [ids]);
@@ -145,7 +150,11 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
         <button className="lx-chip-btn" onClick={shuffle} disabled={ids.length < 2}>🔀 {tr('lx.cc.shuffle')}</button>
       </header>
       <div className="lx-cc-stage">
-        {imgs.length ? <canvas ref={canvas} className={`lx-cc-canvas f-${opts.format}`} /> : <div className="lx-enhance-wait"><span className="lx-spinner" />{tr('lx.cc.loading')}</div>}
+        {imgs.length ? <canvas ref={canvas} className={`lx-cc-canvas f-${opts.format}`} />
+          : (loaded || !ids.length)
+            // Nicio poză (sau niciuna nu s-a putut citi): spune ce e de făcut, nu un cerc care se tot învârte.
+            ? <div className="lx-enhance-wait"><p className="lx-hint center">{tr(pool.length ? 'lx.cc.emptyPick' : 'lx.cc.emptyNone')}</p></div>
+            : <div className="lx-enhance-wait"><span className="lx-spinner" />{tr('lx.cc.loading')}</div>}
       </div>
       <div className="lx-cc-panel">
         <div className="lx-cc-models" role="radiogroup" aria-label={tr('lx.cc.model')}>

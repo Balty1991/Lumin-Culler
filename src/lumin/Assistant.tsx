@@ -148,7 +148,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
           <div className="lx-ask-grid">{r.ids.slice(0, 6).map(id => { const p = photoById.get(id); return p ? <span key={id}><Thumb id={id} lqip={p.lqip} edits={p.edits} /></span> : null; })}</div>
           <button className="lx-btn primary small" onClick={() => setReel(r.ids)}>{tr('lx.ask.reelGo')}</button>
         </>
-      ) : <p>{tr('lx.ask.reelNone', { query: r.query })}</p>;
+      ) : <p>{r.query ? tr('lx.ask.reelNone', { query: r.query }) : tr('lx.reel.needKept')}</p>;
       case 'cleanFolders': return (<><p>{tr('lx.ask.cleanFolders')}</p><button className="lx-btn primary small" onClick={() => { onClose(); lx().setTab('clean'); }}>{tr('lx.ask.openClean')}</button></>);
       case 'collage': return r.photos.length >= 3 ? (
         <>

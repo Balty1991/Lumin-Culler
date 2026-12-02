@@ -229,7 +229,7 @@ export function SettingsScreen() {
           <span><b>🛠 {tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
-        <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'))}>
+        <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'), tr('lx.recommend.copied'))}>
           <span><b>💌 {tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
@@ -302,10 +302,12 @@ async function sendReport(): Promise<void> {
 
 /** „Recomandă unui prieten”: foaia de trimitere a telefonului, cu linkul din Play. */
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.luminculler.app';
-async function recommend(text: string): Promise<void> {
+async function recommend(text: string, copied: string): Promise<void> {
   try {
     if (Capacitor.isNativePlatform()) await Share.share({ text: `${text}\n${PLAY_URL}` });
-    else await navigator.share?.({ text, url: PLAY_URL });
+    else if (navigator.share) await navigator.share({ text, url: PLAY_URL });
+    // Fără foaia de trimitere (browser pe calculator): linkul în clipboard, cu mesaj; înainte nu se întâmpla nimic.
+    else { await navigator.clipboard?.writeText(`${text}\n${PLAY_URL}`); useStore.getState().setNotice(copied); }
   } catch { /* închisă de om */ }
 }
 

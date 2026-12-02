@@ -122,7 +122,7 @@ export function LumiFeed() {
         text: tr('lx.feed.pod', { when: recent!.start >= Date.now() - DAY ? tr('lx.feed.today') : tr('lx.feed.yesterday') }),
         sub: personalWhy(best, why, tr),
         action: tr('lx.feed.podSend'),
-        run: () => exportSelection('apps', [best.id]).then(() => learnFromShare([best])),
+        run: () => exportSelection('apps', [best.id]).then(n => { if (n) void learnFromShare([best]); }),
         second: { label: tr('lx.feed.see'), run: () => openViewer(recent!.kept.map(p => p.id), recent!.kept.indexOf(best)) }
       });
     }

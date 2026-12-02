@@ -1,6 +1,6 @@
 import { isPremium } from '../core/entitlement';
 import { shareCaption } from './shareCards';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useLxPhotos } from './useLxPhotos';
 import { useStore, type PhotoView } from '../state/store';
 import { startOfDay } from '../core/todayDigest';
@@ -31,7 +31,7 @@ function bestPer(photos: PhotoView[], key: (p: PhotoView) => number, limit: numb
  * „Săptămâna ta în 7 poze” (cel mai vizibil duminica) și „Anul tău în poze”:
  * câte o poză pe zi / pe lună, din cele păstrate, într-un colaj de trimis.
  */
-export function Recaps() {
+export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
   const tr = useTr();
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
@@ -156,7 +156,8 @@ export function Recaps() {
   if (week.length >= 3) cards.push({ kind: 'week', list: week });
   if (beauty.length >= 6) cards.push({ kind: 'beauty', list: beauty });
   if (yearPicks.length >= 4) cards.push({ kind: 'year', list: yearPicks });
-  if (!cards.length) return null;
+  // Fără nimic de rezumat: foaia din Studio spune ce lipsește (înainte rămânea goală).
+  if (!cards.length) return <>{empty}</>;
   // Duminica, săptămâna vine prima și se vede mai tare.
   const sunday = new Date(now).getDay() === 0;
 

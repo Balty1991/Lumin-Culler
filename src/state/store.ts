@@ -1046,7 +1046,8 @@ interface AppState {
   exportProgress: { done: number; total: number } | null;
   /** `destination` vine din foaia de destinatii (ui/ExportDestinations.tsx); absent = comportamentul de dinainte. */
   /** `ids` = doar aceste poze (ex. alegerile unei zile), altfel toate pozele păstrate. */
-  exportSelection: (destination?: 'auto' | 'folder' | 'apps', ids?: string[]) => Promise<void>;
+  /** Câte poze au plecat (0 la refuz, anulare sau eroare): cine învață din „Trimite” învață doar din ce chiar a plecat. */
+  exportSelection: (destination?: 'auto' | 'folder' | 'apps', ids?: string[]) => Promise<number>;
   exportManifest: () => Promise<void>;
   /** Sumar text (nr. poze, scor mediu, durata sesiunii) pentru documentare/facturare fata de client. */
   exportSessionReport: () => Promise<void>;
@@ -5262,7 +5263,7 @@ export const useStore = create<AppState>((set, get) => ({
     const allPhotos = outsideVault(get().photos, get().collections);
     const only = ids ? new Set(ids) : null;
     const selected = allPhotos.filter(p => (only ? only.has(p.id) : p.status === 'selected'));
-    if (!selected.length) return;
+    if (!selected.length) return 0;
     // Plafonul opreste exportul DOAR cand exista o cale reala de plata (vezi
     // isCapEnforced). Refuzam tot lotul in loc sa exportam partial: "150 din
     // cele 300 de poze" lasa utilizatorul sa ghiceasca singur care au plecat si
@@ -5274,7 +5275,7 @@ export const useStore = create<AppState>((set, get) => ({
         }),
         premiumOpen: true, premiumReason: 'cap' as const
       });
-      return;
+      return 0;
     }
     // Feedback IMEDIAT, inainte de orice munca async (coacere editari, cautari
     // in IndexedDB per poza, apoi pe Android scriere in cache + share nativ,
@@ -5315,7 +5316,7 @@ export const useStore = create<AppState>((set, get) => ({
       // Vezi 'store.exportSelection.cancelled' (i18n): o anulare trebuie sa
       // INLOCUIASCA toast-ul de progres, altfel "Se exporta..." ramane agatat
       // pe ecran la infinit — bug real raportat de utilizator.
-      if (result.cancelled) { set({ notice: t(locale, 'store.exportSelection.cancelled') }); return; }
+      if (result.cancelled) { set({ notice: t(locale, 'store.exportSelection.cancelled') }); return 0; }
       recordPhotosUsed(result.exported);
       const parts = [
         result.exported
@@ -5334,8 +5335,10 @@ export const useStore = create<AppState>((set, get) => ({
       // Momentul in care omul chiar a scos ceva util din aplicatie — singurul
       // in care ii cerem o nota, si o singura data. Vezi state/reviewPrompt.ts.
       maybeAskForReview(result.exported);
+      return result.exported;
     } catch (err) {
       set({ notice: t(get().locale, 'store.exportSelection.failed', { error: String(err) }) });
+      return 0;
     } finally {
       set({ exportProgress: null });
     }

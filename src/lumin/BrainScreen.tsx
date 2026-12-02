@@ -69,7 +69,7 @@ export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
   };
 
   return (
-    <div className="lx-screen lx-brain">
+    <div className="lx-screen lx-brain" id={embedded ? 'lx-brain-embedded' : undefined}>
       {!embedded && (
         <header className="lx-head">
           <h1 className="lx-title">{tr('lx.brain.title')}</h1>

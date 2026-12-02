@@ -41,27 +41,6 @@ export function familyRound(photos: readonly PhotoView[], now = Date.now()): Pho
   return [...perHour.values()].sort((a, b) => score(b) - score(a)).slice(0, 10);
 }
 
-export function FamilyPickCard() {
-  const tr = useTr();
-  const photos = useLxPhotos();
-  const [open, setOpen] = useState(false);
-  const names = Object.keys(readVotes());
-  if (photos.filter(p => !p.aside).length < 10) return null;
-  return (
-    <>
-      <button className="lx-card lx-family-card" onClick={() => setOpen(true)}>
-        <span className="lx-family-icon"><Icon name="similar" size={22} /></span>
-        <div>
-          <b>{tr('lx.family.title')}</b>
-          <span>{names.length ? tr('lx.family.pastSub', { names: names.slice(0, 3).join(', ') }) : tr('lx.family.sub')}</span>
-        </div>
-        <span className="lx-chev" aria-hidden="true">›</span>
-      </button>
-      {open && <FamilyPickSheet onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
 export function FamilyPickSheet({ onClose }: { onClose: () => void }) {
   const tr = useTr();
   const photos = useLxPhotos();

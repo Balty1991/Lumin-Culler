@@ -600,7 +600,7 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
             <h2>{tr('lx.day.kept')}</h2>
             <span className="lx-links">
               {canMakePhoneAlbums() && <button className="lx-link" onClick={() => void copyToPhoneAlbum(label, day.kept)}>{tr('lx.phone.toAlbum')}</button>}
-              <button className="lx-link" onClick={() => void exportSelection('apps', day.kept.map(p => p.id)).then(() => learnFromShare(day.kept))}>{tr('lx.day.share', { count: day.kept.length })}</button>
+              <button className="lx-link" onClick={() => void exportSelection('apps', day.kept.map(p => p.id)).then(n => { if (n) void learnFromShare(day.kept); })}>{tr('lx.day.share', { count: day.kept.length })}</button>
               <StoryButton ids={day.kept.map(p => p.id)} title={capitalizeFirst(label)} subtitle={tr('lx.story.daySub', { count: day.kept.length })} />
               <CollageButton photos={day.kept} title={capitalizeFirst(label)} subtitle={tr('lx.story.daySub', { count: day.kept.length })} />
             </span>
