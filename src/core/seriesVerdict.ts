@@ -26,6 +26,7 @@
  * Fără dependințe de DB: primește membri, întoarce statusurile noi.
  */
 import type { PhotoStatus } from './db';
+import { safeToDropForDuplicate } from './trustGuard';
 
 export interface SeriesMember {
   id: string;
@@ -35,6 +36,10 @@ export interface SeriesMember {
   aiDecided?: boolean;
   /** Are un cusur numit (vezi hasNamedDefect). Absent = fără cusur cunoscut. */
   flawed?: boolean;
+  /** Amprenta vizuală, oamenii din cadru și persoanele numite: plasa de siguranță (core/trustGuard.ts). */
+  hash?: string;
+  faceCount?: number;
+  persons?: readonly string[];
 }
 
 /** Cu cât poate fi mai mic scorul unui cadru curat ca să-l înlocuiască pe primul, care are un cusur. */
@@ -77,9 +82,10 @@ export function seriesVerdict(
     const keepSelected = keep.score > thresholds.reject;
     // Fără cadru păstrat, celelalte nu sunt împinse nicăieri: își păstrează verdictul lor.
     if (!keepSelected && m.id !== keep.id) continue;
+    // Scoasă doar dacă e chiar o dublură a celei păstrate, cu aceiași oameni; altfel te întreb.
     const next: PhotoStatus = m.id === keep.id
       ? (keepSelected ? 'selected' : 'review')
-      : 'rejected';
+      : safeToDropForDuplicate(m, keep) ? 'rejected' : (m.status === 'selected' ? 'review' : m.status === 'rejected' ? 'rejected' : 'review');
     if (next !== m.status) changes.set(m.id, next);
   }
   return { keepId: keep.id, changes };

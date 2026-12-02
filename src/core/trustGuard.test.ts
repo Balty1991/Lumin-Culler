@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { DUPLICATE_MAX_DISTANCE, hashDistance, safeToDropForDuplicate } from './trustGuard';
+import { seriesVerdict } from './seriesVerdict';
+
+describe('plasa de siguranță a seriilor', () => {
+  const h = '0000000000000000';
+  it('o dublură adevărată, cu aceiași oameni, poate fi scoasă', () => {
+    expect(safeToDropForDuplicate({ id: 'a', hash: h, faceCount: 1 }, { id: 'b', hash: '0000000000000003', faceCount: 1 })).toBe(true);
+  });
+  it('nu pierzi pe nimeni din cadru: are mai mulți oameni decât cea păstrată → nu se scoate', () => {
+    expect(safeToDropForDuplicate({ id: 'a', hash: h, faceCount: 3 }, { id: 'b', hash: h, faceCount: 2 })).toBe(false);
+  });
+  it('o persoană numită care lipsește din cea păstrată → nu se scoate', () => {
+    expect(safeToDropForDuplicate({ id: 'a', hash: h, faceCount: 1, persons: ['Bunica'] }, { id: 'b', hash: h, faceCount: 1, persons: ['Ana'] })).toBe(false);
+  });
+  it('„același moment”, dar altă poză (amprentă departe) → nu se scoate', () => {
+    expect(hashDistance(h, 'ffffff0000000000')).toBeGreaterThan(DUPLICATE_MAX_DISTANCE);
+    expect(safeToDropForDuplicate({ id: 'a', hash: h }, { id: 'b', hash: 'ffffff0000000000' })).toBe(false);
+  });
+  it('în serie, cadrul care nu e o dublură sigură ajunge „de decis”, nu la Nu păstrez', () => {
+    const out = seriesVerdict([
+      { id: 'best', score: 80, status: 'selected', hash: h, faceCount: 2 },
+      { id: 'dup', score: 60, status: 'selected', hash: '0000000000000001', faceCount: 2 },
+      { id: 'more', score: 55, status: 'selected', hash: h, faceCount: 3 }
+    ], { reject: 35 });
+    expect(out?.changes.get('dup')).toBe('rejected');
+    expect(out?.changes.get('more')).toBe('review');
+  });
+});

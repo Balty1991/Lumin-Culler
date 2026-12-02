@@ -43,7 +43,9 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today'):
     ? store.photos.filter(p => !p.aside && p.status === 'review')
     : (groupDays(store.photos).find(d => d.start === startOfDay())?.waiting.filter(p => p.status === 'review') ?? []);
   // Familia rămâne de hotărât de om, și la ziua de azi, și la toată galeria.
-  const unsure = pool.filter(p => autopilotKeeps(p) !== 'family').map(p => p.id);
+  // Plasa de siguranță (core/trustGuard.ts): nici în „decide tot” nu scot singur o poză cu oameni
+  // sau cu un animal, numiți sau nu; pe acelea le hotărăști tu.
+  const unsure = pool.filter(p => autopilotKeeps(p) !== 'family' && (p.faceCount ?? 0) === 0 && (p.petNames?.length ?? 0) === 0 && !(p.sceneTags ?? []).some(t => /\b(cat|dog|kitten|puppy|pet)\b/i.test(t))).map(p => p.id);
   if (!unsure.length) return 0;
   if (scope === 'library') {
     const ok = await store.askConfirm(t(store.locale, 'lx.sortAll.confirm', { count: unsure.length }), { confirmLabel: t(store.locale, 'lx.today.acceptAll') });

@@ -68,12 +68,12 @@ describe('un lot omogen de poze bune', () => {
     expect(respinse).toBe(0);
   });
 
-  it('dar o poza chiar miscata din acelasi lot se respinge — plasa nu e o amnistie', async () => {
+  it('o poza chiar miscata din acelasi lot ajunge „de decis” (are oameni: plasa de siguranta), nu se pastreaza', async () => {
     const engine = new ContextEngine();
     const miscata = { ...pozaBuna(3), sharpness: 18 };
     const scor = (await engine.predict(miscata)).score;
     // fortam un scor mic: aici verificam DOAR ca defectul deschide poarta
-    expect(decidePhotoStatus(Math.min(scor, 10), miscata)).toBe('rejected');
+    expect(decidePhotoStatus(Math.min(scor, 10), miscata)).toBe(miscata.faceCount > 0 ? 'review' : 'rejected');
   });
 
   it('scorurile unui lot omogen nu se mai imprastie pe tot intervalul', async () => {

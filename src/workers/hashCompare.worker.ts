@@ -60,6 +60,8 @@ export interface HashInput extends Partial<Omit<GroupCandidate, 'id'>> {
    * cadru cu cusur nu păstrează momentul când unul curat are scorul apropiat.
    */
   flawed?: boolean;
+  /** Persoanele numite din poză: plasa de siguranță a seriilor (core/trustGuard.ts). */
+  persons?: string[];
 }
 
 export interface GroupUpdate {

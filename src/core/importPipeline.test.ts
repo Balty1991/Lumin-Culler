@@ -38,6 +38,7 @@ describe('toHashInput', () => {
       groupEyesOpenRatio: undefined,
       avgEyeContact: undefined,
       faceEmbeddings: [],
+      persons: [],
       colorHarmonyScore: undefined,
       // fără cusur numit: claritate 77, expunere 52, ochii deschiși
       flawed: false
@@ -106,13 +107,13 @@ describe('decidePhotoStatus', () => {
     });
   });
 
-  it('respinge sub REJECT_THRESHOLD — o fata oarecare nu opreste respingerea', () => {
+  it('plasa de siguranță: o poză cu o față, oricât de slabă, nu e scoasă singură (cel mult de decis)', () => {
     // `knownFaceCount: 0` in baseAnalysis: un trecator nu e un motiv sa nu
     // respingem. Altfel respingerea automata ar disparea pe orice galerie cu
     // oameni, adica exact functia pentru care exista aplicatia.
     // `sharpness: 20` — respingerea cere ACUM si un defect care se poate numi
     // (vezi hasNamedDefect), nu doar un scor mic.
-    expect(decidePhotoStatus(REJECT_THRESHOLD, baseAnalysis({ faceCount: 1, sceneTags: ['cat'], sharpness: 20 }))).toBe('rejected');
+    expect(decidePhotoStatus(REJECT_THRESHOLD, baseAnalysis({ faceCount: 1, sceneTags: ['cat'], sharpness: 20 }))).toBe('review');
   });
 
   it('NU respinge automat o poza in care apare cineva inrolat — o trimite la verificat', () => {
@@ -143,24 +144,24 @@ describe('decidePhotoStatus', () => {
       expect(decidePhotoStatus(0, baseAnalysis({ faceCount: 1, sceneTags: ['cat'] }))).toBe('review');
     });
 
-    it('miscata: se arunca', () => {
+    it('miscata: cu o față, ajunge „de decis”, nu la Nu păstrez', () => {
       expect(hasNamedDefect(baseAnalysis({ faceCount: 1, sharpness: 20 }))).toBe(true);
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, sharpness: 20 }))).toBe('rejected');
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, sharpness: 20 }))).toBe('review');
     });
 
-    it('subexpusa sau supraexpusa: se arunca', () => {
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, exposure: 20 }))).toBe('rejected');
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, exposure: 85 }))).toBe('rejected');
+    it('subexpusa sau supraexpusa: cu o față, ajunge „de decis”, nu la Nu păstrez', () => {
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, exposure: 20 }))).toBe('review');
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, exposure: 85 }))).toBe('review');
     });
 
-    it('lumini sau umbre taiate: se arunca', () => {
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, highlightClipping: 0.2 }))).toBe('rejected');
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, shadowClipping: 0.2 }))).toBe('rejected');
+    it('lumini sau umbre taiate: cu o față, ajunge „de decis”, nu la Nu păstrez', () => {
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, highlightClipping: 0.2 }))).toBe('review');
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, shadowClipping: 0.2 }))).toBe('review');
     });
 
-    it('ochi inchisi: se arunca — dar numai cand chiar exista o fata', () => {
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 2, allEyesOpen: false }))).toBe('rejected');
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 2, groupEyesOpenRatio: 0.4 }))).toBe('rejected');
+    it('ochi inchisi: cu o față, ajunge „de decis”, nu la Nu păstrez — dar numai cand chiar exista o fata', () => {
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 2, allEyesOpen: false }))).toBe('review');
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 2, groupEyesOpenRatio: 0.4 }))).toBe('review');
       // fara fete, "ochii inchisi" nu inseamna nimic
       expect(hasNamedDefect(baseAnalysis({ faceCount: 0, allEyesOpen: false }))).toBe(false);
     });
@@ -169,8 +170,8 @@ describe('decidePhotoStatus', () => {
       expect(hasNamedDefect(baseAnalysis({ faceCount: 5, groupEyesOpenRatio: 0.9 }))).toBe(false);
     });
 
-    it('subiect confirmat neclar: se arunca', () => {
-      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, subjectInFocus: false }))).toBe('rejected');
+    it('subiect confirmat neclar: cu o față, ajunge „de decis”, nu la Nu păstrez', () => {
+      expect(decidePhotoStatus(10, baseAnalysis({ faceCount: 1, subjectInFocus: false }))).toBe('review');
     });
 
     it('claritatea se judeca altfel pe peisaj decat pe portret', () => {
@@ -193,7 +194,7 @@ describe('decidePhotoStatus', () => {
   it('garantia tine si cu praguri adaptate, nu doar cu cele fixe', () => {
     const adapted = { select: 70, reject: 40, adapted: true };
     expect(decidePhotoStatus(35, baseAnalysis({ faceCount: 1, knownFaceCount: 1, sharpness: 20 }), adapted)).toBe('review');
-    expect(decidePhotoStatus(35, baseAnalysis({ faceCount: 1, knownFaceCount: 0, sharpness: 20 }), adapted)).toBe('rejected');
+    expect(decidePhotoStatus(35, baseAnalysis({ faceCount: 1, knownFaceCount: 0, sharpness: 20 }), adapted)).toBe('review');
   });
 
   it('aproba peste SELECT_THRESHOLD cand exista o fata detectata', () => {
@@ -274,7 +275,7 @@ describe('decidePhotoStatus cu praguri adaptate', () => {
 
   it('se comporta exact ca inainte cand nu i se dau praguri', () => {
     expect(decidePhotoStatus(SELECT_THRESHOLD, baseAnalysis({ faceCount: 1 }))).toBe('selected');
-    expect(decidePhotoStatus(REJECT_THRESHOLD, baseAnalysis({ faceCount: 1, sharpness: 20 }))).toBe('rejected');
+    expect(decidePhotoStatus(REJECT_THRESHOLD, baseAnalysis({ faceCount: 1, sharpness: 20 }))).toBe('review');
   });
 
   it('nu slabeste protectia pentru documente/capturi de ecran, oricat de jos ar cobori pragul', () => {
@@ -302,9 +303,9 @@ describe('decidePhotoStatus: noaptea, mișcarea și fundalul topit', () => {
     expect(decidePhotoStatus(SELECT_THRESHOLD - 8, intunecat)).toBe('review');
   });
 
-  it('cadrul mișcat (aparatul a tremurat) cu scor mic e respins, deși muchiile pe o direcție par clare', () => {
+  it('cadrul mișcat cu o față nu e scos singur: „de decis” (plasa de siguranță)', () => {
     const miscat = baseAnalysis({ ...portret, sharpness: 50, exposure: 50, motionRatio: 0.06, peakSharpness: 85 });
-    expect(decidePhotoStatus(REJECT_THRESHOLD - 5, miscat)).toBe('rejected');
+    expect(decidePhotoStatus(REJECT_THRESHOLD - 5, miscat)).toBe('review');
   });
 
   it('o floare clară pe fundal topit nu primește „cusur”', () => {

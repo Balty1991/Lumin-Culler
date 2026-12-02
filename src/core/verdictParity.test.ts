@@ -37,8 +37,8 @@ describe('paritate cu 2.1.2 pe analiza completă', () => {
     expect(decidePhotoStatus(SELECT_THRESHOLD, full({}))).toBe('selected');
   });
 
-  it('ochii închiși și scorul mic rămân respinși, ca în 2.1.2', () => {
-    expect(decidePhotoStatus(REJECT_THRESHOLD, full({ allEyesOpen: false, sharpness: 80 }))).toBe('rejected');
+  it('ochii închiși și scorul mic: „de decis”, nu scoasă singură (plasa de siguranță)', () => {
+    expect(decidePhotoStatus(REJECT_THRESHOLD, full({ allEyesOpen: false, sharpness: 80 }))).toBe('review');
   });
 
   it('fără defect numit, scorul mic rămâne de verificat, ca în 2.1.2', () => {

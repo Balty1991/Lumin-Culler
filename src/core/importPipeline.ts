@@ -247,40 +247,6 @@ function onlyManufacturedSubject(analysis: Pick<AnalysisRecord, 'faceCount' | 's
   return hasManufacturedTag(analysis.sceneTags) && (analysis.textCoverage ?? 0) >= 0.02;
 }
 
-/**
- * In poza apare cineva pe care UTILIZATORUL l-a inrolat el insusi.
- *
- * Oglinda exacta a celor doua garantii de mai sus (hasNoRecognizableSubject,
- * subjectConfirmedOutOfFocus), care blocheaza auto-SELECTAREA. Aceasta
- * blocheaza auto-RESPINGEREA, dupa acelasi principiu: cand un semnal e destul
- * de puternic cat aplicatia sa nu fie sigura, nu decide singura — intreaba.
- *
- * De ce era nevoie: scorul masoara cat de BINE FACUTA e o poza. O coala de
- * hartie plata, bine luminata, e perfect clara si perfect expusa; un copil in
- * miscare nu e. Pentru un fotograf de nunta mestesugul E criteriul, dar pentru
- * pozele ocazionale — cazul tintit de aplicatie — nu e: acolo conteaza si CINE
- * e in cadru, nu doar cat de curat a iesit. Fara garantia asta, singura poza
- * dintr-o zi cu copilul putea fi aruncata automat pentru ca a iesit putin
- * miscata, inainte ca utilizatorul sa apuce s-o vada.
- *
- * DOAR persoanele inrolate, nu orice fata. "Orice fata" ar dezactiva practic
- * respingerea automata pe o galerie de familie, adica ar strica exact functia
- * pentru care exista aplicatia. Inrolarea e afirmatia explicita a
- * utilizatorului despre cine conteaza pentru el.
- *
- * Nu e acelasi lucru cu "Protejeaza mereu" (state/protectedPersons.ts), desi
- * seamana: acolo utilizatorul apasa un comutator, si efectul e asupra
- * operatiilor in MASA pe care le porneste tot el (Auto-Cull, respinge sub prag,
- * rezolva seriile). Aici e vorba de decizia automata de la import, pe care n-a
- * cerut-o nimeni — ea se intampla singura. Cea invizibila e cea care are mai
- * mare nevoie de o plasa.
- *
- * NU forteaza pastrarea si nu umfla niciun scor: poza ajunge la 'review', adica
- * fix in locul unde utilizatorul se uita oricum. O poate respinge cu o apasare.
- */
-function showsKnownPerson(analysis: Pick<AnalysisRecord, 'knownFaceCount'>): boolean {
-  return analysis.knownFaceCount > 0;
-}
 
 /**
  * Pragurile sub care o poza chiar are ceva in neregula. Aceleasi valori pe care
@@ -357,13 +323,16 @@ export function decidePhotoStatus(
   thresholds: Thresholds = FIXED_THRESHOLDS
 ): PhotoRecord['status'] {
   const moment = isMoment(analysis as Parameters<typeof isMoment>[0]);
-  if (score <= thresholds.reject && !showsKnownPerson(analysis) && !moment && hasNamedDefect(analysis)) return 'rejected';
-  // Fără oameni și fără animale, plasa „nu arunca” nu se aplică: o captură cu un joc, o imagine
-  // promoțională, un desen fotografiat nu sunt amintiri (raportat: 250 de poze „de ales”, printre
-  // ele capturi „TOTAL CÂȘTIG” și grafice). Scor mic sau fără un subiect real → „Nu păstrez”.
+  // Plasa de siguranță (core/trustGuard.ts): o poză cu oameni sau animale nu e scoasă niciodată
+  // singură doar după scor sau după un cusur; cel mult „de decis”. Dublurile lor le scoate regula
+  // seriilor, și atunci doar dacă cea păstrată îi are pe aceiași oameni.
+  // Fără oameni și fără animale: o captură cu un joc, o imagine promoțională, un desen fotografiat
+  // nu sunt amintiri (raportat: 250 de poze „de ales”, printre ele capturi „TOTAL CÂȘTIG”) →
+  // „Nu păstrez”. Un peisaj sau o mâncare cu scor mic, dar fără cusur, rămâne „de decis”.
   if (analysis.faceCount === 0 && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t))) {
-    if (score <= thresholds.reject) return 'rejected';
-    if (score < thresholds.select && (hasNoRecognizableSubject(analysis) || onlyManufacturedSubject(analysis))) return 'rejected';
+    const junk = hasNoRecognizableSubject(analysis) || onlyManufacturedSubject(analysis);
+    if (score <= thresholds.reject && (junk || hasNamedDefect(analysis)) && !moment) return 'rejected';
+    if (score < thresholds.select && junk) return 'rejected';
   }
   // Momentele (tortul, joaca, râsul): păstrate cu o marjă mai largă, cât poza nu e chiar ratată.
   if (
@@ -1022,6 +991,7 @@ export function toHashInput(id: string, dHash: string, a: AnalysisRecord, captur
     motionRatio: a.motionRatio,
     brightLevel: a.brightLevel,
     flawed: hasNamedDefect(a),
+    persons: Array.from(new Set(a.faces.map(f => f.personName).filter((n): n is string => !!n))),
     faceEmbeddings: a.faces.map(f => f.embedding).filter((e): e is number[] => !!e && e.length > 0),
     imageEmbedding: a.imageEmbedding,
     clipEmbedding: a.clipEmbedding,
@@ -1802,13 +1772,14 @@ export async function importFiles(
   const demotedIds: string[] = [];
   const scoreById = new Map<string, number>();
   const flawedById = new Map<string, boolean>();
-  for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); }
+  const guardById = new Map<string, { hash?: string; faceCount?: number; persons?: string[] }>();
+  for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); guardById.set(h.id, { hash: h.hash, faceCount: h.faceCount, persons: h.persons }); }
   for (const g of groupResults) {
     // Din fiecare serie rămâne doar poza cu scorul cel mai mare. Vezi core/seriesVerdict.ts.
     const outcome = seriesVerdict(
       g.memberIds.flatMap(id => {
         const rec = recordById.get(id);
-        return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided, flawed: flawedById.get(id) }] : [];
+        return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided, flawed: flawedById.get(id), ...guardById.get(id) }] : [];
       }),
       thresholds,
       g.bestId
