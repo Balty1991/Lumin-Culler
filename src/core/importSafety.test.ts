@@ -90,3 +90,13 @@ describe('poza singură, „ratată” pe miniatură', () => {
     expect((await db.photos.toArray())[0].status).toBe('rejected');
   });
 });
+
+describe('data pozei fără EXIF', () => {
+  it('o captură aleasă acum ia data din nume, nu momentul alegerii', async () => {
+    const shot = new File(['bytes'], 'Screenshot_20261125-100000.png', { type: 'image/png', lastModified: Date.now() });
+    await importFiles([shot], () => {}, () => {});
+    const row = (await db.photos.toArray())[0];
+    expect(row.capturedAt).toBe(new Date(2026, 10, 25, 10, 0, 0).getTime());
+    expect(row.capturedAtExact).toBe(false);
+  });
+});

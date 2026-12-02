@@ -1194,7 +1194,10 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
     // reflecta adesea momentul COPIERII pe disc (card nou, transfer intre calculatoare,
     // sincronizare cloud), care poate diferi mult de momentul declansarii, mai ales cu
     // mai multe aparate/carduri la acelasi eveniment
-    capturedAt: capturedAt ?? file.lastModified,
+    // Fără EXIF (capturi de ecran, poze primite): data din numele fișierului înaintea datei
+    // fișierului, când aceea e chiar momentul alegerii (twoStagePlan.stageOneTime). Găsit la QA:
+    // „Screenshot_20261125-100000.png” apărea la ziua importului, nu la 25 noiembrie.
+    capturedAt: capturedAt ?? stageOneTime(file, Date.now()) ?? file.lastModified,
     // ...si SPUNEM din care dintre cele doua vine. Fara asta, gruparea in
     // rafale trata data unei descarcari ca pe momentul declansarii — vezi
     // PhotoRecord.capturedAtExact.
