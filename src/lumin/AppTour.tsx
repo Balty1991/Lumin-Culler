@@ -14,13 +14,15 @@ import { analysisPool } from '../core/workerPool';
  */
 interface Step {
   key: string;
-  /** Al câtelea buton din bara de jos se luminează (0 Azi, 1 Galerie, 2 ✦ AI, 3 Curățenie, 4 Studio). */
+  /** Al câtelea buton din bara de jos se luminează (0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Curățenie, 4 Creații). */
   dock?: number;
   /** Ecranul arătat dedesubt cât ține pasul. */
   tab?: LxTab;
   swipe?: boolean;
 }
 
+// Pașii urmează bara, de la stânga la dreapta (treaba de zi cu zi întâi), apoi cele două
+// locuri care nu sunt în bară: AI-ul tău și Setările (rotița de sus).
 const STEPS: Step[] = [
   { key: 'welcome' },
   { key: 'today', dock: 0, tab: 'today' },
@@ -29,6 +31,7 @@ const STEPS: Step[] = [
   { key: 'ask', dock: 2 },
   { key: 'clean', dock: 3, tab: 'clean' },
   { key: 'brain', dock: 4, tab: 'brain' },
+  { key: 'ai', tab: 'ai' },
   { key: 'settings', tab: 'settings' }
 ];
 

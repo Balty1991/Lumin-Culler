@@ -21,35 +21,38 @@ import { FilmCreator } from './FilmCreator';
 import { photoTime } from './days';
 import { Recaps } from './Recaps';
 import { CollageCreator } from './CollageCreator';
-import { BrainScreen } from './BrainScreen';
+import { PageIntro } from './PageHead';
 
 /**
  * lumin/Studio.tsx
- * „Studio”: toate creațiile într-un singur loc, pe categorii (Filme, Familie,
- * Amintiri, Jocuri), în loc de zece carduri unul sub altul pe Azi (raportat:
- * „ar trebui prezentare altfel, mai profesională”). Pe Azi rămâne doar o bandă
- * cu dalele, iar „Vezi tot” deschide Studio.
+ * „Creații” (fostul „Studio”, nume care nu spunea ce face): toate creațiile într-un
+ * singur loc, pe categorii (Filme și colaje, Familie, Amintiri, Jocuri). Nimic de aici
+ * nu schimbă galeria. Pe Azi, sub „Mai multe”, rămâne doar o bandă cu dalele; „Vezi tot”
+ * duce la fila Creații (era o a doua copie a ecranului, deschisă peste Azi).
+ * „AI-ul tău” nu mai stă aici: are pagina lui (AiPage.tsx).
  */
 type ToolId = 'collage' | 'family' | 'recaps' | 'yearMin' | 'growth' | 'reel' | 'film' | 'look' | 'firsts' | 'links' | 'together' | 'capsule' | 'joy' | 'profile' | 'cover' | 'duel';
 type Cat = 'films' | 'family' | 'memories' | 'games';
 interface Tool { id: ToolId; cat: Cat; glyph: ReactNode; person?: boolean; films?: boolean }
 
+// Ordinea de pe ecran: întâi ce se trimite des (Reel, colaj, luna pentru bunici), apoi
+// familia, amintirile și jocul. Fiecare categorie e un rând de titlu pe fila Creații.
 const TOOLS: Tool[] = [
-  { id: 'yearMin', cat: 'films', glyph: <Icon name="clock" size={26} />, films: true },
-  { id: 'growth', cat: 'films', glyph: <Icon name="sprout" size={26} />, person: true, films: true },
   { id: 'reel', cat: 'films', glyph: <Icon name="sparkle" size={26} />, films: true },
+  { id: 'collage', cat: 'films', glyph: <Icon name="collage" size={26} /> },
+  { id: 'family', cat: 'films', glyph: <Icon name="heart" size={26} /> },
   { id: 'film', cat: 'films', glyph: <Icon name="film" size={26} />, films: true },
+  { id: 'yearMin', cat: 'films', glyph: <Icon name="clock" size={26} />, films: true },
+  { id: 'growth', cat: 'family', glyph: <Icon name="sprout" size={26} />, person: true, films: true },
   { id: 'look', cat: 'family', glyph: <Icon name="faces" size={26} />, person: true },
   { id: 'firsts', cat: 'family', glyph: <Icon name="flag" size={26} />, person: true },
   { id: 'links', cat: 'family', glyph: <Icon name="similar" size={26} /> },
   { id: 'together', cat: 'family', glyph: <Icon name="heart" size={26} /> },
-  { id: 'collage', cat: 'memories', glyph: <Icon name="collage" size={26} /> },
-  { id: 'family', cat: 'family', glyph: <Icon name="heart" size={26} /> },
   { id: 'recaps', cat: 'memories', glyph: <Icon name="square" size={24} /> },
-  { id: 'capsule', cat: 'memories', glyph: <Icon name="lock" size={24} /> },
   { id: 'joy', cat: 'memories', glyph: <Icon name="smile" size={26} /> },
-  { id: 'profile', cat: 'memories', glyph: <Icon name="user" size={26} /> },
+  { id: 'capsule', cat: 'memories', glyph: <Icon name="lock" size={24} /> },
   { id: 'cover', cat: 'memories', glyph: <Icon name="book" size={26} /> },
+  { id: 'profile', cat: 'memories', glyph: <Icon name="user" size={26} /> },
   { id: 'duel', cat: 'games', glyph: <Icon name="duel" size={26} /> }
 ];
 const CATS: Cat[] = ['films', 'family', 'memories', 'games'];
@@ -166,77 +169,41 @@ export function StudioStrip() {
   const tr = useTr();
   const tools = useTools();
   const [open, setOpen] = useState<Tool | null>(null);
-  const [all, setAll] = useState(false);
   return (
     <section className="lx-section lx-studio-strip">
       <div className="lx-section-head">
         <h2>{tr('lx.studio.title')}</h2>
-        <button className="lx-link" onClick={() => setAll(true)}>{tr('lx.studio.all')} ›</button>
+        <button className="lx-link" onClick={() => useLx.getState().setTab('brain')}>{tr('lx.studio.all')} ›</button>
       </div>
       <div className="lx-studio-row">
         {tools.map(t => <Tile key={t.id} tool={t} compact onOpen={() => setOpen(t)} />)}
       </div>
-      {all && <StudioScreen onClose={() => setAll(false)} />}
       {open && <ToolSheet tool={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }
 
-export function StudioScreen({ onClose }: { onClose: () => void }) {
-  const tr = useTr();
-  const tools = useTools();
-  const [open, setOpen] = useState<Tool | null>(null);
-  return createPortal(
-    <div className="lx lx-enhance lx-studio" role="dialog" aria-modal="true" aria-label={tr('lx.studio.title')}>
-      <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
-        <span className="lx-viewer-date">{tr('lx.studio.title')}</span>
-        <span />
-      </header>
-      <div className="lx-fm-body">
-        <p className="lx-studio-intro">{tr('lx.studio.intro')}</p>
-        {CATS.map(c => {
-          const list = tools.filter(t => t.cat === c);
-          if (!list.length) return null;
-          return (
-            <section key={c} className="lx-studio-cat">
-              <h3>{tr(`lx.studio.cat.${c}`)}</h3>
-              <div className="lx-studio-grid">
-                {list.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-      {open && <ToolSheet tool={open} onClose={() => setOpen(null)} />}
-    </div>,
-    document.body
-  );
-}
-
-const STUDIO_ORDER: ToolId[] = ['reel', 'collage', 'family', 'film', 'yearMin', 'growth', 'look', 'joy', 'capsule', 'cover'];
-
-/** Tab-ul Studio: filmele și amintirile, în ordinea în care se folosesc. */
+/** Fila Creații: titlul, la ce folosește, apoi dalele pe categorii. */
 export function StudioTab() {
   const tr = useTr();
   const tools = useTools();
-  const ordered = STUDIO_ORDER.map(id => tools.find(t => t.id === id)).filter((t): t is Tool => !!t);
-  const rest = tools.filter(t => !STUDIO_ORDER.includes(t.id));
   const [open, setOpen] = useState<Tool | null>(null);
   return (
-    <div className="lx-screen">
+    <div className="lx-screen lx-studio-page">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.studio.title')}</h1></header>
-      <p className="lx-sub">{tr('lx.studio.intro')}</p>
-      <div className="lx-studio-grid">
-        {ordered.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}
-      </div>
-      {rest.length > 0 && (
-        <section className="lx-studio-cat">
-          <h3>{tr('lx.studio.more')}</h3>
-          <div className="lx-studio-grid">{rest.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}</div>
-        </section>
-      )}
-      <BrainScreen embedded />
+      <PageIntro textKey="lx.studio.intro" />
+      {CATS.map(c => {
+        const list = tools.filter(t => t.cat === c);
+        if (!list.length) return null;
+        return (
+          <section key={c} className="lx-studio-cat">
+            <h3>{tr(`lx.studio.cat.${c}`)}</h3>
+            <div className="lx-studio-grid">
+              {list.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}
+            </div>
+          </section>
+        );
+      })}
       {open && <ToolSheet tool={open} onClose={() => setOpen(null)} />}
     </div>
   );

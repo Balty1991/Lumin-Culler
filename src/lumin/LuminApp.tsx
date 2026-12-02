@@ -56,6 +56,8 @@ const DaysScreen = memo(lazy(() => import('./DaysScreen').then(m => ({ default: 
 const StudioTab = memo(lazy(() => import('./Studio').then(m => ({ default: m.StudioTab }))));
 const CleanScreen = memo(lazy(() => import('./CleanScreen').then(m => ({ default: m.CleanScreen }))));
 const SettingsScreen = memo(lazy(() => import('./SettingsScreen').then(m => ({ default: m.SettingsScreen }))));
+const AiPage = memo(lazy(() => import('./AiPage').then(m => ({ default: m.AiPage }))));
+import { GearIcon } from './PageHead';
 import { Icon } from './icons';
 import { signalAppReady } from '../core/device';
 /** Ecranele nu primesc nimic de la părinte: schimbarea filei nu are de ce să le redeseneze. */
@@ -68,6 +70,12 @@ const PremiumPanel = lazy(() => import('../ui/PremiumPanel').then(m => ({ defaul
 const NOTICE_MS = 4500;
 const ACCEPT = 'image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.pef,.ptx,.srw,.3fr,.erf,.kdc,.dcr,.mrw,.raw,.rwl,.iiq,.x3f';
 
+/**
+ * Bara de jos urmează treaba aplicației, de la stânga la dreapta: pozele de azi → toată
+ * galeria → (asistentul, butonul din mijloc) → curățenia → creațiile (folosite mai rar, la
+ * capăt). „AI-ul tău” și Setările nu sunt file: se deschid din rotița de sus (pe fiecare
+ * ecran) și din cardul „AI-ul tău” de pe Azi. Harta completă: docs/HARTA_APLICATIEI.md.
+ */
 const TABS: { id: LxTab; icon: string; label: string }[] = [
   { id: 'today', icon: 'today', label: 'lx.nav.today' },
   { id: 'days', icon: 'days', label: 'lx.nav.days' },
@@ -172,14 +180,15 @@ function TabIcon({ name }: { name: string }) {
   // Mătură, nu coș de gunoi (cerut: coșul dădea impresia că pozele sunt deja șterse; aici decizi tu).
   if (name === 'clean') return <svg {...common}><path d="M20.5 3.5l-6.5 6.5M10.5 8.5l5 5M10.5 8.5C8 9.2 5.2 11 3 13.5l7.5 7.5c2.5-2.2 4.3-5 5-7.5M5.6 16.1l3-2.6M7.9 18.4l2.6-3" /></svg>;
   if (name === 'studio') return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
-  return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>;
+  return <GearIcon />;
 }
 
 /**
  * lumin/LuminApp.tsx
  * Lumin AI: aplicația nouă, construită în jurul unei singure idei — un AI
  * care îți învață gustul și îți alege pozele în fiecare zi. Patru locuri:
- * Azi, Zile, AI-ul tău, Setări; sortarea e un pachet de carduri peste ele.
+ * Azi, Galerie, Curățenie, Creații (plus asistentul din mijloc, AI-ul tău și Setări);
+ * sortarea e un pachet de carduri peste ele.
  *
  * Motorul e cel care exista (state/store.ts: import, analiză pe telefon,
  * învățare, decizii); interfața veche nu mai e montată deloc.
@@ -209,7 +218,7 @@ export function LuminApp() {
   // ca prima atingere să nu mai aștepte descărcarea și citirea lui.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const load = () => { void import('./DaysScreen'); void import('./Studio'); void import('./SettingsScreen'); void import('./CleanScreen'); void import('./SwipeSort'); void import('./Assistant'); };
+      const load = () => { void import('./DaysScreen'); void import('./Studio'); void import('./SettingsScreen'); void import('./AiPage'); void import('./CleanScreen'); void import('./SwipeSort'); void import('./Assistant'); };
       const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       if (ric) ric(load, { timeout: 2000 }); else load();
     }, 2500);
@@ -457,6 +466,8 @@ export function LuminApp() {
       if (lx.viewer) { lx.closeViewer(); return; }
       if (lx.sortIds) { lx.closeSort(); return; }
       if (lx.openDay !== null) { lx.setOpenDay(null); return; }
+      // Din AI-ul tău și din Setări: înapoi de unde ai venit (Azi, Galerie, Setări…).
+      if ((lx.tab === 'ai' || lx.tab === 'settings') && lx.prevTab !== lx.tab) { lx.setTab(lx.prevTab); return; }
       if (lx.tab !== 'today') { lx.setTab('today'); return; }
       void CapacitorApp.exitApp();
     });
@@ -525,6 +536,7 @@ export function LuminApp() {
             {visited.has('days') && <div className="lx-tabpane" hidden={tab !== 'days'}><PaneActive.Provider value={tab === 'days' && !overlayOpen}><Suspense fallback={<ScreenWait />}><DaysScreen /></Suspense></PaneActive.Provider></div>}
             {visited.has('clean') && <div className="lx-tabpane" hidden={tab !== 'clean'}><PaneActive.Provider value={tab === 'clean' && !overlayOpen}><Suspense fallback={<ScreenWait />}><CleanScreen /></Suspense></PaneActive.Provider></div>}
             {visited.has('brain') && <div className="lx-tabpane" hidden={tab !== 'brain'}><PaneActive.Provider value={tab === 'brain' && !overlayOpen}><Suspense fallback={<ScreenWait />}><StudioTab /></Suspense></PaneActive.Provider></div>}
+            {visited.has('ai') && <div className="lx-tabpane" hidden={tab !== 'ai'}><PaneActive.Provider value={tab === 'ai' && !overlayOpen}><Suspense fallback={<ScreenWait />}><AiPage /></Suspense></PaneActive.Provider></div>}
             {visited.has('settings') && <div className="lx-tabpane" hidden={tab !== 'settings'}><PaneActive.Provider value={tab === 'settings' && !overlayOpen}><Suspense fallback={<ScreenWait />}><SettingsScreen /></Suspense></PaneActive.Provider></div>}
           </main>
         )}
@@ -552,7 +564,7 @@ export function LuminApp() {
               <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
             </button>
           ))}
-          {/* Mijlocul barei e AI-ul tău: îl întrebi sau îi ceri ceva (și adăugarea de poze e acolo). */}
+          {/* Mijlocul barei e asistentul: o acțiune, nu o pagină (cauți poze sau îi ceri ceva; și adăugarea de poze e acolo). */}
           <button className="lx-dock-add ask" onClick={() => { haptic('tick'); setAskOpen(true); }} aria-label={tr('lx.ask.title')}>
             <span><Icon name="sparkle" size={26} /></span>
             <small className="lx-dock-add-label">{tr('lx.nav.ask')}</small>
@@ -565,7 +577,8 @@ export function LuminApp() {
         </nav>
 
         {askOpen && <Suspense fallback={null}><Assistant onClose={() => setAskOpen(false)} /></Suspense>}
-        {(tab === 'today' || tab === 'clean' || tab === 'brain') && (
+        {/* Rotița Setărilor: sus-dreapta pe fiecare ecran principal (în Galerie stă în rândul căutării, vezi DaysScreen). */}
+        {(tab === 'today' || tab === 'clean' || tab === 'brain' || tab === 'ai') && (
           <button className="lx-gear" onClick={() => { haptic('tick'); setTab('settings'); }} aria-label={tr('lx.nav.settings')}><TabIcon name="settings" /></button>
         )}
         {sortOpen && <Suspense fallback={null}><SwipeSort /></Suspense>}

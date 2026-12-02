@@ -172,6 +172,7 @@ export function TodayScreen() {
           <div className="lx-greet">
             <b>{tr(greetKey())}</b>
             <span className="lx-eyebrow">{dateLabel}</span>
+            <span className="lx-page-sub">{tr('lx.page.today.sub')}</span>
           </div>
           {streak > 1 && <span className="lx-pill warm">{tr('lx.streak', { count: streak })}</span>}
         </header>
@@ -391,7 +392,7 @@ export function TodayScreen() {
       {/* Galeria ta: starea sortării, curățenia și AI-ul, grupate într-un singur bloc.
           Cât stă sus „Te-am ghicit?”, al doilea card „AI-ul tău” (cu altă chemare) doar încurca. */}
       {!focusSample && <GallerySection ai={guessing ? null : (
-        <button className="lx-card lx-ai-mini" onClick={() => setTab('brain')}>
+        <button className="lx-card lx-ai-mini" onClick={() => setTab('ai')}>
           <Orb mood="learn" size={44} />
           <div>
             <b>{tr('lx.brain.title')}</b>

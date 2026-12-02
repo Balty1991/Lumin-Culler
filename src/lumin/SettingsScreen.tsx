@@ -49,8 +49,10 @@ function languageName(code: string): string {
 
 /**
  * lumin/SettingsScreen.tsx
- * „Setări”: tot ce ține de om, pe un singur ecran — cât de strict e AI-ul,
- * limba, tema, seara, abonamentul, copia memoriei AI și golirea sesiunii.
+ * „Setări”: tot ce ține de om, pe un singur ecran, în ordinea în care se caută:
+ * ușor de folosit (text, limbă, temă) → AI-ul (pagina lui, cât decide singur, cât
+ * de strict, pentru ce folosești) → Pro → aspect → ce face pe telefon (seara, în
+ * fundal, motoarele) → date și unelte → ajutor și despre (tur, raport, licențe).
  */
 export function SettingsScreen() {
   const tr = useTr();
@@ -91,13 +93,15 @@ export function SettingsScreen() {
   return (
     <div className="lx-screen lx-settings">
       <header className="lx-head">
-        <button className="lx-icon-btn" onClick={() => useLx.getState().setTab('today')} aria-label={tr('lx.back')}>‹</button>
+        <button className="lx-icon-btn" onClick={() => { const { prevTab } = useLx.getState(); setTab(prevTab === 'settings' ? 'today' : prevTab); }} aria-label={tr('lx.back')}>‹</button>
         <h1 className="lx-title small">{tr('lx.settings.title')}</h1>
         <span />
       </header>
+      <p className="lx-page-sub">{tr('lx.page.settings.sub')}</p>
 
       {/* Întâi ce caută un om care citește greu sau a nimerit altă limbă: textul mare, limba,
-          tema și turul (testul cu un om de 64 de ani: „Text mare” era la a treia derulare). */}
+          tema (testul cu un om de 64 de ani: „Text mare” era la a treia derulare). Turul a trecut
+          la „Ajutor și despre”, jos, lângă raport și licențe: tot ajutorul într-un singur loc. */}
       <section className="lx-group">
         <h2>{tr('lx.settings.easy')}</h2>
         <TextSizeRow />
@@ -117,28 +121,20 @@ export function SettingsScreen() {
             ))}
           </div>
         </div>
-        <button className="lx-row button" onClick={() => useLx.getState().setTourOpen(true)}>
-          <span><b>{tr('lx.tour.open')}</b><small>{tr('lx.tour.openSub')}</small></span>
+      </section>
+      {/* AI-ul: întâi pagina lui (ce a învățat, oamenii), apoi cât decide singur și cât de strict alege. */}
+      <section className="lx-group">
+        <button className="lx-row button" onClick={() => setTab('ai')}>
+          <span><b>{tr('lx.settings.aiPage')}</b><small>{tr('lx.settings.aiPageSub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
       </section>
-
-      <button className={premium ? 'lx-card lx-pro-card active' : 'lx-card lx-pro-card'} onClick={() => setPremiumOpen(true)}>
-        <span className="lx-pro-badge">PRO</span>
-        <div>
-          <b>{tr(premium ? 'lx.settings.proActive' : 'lx.settings.pro')}</b>
-          <span>{tr('lx.settings.proSub')}</span>
-        </div>
-        <span className="lx-chev" aria-hidden="true">›</span>
-      </button>
-
       <section className="lx-group">
         <h2>{tr('lx.twin.autonomy')}</h2>
         <AutonomyPicker />
         {/* Spus o dată, pentru toate trei: „Decid tot” sună a ștergere fără întrebare. */}
         <p className="lx-safe-note"><span aria-hidden="true">🔒</span><span>{tr('lx.settings.safeNote')}</span></p>
       </section>
-
       <section className="lx-group">
         <h2>{tr('lx.settings.ai')}</h2>
         <div className="lx-seg" role="radiogroup" aria-label={tr('fr.strict.title')}>
@@ -150,9 +146,6 @@ export function SettingsScreen() {
         </div>
         <p className="lx-hint lx-group-hint">{tr(`fr.strict.${strictness}.sub`)}</p>
       </section>
-
-      <AiModelsSection />
-
       <section className="lx-group">
         <h2>{tr('lx.mode.title')}</h2>
         <div className="lx-modes">
@@ -165,7 +158,14 @@ export function SettingsScreen() {
           ))}
         </div>
       </section>
-
+      <button className={premium ? 'lx-card lx-pro-card active' : 'lx-card lx-pro-card'} onClick={() => setPremiumOpen(true)}>
+        <span className="lx-pro-badge">PRO</span>
+        <div>
+          <b>{tr(premium ? 'lx.settings.proActive' : 'lx.settings.pro')}</b>
+          <span>{tr('lx.settings.proSub')}</span>
+        </div>
+        <span className="lx-chev" aria-hidden="true">›</span>
+      </button>
       <section className="lx-group">
         <h2>{tr('lx.settings.look')}</h2>
         <PaletteRow />
@@ -173,9 +173,7 @@ export function SettingsScreen() {
         <HdrRow />
         {devUnlimitedAvailable && <DevUnlimitedRow />}
       </section>
-
-      <BackgroundWork />
-
+      {/* Ce face aplicația pe telefon, singură: seara, în fundal, motoarele AI. */}
       {isNativeNotificationsAvailable() && (
         <section className="lx-group">
           <h2>{tr('lx.settings.evening')}</h2>
@@ -185,7 +183,8 @@ export function SettingsScreen() {
           </button>
         </section>
       )}
-
+      <BackgroundWork />
+      <AiModelsSection />
       <section className="lx-group">
         <button className="lx-fold-head lx-fold-card" onClick={() => toggleData()} aria-expanded={dataOpen}>
           <span><h2>{tr('lx.settings.data')}</h2>{!dataOpen && <small className="lx-fold-hint">{tr('lx.settings.dataHint')}</small>}</span>
@@ -219,23 +218,28 @@ export function SettingsScreen() {
           </>
         )}
       </section>
-
-      {devUnlimitedAvailable && <PaywallDiag />}
-
-      <button className="lx-row button" onClick={() => void sendReport()}>
-        <span><b>🛠 {tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
-        <span className="lx-chev" aria-hidden="true">›</span>
-      </button>
-      <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'))}>
-        <span><b>💌 {tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
-        <span className="lx-chev" aria-hidden="true">›</span>
-      </button>
-
-      <button className="lx-row button" onClick={() => setLicOpen(true)}>
-        <span><b>📜 {tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
-        <span className="lx-chev" aria-hidden="true">›</span>
-      </button>
+      {/* Ajutorul, mereu în același loc: turul, raportul de probleme, licențele. */}
+      <section className="lx-group">
+        <h2>{tr('lx.settings.help')}</h2>
+        <button className="lx-row button" onClick={() => useLx.getState().setTourOpen(true)}>
+          <span><b>{tr('lx.tour.open')}</b><small>{tr('lx.tour.openSub')}</small></span>
+          <span className="lx-chev" aria-hidden="true">›</span>
+        </button>
+        <button className="lx-row button" onClick={() => void sendReport()}>
+          <span><b>🛠 {tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
+          <span className="lx-chev" aria-hidden="true">›</span>
+        </button>
+        <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'))}>
+          <span><b>💌 {tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
+          <span className="lx-chev" aria-hidden="true">›</span>
+        </button>
+        <button className="lx-row button" onClick={() => setLicOpen(true)}>
+          <span><b>📜 {tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
+          <span className="lx-chev" aria-hidden="true">›</span>
+        </button>
+      </section>
       {licOpen && <LicensesSheet onClose={() => setLicOpen(false)} />}
+      {devUnlimitedAvailable && <PaywallDiag />}
 
       <p className="lx-foot">{tr('lx.settings.privacy')}<br />Cherrypic · {__APP_VERSION__} · {__BUILD_ID__}</p>
     </div>

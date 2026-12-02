@@ -2700,3 +2700,16 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-wall-empty { margin: 18px 0 8px; }
 .lx-wall-empty .lx-btn { margin-top: 6px; }
 .lx-wall-empty-private { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }
+
+/* Structura (IA): rândul de sub titlu care spune la ce folosește ecranul, rotița din rândul
+   antetului (Galerie), pagina „AI-ul tău” și explicațiile din meniul „⋯” al Galeriei. */
+.lx-page-sub { margin: -10px 0 0; color: var(--text-dim); font-size: var(--lx-fs-small, 14px); line-height: 1.45; }
+.lx-head + .lx-page-sub { margin-top: -12px; }
+.lx-today > .lx-head .lx-page-sub { margin: 4px 0 0; text-transform: none; letter-spacing: 0; font-family: inherit; }
+.lx-wall-intro { margin: 0 2px 8px; }
+.lx-gear-inline { flex: 0 0 auto; }
+.lx-gear-inline svg { width: 20px; height: 20px; }
+.lx-ai-page > .lx-screen { padding: 0; max-width: none; margin: 0; }
+.lx-gal-more button.lx-gal-more-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; padding-top: 8px; padding-bottom: 8px; }
+.lx-gal-more-item small { color: var(--text-faint); font-size: 12px; line-height: 1.35; font-weight: 400; white-space: normal; }
+.lx-gal-more.wide { min-width: 240px; max-width: min(300px, calc(100vw - 32px)); }

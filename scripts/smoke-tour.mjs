@@ -59,7 +59,7 @@ await step('azi', dismiss);
 await step('azi-jos', scroll);
 await step('curatenie', () => nav('Clean up'));
 await step('curatenie-jos', scroll);
-await step('studio', () => nav('Studio'));
+await step('studio', () => nav('Create'));
 await step('studio-jos', scroll);
 await step('intreaba', () => page.getByRole('button', { name: /^Ask/ }).last().click({ timeout: 8000 }));
 await step('intreaba-raspuns', async () => {

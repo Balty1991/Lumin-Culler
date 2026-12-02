@@ -11,6 +11,7 @@ import { FreedCard } from './TwinParts';
 import { WeeklyClean } from './WeeklyClean';
 import { FolderClean } from './FolderClean';
 import { BurstTidy } from './BurstTidy';
+import { PageIntro } from './PageHead';
 
 /**
  * lumin/CleanScreen.tsx
@@ -40,6 +41,7 @@ export function CleanScreen() {
   return (
     <div className="lx-screen lx-clean">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.clean.title')}</h1></header>
+      <PageIntro textKey="lx.page.clean.sub" />
       {(sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && <section className="lx-clean-hero">
         {sum.count > 0 && <span className="lx-eyebrow">{tr('lx.clean.heroEyebrow')}</span>}
         {sum.count > 0 ? (

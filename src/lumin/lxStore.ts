@@ -7,11 +7,14 @@ import { closeWithTransition, openWithTransition } from './viewTransition';
  * Starea interfeței Lumin AI (navigarea), separată de motorul aplicației
  * (state/store.ts), care rămâne același: analiză, învățare, decizii.
  */
-export type LxTab = 'today' | 'days' | 'clean' | 'brain' | 'settings';
+/** `brain` = Creații (filmele, colajele, amintirile); `ai` = AI-ul tău (ce a învățat, oamenii). */
+export type LxTab = 'today' | 'days' | 'clean' | 'brain' | 'ai' | 'settings';
 export type GalleryView = 'wall' | 'moments' | 'days' | 'months' | 'people' | 'map' | 'aside';
 
 interface LxState {
   tab: LxTab;
+  /** Fila de dinainte: „‹” din AI-ul tău și din Setări duce înapoi acolo de unde ai venit. */
+  prevTab: LxTab;
   setTab: (tab: LxTab) => void;
   /** Turul aplicației deschis (prima intrare sau din Setări). */
   tourOpen: boolean;
@@ -65,7 +68,8 @@ interface LxState {
 
 export const useLx = create<LxState>((set, get) => ({
   tab: 'today',
-  setTab: tab => set({ tab, openDay: null }),
+  prevTab: 'today',
+  setTab: tab => set(s => ({ tab, openDay: null, prevTab: s.tab === tab ? s.prevTab : s.tab })),
   tourOpen: false,
   setTourOpen: open => set({ tourOpen: open }),
   sortIds: null,
