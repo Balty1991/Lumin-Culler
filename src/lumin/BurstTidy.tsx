@@ -7,6 +7,9 @@ import { Thumb } from './Thumb';
 import { photoTime } from './days';
 import { intlTag } from '../i18n';
 
+type BatchEvent = ReturnType<typeof useStore.getState>['batchHistory'][number];
+const lastOf = <T,>(list: readonly T[]): T | undefined => list[list.length - 1];
+
 /**
  * „Seriile, dintr-o atingere”: în fiecare rafală/serie cu mai multe poze
  * încă păstrate, rămâne una singură (cea aleasă de om, altfel cea mai bună
@@ -17,12 +20,38 @@ import { intlTag } from '../i18n';
 export function BurstTidy({ photos }: { photos: readonly PhotoView[] }) {
   const tr = useTr();
   const [open, setOpen] = useState(false);
+  /** După „Mută”: rezultatul rămâne pe ecran, cu „Anulează” cât timp se mai poate. */
+  const [done, setDone] = useState<TidyDone | null>(null);
   const groups = useMemo(() => {
     const m = new Map<string, PhotoView[]>();
     for (const p of photos) if (p.groupId && p.status !== 'rejected') m.set(p.groupId, [...(m.get(p.groupId) ?? []), p]);
     return [...m.entries()].filter(([, v]) => v.length >= 2);
   }, [photos]);
   const extra = groups.reduce((a, [, v]) => a + v.length - 1, 0);
+  const total = groups.reduce((a, [, v]) => a + v.length, 0);
+  const undoTidy = async (d: TidyDone) => {
+    const st = useStore.getState();
+    // Doar dacă între timp n-a mai decis nimic altceva: altfel „Anulează” ar desface altceva.
+    const s0 = useStore.getState();
+    const newer = (lastOf(s0.history)?.ts ?? 0) > d.after || (lastOf(s0.fieldBatchHistory)?.ts ?? 0) > d.after
+      || s0.batchHistory.some(e => e.ts > d.after && !d.events.includes(e));
+    if (!newer) {
+      // Istoricul ține doar ultimele câteva acțiuni în bloc; pe ale noastre le-am păstrat aici
+      // și le punem înapoi pe rând, ca anularea obișnuită a magazinului să le desfacă.
+      for (const ev of [...d.events].reverse()) {
+        useStore.setState(s => ({ batchHistory: [...s.batchHistory.filter(e => e !== ev), ev] }));
+        await st.undo();
+      }
+    }
+    st.setNotice(tr(newer ? 'lx.burstTidy.undoLate' : 'lx.burstTidy.undone'));
+    setDone(null);
+  };
+  if (done) return (
+    <section className="lx-tidy-done" role="status">
+      <span>{tr('lx.burstTidy.doneCard', { count: done.count })}<small>{tr('lx.burstTidy.doneNext')}</small></span>
+      {done.events.length > 0 && <button className="lx-btn ghost small" onClick={() => void undoTidy(done)}>{tr('lx.burstTidy.undo')}</button>}
+    </section>
+  );
   if (groups.length === 0) return null;
   return (
     <>
@@ -30,19 +59,26 @@ export function BurstTidy({ photos }: { photos: readonly PhotoView[] }) {
         <span className="lx-burst-tidy-icon"><Icon name="similar" size={18} /></span>
         <span className="lx-burst-tidy-text">
           <b>{tr('lx.burstTidy.title', { count: extra })}</b>
-          <small>{tr('lx.burstTidy.sub', { groups: groups.length })}</small>
+          <small>{tr('lx.burstTidy.sub', { groups: groups.length, total })}</small>
         </span>
         <span aria-hidden="true">›</span>
       </button>
-      {open && <BurstTidySheet groups={groups} onClose={() => setOpen(false)} />}
+      {open && <BurstTidySheet groups={groups} onClose={() => setOpen(false)} onDone={setDone} />}
     </>
   );
 }
 
-function BurstTidySheet({ groups, onClose }: { groups: Array<[string, PhotoView[]]>; onClose: () => void }) {
+interface TidyDone {
+  count: number;
+  /** Acțiunile din istoric (câte una pe grup), păstrate aici pentru „Anulează”. */
+  events: BatchEvent[];
+  /** Momentul de dinainte: o decizie făcută după el oprește anularea. */
+  after: number;
+}
+
+function BurstTidySheet({ groups, onClose, onDone }: { groups: Array<[string, PhotoView[]]>; onClose: () => void; onDone: (d: TidyDone) => void }) {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const setNotice = useStore(s => s.setNotice);
   const [keep, setKeep] = useState<Record<string, string>>({});
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -68,8 +104,16 @@ function BurstTidySheet({ groups, onClose }: { groups: Array<[string, PhotoView[
     setBusy(true);
     try {
       const st = useStore.getState();
-      for (const [gid] of active) if (keep[gid]) await st.keepOnlyInGroup(gid, keep[gid]);
-      setNotice(tr('lx.burstTidy.done', { count: moving }));
+      const after = Date.now();
+      const events: BatchEvent[] = [];
+      for (const [gid] of active) {
+        if (!keep[gid]) continue;
+        const prev = lastOf(useStore.getState().batchHistory);
+        await st.keepOnlyInGroup(gid, keep[gid]);
+        const last = lastOf(useStore.getState().batchHistory);
+        if (last && last !== prev) events.push(last);
+      }
+      onDone({ count: moving, events, after });
       onClose();
     } finally { setBusy(false); }
   };
@@ -109,6 +153,7 @@ function BurstTidySheet({ groups, onClose }: { groups: Array<[string, PhotoView[
         })}
       </div>
       <div className="lx-viewer-info">
+        <p className="lx-tidy-note">{tr('lx.burstTidy.safeNote')}</p>
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={onClose}>{tr('confirmDialog.cancel')}</button>
           <button className="lx-btn primary" disabled={busy || moving === 0 || Object.keys(keep).length === 0} onClick={() => void apply()}>

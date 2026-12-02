@@ -7,6 +7,7 @@ import { formatBytes } from '../core/freedSpace';
 import { listPhotosInRange, readGalleryDateRange, readGalleryOverview, readPhotoFiles } from '../core/nativeMediaLibrary';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TrainingCard } from './TrainingCard';
+import { MIN_LESSONS, countLessons } from './trainingGate';
 import { useLxPhotos } from './useLxPhotos';
 import { todayMissingCount, useStore } from '../state/store';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
@@ -128,6 +129,9 @@ export function TodayScreen() {
   // Modul de început: doar esențialul până la primele decizii (vezi beginner.ts).
   const beginner = useMemo(() => isBeginner(photos), [photos]);
   const sortingActive = busy || !!(reader && reader.paused !== 'import' && reader.paused !== 'training');
+  // Cât se vede cardul de antrenament, „Un minut azi” ar fi al doilea buton pentru același
+  // lucru (sortezi câteva poze): rămâne unul singur, cel de antrenament.
+  const trainingShown = useTrainingShown(photos.length) && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0);
 
   const [inGallery, setInGallery] = useState<number | null>(null);
   useEffect(() => {
@@ -334,7 +338,7 @@ export function TodayScreen() {
         </section>
       )}
 
-      {(!today || today.waiting.length === 0) && !busy && minute.ids.length >= 5 && (
+      {(!today || today.waiting.length === 0) && !busy && !trainingShown && minute.ids.length >= 5 && (
         <section className="lx-card lx-decide lx-minute">
           <div>
             <b>⏱ {tr('lx.minute.title')}</b>
@@ -435,6 +439,19 @@ export function TodayScreen() {
       </details>}
     </div>
   );
+}
+
+/** Aceeași regulă ca TrainingCard: sub MIN_LESSONS alegeri, într-o galerie de cel puțin 50 de poze. */
+function useTrainingShown(total: number): boolean {
+  const sorting = useLx(s => s.sortIds !== null);
+  const [lessons, setLessons] = useState<number | null>(null);
+  useEffect(() => {
+    if (sorting) return;
+    let alive = true;
+    void countLessons().then(n => { if (alive) setLessons(n); }).catch(() => {});
+    return () => { alive = false; };
+  }, [sorting]);
+  return lessons !== null && lessons < MIN_LESSONS && total >= 50;
 }
 
 /** „Galeria ta: 34% sortată” — un rând pe Azi, cu drum spre Galerie → Luni — și cardul AI-ului. Fără niciunul, nici titlul. */

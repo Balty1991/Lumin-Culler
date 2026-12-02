@@ -51,7 +51,8 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
   const sameYear = new Date(shot).getFullYear() === new Date().getFullYear();
   const day = capitalizeFirst(new Date(shot).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) }));
   const isToday = startOfDay(shot) === startOfDay(Date.now());
-  const dayInTitle = story.kind === 'memory' || story.kind === 'best' || story.kind === 'forgotten';
+  // „Anul tău” nu e despre ziua copertei: data ei („Vineri, 27 noiembrie”) încurca.
+  const dayInTitle = story.kind === 'memory' || story.kind === 'best' || story.kind === 'forgotten' || story.kind === 'year';
   const text = {
     year: { badge: tr('lx.year.badge'), title: tr('lx.year.story', { year: story.year ?? '' }), sub: tr('lx.year.sub'), cta: tr('lx.year.cta') },
     today: { badge: tr('lx.ritual60.badge'), title: tr('lx.ritual60.title'), sub: tr('lx.ritual60.sub', { count }), cta: tr('lx.ritual60.cta') },
