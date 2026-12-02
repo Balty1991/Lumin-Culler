@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { redecideLibrary, type RedecideItem } from './redecide';
+import { FIXED_THRESHOLDS } from './scoreThresholds';
+import { safeSeriesExtra } from './trustGuard';
+import { buildWeeklyReport } from '../lumin/weeklyReport';
+import type { AnalysisRecord } from './db';
+import type { PhotoView } from '../state/store';
+
+const a = (o: Partial<AnalysisRecord> = {}): AnalysisRecord => ({
+  photoId: 'x', faces: [], faceCount: 0, knownFaceCount: 0, strangerCount: 0, bestSmile: 0, allEyesOpen: true,
+  sharpness: 85, exposure: 50, sceneType: 'landscape', aiScore: 90, analyzedAt: 1, sceneTags: ['mountain'], ...o
+} as AnalysisRecord);
+
+const item = (id: string, o: Partial<RedecideItem['record']> = {}, an: Partial<AnalysisRecord> = {}, locked = false): RedecideItem =>
+  ({ record: { id, status: 'review', aiDecided: true, groupId: '', dHash: 'f0f0f0f0f0f0f0f0', ...o }, analysis: a(an), locked });
+
+describe('redecideLibrary', () => {
+  it('lasă documentele și capturile „de decis”, oricât de mic e scorul', () => {
+    const out = redecideLibrary([item('doc', { aside: 'document' }, { aiScore: 3, sceneTags: [], textCoverage: 0.5 })], FIXED_THRESHOLDS);
+    expect(out.size).toBe(0);
+  });
+
+  it('dintr-o serie rămâne un singur cadru păstrat', () => {
+    const out = redecideLibrary(['a', 'b', 'c'].map((id, i) => item(id, { groupId: 'g', status: 'selected' }, { aiScore: 95 - i })), FIXED_THRESHOLDS);
+    expect(out.get('a')).toBeUndefined();
+    expect(out.get('b')).toBe('rejected');
+    expect(out.get('c')).toBe('rejected');
+  });
+
+  it('cadrul cu mai mulți oameni decât cel păstrat nu e scos, ci întrebat', () => {
+    const out = redecideLibrary([
+      item('a', { groupId: 'g' }, { aiScore: 95, faceCount: 1 }),
+      item('b', { groupId: 'g' }, { aiScore: 90, faceCount: 2 })
+    ], FIXED_THRESHOLDS);
+    expect(out.get('a')).toBe('selected');
+    expect(out.get('b') ?? 'review').toBe('review');
+  });
+
+  it('o serie în care omul a păstrat deja un cadru nu se mai atinge', () => {
+    const out = redecideLibrary([
+      item('a', { groupId: 'g', status: 'selected', aiDecided: false }, { aiScore: 40 }, true),
+      item('b', { groupId: 'g', status: 'rejected' }, { aiScore: 99 })
+    ], FIXED_THRESHOLDS);
+    expect(out.size).toBe(0);
+  });
+});
+
+describe('propunerile de ștergere din serii (trustGuard.safeSeriesExtra)', () => {
+  const v = (id: string, o: Partial<PhotoView>): PhotoView => ({
+    id, fileName: id, importedAt: 0, capturedAt: Date.now() - 3_600_000, status: 'review', aiScore: 50, groupId: 'g',
+    mediaUri: 'content://' + id, dHash: 'f0f0f0f0f0f0f0f0', faceCount: 1, personNames: [], sizeBytes: 10, ...o
+  } as unknown as PhotoView);
+
+  it('nu propune cadrul cu alt om, lăsat „de decis” de regula seriei', () => {
+    const best = v('best', { status: 'selected', aiScore: 90 });
+    const other = v('other', { faceCount: 2 });
+    const dupe = v('dupe', {});
+    expect(safeSeriesExtra(other, best)).toBe(false);
+    expect(safeSeriesExtra(dupe, best)).toBe(true);
+    const report = buildWeeklyReport([best, other, dupe]);
+    expect(report.photos.map(p => p.id)).toEqual(['dupe']);
+  });
+
+  it('nu propune cadrul cu o persoană numită care lipsește din cel păstrat', () => {
+    const best = v('best', { status: 'selected', personNames: ['Ana'] });
+    expect(safeSeriesExtra(v('mia', { personNames: ['Mia'] }), best)).toBe(false);
+  });
+});

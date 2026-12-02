@@ -93,6 +93,11 @@ import { summariseFeedback } from '../core/aiFeedback';
 import { recordImportOutcome, summariseOutcomes } from '../core/importOutcome';
 import { keepScreenAwake } from '../core/wakeLock';
 import { repairSeriesOnce } from '../core/seriesRepair';
+import { redecideLibrary, type RedecideItem } from '../core/redecide';
+import { safeToDropForDuplicate } from '../core/trustGuard';
+
+/** Etichetele de scenă care spun „animal” (ca la decidePhotoStatus, PET_TAG). */
+const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
 import { maybeAskForReview, maybeAskForReviewAfterWin } from './reviewPrompt';
 import { passTrashGuard, setLastTrash } from './lastTrash';
@@ -826,6 +831,12 @@ interface AppState {
   /** Aplica editarile unei poze tuturor celorlalte cadre NEEDITATE din lista data. */
   applyEditsToMoment: (sourceId: string, ids: string[]) => Promise<{ applied: number }>;
   undo: () => Promise<void>;
+  /**
+   * Pune la loc exact statusul și cine îl pusese (aiDecided), pentru pozele date, și scoate din
+   * istoric evenimentele lor de deasupra. Pentru „Înapoi” din sortarea cu degetul: acolo se anula
+   * „ultimul eveniment din istoric”, care nu era mereu al cardului de dinainte.
+   */
+  restoreDecisions: (items: { id: string; status: PhotoRecord['status']; aiDecided?: boolean }[]) => Promise<void>;
   keepOnlyInGroup: (groupId: string, keepId: string) => Promise<void>;
   /**
    * Generalizarea lui keepOnlyInGroup pentru burst-uri mari (sport/wildlife —
@@ -906,7 +917,7 @@ interface AppState {
    * au ramas doar respinse.
    */
   /** `ids` = doar aceste poze respinse (ex. „Nu azi” dintr-o zi); altfel toate. */
-  deleteRejectedPhotos: (ids?: string[]) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
+  deleteRejectedPhotos: (ids?: string[], opts?: { includeAside?: boolean }) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
   /** Comuta o singura poza in/din selectia in masa — Ctrl/Cmd+Click sau, cat timp selectia nu e goala, orice click simplu pe card. */
   toggleMultiSelect: (id: string) => void;
   /** Selecteaza tot intervalul dintre ultimul anchor si `id`, in ordinea data (lista filtrata curenta) — Shift+Click. */
@@ -1389,11 +1400,13 @@ async function train(
  */
 async function applyBulkStatusChanges(
   changes: { id: string; status: PhotoRecord['status'] }[],
-  trainDecision: (status: PhotoRecord['status']) => boolean | null
+  trainDecision: (status: PhotoRecord['status']) => boolean | null,
+  /** Omul a ales pozele una câte una (seria, selecția, curățenia): eticheta devine a lui (aiDecided: false). */
+  byUser = false
 ): Promise<{ quotaError: boolean }> {
   let quotaError = false;
   await Promise.all(changes.map(async c => {
-    await db.photos.update(c.id, { status: c.status });
+    await db.photos.update(c.id, byUser ? { status: c.status, aiDecided: false } : { status: c.status });
     const res = await syncOriginal(c.id, c.status);
     if (res.quotaError) quotaError = true;
   }));
@@ -3571,7 +3584,8 @@ export const useStore = create<AppState>((set, get) => ({
     // core/aiDecision.ts.
     // Ecranul întâi, baza de date imediat după: butonul răspunde pe loc
     // (raportat: „dacă dau Păstrez, răspunde greu”).
-    const wasAi = get().photos.find(p => p.id === id)?.aiDecided !== false;
+    const wasAiDecided = get().photos.find(p => p.id === id)?.aiDecided;
+    const wasAi = wasAiDecided !== false;
     set(state => ({ photos: state.photos.map(p => (p.id === id ? { ...p, status, aiDecided: false } : p)) }));
     await db.photos.update(id, { status, aiDecided: false });
     // Ai salvat o poză scoasă de motor pentru că „e mișcată”: data viitoare e mai îngăduitor.
@@ -3600,7 +3614,9 @@ export const useStore = create<AppState>((set, get) => ({
       }
     }
     if (previousStatus && previousStatus !== status) {
-      const event: HistoryEvent = { photoId: id, previousStatus, newStatus: status, ts: Date.now() };
+      // Și cine pusese eticheta: anularea o pune la loc exact (altfel o propunere a motorului
+      // rămânea, după „Înapoi”, „hotărâtă de tine” și nicio trecere automată n-o mai atingea).
+      const event: HistoryEvent = { photoId: id, previousStatus, newStatus: status, ts: Date.now(), previousAiDecided: wasAiDecided };
       set(state => ({ history: pushHistory(state.history, event) }));
       await db.history.add(event);
       // pastram doar ultimele MAX_HISTORY si in DB, ca sa nu creasca la nesfarsit
@@ -3717,6 +3733,29 @@ export const useStore = create<AppState>((set, get) => ({
    * normalizare Welford). Undo aici inseamna "arata-mi pozele ca inainte",
    * nu "sterge ce a invatat modelul".
    */
+  restoreDecisions: async items => {
+    if (!items.length) return;
+    const ids = new Set(items.map(i => i.id));
+    for (const it of items) {
+      await db.photos.update(it.id, { status: it.status, aiDecided: it.aiDecided });
+      await syncOriginal(it.id, it.status);
+    }
+    const byId = new Map(items.map(i => [i.id, i]));
+    // Evenimentele acestor poze, din vârful istoricului (cele făcute de cardul anulat).
+    const history = [...get().history];
+    while (history.length && ids.has(history[history.length - 1].photoId)) history.pop();
+    const dropped = get().history.length - history.length;
+    set(state => ({
+      history,
+      photos: state.photos.map(p => { const it = byId.get(p.id); return it ? { ...p, status: it.status, aiDecided: it.aiDecided } : p; })
+    }));
+    if (dropped > 0) {
+      const persisted = await db.history.orderBy('ts').reverse().limit(dropped).toArray();
+      const gone = persisted.filter(e => ids.has(e.photoId) && e.id !== undefined).map(e => e.id!);
+      if (gone.length) await db.history.bulkDelete(gone);
+    }
+  },
+
   undo: async () => {
     const { history, batchHistory, fieldBatchHistory, locale } = get();
     const lastSingleTs = history.length ? history[history.length - 1].ts : -1;
@@ -3776,12 +3815,16 @@ export const useStore = create<AppState>((set, get) => ({
       if (!event) return;
       set({ batchHistory: rest });
       for (const c of event.changes) {
-        await db.photos.update(c.photoId, { status: c.previousStatus });
+        await db.photos.update(c.photoId, c.previousAiDecided !== undefined ? { status: c.previousStatus, aiDecided: c.previousAiDecided } : { status: c.previousStatus });
         await syncOriginal(c.photoId, c.previousStatus);
       }
-      const changed = new Map(event.changes.map(c => [c.photoId, c.previousStatus]));
+      const changed = new Map(event.changes.map(c => [c.photoId, c]));
       set(state => ({
-        photos: state.photos.map(p => (changed.has(p.id) ? { ...p, status: changed.get(p.id)! } : p))
+        photos: state.photos.map(p => {
+          const c = changed.get(p.id);
+          if (!c) return p;
+          return c.previousAiDecided !== undefined ? { ...p, status: c.previousStatus, aiDecided: c.previousAiDecided } : { ...p, status: c.previousStatus };
+        })
       }));
       set({ notice: t(locale, 'store.undo.batch', { label: event.label, count: event.changes.length }) });
       return;
@@ -3790,9 +3833,10 @@ export const useStore = create<AppState>((set, get) => ({
     const { event, rest } = popHistory(history);
     if (!event) return;
     set({ history: rest });
-    await db.photos.update(event.photoId, { status: event.previousStatus });
+    const restoreAi = event.previousAiDecided !== undefined ? { aiDecided: event.previousAiDecided } : {};
+    await db.photos.update(event.photoId, { status: event.previousStatus, ...restoreAi });
     set(state => ({
-      photos: state.photos.map(p => (p.id === event.photoId ? { ...p, status: event.previousStatus } : p))
+      photos: state.photos.map(p => (p.id === event.photoId ? { ...p, status: event.previousStatus, ...restoreAi } : p))
     }));
     await syncOriginal(event.photoId, event.previousStatus);
     const lastPersisted = await db.history.orderBy('ts').last();
@@ -3804,11 +3848,12 @@ export const useStore = create<AppState>((set, get) => ({
   /** Fluxul principal de serie: pastreaza o singura poza, respinge restul grupului. */
   keepOnlyInGroup: async (groupId, keepId) => {
     const members = get().photos.filter(p => p.groupId === groupId);
-    const changes = members.map(m => ({ photoId: m.id, previousStatus: m.status }));
+    const changes = members.map(m => ({ photoId: m.id, previousStatus: m.status, previousAiDecided: m.aiDecided }));
     let quotaError = false;
     for (const m of members) {
       const status = m.id === keepId ? 'selected' : 'rejected';
-      await db.photos.update(m.id, { status });
+      // Alegerea omului: nicio trecere automată (severitate, re-scorare, momente) n-o mai rescrie.
+      await db.photos.update(m.id, { status, aiDecided: false });
       const res = await syncOriginal(m.id, status);
       if (res.quotaError) quotaError = true;
     }
@@ -3817,7 +3862,7 @@ export const useStore = create<AppState>((set, get) => ({
     const locale = get().locale;
     set(state => ({
       photos: state.photos.map(p =>
-        p.groupId === groupId ? { ...p, status: p.id === keepId ? 'selected' : 'rejected' } : p
+        p.groupId === groupId ? { ...p, status: p.id === keepId ? 'selected' : 'rejected', aiDecided: false } : p
       ),
       compareGroupId: null,
       batchHistory: pushBatchHistory(state.batchHistory, makeBatchEvent(t(locale, 'store.batchEvent.resolveSeries'), changes)),
@@ -3828,11 +3873,11 @@ export const useStore = create<AppState>((set, get) => ({
   keepManyInGroup: async (groupId, keepIds) => {
     const keepSet = new Set(keepIds);
     const members = get().photos.filter(p => p.groupId === groupId);
-    const changes = members.map(m => ({ photoId: m.id, previousStatus: m.status }));
+    const changes = members.map(m => ({ photoId: m.id, previousStatus: m.status, previousAiDecided: m.aiDecided }));
     let quotaError = false;
     for (const m of members) {
       const status = keepSet.has(m.id) ? 'selected' : 'rejected';
-      await db.photos.update(m.id, { status });
+      await db.photos.update(m.id, { status, aiDecided: false });
       const res = await syncOriginal(m.id, status);
       if (res.quotaError) quotaError = true;
     }
@@ -3843,7 +3888,7 @@ export const useStore = create<AppState>((set, get) => ({
     const locale = get().locale;
     set(state => ({
       photos: state.photos.map(p =>
-        p.groupId === groupId ? { ...p, status: keepSet.has(p.id) ? 'selected' : 'rejected' } : p
+        p.groupId === groupId ? { ...p, status: keepSet.has(p.id) ? 'selected' : 'rejected', aiDecided: false } : p
       ),
       compareGroupId: null,
       batchHistory: pushBatchHistory(state.batchHistory, makeBatchEvent(t(locale, 'store.batchEvent.keepManyInSeries', { count: keepIds.length }), changes)),
@@ -4063,23 +4108,19 @@ export const useStore = create<AppState>((set, get) => ({
     const beforeStatus = force ? new Map(photos.map(p => [p.id, p.status])) : null;
     const thresholds = applyStrictness(deriveThresholds(await readLibraryScores()), value);
 
-    const updates = new Map<string, PhotoRecord['status']>();
-    await Promise.all(photos.map(async p => {
-      // `lockedFromAutoDecision`, NU `isUserDecided`: o eticheta pusa de motor
-      // acum trei secunde nu e o decizie a ta. Bug real raportat cu doua
-      // capturi — bara era IREVERSIBILA: dupa prima apasare, toate pozele
-      // nedecise deveneau selected/rejected, iar la a doua apasare erau ocolite
-      // "ca sa nu calce peste decizia ta". Vezi core/aiDecision.ts.
-      if (lockedFromAutoDecision(p)) return;
-      const [analysis, photoRecord] = await Promise.all([db.analyses.get(p.id), db.photos.get(p.id)]);
-      if (!analysis || !photoRecord) return;
-      if (lockedFromAutoDecision(photoRecord)) return; // s-a decis intre timp
-      const newStatus = decidePhotoStatus(analysis.aiScore, analysis, thresholds);
-      if (newStatus === photoRecord.status) return;
-      // Ramane o decizie a motorului, deci urmatoarea apasare o poate rescrie.
-      await db.photos.update(p.id, { status: newStatus, aiDecided: true });
-      updates.set(p.id, newStatus);
-    }));
+    // `lockedFromAutoDecision`, NU `isUserDecided`: o eticheta pusa de motor
+    // acum trei secunde nu e o decizie a ta. Bug real raportat cu doua
+    // capturi — bara era IREVERSIBILA: dupa prima apasare, toate pozele
+    // nedecise deveneau selected/rejected, iar la a doua apasare erau ocolite
+    // "ca sa nu calce peste decizia ta". Vezi core/aiDecision.ts.
+    // Aceleasi reguli ca la import, cu tot cu seriile si „Deoparte” — vezi core/redecide.ts.
+    const ids = photos.map(p => p.id);
+    const [records, analyses] = await Promise.all([db.photos.bulkGet(ids), db.analyses.bulkGet(ids)]);
+    const items: RedecideItem[] = [];
+    records.forEach((rec, i) => { const a = analyses[i]; if (rec && a) items.push({ record: rec, analysis: a, locked: lockedFromAutoDecision(rec) }); });
+    const updates = redecideLibrary(items, thresholds);
+    // Ramane o decizie a motorului, deci urmatoarea apasare o poate rescrie.
+    await Promise.all([...updates].map(([id, status]) => db.photos.update(id, { status, aiDecided: true })));
 
     if (updates.size > 0) {
       set(state => ({
@@ -4220,7 +4261,7 @@ export const useStore = create<AppState>((set, get) => ({
     // scorurile se rescriu pe parcurs, iar un prag recalculat la mijloc ar
     // clasifica ultimele poze dupa alte reguli decat primele.
     const thresholds = applyStrictness(deriveThresholds(await readLibraryScores()), get().cullingStrictness);
-    const changes: { photoId: string; previousStatus: PhotoRecord['status'] }[] = [];
+    const changes: { photoId: string; previousStatus: PhotoRecord['status']; previousAiDecided?: boolean }[] = [];
     const updates = new Map<string, { aiScore: number; aiFactors: { feature: string; contribution: number }[]; aiUncertainty: number; status: PhotoRecord['status'] }>();
     let quotaError = false;
 
@@ -4229,21 +4270,28 @@ export const useStore = create<AppState>((set, get) => ({
     // ca inainte — bug de scalabilitate real gasit de auditul QA: re-analiza pe o
     // biblioteca de 500+ poze facea sute de dute-vino DB secvential, blocand UI-ul cateva
     // secunde bune, exact clasa de bug deja reparata pentru applyBulkStatusChanges.
+    const items: RedecideItem[] = [];
     await Promise.all(photos.map(async p => {
       const [analysis, photoRecord] = await Promise.all([db.analyses.get(p.id), db.photos.get(p.id)]);
       if (!analysis || !photoRecord) return;
       const prediction = await contextEngine.predict(analysis, photoRecord.genre);
-      // Ce a decis omul rămâne decizia lui: reclasificarea schimbă doar propunerile AI-ului.
-      const newStatus = lockedFromAutoDecision(photoRecord) ? photoRecord.status : decidePhotoStatus(prediction.score, analysis, thresholds);
       await db.analyses.update(p.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, aiPersonalDelta: prediction.personalDelta });
-      if (newStatus !== photoRecord.status) {
-        changes.push({ photoId: p.id, previousStatus: photoRecord.status });
-        // Re-scorarea e tot motorul — vezi core/aiDecision.ts.
-        await db.photos.update(p.id, { status: newStatus, aiDecided: true });
-        const res = await syncOriginal(p.id, newStatus);
-        if (res.quotaError) quotaError = true;
-      }
-      updates.set(p.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, status: newStatus });
+      // Ce a decis omul rămâne decizia lui: reclasificarea schimbă doar propunerile AI-ului.
+      items.push({ record: photoRecord, analysis, score: prediction.score, locked: lockedFromAutoDecision(photoRecord) });
+      updates.set(p.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, status: photoRecord.status });
+    }));
+    // Aceleasi reguli ca la import, cu tot cu seriile si „Deoparte” — vezi core/redecide.ts.
+    const statusChanges = redecideLibrary(items, thresholds);
+    const previous = new Map(items.map(it => [it.record.id, it.record]));
+    await Promise.all([...statusChanges].map(async ([id, newStatus]) => {
+      const before = previous.get(id)!;
+      changes.push({ photoId: id, previousStatus: before.status, previousAiDecided: before.aiDecided });
+      // Re-scorarea e tot motorul — vezi core/aiDecision.ts.
+      await db.photos.update(id, { status: newStatus, aiDecided: true });
+      const res = await syncOriginal(id, newStatus);
+      if (res.quotaError) quotaError = true;
+      const u = updates.get(id);
+      if (u) u.status = newStatus;
     }));
 
     set(state => ({
@@ -4261,7 +4309,7 @@ export const useStore = create<AppState>((set, get) => ({
     return { total: photos.length, changed: changes.length };
   },
 
-  deleteRejectedPhotos: async onlyIds => {
+  deleteRejectedPhotos: async (onlyIds, opts) => {
     const locale = get().locale;
     const only = onlyIds ? new Set(onlyIds) : null;
     const picked = selectDeletableRejected(outsideVault(get().photos, get().collections).filter(p => !only || only.has(p.id)));
@@ -4269,8 +4317,9 @@ export const useStore = create<AppState>((set, get) => ({
     // „Deoparte”. O singură poză, ștearsă din vizualizare, rămâne alegerea omului.
     const bulk = !onlyIds || onlyIds.length > 1;
     const familyCount = bulk ? picked.deletable.filter(p => autopilotKeeps(p) === 'family').length : 0;
-    const asideCount = bulk ? picked.deletable.filter(p => autopilotKeeps(p) === 'aside').length : 0;
-    const deletable = bulk ? picked.deletable.filter(p => autopilotKeeps(p) === null) : picked.deletable;
+    const keptAside = (p: PhotoView) => autopilotKeeps(p) === 'aside' && !opts?.includeAside;
+    const asideCount = bulk ? picked.deletable.filter(keptAside).length : 0;
+    const deletable = bulk ? picked.deletable.filter(p => autopilotKeeps(p) !== 'family' && !keptAside(p)) : picked.deletable;
     const skippedCount = picked.skippedCount + familyCount + asideCount;
     if (!deletable.length) {
       if (bulk && (familyCount > 0 || asideCount > 0)) {
@@ -4552,6 +4601,10 @@ export const useStore = create<AppState>((set, get) => ({
         faceCount: view?.faceCount,
         allEyesOpen: view?.allEyesOpen,
         bestSmile: view?.bestSmile,
+        // Animalele nu se aruncă după oră, ca oamenii (plasa de siguranță, core/trustGuard.ts).
+        pet: (view?.petNames?.length ?? 0) > 0 || (view?.sceneTags ?? []).some(tag => PET_SCENE_TAG.test(tag)),
+        hash: r.dHash,
+        persons: view?.personNames,
         priority: loved || (mode === 'parent' && (view?.faceCount ?? 0) > 0)
       };
     });
@@ -4576,7 +4629,7 @@ export const useStore = create<AppState>((set, get) => ({
       for (const r of records) if (ids.has(r.id)) r.status = 'review';
       for (const p of input) if (ids.has(p.id)) p.status = 'review';
     }
-    const changes = momentChanges(input, get().cullingStrictness, {
+    const changes: Map<string, 'rejected' | 'review'> = momentChanges(input, get().cullingStrictness, {
       priorityBonus: 1,
       ...(mode === 'seller' || mode === 'creator' ? { maxPerMoment: 1 } : {}),
       ...(mode === 'seller' ? { rankBy: 'sharpness' as const } : {})
@@ -4591,7 +4644,10 @@ export const useStore = create<AppState>((set, get) => ({
     for (const g of groups.values()) {
       if (g.length < 2 || g.some(p => p.locked && p.status === 'selected')) continue;
       const kept = g.filter(p => !p.locked && p.status === 'selected' && !changes.has(p.id)).sort(seriesRank);
-      for (const p of kept.slice(1)) changes.set(p.id, 'rejected');
+      // Scos doar cadrul care chiar e o dublură a celui păstrat, cu aceiași oameni; altfel
+      // rămâne de decis (aceeași plasă ca la import, core/trustGuard.ts). Înainte se scotea orice
+      // al doilea cadru păstrat al seriei, fără să se uite cine e în el.
+      for (const p of kept.slice(1)) changes.set(p.id, safeToDropForDuplicate(p, kept[0]) ? 'rejected' : 'review');
     }
     // Bonuri, foi, capturi nerecunoscute la import (calea rapidă nu citește
     // text): după etichetele de scenă și numele fișierului. Raportat: bonul de
@@ -4619,12 +4675,12 @@ export const useStore = create<AppState>((set, get) => ({
       set(state => ({ photos: state.photos.map(p => (asides.has(p.id) ? { ...p, aside: asides.get(p.id), status: 'review' as const, aiDecided: true } : p)) }));
     }
     if (!changes.size) return asides.size;
-    await Promise.all([...changes.keys()].map(async id => {
-      await db.photos.update(id, { status: 'rejected', aiDecided: true });
-      await syncOriginal(id, 'rejected');
+    await Promise.all([...changes].map(async ([id, status]) => {
+      await db.photos.update(id, { status, aiDecided: true });
+      await syncOriginal(id, status);
     }));
     set(state => ({
-      photos: state.photos.map(p => (changes.has(p.id) ? { ...p, status: 'rejected' as const, aiDecided: true } : p))
+      photos: state.photos.map(p => { const status = changes.get(p.id); return status ? { ...p, status, aiDecided: true } : p; })
     }));
     return changes.size + asides.size;
   },
@@ -4656,16 +4712,17 @@ export const useStore = create<AppState>((set, get) => ({
   bulkSetStatusForSelection: async status => {
     const ids = Array.from(get().multiSelectIds);
     if (!ids.length) return;
-    const byId = new Map(get().photos.map(p => [p.id, p.status]));
-    const changes = ids.map(id => ({ photoId: id, previousStatus: byId.get(id) ?? 'pending' as PhotoRecord['status'] }));
+    const byId = new Map(get().photos.map(p => [p.id, p]));
+    const changes = ids.map(id => ({ photoId: id, previousStatus: byId.get(id)?.status ?? 'pending' as PhotoRecord['status'], previousAiDecided: byId.get(id)?.aiDecided }));
     const { quotaError } = await applyBulkStatusChanges(
       ids.map(id => ({ id, status })),
-      s => (s === 'selected' || s === 'rejected') ? s === 'selected' : null
+      s => (s === 'selected' || s === 'rejected') ? s === 'selected' : null,
+      true
     );
     const idSet = new Set(ids);
     const locale = get().locale;
     set(state => ({
-      photos: state.photos.map(p => (idSet.has(p.id) ? { ...p, status } : p)),
+      photos: state.photos.map(p => (idSet.has(p.id) ? { ...p, status, aiDecided: false } : p)),
       multiSelectIds: new Set(),
       multiSelectAnchor: null,
       batchHistory: pushBatchHistory(state.batchHistory, makeBatchEvent(t(locale, 'store.batchEvent.bulkAction', { status: statusLabel(locale, status) }), changes)),
@@ -5089,10 +5146,26 @@ export const useStore = create<AppState>((set, get) => ({
     const byId = new Map(get().photos.map(p => [p.id, p]));
     const targets = ids.filter(id => byId.get(id)?.mediaUri && byId.get(id)?.status !== 'selected');
     if (!targets.length) return { deleted: 0, cancelled: false };
+    const before = new Map(targets.map(id => [id, byId.get(id)!]));
     await applyBulkStatusChanges(targets.map(id => ({ id, status: 'rejected' as const })), () => null);
     const set_ = new Set(targets);
     set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'rejected' as const } : p)) }));
-    const r = await get().deleteRejectedPhotos(targets);
+    // Capturile și documentele de aici le-a ales omul pe ecran (Deoparte, Curățenie): pleacă.
+    // Înainte ștergerea în bloc le ocolea (autopilotKeeps) — găsit la QA: „Șterge capturile”
+    // nu ștergea nicio captură, doar le muta la „Nu păstrez”. Familia rămâne ocrotită.
+    const r = await get().deleteRejectedPhotos(targets, { includeAside: true });
+    // Ce n-a plecat (fereastra Android închisă, poze inaccesibile, fără galerie) se întoarce exact
+    // unde era: altfel rămânea la „Nu păstrez” și pleca la următoarea ștergere, fără întrebare.
+    const left = get().photos.filter(p => set_.has(p.id) && p.status === 'rejected');
+    if (left.length) {
+      await Promise.all(left.map(async p => {
+        const prev = before.get(p.id)!;
+        await db.photos.update(p.id, { status: prev.status, aiDecided: prev.aiDecided });
+        await syncOriginal(p.id, prev.status);
+      }));
+      const back = new Set(left.map(p => p.id));
+      set(state => ({ photos: state.photos.map(p => { const prev = back.has(p.id) ? before.get(p.id) : undefined; return prev ? { ...p, status: prev.status, aiDecided: prev.aiDecided } : p; }) }));
+    }
     // Chiar după o curățenie reușită (nu la o pornire oarecare): momentul în care omul
     // tocmai a văzut ce face aplicația. O singură dată, vezi reviewPrompt.ts.
     if (!r.cancelled) maybeAskForReviewAfterWin({ cleaned: r.deleted });

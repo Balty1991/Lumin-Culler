@@ -12,6 +12,7 @@ import { WeeklyClean } from './WeeklyClean';
 import { FolderClean } from './FolderClean';
 import { BurstTidy } from './BurstTidy';
 import { PageIntro } from './PageHead';
+import { autopilotKeeps } from '../state/batchOps';
 
 /**
  * lumin/CleanScreen.tsx
@@ -26,8 +27,10 @@ export function CleanScreen() {
   const locale = useStore(s => s.locale);
   const sum = useMemo(() => {
     const series = seriesExtras(photos);
-    const rejected = photos.filter(p => !p.aside && p.status === 'rejected' && p.mediaUri);
-    const ids = new Set([...series.extras, ...rejected].map(p => p.id));
+    // Doar ce pleacă de fapt: familia scoasă de AI rămâne la o ștergere în bloc (autopilotKeeps),
+    // ca în cardul de mai jos. Găsit la QA: cifra de sus număra și pozele pe care butonul le ocolea.
+    const rejected = photos.filter(p => !p.aside && p.status === 'rejected' && p.mediaUri && autopilotKeeps(p) === null);
+    const ids = new Set([...series.extras.filter(p => autopilotKeeps(p) === null), ...rejected].map(p => p.id));
     const bytes = photos.filter(p => ids.has(p.id)).reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
     // Serii cu mai multe poze încă păstrate: nu se șterg de aici, dar nici galeria nu e „curată”.
     const tidyGroups = new Map<string, number>();

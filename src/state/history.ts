@@ -10,6 +10,8 @@ export interface HistoryEvent {
   previousStatus: PhotoRecord['status'];
   newStatus: PhotoRecord['status'];
   ts: number;
+  /** Cine pusese eticheta dinainte (PhotoRecord.aiDecided): anularea o pune la loc exact. Absent = istoric vechi. */
+  previousAiDecided?: boolean;
 }
 
 export const MAX_HISTORY = 10;
@@ -37,7 +39,7 @@ export function popHistory(stack: HistoryEvent[]): { event: HistoryEvent | null;
 export interface BatchHistoryEvent {
   id: string;
   label: string;
-  changes: { photoId: string; previousStatus: PhotoRecord['status'] }[];
+  changes: { photoId: string; previousStatus: PhotoRecord['status']; previousAiDecided?: boolean }[];
   ts: number;
 }
 

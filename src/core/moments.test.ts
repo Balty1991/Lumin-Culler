@@ -50,13 +50,19 @@ describe('moments', () => {
     expect([...changes.keys()].sort()).toEqual(['a', 'c']);
   });
 
-  it('in a group series keeps the frame where everyone has eyes open', () => {
+  it('never throws out photos with people by time alone, not even with closed eyes', () => {
+    // Același moment nu înseamnă aceiași oameni: dublurile cu ochii închiși le scoate regula
+    // seriilor (core/seriesVerdict.ts), cu plasa de siguranță din core/trustGuard.ts.
     const list = [
       { ...photo('a', 0, 95), faceCount: 4, allEyesOpen: false },
       { ...photo('b', 0.3, 82), faceCount: 4, allEyesOpen: true },
       { ...photo('c', 0.6, 90), faceCount: 4, allEyesOpen: false }
     ];
-    const changes = momentChanges(list, 'strict');
-    expect([...changes.keys()].sort()).toEqual(['a', 'c']);
+    expect(momentChanges(list, 'strict').size).toBe(0);
+  });
+
+  it('never throws out photos with an animal by time alone', () => {
+    const list = [0, 0.5, 1, 1.5].map((m, i) => ({ ...photo('d' + i, m, 90 - i), pet: true }));
+    expect(momentChanges(list, 'strict').size).toBe(0);
   });
 });

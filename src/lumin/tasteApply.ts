@@ -37,7 +37,10 @@ export function seriesPairs(photos: readonly { id: string; groupId?: string | nu
 /** Ce citește tasteActions dintr-o poză (un subset din PhotoView). */
 export type TastePhoto = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aside' | 'groupId' | 'faceCount' | 'allEyesOpen' | 'aiScore'
   | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'groupEyesOpenRatio' | 'subjectInFocus'
-  | 'peakSharpness' | 'motionRatio' | 'brightLevel'>;
+  | 'peakSharpness' | 'motionRatio' | 'brightLevel'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags'>>;
+
+/** Un animal în cadru (numit sau recunoscut): ca oamenii, nu e scos niciodată de gust. */
+const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 
 /** Peste atât, gustul tău spune „ai păstra-o”; sub TASTE_DROP, „n-ai păstra-o”. */
 const TASTE_KEEP = 0.85;
@@ -62,7 +65,9 @@ export function tasteActions(photos: readonly TastePhoto[], probOf: (p: TastePho
     if (p.aiDecided === false || p.aside) continue;
     const prob = probOf(p);
     if (prob === undefined) continue;
-    const people = (p.faceCount ?? 0) > 0;
+    // Plasa de siguranță (core/trustGuard.ts): oamenii și animalele nu sunt scoși de gust.
+    // Găsit la QA: o poză cu câinele, fără oameni, ieșea „Nu păstrez” doar din gust.
+    const people = (p.faceCount ?? 0) > 0 || (p.petNames?.length ?? 0) > 0 || (p.sceneTags ?? []).some(t => PET.test(t));
     if (prob >= TASTE_KEEP) {
       const undecided = p.status !== 'selected' && p.status !== 'rejected';
       if (!undecided || p.allEyesOpen === false || hasNamedDefect(p)) continue;

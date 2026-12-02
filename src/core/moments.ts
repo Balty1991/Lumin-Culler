@@ -31,6 +31,8 @@ export interface MomentPhoto {
   /** Fețe în poză și dacă toți au ochii deschiși — într-o serie de grup câștigă cadrul cu toți treji. */
   faceCount?: number;
   allEyesOpen?: boolean;
+  /** Are un animal în cadru (numit sau recunoscut): nu se aruncă după oră, ca oamenii. */
+  pet?: boolean;
 }
 
 /** 0 = cineva are ochii închiși; 1 = fără fețe sau toți cu ochii deschiși. */
@@ -90,11 +92,12 @@ export function momentChanges(photos: readonly MomentPhoto[], strictness: Cullin
         b.aiScore - a.aiScore);
     for (const p of ranked) {
       if (p.status === 'selected' && free > 0) { free--; continue; }
-      // Pozele cu oameni nu se aruncă după oră: le hotărăște omul (aproape identicele le prinde
-      // regula seriilor). Copia ta AI nu aruncă singură poze bune cu copilul tău.
-      // Excepția: un cadru cu ochii închiși, când momentul are deja unul păstrat cu toți treji.
-      const betterKept = moment.some(q => q !== p && q.status === 'selected' && eyesOk(q) === 1 && (q.faceCount ?? 0) > 0) || ranked.some(q => q !== p && eyesOk(q) === 1 && ranked.indexOf(q) < ranked.indexOf(p));
-      if ((p.faceCount ?? 0) > 0 && !(eyesOk(p) === 0 && betterKept)) continue;
+      // Pozele cu oameni sau cu animale nu se aruncă după oră: le hotărăște omul (aproape
+      // identicele le prinde regula seriilor, cu plasa de siguranță din core/trustGuard.ts).
+      // Copia ta AI nu aruncă singură poze bune cu copilul tău. Nici cele cu ochii închiși:
+      // „același moment” nu înseamnă aceiași oameni (găsit la QA: un cadru cu alt copil, cu ochii
+      // închiși, ieșea la „Nu păstrez” fiindcă altcineva, cu 2 minute înainte, avea ochii deschiși).
+      if ((p.faceCount ?? 0) > 0 || p.pet) continue;
       // Locurile momentului sunt ocupate: restul nu mai merită păstrat sau întrebat.
       if (free === 0) out.set(p.id, 'rejected');
     }

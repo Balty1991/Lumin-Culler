@@ -53,4 +53,12 @@ describe('tasteActions: gustul nu păstrează singur ce un om n-ar păstra', () 
     ], () => 0.05);
     expect(r).toEqual({ keep: [], toReview: ['peisaj'], drop: ['peisaj2'] });
   });
+
+  it('nu scoate niciodată o poză cu un animal, numit sau doar recunoscut', () => {
+    const r = tasteActions([
+      ph({ id: 'caine', faceCount: 0, status: 'review', sceneTags: ['dog'] }),
+      ph({ id: 'rex', faceCount: 0, status: 'review', petNames: ['Rex'] })
+    ], () => 0.05);
+    expect(r.drop).toEqual([]);
+  });
 });

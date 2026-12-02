@@ -1028,7 +1028,7 @@ function sizeOnly(width: number, height: number): ImageBitmap {
   return { width: Math.max(1, width || 1), height: Math.max(1, height || 1), close: () => {} } as unknown as ImageBitmap;
 }
 
-async function processOne(file: File, genre?: string, project?: string, handle?: FileSystemFileHandleLike, mediaUri?: string, thresholds: Thresholds = FIXED_THRESHOLDS, mediaLocation?: MediaLocation, ready?: StageOneReady, heavy = true): Promise<{ item: ImportedPhoto; persisted: Promise<void> }> {
+async function processOne(file: File, genre?: string, project?: string, handle?: FileSystemFileHandleLike, mediaUri?: string, thresholds: Thresholds = FIXED_THRESHOLDS, mediaLocation?: MediaLocation, ready?: StageOneReady, heavy = true): Promise<{ item: ImportedPhoto; persisted: Promise<void>; needsCheck: boolean }> {
   await analysisPool.waitWhileUiHeld();
   await analysisPool.waitForQuiet?.();
   const prepared = ready ?? await stageOnePrepare(file, mediaUri);
@@ -1180,6 +1180,12 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
         ? (s => (s === 'rejected' && !hasNamedDefect(analysis) ? 'review' : s))(statusFromScore(prediction.score, thresholds))
         : 'review';
   if (!heavy && !isolate?.aside && contradictsLightDecision(status, prepared.fineSharpness)) status = 'review';
+  // Treapta ușoară nu vede oameni, animale și nici CLIP: „neclară” sau „întunecată” de pe
+  // miniatură nu e destul ca să scoată o poză. Raportat la QA: un portret singur, întunecat,
+  // ajungea la „Nu păstrez” fără să se fi căutat vreo față. Rămâne „de decis” și trece prin
+  // analiza completă (importFiles: needsCheck), care hotărăște cu plasa de siguranță întreagă.
+  const needsCheck = !heavy && !isolate?.aside && status === 'rejected';
+  if (needsCheck) status = 'review';
 
   const photo: PhotoRecord = {
     id,
@@ -1188,7 +1194,10 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
     // reflecta adesea momentul COPIERII pe disc (card nou, transfer intre calculatoare,
     // sincronizare cloud), care poate diferi mult de momentul declansarii, mai ales cu
     // mai multe aparate/carduri la acelasi eveniment
-    capturedAt: capturedAt ?? file.lastModified,
+    // Fără EXIF (capturi de ecran, poze primite): data din numele fișierului înaintea datei
+    // fișierului, când aceea e chiar momentul alegerii (twoStagePlan.stageOneTime). Găsit la QA:
+    // „Screenshot_20261125-100000.png” apărea la ziua importului, nu la 25 noiembrie.
+    capturedAt: capturedAt ?? stageOneTime(file, Date.now()) ?? file.lastModified,
     // ...si SPUNEM din care dintre cele doua vine. Fara asta, gruparea in
     // rafale trata data unei descarcari ca pe momentul declansarii — vezi
     // PhotoRecord.capturedAtExact.
@@ -1221,7 +1230,7 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
   // (< 8 poze) așteaptă să se termine firele, importul nu se mai întoarce.
   const persisted = enqueuePersist({ photo, thumb: thumbBlob, preview: previewBlob, analysis, handle, file });
 
-  return { item: { photo, analysis, prediction }, persisted };
+  return { item: { photo, analysis, prediction }, persisted, needsCheck };
 }
 
 /**
@@ -1492,15 +1501,29 @@ export async function importFiles(
       analysis.aiFactors = prediction.topFactors;
       analysis.aiUncertainty = prediction.uncertainty;
       analysis.aiPersonalDelta = prediction.personalDelta;
-      if (row.item.photo.aiDecided) {
-        const next = decidePhotoStatus(prediction.score, analysis, thresholds);
-        row.item.photo.status = next;
-        row.item.analysis = analysis;
-        row.item.prediction = prediction;
-        await db.photos.update(row.item.photo.id, { status: next });
-        await db.analyses.put(analysis);
-        onPhoto(row.item);
-      }
+      // Rândul din bază, nu copia din memorie: între timp omul poate să fi hotărât
+      // (aiDecided: false) sau gruparea să fi pus seria. Raportat la QA: o rafală cu un singur
+      // cadru păstrat ajungea, după analiza completă din fundal, cu două păstrate, iar
+      // galeria pierdea seria (copia din memorie avea groupId gol).
+      const current = await db.photos.get(row.item.photo.id);
+      if (!current) return;
+      row.item.analysis = analysis;
+      row.item.prediction = prediction;
+      await db.analyses.put(analysis);
+      // Documentele și capturile rămân „de decis”, la Deoparte: decidePhotoStatus nu știe de ele.
+      // Găsit la QA: un bon dintr-o „serie” de hârtii albe ieșea, după analiza completă,
+      // „Nu păstrez” (și deci la ștergere). Analiza completă poate și descoperi un document.
+      const aside = current.aside ?? asideOf({
+        fileName: current.fileName, width: current.width, height: current.height,
+        faceCount: analysis.faceCount, paperScore: ready.paperScore, textCoverage: analysis.textCoverage
+      });
+      const next = current.aiDecided === false ? current.status
+        : aside ? 'review'
+        : decidePhotoStatus(prediction.score, analysis, thresholds);
+      if (next !== current.status || aside !== current.aside) await db.photos.update(current.id, { status: next, ...(aside ? { aside } : {}) });
+      row.item.photo = { ...current, status: next, ...(aside ? { aside } : {}) };
+      // remember, nu doar onPhoto: și gruparea trebuie să vadă analiza completă (fețe, persoane, amprente).
+      remember(row.item);
     } catch {
       // decizia rapidă rămâne; modelele grele nu blochează importul
     }
@@ -1547,39 +1570,22 @@ export async function importFiles(
             namedPets
           }
         );
-        if (result.eyesClosed && !item.photo.aside) {
-          const next = decideIsolate({
-            fileName: item.photo.fileName,
-            sharpness: item.analysis.sharpness,
-            exposure: item.analysis.exposure,
-            paperScore: staged.find(s => s?.id === item.photo.id)?.paperScore,
-            width: item.photo.width,
-            height: item.photo.height,
-            faceCount: result.measuredFaces,
-            eyesOpenRatio: 0
-          });
-          // Ochii închiși singuri nu scot o poză cu oameni: poate e un moment frumos (râs, tortul,
-          // joaca). Rămâne „nehotărâtă”; o scoate doar regula seriilor, când există alt cadru
-          // cu ochii deschiși (raportat: momente de familie respinse pentru ochi „închiși”).
-          if (next.status === 'rejected' && decideIsolate({
-            fileName: item.photo.fileName,
-            sharpness: item.analysis.sharpness,
-            exposure: item.analysis.exposure,
-            paperScore: staged.find(s => s?.id === item.photo.id)?.paperScore,
-            width: item.photo.width,
-            height: item.photo.height,
-            faceCount: result.measuredFaces
-          }).status !== 'rejected') next.status = 'review';
-          if (next.status !== item.photo.status || next.aside !== item.photo.aside) {
-            item.photo.status = next.status;
-            if (next.aside) item.photo.aside = next.aside;
-            item.analysis.allEyesOpen = false;
-            // Scorul afișat spune același lucru ca decizia: ochi închiși = sub prag.
-            if (next.status === 'rejected') item.analysis.aiScore = Math.min(item.analysis.aiScore, thresholds.reject);
-            if (!item.analysis.faceCount && result.measuredFaces) item.analysis.faceCount = result.measuredFaces;
-            await db.photos.update(item.photo.id, { status: next.status, ...(next.aside ? { aside: next.aside } : {}) });
+        // Rândul din bază: omul poate să fi hotărât între timp, iar gruparea să fi pus seria.
+        const current = await db.photos.get(item.photo.id);
+        if (!current) return;
+        if (result.eyesClosed && !current.aside) {
+          item.analysis.allEyesOpen = false;
+          if (!item.analysis.faceCount && result.measuredFaces) item.analysis.faceCount = result.measuredFaces;
+          // Ochii închiși nu scot singuri o poză cu oameni (poate e râsul, tortul, joaca), și nici
+          // „neclară” de pe miniatură: o poză cu oameni nu e respinsă niciodată singură (plasa de
+          // siguranță, core/trustGuard.ts). Nu mai e „păstrată” fără întrebare: rămâne de decis.
+          // Într-o serie hotărăște regula seriei; ce a hotărât omul nu se atinge.
+          if (current.aiDecided !== false && !current.groupId && current.status === 'selected') {
+            await db.photos.update(current.id, { status: 'review' });
+            current.status = 'review';
           }
         }
+        item.photo = current;
         if (result.namedPet) namedPets.push(result.namedPet);
         if (result.changed || item.photo.status !== before) {
           await db.analyses.put(item.analysis);
@@ -1676,14 +1682,14 @@ export async function importFiles(
         try {
           if (cancelToken?.cancelled) { stopKind = 'cancelled'; return; }
           if (stopKind) return;
-          const { item, persisted } = await processOne(
+          const { item, persisted, needsCheck } = await processOne(
             file, genre, project, handle, mediaUri, thresholds,
             mediaUri ? mediaLocations?.get(mediaUri) : undefined,
             ready,
             false
           );
           committed.set(myIndex, { item, persisted });
-          if (heavy) queueUpgrade(myIndex);
+          if (heavy || needsCheck) queueUpgrade(myIndex);
           persistedWrites.push(persisted.then(() => {
             remember(item);
             schedulePost(item, file, mediaUri);
@@ -1707,9 +1713,15 @@ export async function importFiles(
   await flushPersist();
   await Promise.all(persistedWrites);
   dbMs += performance.now() - dbStarted;
-  // Modelele grele (serii) și ochii/animalele continuă după ce decizia rapidă e pe ecran.
-  // În teste le așteptăm, ca verificările să vadă rezultatul final.
-  const background = Promise.all([...upgrades, ...postJobs]);
+  // Analiza completă a seriilor (și a pozelor singure pe care treapta ușoară le-ar fi scos)
+  // se așteaptă ÎNAINTE de grupare: verdictul seriei și plasa de siguranță citesc fețele,
+  // persoanele și amprentele ei. Înainte, în aplicație gruparea rula pe analiza ușoară (fără
+  // nicio față) și doi oameni diferiți în aceeași scenă ieșeau „dubluri” — unul la „Nu păstrez”;
+  // doar testele așteptau. Deciziile rapide sunt deja pe ecran cât se așteaptă.
+  onProgress({ done, total: images.length, fileName: '', phase: 'grupare' });
+  await Promise.all(upgrades);
+  // Ochii și animalele (după primul rezultat) continuă în fundal; în teste le așteptăm.
+  const background = Promise.all(postJobs);
   if (import.meta.env.MODE === 'test') await background;
   else void background.catch(() => {});
 

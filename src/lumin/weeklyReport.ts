@@ -7,6 +7,7 @@
  */
 import type { PhotoView } from '../state/store';
 import { photoTime } from './days';
+import { safeSeriesExtra } from '../core/trustGuard';
 
 const DAY = 86_400_000;
 const DONE_KEY = 'cherrypic.weekly.done';
@@ -40,7 +41,7 @@ export function buildWeeklyReport(photos: readonly PhotoView[], now = Date.now()
     const g = p.groupId ? groups.get(p.groupId) : undefined;
     if (!g || g.length < 2) continue;
     const best = g.find(x => x.status === 'selected') ?? [...g].sort((a, b) => b.aiScore - a.aiScore)[0];
-    if (best.id !== p.id) { out.set(p.id, p); extras++; }
+    if (best.id !== p.id && safeSeriesExtra(p, best)) { out.set(p.id, p); extras++; }
   }
   const list = [...out.values()];
   return { photos: list, extras, rejected, bytes: list.reduce((s, p) => s + (p.sizeBytes ?? 0), 0), week: weekKey(now) };
