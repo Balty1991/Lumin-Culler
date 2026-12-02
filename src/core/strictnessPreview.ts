@@ -73,6 +73,8 @@ export function previewStrictness(
     // Previzualizarea trebuie sa numere EXACT ce va face apasarea, iar apasarea
     // rescrie acum si etichetele puse de motor.
     if (lockedFromAutoDecision(p)) continue;
+    // Documentele și capturile rămân la „Deoparte”: severitatea nu le atinge (core/redecide.ts).
+    if (p.aside) continue;
     const next = decidePhotoStatus(p.aiScore, p, thresholds);
     if (next === 'selected') kept++;
     else if (next === 'rejected') rejected++;

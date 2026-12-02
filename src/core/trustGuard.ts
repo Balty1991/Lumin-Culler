@@ -47,3 +47,26 @@ export function safeToDropForDuplicate(loser: GuardPhoto, kept: GuardPhoto): boo
   if (loser.hash && kept.hash && hashDistance(loser.hash, kept.hash) > DUPLICATE_MAX_DISTANCE) return false;
   return true;
 }
+
+/** O poză din bibliotecă, cu numele câmpurilor din PhotoView (amprenta e `dHash`, persoanele `personNames`). */
+export interface LibraryGuardPhoto {
+  id: string;
+  status?: string;
+  dHash?: string;
+  faceCount?: number;
+  personNames?: readonly string[] | null;
+}
+
+/**
+ * Poate fi propus la ștergere ca „în plus” într-o serie, lângă `best`? Doar dacă motorul sau omul
+ * l-a scos deja, ori dacă e chiar o dublură a celui păstrat, cu aceiași oameni. Găsit la QA:
+ * Curățenia săptămânii și „cadrele în plus” propuneau tocmai cadrele pe care regula seriei le
+ * lăsase „de decis” fiindcă aveau alt om în ele.
+ */
+export function safeSeriesExtra(p: LibraryGuardPhoto, best: LibraryGuardPhoto): boolean {
+  if (p.status === 'rejected') return true;
+  return safeToDropForDuplicate(
+    { id: p.id, hash: p.dHash, faceCount: p.faceCount, persons: p.personNames ?? [] },
+    { id: best.id, hash: best.dHash, faceCount: best.faceCount, persons: best.personNames ?? [] }
+  );
+}

@@ -1,0 +1,161 @@
+/**
+ * state/sortingFlow.test.ts
+ * Testele de integrare pentru sortare, pe baza reală (fake-indexeddb): găsite la QA-ul
+ * fluxului (docs/CUM_SORTEAZA.md). Fiecare caz e o greșeală reprodusă înainte de reparație.
+ */
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const deleteNativePhotosMock = vi.fn<(uris: string[]) => Promise<{ cancelled: boolean; skippedUris: string[]; favorites?: string[] }>>();
+vi.mock('../core/nativeMediaLibrary', async importOriginal => {
+  const actual = await importOriginal<typeof import('../core/nativeMediaLibrary')>();
+  return { ...actual, isNativeMediaLibraryAvailable: () => true, deleteNativePhotos: (uris: string[]) => deleteNativePhotosMock(uris) };
+});
+
+import { useStore, type PhotoView } from './store';
+import { db, type AnalysisRecord, type PhotoRecord } from '../core/db';
+import { contextEngine } from '../core/learning/ContextEngine';
+
+const HASH = 'f0f0f0f0f0f0f0f0';
+
+function record(id: string, o: Partial<PhotoRecord> = {}): PhotoRecord {
+  return {
+    id, fileName: `${id}.jpg`, importedAt: 1, capturedAt: Date.UTC(2026, 10, 20, 10, 0, Number(id.replace(/\D/g, '') || 0)),
+    capturedAtExact: true, width: 100, height: 80, dHash: HASH, lqip: '', status: 'review', aiDecided: true,
+    groupId: '', mediaUri: `content://${id}`, sizeBytes: 1000, ...o
+  } as PhotoRecord;
+}
+
+function analysis(id: string, o: Partial<AnalysisRecord> = {}): AnalysisRecord {
+  return {
+    photoId: id, faces: [], faceCount: 0, knownFaceCount: 0, strangerCount: 0, bestSmile: 0, allEyesOpen: true,
+    sharpness: 85, exposure: 50, sceneType: 'landscape', aiScore: 80, analyzedAt: 1, sceneTags: ['mountain'], ...o
+  } as AnalysisRecord;
+}
+
+function view(rec: PhotoRecord, a: AnalysisRecord): PhotoView {
+  return { ...rec, ...a, id: rec.id, personNames: a.faces.map(f => f.personName).filter(Boolean) } as unknown as PhotoView;
+}
+
+async function seed(rows: [PhotoRecord, AnalysisRecord][]): Promise<void> {
+  await db.photos.bulkPut(rows.map(r => r[0]));
+  await db.analyses.bulkPut(rows.map(r => r[1]));
+  useStore.setState({ photos: rows.map(([r, a]) => view(r, a)), history: [], batchHistory: [], fieldBatchHistory: [], collections: [] });
+}
+
+beforeEach(async () => {
+  await Promise.all([db.photos.clear(), db.analyses.clear(), db.history.clear()]);
+  deleteNativePhotosMock.mockReset();
+  vi.spyOn(contextEngine, 'recordCorrection').mockResolvedValue({ topShift: null } as never);
+  try { localStorage.clear(); } catch { /* fără stocare */ }
+});
+
+describe('severitatea și re-scorarea reiau etichetele cu regulile importului', () => {
+  it('nu scot capturile și documentele de la „Deoparte” și păstrează un singur cadru pe serie', async () => {
+    await seed([
+      [record('s1', { aside: 'screenshot', fileName: 'Screenshot_1.png' }), analysis('s1', { aiScore: 10, sceneTags: [], textCoverage: 0.4 })],
+      [record('b1', { groupId: 'g1', status: 'selected' }), analysis('b1', { aiScore: 90 })],
+      [record('b2', { groupId: 'g1', status: 'rejected' }), analysis('b2', { aiScore: 88 })],
+      [record('b3', { groupId: 'g1', status: 'rejected' }), analysis('b3', { aiScore: 86 })]
+    ]);
+    await useStore.getState().setCullingStrictness('lax', true);
+    const rows = new Map((await db.photos.toArray()).map(r => [r.id, r.status]));
+    // Înainte: captura ieșea „Nu păstrez” (deci la ștergere), iar rafala avea iar trei păstrate.
+    expect(rows.get('s1')).toBe('review');
+    expect([rows.get('b1'), rows.get('b2'), rows.get('b3')].filter(s => s === 'selected')).toHaveLength(1);
+  });
+
+  it('nu atinge ce a hotărât omul', async () => {
+    await seed([[record('u1', { status: 'rejected', aiDecided: false }), analysis('u1', { aiScore: 99 })]]);
+    await useStore.getState().setCullingStrictness('lax', true);
+    expect((await db.photos.get('u1'))?.status).toBe('rejected');
+  });
+});
+
+describe('alegerile omului rămân ale lui', () => {
+  it('„Păstrează doar asta” dintr-o serie devine decizia omului, iar anularea pune totul la loc exact', async () => {
+    await seed([
+      [record('k1', { groupId: 'g', status: 'selected' }), analysis('k1')],
+      [record('k2', { groupId: 'g', status: 'rejected' }), analysis('k2')]
+    ]);
+    await useStore.getState().keepOnlyInGroup('g', 'k2');
+    expect((await db.photos.get('k2'))).toMatchObject({ status: 'selected', aiDecided: false });
+    expect((await db.photos.get('k1'))).toMatchObject({ status: 'rejected', aiDecided: false });
+    await useStore.getState().undo();
+    expect((await db.photos.get('k1'))).toMatchObject({ status: 'selected', aiDecided: true });
+    expect((await db.photos.get('k2'))).toMatchObject({ status: 'rejected', aiDecided: true });
+  });
+
+  it('anularea unei alegeri pune înapoi și cine o pusese (motorul)', async () => {
+    await seed([[record('a1', { status: 'review' }), analysis('a1')]]);
+    await useStore.getState().setStatus('a1', 'selected');
+    expect((await db.photos.get('a1'))?.aiDecided).toBe(false);
+    await useStore.getState().undo();
+    expect(await db.photos.get('a1')).toMatchObject({ status: 'review', aiDecided: true });
+  });
+
+  it('„Înapoi” din sortare desface exact pasul dat, nu ultimul eveniment din istoric', async () => {
+    await seed([
+      [record('x1', { status: 'review' }), analysis('x1')],
+      [record('x2', { status: 'selected' }), analysis('x2')]
+    ]);
+    await useStore.getState().setStatus('x1', 'rejected');
+    // x2 era deja păstrată: alegerea nu lasă nimic în istoric.
+    await useStore.getState().setStatus('x2', 'selected');
+    await useStore.getState().restoreDecisions([{ id: 'x2', status: 'selected', aiDecided: true }]);
+    expect(await db.photos.get('x1')).toMatchObject({ status: 'rejected', aiDecided: false });
+    expect(await db.photos.get('x2')).toMatchObject({ status: 'selected', aiDecided: true });
+    expect(useStore.getState().history.map(h => h.photoId)).toEqual(['x1']);
+  });
+});
+
+describe('ștergerea (Curățenie, Deoparte)', () => {
+  it('capturile alese pe ecran chiar pleacă; familia numită nu', async () => {
+    const named = analysis('f1', { faceCount: 1, faces: [{ personName: 'Ana', personId: 'p', box: [0, 0, 1, 1] } as never] });
+    await seed([
+      [record('c1', { aside: 'screenshot' }), analysis('c1')],
+      [record('c2', { aside: 'screenshot' }), analysis('c2')],
+      [record('f1'), named]
+    ]);
+    deleteNativePhotosMock.mockResolvedValue({ cancelled: false, skippedUris: [] });
+    const r = await useStore.getState().trashPhotos(['c1', 'c2', 'f1']);
+    expect(deleteNativePhotosMock).toHaveBeenCalledWith(['content://c1', 'content://c2']);
+    expect(r.deleted).toBe(2);
+    // Poza cu Ana n-a plecat și nici nu rămâne la „Nu păstrez”, gata de următoarea ștergere.
+    expect(await db.photos.get('f1')).toMatchObject({ status: 'review', aiDecided: true });
+  });
+
+  it('fereastra Android închisă: pozele se întorc exact unde erau', async () => {
+    await seed([
+      [record('w1', { status: 'review' }), analysis('w1')],
+      [record('w2', { status: 'review', aiDecided: false }), analysis('w2')]
+    ]);
+    deleteNativePhotosMock.mockResolvedValue({ cancelled: true, skippedUris: [] });
+    const r = await useStore.getState().trashPhotos(['w1', 'w2']);
+    expect(r.cancelled).toBe(true);
+    expect(await db.photos.get('w1')).toMatchObject({ status: 'review', aiDecided: true });
+    expect(await db.photos.get('w2')).toMatchObject({ status: 'review', aiDecided: false });
+    expect(useStore.getState().photos.every(p => p.status === 'review')).toBe(true);
+  });
+});
+
+describe('momentele și seriile după import (applyMoments)', () => {
+  it('al doilea cadru păstrat cu alt om nu e scos: rămâne de decis', async () => {
+    await seed([
+      [record('m1', { groupId: 'g', status: 'selected' }), analysis('m1', { faceCount: 1, aiScore: 95 })],
+      [record('m2', { groupId: 'g', status: 'selected' }), analysis('m2', { faceCount: 2, aiScore: 90 })]
+    ]);
+    await useStore.getState().applyMoments();
+    expect((await db.photos.get('m1'))?.status).toBe('selected');
+    expect((await db.photos.get('m2'))?.status).toBe('review');
+  });
+
+  it('dublura adevărată (aceiași oameni, amprentă aproape identică) e scoasă', async () => {
+    await seed([
+      [record('d1', { groupId: 'g', status: 'selected' }), analysis('d1', { faceCount: 1, aiScore: 95 })],
+      [record('d2', { groupId: 'g', status: 'selected' }), analysis('d2', { faceCount: 1, aiScore: 90 })]
+    ]);
+    await useStore.getState().applyMoments();
+    expect((await db.photos.get('d2'))?.status).toBe('rejected');
+  });
+});

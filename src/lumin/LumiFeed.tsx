@@ -25,6 +25,7 @@ import { baseLocale } from '../i18n';
 import { canPinFrameWidget, pinFrameWidget } from './frameWidget';
 import { readRitualDays } from '../core/ritualStreak';
 import { buildWeeklyReport, weeklyDone } from './weeklyReport';
+import { safeSeriesExtra } from '../core/trustGuard';
 
 /**
  * lumin/LumiFeed.tsx
@@ -78,7 +79,8 @@ export function seriesExtras(photos: readonly PhotoView[]): { sets: number; extr
   for (const g of groups.values()) {
     if (g.length < 2) continue;
     const best = g.find(p => p.status === 'selected') ?? [...g].sort((a, b) => b.aiScore - a.aiScore)[0];
-    const rest = g.filter(p => p !== best && p.status !== 'selected' && p.mediaUri);
+    // Doar dublurile adevărate ale celei păstrate (aceiași oameni): core/trustGuard.ts.
+    const rest = g.filter(p => p !== best && p.status !== 'selected' && p.mediaUri && safeSeriesExtra(p, best));
     if (rest.length) { sets++; extras.push(...rest); }
   }
   return { sets, extras };

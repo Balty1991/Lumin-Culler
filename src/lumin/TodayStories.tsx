@@ -51,6 +51,9 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
   const sameYear = new Date(shot).getFullYear() === new Date().getFullYear();
   const day = capitalizeFirst(new Date(shot).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) }));
   const isToday = startOfDay(shot) === startOfDay(Date.now());
+  // Pozele din mai multe zile (ex. „3 poze de văzut”, din toată galeria) nu primesc data copertei:
+  // „Vineri, 20 noiembrie · 3 poze de văzut” se citea „3 din ziua aceea” (găsit la QA: era una).
+  const oneDay = story.photos.every(p => startOfDay(photoTime(p)) === startOfDay(shot));
   // „Anul tău” nu e despre ziua copertei: data ei („Vineri, 27 noiembrie”) încurca.
   const dayInTitle = story.kind === 'memory' || story.kind === 'best' || story.kind === 'forgotten' || story.kind === 'year';
   const text = {
@@ -110,7 +113,7 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
 
       <div className="lx-story-caption" key={story.id}>
         <span className="lx-story-badge">{text.badge}</span>
-        {!dayInTitle && <span className="lx-story-when">📷 {isToday ? tr('lx.story.today') : day}</span>}
+        {!dayInTitle && oneDay && <span className="lx-story-when">📷 {isToday ? tr('lx.story.today') : day}</span>}
         <h1>{text.title}</h1>
         <p>{text.sub}</p>
         <button className="lx-story-cta" onClick={act}>{text.cta} <span aria-hidden="true">→</span></button>

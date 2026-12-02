@@ -2,7 +2,7 @@ import { usePacedPhotos } from './useLxPhotos';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { isBeginner } from './beginner';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { useStore } from '../state/store';
+import { useStore, type PhotoView } from '../state/store';
 import { RitualDone } from '../ui/RitualDone';
 import { recordDailyGuess } from '../core/tasteScore';
 import { recordPersonDecision } from '../core/personTaste';
@@ -56,7 +56,7 @@ export function SwipeSort() {
   const startedAt = useRef(Date.now());
   const photos = usePacedPhotos();
   const setStatus = useStore(s => s.setStatus);
-  const undo = useStore(s => s.undo);
+  const restoreDecisions = useStore(s => s.restoreDecisions);
   const tr = useTr();
   const why = useWhyContext();
 
@@ -81,6 +81,17 @@ export function SwipeSort() {
   /** Alt cadru din aceeași rafală, adus în față fără să schimbe rândul pachetului. */
   const [peek, setPeek] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; id: number } | null>(null);
+  /**
+   * Ce a schimbat fiecare pas, cu starea de dinainte (status + cine îl pusese), ca „Înapoi” să
+   * desfacă exact pasul acela. Înainte „Înapoi” chema anularea globală: dacă ultima alegere nu
+   * schimbase nimic (păstrezi o poză deja păstrată), se anula alegerea de la cardul de dinainte, iar
+   * după o comparare rămânea pus câștigătorul (găsit la QA).
+   */
+  const steps = useRef<{ index: number; before: { id: string; status: PhotoView['status']; aiDecided?: boolean }[] }[]>([]);
+  const remember = (index: number, ids: string[]) => {
+    const byIdNow = new Map(useStore.getState().photos.map(p => [p.id, p]));
+    steps.current.push({ index, before: ids.flatMap(id => { const p = byIdNow.get(id); return p ? [{ id, status: p.status, aiDecided: p.aiDecided }] : []; }) });
+  };
 
   // Ce credea AI-ul la deschidere: decizia ta de acum nu-i schimbă părerea de atunci.
   const [aiView, setAiView] = useState<Map<string, Verdict>>(new Map());
@@ -94,6 +105,7 @@ export function SwipeSort() {
     setIndex(0);
     off.current = { dx: 0, dy: 0 }; setIntentState(null);
     doneIds.current = new Set();
+    steps.current = [];
     setComparing(null);
     setDecisions(0);
     startedAt.current = Date.now(); setElapsed(0); setTook(null);
@@ -165,6 +177,7 @@ export function SwipeSort() {
     haptic(keep ? 'confirm' : 'reject');
     if (!peek && index + 1 === queue.length) window.setTimeout(() => haptic('success'), 260);
     const ai = aiView.get(shown.id) ?? 'unsure';
+    remember(index, [shown.id]);
     void setStatus(shown.id, keep ? 'selected' : 'rejected');
     recordPersonDecision(shown.personNames, keep);
     const corrected = (ai === 'keep' && !keep) || (ai === 'drop' && keep);
@@ -196,6 +209,7 @@ export function SwipeSort() {
   const later = () => {
     if (!shown || flying) return;
     haptic('tick');
+    remember(index, [shown.id]);
     void setStatus(shown.id, 'candidate');
     if (peek && peek !== current?.id) { setPeek(null); resetCard(); return; }
     setPeek(null);
@@ -205,6 +219,7 @@ export function SwipeSort() {
   /** Comparare: omul alege cadrul mai bun; acela rămâne, celălalt iese. Perechea se notează. */
   const pickInCompare = (winner: string, loser: string) => {
     haptic('success');
+    remember(index, [winner, loser]);
     void setStatus(winner, 'selected');
     void setStatus(loser, 'rejected');
     recordPair(winner, loser);
@@ -227,9 +242,14 @@ export function SwipeSort() {
     setPeek(id);
   };
   const back = () => {
-    if (index === 0 || flying) return;
-    void undo();
-    setIndex(i => i - 1);
+    if (flying) return;
+    const step = steps.current.pop();
+    if (!step) { if (index > 0) setIndex(i => i - 1); return; }
+    for (const b of step.before) doneIds.current.delete(b.id);
+    void restoreDecisions(step.before);
+    setPeek(null);
+    resetCard();
+    setIndex(step.index);
   };
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -290,7 +310,7 @@ export function SwipeSort() {
           )}
         </div>
         {/* „Înapoi” scris, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere. */}
-        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0} aria-label={tr('lx.undo')}>↺ {tr('lx.sort.back')}</button>
+        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}>↺ {tr('lx.sort.back')}</button>
       </header>
       {current && (
         <div className="lx-sort-bar" aria-hidden="true"><i style={{ width: `${(index / queue.length) * 100}%` }} /></div>
