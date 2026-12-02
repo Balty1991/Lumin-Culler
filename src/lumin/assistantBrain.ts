@@ -20,6 +20,8 @@ export type AssistantReply =
   | { kind: 'train' }
   | { kind: 'studio' }
   | { kind: 'add' }
+  /** „Ce faci cu pozele mele?”, „le trimiți pe internet?”: unde stau pozele și ce se descarcă. */
+  | { kind: 'privacy' }
   | { kind: 'year'; year: number }
   | { kind: 'reel'; query: string; ids: string[] }
   /** „Șterge pozele de pe WhatsApp”: duce la curățenia pe dosare (FolderClean). */
@@ -63,6 +65,9 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   const q = fold(input).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
   if (has(q, /\b(anul meu|rezumatul anului|my year|year in review|wrapped)\b/) || /^(anul (asta|acesta)|this year)$/.test(q)) return { kind: 'year', year: new Date(now).getFullYear() };
+  // Întrebările despre confidențialitate primesc un răspuns, nu „n-am găsit nimic” (testul cu
+  // un om nou: prima lui întrebare a fost „ce faci cu pozele mele?”).
+  if (has(q, /\b(ce faci cu (pozele|datele)|unde (pleaca|ajung|se duc|merg|trimiti)|trimiti (pozele|undeva|pe)|incarci|uploadezi|confidential\w*|server\w*|pe internet|online|datele mele|date personale|privacy|my data|what do you do with|where do (my )?(photos|pictures|data)|do you (upload|send|share|store|sell)|internet)\b/)) return { kind: 'privacy' };
   if (has(q, /\b(adauga|importa|incarca|add|import|upload)\b/)) return { kind: 'add' };
   if (has(q, /\b(antrene|invata|train|teach|gustul)\w*/)) return { kind: 'train' };
   // Întrebări, nu doar căutări (raportat: „Întreabă mai deștept”).

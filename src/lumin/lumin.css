@@ -1798,6 +1798,7 @@ button.lx-tunnel-now:active { background: rgb(255 255 255 / .06); }
 .lx-studio-people button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--lx-line); border-radius: 18px; background: rgb(255 255 255 / .04); color: inherit; font: inherit; }
 .lx-studio-people canvas, .lx-studio-people .lx-face-img { width: 76px; height: 76px; border-radius: 50%; box-shadow: 0 0 0 2px rgb(255 79 127 / .5); }
 .lx-studio-people b { font-size: 14px; }
+.lx-studio-goPeople { display: block; margin: 14px auto 0; }
 .lx-studio-people small { font-size: 12px; color: var(--text-dim); }
 .lx-pick-center { align-items: center; justify-content: center; text-align: center; }
 .lx-studio-hero { display: grid; place-items: center; width: 110px; height: 110px; border-radius: 32px; background: linear-gradient(135deg, #ff4f7f, #c86bff); color: #1a0510; font-weight: 900; font-size: 34px; box-shadow: 0 20px 50px -14px rgb(200 107 255 / .7); }
@@ -2012,6 +2013,7 @@ button.lx-look-face.on canvas, button.lx-look-face.on .lx-face-img { box-shadow:
 .lx-ask-msg { max-width: 88%; padding: 12px 14px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; animation: lx-in .3s var(--lx-ease) both; }
 .lx-ask-msg p { margin: 0; font-size: 15px; line-height: 1.45; }
 .lx-ask-msg.ai { align-self: flex-start; background: var(--lx-glass); border: 1px solid var(--lx-line); border-bottom-left-radius: 6px; }
+.lx-ask-msg p.lx-ask-note { font-size: 13.5px; color: var(--text-dim); }
 .lx-ask-msg.me { align-self: flex-end; background: var(--lx-grad); color: #12070d; border-bottom-right-radius: 6px; font-weight: 600; }
 .lx-ask-grid { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .lx-ask-grid > * { position: relative; width: calc((100% - 12px) / 3); padding: 0 0 calc((100% - 12px) / 3); border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2); }
@@ -2641,3 +2643,8 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-clean-text small { font-size: 12.5px; color: var(--text-dim); line-height: 1.3; }
 .lx-tidy-when { display: block; font-size: 13.5px; margin: 0 2px 6px; }
 .lx-tidy-when::first-letter { text-transform: uppercase; }
+
+/* Galeria goală / căutare fără rezultat: spune ce faci mai departe (testul cu un om nou). */
+.lx-wall-empty { margin: 18px 0 8px; }
+.lx-wall-empty .lx-btn { margin-top: 6px; }
+.lx-wall-empty-private { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }

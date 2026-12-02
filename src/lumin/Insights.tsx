@@ -237,11 +237,13 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, locale, mode]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  const empty = profile.total === 0;
+  const monthName = new Date(profile.from).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' });
   return createPortal(
     <div className="lx lx-enhance lx-film" role="dialog" aria-modal="true" aria-label={tr('lx.profile.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
-        <span className="lx-viewer-date">{tr('lx.profile.title')}</span>
+        <span className="lx-viewer-date">{tr(mode === 'cover' ? 'lx.cover.title' : 'lx.profile.title')}</span>
         <span />
       </header>
       <div className="lx-enhance-styles lx-profile-modes" role="radiogroup">
@@ -249,12 +251,14 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
         <button role="radio" aria-checked={mode === 'cover'} className={mode === 'cover' ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setMode('cover')}>{tr('lx.cover.title')}</button>
       </div>
       <div className="lx-enhance-stage">
-        {url ? <img className="lx-film-video" src={url} alt="" /> : <div className="lx-enhance-wait"><span className="lx-spinner" /></div>}
+        {/* O lună fără poze dădea o copertă goală, gata de trimis: spunem ce lipsește. */}
+        {empty ? <p className="lx-empty">{tr('lx.profile.empty', { month: monthName })}</p>
+          : url ? <img className="lx-film-video" src={url} alt="" /> : <div className="lx-enhance-wait"><span className="lx-spinner" /></div>}
       </div>
       <div className="lx-viewer-info">
         <div className="lx-decide-actions">
-          <button className="lx-btn ghost" disabled={!blob} onClick={() => blob && void saveEditedBlob(blob, mode === 'cover' ? 'coperta' : 'profil').then(ok => useStore.getState().setNotice(tr(ok ? 'lx.profile.saved' : 'lx.magic.failed')))}>{tr('lx.burstFilm.save')}</button>
-          <button className="lx-btn primary" disabled={!blob} onClick={() => blob && void shareCollage(blob, `cherrypic-profil-${Date.now()}.jpg`, tr('lx.profile.shareText'))}>↗ {tr('lx.wall.share')}</button>
+          <button className="lx-btn ghost" disabled={!blob || empty} onClick={() => blob && void saveEditedBlob(blob, mode === 'cover' ? 'coperta' : 'profil').then(ok => useStore.getState().setNotice(tr(ok ? 'lx.profile.saved' : 'lx.magic.failed')))}>{tr('lx.burstFilm.save')}</button>
+          <button className="lx-btn primary" disabled={!blob || empty} onClick={() => blob && void shareCollage(blob, `cherrypic-profil-${Date.now()}.jpg`, tr('lx.profile.shareText'))}>↗ {tr('lx.wall.share')}</button>
         </div>
       </div>
     </div>,

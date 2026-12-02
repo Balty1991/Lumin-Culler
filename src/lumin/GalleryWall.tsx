@@ -22,7 +22,7 @@ import { hidePhotos } from './PrivatePhotos';
 import { CaptionSheet, CloudLine } from './CloudParts';
 import { cloudAvailable, cloudConcepts, cloudEnabled, cloudSearchText, readVerdicts } from './cloud';
 import { translateSceneTag } from '../core/sceneTagLabels';
-import { useTr } from './context';
+import { useLxActions, useTr } from './context';
 import { Thumb } from './Thumb';
 import { isLabelQuery, isTextOnlyMatch, matchReason, searchPhotos } from './textSearch';
 import { devUnlimitedAvailable } from '../core/entitlement';
@@ -195,6 +195,41 @@ export function similarByContent(photos: readonly PhotoView[], id: string, limit
  */
 function withTransition(change: () => void) {
   change();
+}
+
+/**
+ * Golul galeriei spune DE CE e gol și ce faci mai departe: fără poze deloc (cu butonul de
+ * adăugat și promisiunea că nu pleacă nicăieri), o căutare fără rezultat (cu ce să încerci)
+ * sau un filtru gol. Înainte era mereu „Nicio poză aici încă.”, și la căutări.
+ */
+function WallEmpty({ query, filter, hasPhotos }: { query: string; filter: Filter; hasPhotos: boolean }) {
+  const tr = useTr();
+  const actions = useLxActions();
+  if (!hasPhotos && !query) {
+    return (
+      <div className="lx-empty-card lx-wall-empty">
+        <span className="lx-empty-icon" aria-hidden="true"><Icon name="sparkle" size={24} /></span>
+        <b>{tr('lx.wall.emptyAll.title')}</b>
+        <p>{tr('lx.wall.emptyAll.sub')}</p>
+        <button className="lx-btn primary small" onClick={() => actions.pick()}>{tr('lx.addPhotos')}</button>
+        <small className="lx-wall-empty-private">🔒 {tr('lx.privacy.stays')}</small>
+      </div>
+    );
+  }
+  if (query) {
+    return (
+      <div className="lx-empty-card lx-wall-empty">
+        <b>{tr('lx.search.noneTitle', { query })}</b>
+        <p>{tr('lx.search.noneSub')}</p>
+      </div>
+    );
+  }
+  const key = filter === 'blinks' || filter === 'blurry' ? 'lx.wall.kindEmpty'
+    : filter === 'kept' ? 'lx.wall.emptyKept'
+    : filter === 'waiting' ? 'lx.wall.emptyWaiting'
+    : filter === 'notToday' ? 'lx.wall.emptyNotToday'
+    : 'lx.wall.empty';
+  return <p className="lx-empty">{tr(key)}</p>;
 }
 
 export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** Butoanele din dreapta căutării (ex. „+”): antetul galeriei stă pe un singur rând. */ actions?: ReactNode }) {
@@ -465,7 +500,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           {peopleIdeas.map(n => <button key={n} className="lx-chip-btn" onMouseDown={e => e.preventDefault()} onClick={() => { setSimilar(null); setQuery(n); }}>{n}</button>)}
         </div>
       )}
-      {query.trim() && (
+      {query.trim() && list.length > 0 && (
         <p className="lx-hint lx-search-count">
           {tr('lx.search.results', { count: list.length })}
           {docCount.current > 0 && (
@@ -552,7 +587,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           useLx.getState().openSort(ids, tr('lx.wall.waitingGoTitle'));
         }}>{tr('lx.wall.waitingGo', { count: list.length })}</button>
       )}
-      {list.length === 0 && <p className="lx-empty">{tr(filter === 'blinks' || filter === 'blurry' ? 'lx.wall.kindEmpty' : 'lx.wall.empty')}</p>}
+      {list.length === 0 && <WallEmpty query={plain ? '' : query.trim()} filter={filter} hasPhotos={photos.length > 0} />}
       {months.map(m => {
         // Coperta lunii: doar dintre pozele păstrate, cu oamenii înaintea obiectelor
         // (raportat: „cea mai bună din lună” era un fierbător, într-o lună cu 0 păstrate).
@@ -995,8 +1030,10 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
             {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="sparkle" /></span>{tr('lx.live.title')}</button>}
             {canRephoto() && p.capturedAt !== undefined && Date.now() - p.capturedAt > 90 * 86_400_000 && <button onClick={() => setTool('rephoto')}><span><Icon name="target" /></span>{tr('lx.rephoto.title')}</button>}
             {burstIds.split(',').length >= 2 && <button onClick={() => setTool('vote')}><span><Icon name="check" /></span>{tr('lx.vote.title')}</button>}
-            <button onClick={shield.open}><span><Icon name="lock" /></span>{tr('lx.shield.title')}</button>
-            <button onClick={() => setCapsuleOpen(true)}><span><Icon name="lock" /></span>{tr('lx.capsule.button')}</button>
+            {/* Trei unelte diferite aveau același lacăt (trimite protejat, capsulă, privată):
+                lacătul rămâne doar la „Privată”, care chiar încuie poza. */}
+            <button onClick={shield.open}><span><Icon name="faces" /></span>{tr('lx.shield.title')}</button>
+            <button onClick={() => setCapsuleOpen(true)}><span><Icon name="clock" /></span>{tr('lx.capsule.button')}</button>
             {burstFilmAvailable() && <button onClick={() => setFilmOpen(true)}><span><Icon name="film" /></span>{tr('lx.burstFilm.button')}</button>}
             {p.ocrText && p.ocrText.trim().length > 8 && (
               <button onClick={() => { void navigator.clipboard?.writeText(p.ocrText!.trim()).then(() => useStore.getState().setNotice(tr('lx.viewer.textCopied')), () => {}); }}>
