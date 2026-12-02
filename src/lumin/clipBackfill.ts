@@ -28,6 +28,13 @@ let running = false;
 let holding = false;
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/**
+ * Pauza dintre poze, ca derularea să rămână fluidă — dar numai cât ecranul e aprins. Cu ecranul
+ * stins (aplicația în fundal), WebView-ul încetinește temporizatoarele până la una pe minut, deci
+ * „40 ms” ajungea aproape un minut pe poză (raportat: „50 din 150” în 29 de minute). Fără ecran
+ * nu are ce sacada: trecem direct mai departe (un microtask, nu un temporizator).
+ */
+const breathe = () => (document.visibilityState === 'visible' ? sleep(PAUSE_MS) : Promise.resolve());
 
 export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Promise<void> {
   if (running || !isClipPlatform()) return;
@@ -76,7 +83,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         const [photo, analysis] = await Promise.all([db.photos.get(id as string), db.analyses.get(id as string)]);
         if (!photo?.mediaUri || !analysis || analysis.clipEmbedding !== undefined) continue;
         const clip = await clipAnalyze({ uri: photo.mediaUri, maxSide: 480 });
-        if (!clip) { failed.add(id as string); await sleep(PAUSE_MS); continue; }
+        if (!clip) { failed.add(id as string); await breathe(); continue; }
         const tags = refineTags(analysis.sceneTags, clip.embedding);
         const next = { ...analysis, aesthetic: clip.aesthetic, clipEmbedding: clip.embedding, clipQuality: clip.quality, sceneTags: tags.length ? tags : undefined };
         const prediction = await contextEngine.predict(next, photo.genre);
@@ -86,7 +93,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         next.aiPersonalDelta = prediction.personalDelta;
         await db.analyses.put(next);
         changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aesthetic: clip.aesthetic });
-        await sleep(PAUSE_MS);
+        await breathe();
       }
       setModelsState({ scanned: Math.min(todo.length, i + BATCH) });
       void updateHeldBackground(Math.min(todo.length, i + BATCH), todo.length, bgText(Math.min(todo.length, i + BATCH)));
@@ -151,7 +158,14 @@ async function deepPass(): Promise<void> {
   const trEngine = trLang ? ENGINES.find(e => e.id === `translate_${trLang}`) : undefined;
   const canTranslate = !!trEngine && engineReady(trEngine);
   const needsTr = (a: { aiDescription?: string; aiDescriptionLang?: string }) => canTranslate && !!a.aiDescription && a.aiDescriptionLang !== trLang;
-  const rows = await db.analyses.filter(a => (a.joy === undefined && a.faces.length > 0) || (!a.aiDescription && a.clipEmbedding !== undefined) || needsTr(a)).toArray();
+  // Doar pozele la care chiar e ceva de făcut: descrierea se face numai la cele păstrate (și nu pe
+  // telefoanele slabe). Înainte intrau în listă toate pozele fără descriere, parcurse degeaba una
+  // câte una (raportat: „Ultimele detalii: 50 din 150” după aproape jumătate de oră).
+  const keptNow = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
+  const weakNow = await weakDevice();
+  const rows = await db.analyses.filter(a => (a.joy === undefined && a.faces.length > 0)
+    || (!weakNow && !a.aiDescription && a.clipEmbedding !== undefined && keptNow.has(a.photoId))
+    || needsTr(a)).toArray();
   if (!rows.length) return;
   // Vizibil în Setări și ținut viu în fundal, ca trecerea CLIP.
   setModelsState({ phase: 'scanning', scanned: 0, toScan: rows.length });
@@ -204,7 +218,7 @@ async function deepPass(): Promise<void> {
     // Galeria se redesenează o dată la 10 poze, nu după fiecare (sacadări la derulare).
     if (pending.size >= 10 || done === rows.length) flush();
     if (done % 10 === 0) { void updateHeldBackground(done, rows.length, bgText(done)); setModelsState({ scanned: done }); }
-    await sleep(PAUSE_MS);
+    await breathe();
   }
   flush();
   if (florence) await closeFlorence();
@@ -259,6 +273,6 @@ async function paperTextPass(): Promise<void> {
       const text = photoTextFromBlocks(ocr.blocks);
       await db.analyses.update(id, { textCoverage: ocr.textCoverage, ...(text ? { ocrText: text } : {}) });
     } catch { /* o poză care nu se citește nu oprește restul */ }
-    await sleep(PAUSE_MS);
+    await breathe();
   }
 }

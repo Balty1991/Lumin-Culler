@@ -25,7 +25,7 @@ export async function prepareFlorence(): Promise<boolean> {
 }
 export async function captionPhoto(uri: string): Promise<string | null> {
   if (!has('Florence')) return null;
-  try { const c = (await Florence.caption({ imageUri: uri, maxSide: 1024 })).caption.trim(); return c.length > 3 ? c : null; } catch { return null; }
+  try { const c = (await Florence.caption({ imageUri: uri, maxSide: 768 })).caption.trim(); return c.length > 3 ? c : null; } catch { return null; }
 }
 export async function closeFlorence(): Promise<void> {
   if (has('Florence')) await Florence.close().catch(() => undefined);
