@@ -19,6 +19,7 @@ interface MediaLibraryPluginApi {
   pickPhotos(): Promise<{ cancelled: boolean; photos: { uri: string; name: string }[] }>;
   deletePhotos(options: { uris: string[] }): Promise<{ cancelled: boolean; skippedUris: string[] }>;
   missingPhotos(options: { uris: string[] }): Promise<{ missing: string[] }>;
+  favoritePhotos(options: { uris: string[] }): Promise<{ favorites: string[] }>;
   untrashPhotos(options: { uris: string[] }): Promise<{ cancelled: boolean }>;
   galleryOverview(): Promise<{ granted: boolean; totalCount: number }>;
   galleryDateRange(): Promise<{ granted: boolean; earliestMs?: number; latestMs?: number }>;
@@ -130,9 +131,24 @@ export async function missingNativePhotos(uris: string[]): Promise<string[]> {
   try { return (await MediaLibraryNative.missingPhotos({ uris })).missing ?? []; } catch { return []; }
 }
 
-export async function deleteNativePhotos(uris: string[]): Promise<{ cancelled: boolean; skippedUris: string[] }> {
-  if (!uris.length) return { cancelled: true, skippedUris: [] };
-  return MediaLibraryNative.deletePhotos({ uris });
+/** Pozele marcate cu inimă în galeria telefonului (Android 11+). Eroare → listă goală. */
+export async function favoriteNativePhotos(uris: string[]): Promise<string[]> {
+  if (!uris.length || !isNativeMediaLibraryAvailable()) return [];
+  try { return (await MediaLibraryNative.favoritePhotos({ uris })).favorites ?? []; } catch { return []; }
+}
+
+/**
+ * Plasa de siguranță înainte de coș: pozele favorite din galeria telefonului nu se șterg
+ * niciodată, oricum ar fi ajuns pe listă. Se întorc în `skippedUris` și în `favorites`.
+ */
+export async function deleteNativePhotos(uris: string[]): Promise<{ cancelled: boolean; skippedUris: string[]; favorites: string[] }> {
+  if (!uris.length) return { cancelled: true, skippedUris: [], favorites: [] };
+  const favorites = await favoriteNativePhotos(uris);
+  const fav = new Set(favorites);
+  const rest = uris.filter(u => !fav.has(u));
+  if (!rest.length) return { cancelled: false, skippedUris: favorites, favorites };
+  const r = await MediaLibraryNative.deletePhotos({ uris: rest });
+  return { ...r, skippedUris: [...r.skippedUris, ...favorites], favorites };
 }
 
 /**

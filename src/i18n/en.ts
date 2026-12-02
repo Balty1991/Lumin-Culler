@@ -1899,6 +1899,7 @@ export const en: Record<TranslationKey, string> = {
   'store.rescore.notice': 'Re-scored {total} photos — {changed} changed status.',
   'store.deleteRejected.notice': '{deleted} rejected photos deleted from your phone.',
   'store.deleteRejected.skippedPart': ' {skipped} rejected photos could not be deleted (imported before this feature, or no access to the original file) — they remain only rejected in the app.',
+  "store.deleteRejected.favorites": "{count} were marked as favorites (heart) in your phone gallery: I didn't delete them and moved them to Kept.",
   'store.deleteRejected.failed': 'Deletion failed: {error}',
   'store.batchEvent.bulkAction': 'Batch action: {status}',
   'store.batchEvent.bulkRating': 'Batch rating ({count} photos)',

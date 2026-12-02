@@ -4288,7 +4288,7 @@ export const useStore = create<AppState>((set, get) => ({
 
     // Întâi omul vede ce pleacă (pentru loturile mari) — vezi state/lastTrash.ts.
     if (!(await passTrashGuard(deletable.map(p => p.id)))) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
-    let result: { cancelled: boolean; skippedUris: string[] };
+    let result: { cancelled: boolean; skippedUris: string[]; favorites?: string[] };
     try {
       result = await deleteNativePhotos(deletable.map(p => p.mediaUri!));
     } catch (err) {
@@ -4347,12 +4347,17 @@ export const useStore = create<AppState>((set, get) => ({
     const totalSkipped = skippedCount + nativeSkippedCount;
     const deletedNotice = t(locale, 'store.autopilot.summary', { trashed: ids.length, protected: familyCount, aside: asideCount });
     const skippedNotice = totalSkipped > 0 ? t(locale, 'store.deleteRejected.skippedPart', { skipped: totalSkipped }) : '';
+    // Favoritele din galeria telefonului (inima) nu se șterg: trec înapoi la „Păstrate”.
+    const favSet = new Set(result.favorites ?? []);
+    const favIds = new Set(deletable.filter(p => favSet.has(p.mediaUri!)).map(p => p.id));
+    if (favIds.size) await Promise.all([...favIds].map(id => db.photos.update(id, { status: 'selected', aiDecided: false })));
+    const favNotice = favIds.size ? ' ' + t(locale, 'store.deleteRejected.favorites', { count: favIds.size }) : '';
     set(state => ({
-      photos: state.photos.filter(p => !idSet.has(p.id)),
+      photos: state.photos.filter(p => !idSet.has(p.id)).map(p => (favIds.has(p.id) ? { ...p, status: 'selected' } : p)),
       collections: withoutDeleted,
       detailId: state.detailId && idSet.has(state.detailId) ? null : state.detailId,
       multiSelectIds: new Set([...state.multiSelectIds].filter(id => !idSet.has(id))),
-      notice: deletedNotice + skippedNotice
+      notice: deletedNotice + skippedNotice + favNotice
     }));
     return { deleted: ids.length, skipped: totalSkipped, cancelled: false };
   },

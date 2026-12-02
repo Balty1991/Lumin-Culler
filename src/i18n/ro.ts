@@ -1980,6 +1980,7 @@ export const ro = {
   'store.rescore.notice': 'Re-analizate {total} poze — {changed} au schimbat starea.',
   'store.deleteRejected.notice': '{deleted} poze respinse șterse de pe telefon.',
   'store.deleteRejected.skippedPart': ' {skipped} poze respinse nu au putut fi șterse (importate înainte de această funcție sau fără acces la fișierul original) — rămân doar respinse în aplicație.',
+  "store.deleteRejected.favorites": "{count} erau marcate cu inimă (favorite) în galeria telefonului: nu le-am șters și le-am pus la „Păstrate”.",
   'store.deleteRejected.failed': 'Ștergerea a eșuat: {error}',
   'store.batchEvent.bulkAction': 'Acțiune în masă: {status}',
   'store.batchEvent.bulkRating': 'Rating în masă ({countDe} poze)',

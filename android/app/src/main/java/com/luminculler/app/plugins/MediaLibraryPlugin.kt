@@ -740,6 +740,42 @@ class MediaLibraryPlugin : Plugin() {
      * și nu o pot șterge”. Interogare pe _ID, pe bucăți, pe alt fir; fără permisiune completă
      * nu spune nimic (o poză invizibilă nu e neapărat ștearsă).
      */
+    /**
+     * Pozele marcate ca favorite în galeria telefonului (inima din Galerie / Google Foto,
+     * MediaStore.IS_FAVORITE, Android 11+). Cherrypic nu le șterge niciodată: plasa de
+     * siguranță înainte de coș. Pe Android mai vechi nu există coloana: lista e goală.
+     */
+    @PluginMethod
+    fun favoritePhotos(call: PluginCall) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+            getPermissionState(photosPermissionAlias) != PermissionState.GRANTED) {
+            call.resolve(JSObject().put("favorites", JSArray()))
+            return
+        }
+        val uriStrings = call.getArray("uris")?.toList<String>() ?: emptyList()
+        Thread {
+            try {
+                val byId = HashMap<Long, MutableList<String>>()
+                for (raw in uriStrings) {
+                    val id = runCatching { android.content.ContentUris.parseId(resolveToMediaUri(raw)) }.getOrNull() ?: continue
+                    if (id < 0) continue
+                    byId.getOrPut(id) { mutableListOf() }.add(raw)
+                }
+                val fav = JSArray()
+                val base = MediaStore.Files.getContentUri("external")
+                for (chunk in byId.keys.toList().chunked(400)) {
+                    val sel = "${MediaStore.MediaColumns._ID} IN (${chunk.joinToString(",")}) AND ${MediaStore.MediaColumns.IS_FAVORITE} = 1"
+                    context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID), sel, null, null)?.use { c ->
+                        while (c.moveToNext()) byId[c.getLong(0)]?.forEach { fav.put(it) }
+                    }
+                }
+                call.resolve(JSObject().put("favorites", fav))
+            } catch (e: Exception) {
+                call.resolve(JSObject().put("favorites", JSArray()))
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
     @PluginMethod
     fun missingPhotos(call: PluginCall) {
         if (getPermissionState(photosPermissionAlias) != PermissionState.GRANTED) {
