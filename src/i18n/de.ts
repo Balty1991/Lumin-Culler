@@ -1502,6 +1502,7 @@ export const dict: Record<string, string> = {
   'lx.tunnel.open': "3D-Galerie öffnen",
   'lx.engines.heading': "KI-Engines",
   'lx.engines.summary': "{ready} von {total} auf dem Handy · für Details tippen",
+  "lx.engines.wifiLater": "Beschreibungen und Übersetzung sind groß: Sie laden sich im WLAN von selbst. Du kannst sie auch jetzt mit „Laden“ holen.",
   'lx.story.makingLive': "Der Film entsteht gerade, du siehst ihn live…",
   'lx.story.replaying': "Noch einmal…",
   'lx.story.readyHint': "Fertig. In der Galerie speichern, teilen oder noch einmal ansehen.",

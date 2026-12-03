@@ -29,6 +29,19 @@ let holding = false;
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 /**
+ * Așteaptă cât rulează un import (are prioritate). „finalizat” nu mai e import: rămânea uneori
+ * agățat după ultimul pachet, iar trecerile de aici așteptau la nesfârșit (raportat: „Analizez
+ * pozele: 0 din 8” și „Ultimele detalii: 0 din 21” pe loc). Cel mult 10 minute, apoi mergem mai departe.
+ */
+async function waitImportDone(): Promise<void> {
+  const until = Date.now() + 10 * 60_000;
+  while (Date.now() < until) {
+    const p = useStore.getState().progress;
+    if (!p || p.phase === 'finalizat') return;
+    await sleep(3000);
+  }
+}
+/**
  * Pauza dintre poze, ca derularea să rămână fluidă — dar numai cât ecranul e aprins. Cu ecranul
  * stins (aplicația în fundal), WebView-ul încetinește temporizatoarele până la una pe minut, deci
  * „40 ms” ajungea aproape un minut pe poză (raportat: „50 din 150” în 29 de minute). Fără ecran
@@ -60,6 +73,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
       if (!got) { setModelsState({ phase: 'error' }); return; }
     }
     void engines.fetchRemainingEngines();
+    engines.wireEngineRetry();
     // Rețeaua a fost verificată deja; prepare() nu mai are voie să refuze Wi-Fi-ul real.
     await downloadModels(true);
     if (!getModelsState().visionReady && !(await prepareClip(true))) return;
@@ -77,8 +91,10 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     if (todo.length > 0 && !holding) { await holdBackgroundAnalysis(todo.length, bgText(0)); holding = true; }
     for (let i = 0; i < todo.length; i += BATCH) {
       const changed = new Map<string, { sceneTags?: string[]; aiScore: number; aesthetic: number }>();
+      let k = i;
       for (const id of todo.slice(i, i + BATCH)) {
-        while (useStore.getState().progress) await sleep(3000);
+        k++;
+        await waitImportDone();
         await waitForUserIdle();
         const [photo, analysis] = await Promise.all([db.photos.get(id as string), db.analyses.get(id as string)]);
         if (!photo?.mediaUri || !analysis || analysis.clipEmbedding !== undefined) continue;
@@ -93,6 +109,8 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         next.aiPersonalDelta = prediction.personalDelta;
         await db.analyses.put(next);
         changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aesthetic: clip.aesthetic });
+        // Notificarea se mișcă după fiecare poză, nu doar la final de pachet („0 din 8” pe loc, raportat).
+        void updateHeldBackground(k, todo.length, bgText(k));
         await breathe();
       }
       setModelsState({ scanned: Math.min(todo.length, i + BATCH) });
@@ -204,7 +222,7 @@ async function deepPass(): Promise<void> {
     useStore.setState(st => ({ photos: st.photos.map(p => { const c = ch.get(p.id); return c ? { ...p, ...c } : p; }) }));
   };
   for (const a of rows) {
-    while (useStore.getState().progress) await sleep(3000);
+    await waitImportDone();
     await waitForUserIdle();
     const photo = await db.photos.get(a.photoId);
     if (!photo?.mediaUri) { skip.add(a.photoId); done++; continue; }
@@ -283,7 +301,7 @@ async function paperTextPass(): Promise<void> {
   const papers = useStore.getState().photos.filter(p => p.aside === 'document' && p.mediaUri).map(p => p.id);
   for (const id of papers) {
     if (useLx.getState().reader) return;
-    while (useStore.getState().progress) await sleep(3000);
+    await waitImportDone();
     await waitForUserIdle();
     const [photo, analysis] = await Promise.all([db.photos.get(id), db.analyses.get(id)]);
     if (!photo?.mediaUri || !analysis || analysis.textCoverage !== undefined || analysis.ocrText !== undefined) continue;

@@ -1502,6 +1502,7 @@ export const dict: Record<string, string> = {
   'lx.tunnel.open': "Abrir la galería 3D",
   'lx.engines.heading': "Motores de IA",
   'lx.engines.summary': "{ready} de {total} en el teléfono · toca para ver detalles",
+  "lx.engines.wifiLater": "Las descripciones y la traducción pesan mucho: se descargan solas con Wi-Fi. También puedes bajarlas ahora con «Descargar».",
   'lx.story.makingLive': "Haciendo el vídeo, lo ves mientras se crea…",
   'lx.story.replaying': "Viéndolo otra vez…",
   'lx.story.readyHint': "Listo. Guárdalo en la galería, compártelo o míralo otra vez.",

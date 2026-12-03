@@ -3977,6 +3977,7 @@ export const ro = {
   'lx.tunnel.open': "Deschide galeria 3D",
   'lx.engines.heading': "Motoarele AI",
   'lx.engines.summary': "{ready} din {total} pe telefon · atinge pentru detalii",
+  "lx.engines.wifiLater": "Descrierile și traducerea sunt mari: vin singure când ești pe Wi-Fi. Le poți lua și acum, cu „Descarcă”.",
   'lx.story.makingLive': "Filmul se face acum, îl vezi în timp ce se face…",
   'lx.story.replaying': "Îl vezi din nou…",
   'lx.story.readyHint': "Gata. Îl salvezi în galerie, îl trimiți sau îl mai vezi o dată.",

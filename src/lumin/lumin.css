@@ -2348,7 +2348,7 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-work-orbit { position: absolute; inset: -34px; will-change: transform; animation: lx-work-spin 24s linear infinite; }
 .lx-work-orbit span { --i: 0; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 12px; overflow: hidden;
   border: 2px solid rgb(255 255 255 / .85);
-  transform: rotate(calc(var(--i) * 45deg)) translateY(-144px) rotate(calc(var(--i) * -45deg)); }
+  transform: rotate(calc(var(--i) * 45deg)) translateY(calc(-1 * var(--orbit, 144px))) rotate(calc(var(--i) * -45deg)); }
 .lx-work-orbit span .lx-thumb, .lx-work-orbit span img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lx-work h2 { margin: 6px 0 0; font-size: 24px; font-weight: 800; }
 .lx-work p { margin: 0; color: rgb(255 255 255 / .78); font-size: 15px; }
@@ -2576,7 +2576,7 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 @keyframes lx-work-in { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes lx-work-pop { from { opacity: 0; transform: scale(.6) rotate(-4deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .lx-work-scan { display: none; } .lx-work-eye, .lx-work-chips span, .lx-work-best i { animation: none; } }
-@media (max-height: 720px) { .lx-work-ring { margin: 40px 0 56px; width: 190px; height: 190px; } .lx-work-found b { font-size: 18px; } }
+@media (max-height: 720px) { .lx-work-ring { margin: 40px 0 56px; width: 190px; height: 190px; --orbit: 124px; } .lx-work-found b { font-size: 18px; } }
 /* „Care îți place mai mult?” cât citesc (SampleFlow, TastePairs). */
 .lx-work-pick { width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; animation: lx-work-in .4s ease-out both; }
 .lx-work-pick small { font-size: 13px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; }
@@ -2723,3 +2723,9 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-work.pairs .lx-work-orbit span { width: 28px; height: 28px; margin: -14px; border-radius: 8px; }
 .lx-work.pairs .lx-work-chips { display: none; }
 .lx-work.pairs h2 { font-size: 20px; margin: 0; }
+
+/* Mesajul de jos, peste ecranul de lucru: sus, sub bara telefonului. */
+.lx-toast.top { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 1300; }
+/* Orbita urmează inelul: la inelul mic din „care îți place mai mult?” stă aproape de el. */
+.lx-work.pairs .lx-work-ring { --orbit: 86px; }
+.lx-work-core > h2, .lx-work-core > p { position: relative; z-index: 3; }

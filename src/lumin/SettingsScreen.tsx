@@ -546,6 +546,8 @@ function EnginesList() {
           </div>
         );
       })}
+      {/* Cele mari (descrieri, traducere) vin singure pe Wi-Fi: spus pe față, să nu pară o eroare (raportat). */}
+      {open && missing.length > 0 && !st.busy && <p className="lx-hint">{tr('lx.engines.wifiLater')}</p>}
       {missing.length > 0 && !st.busy && (
         <button className="lx-btn ghost" onClick={() => void go()}>{tr('lx.engines.all', { mb })}</button>
       )}

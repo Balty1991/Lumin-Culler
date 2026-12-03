@@ -243,6 +243,25 @@ export async function fetchRemainingEngines(): Promise<void> {
   } finally { restStarted = false; }
 }
 
+/**
+ * Încearcă din nou motoarele rămase când telefonul trece pe Wi-Fi sau aplicația revine pe ecran:
+ * înainte se încerca o singură dată, la pornire, iar dacă atunci erai pe date mobile, descrierile
+ * și traducerea rămâneau nedescărcate până la următoarea pornire (raportat).
+ */
+let retryWired = false;
+export function wireEngineRetry(): void {
+  if (retryWired || typeof window === 'undefined') return;
+  retryWired = true;
+  let last = 0;
+  const again = () => {
+    if (Date.now() - last < 60_000) return;
+    last = Date.now();
+    void fetchRemainingEngines();
+  };
+  window.addEventListener('online', again);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') again(); });
+}
+
 export const ENGINES_READY_EVENT = 'cherrypic-engines-ready';
 
 /**

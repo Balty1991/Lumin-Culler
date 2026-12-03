@@ -194,6 +194,7 @@ function TabIcon({ name }: { name: string }) {
  * învățare, decizii); interfața veche nu mai e montată deloc.
  */
 export function LuminApp() {
+  const workModeOn = useLx(s => s.workMode);
   const boot = useStore(s => s.boot);
   const locale = useStore(s => s.locale);
   const notice = useStore(s => s.notice);
@@ -588,7 +589,8 @@ export function LuminApp() {
         <GlobalViewer />
 
         {notice && (
-          <div className={`lx-toast ${noticeTone(notice)}`} role="status" onClick={clearNotice}>{notice}</div>
+          // Peste „Lucrez la galeria ta”, mesajul stă sus: jos acoperea perechile și butoanele (raportat).
+          <div className={`lx-toast ${noticeTone(notice)}${workModeOn ? ' top' : ''}`} role="status" onClick={clearNotice}>{notice}</div>
         )}
 
         <input ref={fileRef} type="file" multiple accept={ACCEPT} style={{ display: 'none' }}

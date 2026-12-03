@@ -3891,6 +3891,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.tunnel.open': "Open the 3D gallery",
   'lx.engines.heading': "AI engines",
   'lx.engines.summary': "{ready} of {total} on the phone · tap for details",
+  "lx.engines.wifiLater": "Descriptions and translation are large: they download by themselves on Wi-Fi. You can also get them now with \"Download\".",
   'lx.story.makingLive': "Making the film; you're watching it as it's made…",
   'lx.story.replaying': "Playing it again…",
   'lx.story.readyHint': "Done. Save it to your gallery, share it or watch it again.",
