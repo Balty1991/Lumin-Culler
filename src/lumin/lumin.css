@@ -2758,3 +2758,13 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-gal-when { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 8px 0 4px; scrollbar-width: none; }
 .lx-gal-when .lx-chip-btn { flex: none; }
 .lx-grid .lx-aside-month { grid-column: 1 / -1; margin: 10px 2px 2px; font-size: 14px; font-weight: 700; color: var(--text-dim); text-transform: capitalize; }
+/* Creații: butonul „i” pe fiecare dală și fereastra cu explicația pe larg. */
+.lx-studio-tile-wrap { position: relative; display: flex; }
+.lx-studio-tile-wrap > .lx-studio-tile { flex: 1; }
+.lx-studio-info { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .22);
+  background: rgb(255 255 255 / .08); color: #fff; font: italic 700 15px/1 Georgia, serif; display: grid; place-items: center; cursor: pointer; }
+.lx-studio-info:active { background: rgb(255 255 255 / .2); }
+.lx-studio-infosheet { padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+.lx-studio-infosheet h2 { margin: 4px 0 0; font-size: 22px; }
+.lx-studio-infosheet p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--text-dim, #c9d2e0); }
+.lx-studio-tile-wrap.compact { flex: none; }

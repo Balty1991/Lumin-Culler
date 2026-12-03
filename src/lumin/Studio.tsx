@@ -155,12 +155,33 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
 
 function Tile({ tool, onOpen, compact }: { tool: Tool; onOpen: () => void; compact?: boolean }) {
   const tr = useTr();
+  const [info, setInfo] = useState(false);
   return (
-    <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}`} onClick={onOpen}>
-      <span className="lx-studio-glyph">{tool.glyph}</span>
-      <b>{tr(`lx.studio.t.${tool.id}`)}</b>
-      {!compact && <small>{tr(`lx.studio.d.${tool.id}`)}</small>}
-    </button>
+    <>
+      <div className={`lx-studio-tile-wrap${compact ? ' compact' : ''}`}>
+        <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}`} onClick={onOpen}>
+          <span className="lx-studio-glyph">{tool.glyph}</span>
+          <b>{tr(`lx.studio.t.${tool.id}`)}</b>
+          {!compact && <small>{tr(`lx.studio.d.${tool.id}`)}</small>}
+        </button>
+        {/* „Ce face?”, spus pe larg, înainte să intri (cerut: „info la fiecare, să știi ce face”). */}
+        {!compact && <button className="lx-studio-info" onClick={() => setInfo(true)} aria-label={tr('lx.studio.info.about', { name: tr(`lx.studio.t.${tool.id}`) })}>i</button>}
+      </div>
+      {info && createPortal(
+        <div className="lx-sheet-wrap" onClick={() => setInfo(false)}>
+          <div className="lx-sheet lx-studio-infosheet" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+            <span className="lx-studio-glyph">{tool.glyph}</span>
+            <h2>{tr(`lx.studio.t.${tool.id}`)}</h2>
+            <p>{tr(`lx.studio.info.${tool.id}`)}</p>
+            <div className="lx-decide-actions">
+              <button className="lx-btn primary" onClick={() => { setInfo(false); onOpen(); }}>{tr('lx.studio.info.open')}</button>
+              <button className="lx-btn ghost" onClick={() => setInfo(false)}>{tr('lx.close')}</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
   );
 }
 
