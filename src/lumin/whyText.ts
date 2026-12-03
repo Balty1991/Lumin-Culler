@@ -1,5 +1,6 @@
 import { reasonsFor, type ReasonInput } from './reasons';
 import { judgedSharpness } from '../core/qualityJudge';
+import { BAD_NOTES, type ContentNote } from '../core/contentNotes';
 
 /**
  * lumin/whyText.ts
@@ -15,6 +16,8 @@ export interface WhySignals extends ReasonInput {
   status: string;
   /** Ce a tras scorul în sus sau în jos (ContextEngine.topFactors). */
   aiFactors?: readonly { feature: string; contribution: number }[];
+  /** Ce se vede concret (core/contentNotes.ts). */
+  contentNotes?: readonly ContentNote[];
   /** Hotărârea e a AI-ului (true) sau a omului (false / absent, ca în magazin). */
   aiDecided?: boolean;
   aiScore: number;
@@ -100,6 +103,11 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     const text = r.key === 'lx.reason.smile' && p.faceCount === 1 ? tr('lx.why2.smileOne') : tr(`${r.key}.why`);
     add(text, tr(r.key), r.tone);
   }
+
+  // 6. Conținutul, spus concret: „fața e acoperită”, „nu privește spre aparat”, „e departe în cadru”
+  // (raportat: „vreau detalii reale de conținut”, nu „nu iese în evidență”).
+  const notes = (p.contentNotes ?? []).filter(n => BAD_NOTES.has(n) === !keep);
+  for (const n of notes.slice(0, 2)) add(tr(`lx.note.${n}`), '', keep ? 'good' : 'bad');
 
   // Spus cinstit și cusurul unei poze păstrate („deși e mișcată”).
   const flaw = keep ? seen.find(r => r.tone === 'bad') : undefined;

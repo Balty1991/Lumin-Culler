@@ -100,6 +100,7 @@ import { safeToDropForDuplicate } from '../core/trustGuard';
 const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
 import { maybeAskForReview, maybeAskForReviewAfterWin } from './reviewPrompt';
+import { contentNotesOf } from '../core/contentNotes';
 import { passTrashGuard, setLastTrash } from './lastTrash';
 import {
   startBackgroundAnalysis, updateBackgroundAnalysis, stopBackgroundAnalysis,
@@ -246,6 +247,8 @@ export interface PhotoView {
   iptcCountry?: string;
   iptcKeywords?: string[];
   aiFactors: { feature: string; contribution: number }[];
+  /** Ce se vede concret în poză (core/contentNotes.ts): motivele spuse pe înțeles. */
+  contentNotes?: import('../core/contentNotes').ContentNote[];
   /** Cat de putin se poate baza cineva pe aiScore pentru ACEASTA poza — vezi AnalysisRecord.aiUncertainty. */
   aiUncertainty?: number;
   /** Cat din aiScore vine din gustul tau, nu din manual — vezi AnalysisRecord.aiPersonalDelta. */
@@ -1171,6 +1174,7 @@ function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined): Photo
     iptcCountry: analysis?.iptcCountry,
     iptcKeywords: photo.keywordsOverride ?? analysis?.iptcKeywords,
     aiFactors: analysis?.aiFactors ?? [],
+    contentNotes: analysis ? contentNotesOf(analysis) : undefined,
     aiUncertainty: analysis?.aiUncertainty,
     aiPersonalDelta: analysis?.aiPersonalDelta,
     personNames: analysis

@@ -1047,11 +1047,17 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
             )}
             {cloudAvailable() && <button onClick={() => setWriting(true)}><span><Icon name="pen" /></span>{tr('lx.caption.button')}<small>{tr('lx.more.d.caption')}</small></button>}
             <button onClick={() => void hidePhotos([p.id], tr).then(done => { if (done) { if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2)); } })}><span><Icon name="lock" /></span>{tr('lx.private.hide')}<small>{tr('lx.more.d.private')}</small></button>
-            {p.status === 'rejected' && p.mediaUri && (
-              <button className="danger" onClick={() => void deleteRejectedPhotos([p.id]).then(r => {
-                if (!r.deleted) return;
+            {/* Ștergerea unei singure poze, oricare ar fi (cerut: „să poți șterge și individual”).
+                Trece prin confirmarea Android și ajunge în coș; renunțat, poza rămâne cum era. */}
+            {p.mediaUri && (
+              <button className="danger" onClick={() => void (async () => {
+                const prev = p.status;
+                const st = useStore.getState();
+                if (prev !== 'rejected') await st.setStatus(p.id, 'rejected');
+                const r = await deleteRejectedPhotos([p.id], { includeAside: true });
+                if (!r.deleted) { if (prev !== 'rejected') await st.setStatus(p.id, prev); return; }
                 if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2));
-              })}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}<small>{tr('lx.more.d.delete')}</small></button>
+              })()}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}<small>{tr('lx.more.d.delete')}</small></button>
             )}
           </div>
         )}

@@ -8,6 +8,7 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { sharpUrl, TILE_SIZE } from './sharp';
+import { getCachedThumbUrl } from '../core/thumbUrlCache';
 import { seriesExtras } from './LumiFeed';
 import { lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
 import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
@@ -352,16 +353,26 @@ function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () 
   const [done, setDone] = useState(0);
   // Perechea rămâne pe loc până alege omul (nu sare când vin poze noi).
   const [pair, setPair] = useState<[PhotoView, PhotoView] | null>(null);
+  // Perechea apare doar cu ambele miniaturi gata: altfel se vedea întâi ștearsă (video 3 dec.).
+  const [ready, setReady] = useState<string>('');
   useEffect(() => { if (!pair && done < PAIRS_WANTED) setPair(pickPair(pool, used)); }, [pool, used, pair, done]);
+  useEffect(() => {
+    if (!pair) return;
+    let alive = true;
+    const key = pair[0].id + pair[1].id;
+    const wait = Promise.all(pair.map(p => getCachedThumbUrl(p.id).catch(() => null)));
+    void Promise.race([wait, new Promise(r => setTimeout(r, 2500))]).then(() => { if (alive) setReady(key); });
+    return () => { alive = false; };
+  }, [pair]);
   useEffect(() => { if (done >= PAIRS_WANTED) onDone?.(); }, [done, onDone]);
   // Perechea următoare se pregătește clară cât omul se uită la cea de acum.
   useEffect(() => {
     if (!pair || done + 1 >= PAIRS_WANTED) return;
     const next = pickPair(pool, new Set([...used, pair[0].id, pair[1].id]));
-    if (next) for (const p of next) void sharpUrl(p.id, TILE_SIZE, true);
+    if (next) for (const p of next) { void getCachedThumbUrl(p.id).catch(() => null); void sharpUrl(p.id, TILE_SIZE, true); }
   }, [pair]); // eslint-disable-line react-hooks/exhaustive-deps
   if (done >= PAIRS_WANTED) return <p className="lx-work-pick-done">✓ {tr('lx.work.pickDone', { count: done })}</p>;
-  if (!pair) return null;
+  if (!pair || ready !== pair[0].id + pair[1].id) return null;
   const skip = () => {
     setUsed(u => new Set([...u, pair[0].id, pair[1].id]));
     setDone(d => d + 1);
