@@ -42,7 +42,7 @@ noi, pe ecranul **Azi**.
 | „Vezi tot” din banda Studio de pe Azi deschidea **o a doua copie** a Studio-ului, peste Azi | „Vezi tot” duce la fila Creații | dublură |
 | Rotița Setărilor: pe Azi, Curățenie, Studio; **lipsea în Galerie** | pe toate ecranele principale (și pe AI-ul tău); în Galerie, în rândul căutării | un singur mod de a ajunge la Setări |
 | Ecranele n-aveau o frază care să spună la ce folosesc | sub fiecare titlu, un rând: Azi, Galerie, Curățenie, Creații, AI-ul tău, Setări | cerut: „nu e clar ce arată fiecare pagină” |
-| Galerie: Poze · Momente · Oameni · Zile · ⋯ (Capturi, Luni, Hartă) | Poze · **Zile** · Oameni · Momente · ⋯ (**Capturi și acte**, **Cât e sortat**, Hartă), fiecare cu un rând de explicație în meniul ⋯ | „Luni” se confunda cu peretele (care e tot pe luni) și cu „Zile”: de fapt arată cât e sortat din galeria telefonului |
+| Galerie: Poze · Momente · Oameni · Zile · ⋯ (Capturi, Luni, Hartă) | Poze · **Zile** · Oameni · Momente · ⋯ (**Capturi și documente**, **Cât e sortat**, Hartă), fiecare cu un rând de explicație în meniul ⋯ | „Luni” se confunda cu peretele (care e tot pe luni) și cu „Zile”: de fapt arată cât e sortat din galeria telefonului |
 | Setări: turul era în „Text, limbă, ajutor”; raportul, recomandarea, licențele, răzlețe la final | „Text, limbă, temă” sus; **„Ajutor și despre”** jos: turul, raportul, recomandarea, licențele | tot ajutorul într-un loc |
 | Setări: AI-ul (cât decide, cât de strict, mod) amestecat cu Pro, aspect, fundal, motoare | ordinea: ușor de folosit → AI (pagina lui, cât decide, cât de strict, pentru ce) → Pro → aspect → seara / în fundal / motoare → date și unelte → ajutor | se caută în ordinea asta |
 | Turul: 8 pași, „Studio = creații + ce a învățat AI-ul” | 9 pași, în ordinea barei: Azi → sortare → Galerie → Asistent → Curățenie → Creații → **AI-ul tău** → Setări | turul spune structura nouă |
@@ -107,7 +107,7 @@ galeriei, să antrenezi AI-ul. Modul de început (`beginner.ts`) ascunde blocuri
 | **Zile** | o carte pe zi: câte a păstrat, câte așteaptă; o zi deschisă: păstrate (Trimite, În galeria telefonului, Poveste, Colaj), de ales („Verifică”), serii, „Nu păstrez” (cu ștergerea), puse deoparte |
 | **Oameni** | „Legăturile familiei” + grila fețelor (numești, unești). Un om deschis: Toate / Pe luni, Corectează (Nu e el / E altcineva / Păstrează ca astea), grup (Familie/Prieteni/Colegi), ziua de naștere, „Caută-l în toată galeria”, „Trimite un colaj”, album în telefon, Cum a crescut, Cu cine seamănă, Premierele, Jurnalul (PDF), film „de-a lungul timpului”, „Atunci și azi” |
 | **Momente** | albumele făcute singure (excursii, evenimente) |
-| ⋯ **Capturi și acte** | capturi de ecran, bonuri, documente, ținute separat; dosare, selecție multiplă, ștergere; intrarea în **Arhivă** |
+| ⋯ **Capturi și documente** | capturi de ecran, bonuri, documente, ținute separat; dosare, selecție multiplă, ștergere; intrarea în **Arhivă** |
 | ⋯ **Cât e sortat** | lună de lună: cât din galeria telefonului e văzut și sortat; „Sortează” / „Verifică” pe lună; luna deschisă: cele mai bune (colaj, „printează” în album) |
 | ⋯ **Hartă** | pozele pe hartă (online, OpenFreeMap) |
 
@@ -224,8 +224,8 @@ Frecvența: Z = zilnic, S = săptămânal, L = lunar / ocazional, R = rar.
 | Oamenii: numire, corectare, grupuri, zi de naștere | Galerie → Oameni | Azi („Cine e?”), AI-ul tău | | L |
 | Legăturile familiei | Galerie → Oameni | Creații → Familie | | R |
 | Momente (albume automate) | Galerie → Momente | | | L |
-| Capturi și acte (dosare, ștergere) | Galerie → ⋯ → Capturi și acte | chip „Capturi și documente →” | | L |
-| Arhiva | Galerie → ⋯ → Capturi și acte → Arhivă | Setări → Date (automat) | pozele vechi și slabe, scoase din drum | R |
+| Capturi și documente (dosare, ștergere) | Galerie → ⋯ → Capturi și documente | chip „Capturi și documente →” | | L |
+| Arhiva | Galerie → ⋯ → Capturi și documente → Arhivă | Setări → Date (automat) | pozele vechi și slabe, scoase din drum | R |
 | Cât e sortat (pe luni) | Galerie → ⋯ → Cât e sortat | Azi → „Galeria ta” | | L |
 | Harta | Galerie → ⋯ → Hartă | notificare | | R |
 | Poza mare: Trimite, Similare, Păstrez/Nu păstrez | orice poză | | | Z |

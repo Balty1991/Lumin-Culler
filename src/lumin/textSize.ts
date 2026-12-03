@@ -19,6 +19,9 @@ export function applyTextScale(scale: TextScale = readTextScale()): void {
   if (typeof document === 'undefined') return;
   // `zoom` mărește și butoanele, nu doar literele: ecranul rămâne proporționat.
   document.documentElement.style.setProperty('zoom', scale === 1 ? '' : String(scale));
+  // Pentru CSS: bara de jos se mărește mai puțin (pe 360–440 px ieșea „Creații” din ecran).
+  if (scale === 1) delete document.documentElement.dataset.textScale;
+  else document.documentElement.dataset.textScale = String(scale);
 }
 
 export function setTextScale(scale: TextScale): void {

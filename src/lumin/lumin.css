@@ -2663,7 +2663,8 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-settings .lx-pill { font-family: inherit; font-size: 13.5px; font-weight: 600; padding: 6px 12px; }
 .lx-settings .lx-row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
 .lx-settings .lx-row.stack > .lx-seg { width: 100%; box-sizing: border-box; }
-.lx-settings .lx-seg-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+/* Câte limbi sunt (acum două), atâtea coloane: „Română” nu mai stă într-o treime goală. */
+.lx-settings .lx-seg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .lx-settings .lx-textsize button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 56px; line-height: 1.1; }
 .lx-settings .lx-textsize button small { font-size: 12.5px; font-weight: 600; color: inherit; }
 .lx-settings .lx-foot { font-size: 13px; }
@@ -2679,6 +2680,17 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx .lx-dock-add-label { font-size: 12px; color: var(--text-dim); }
 @media (max-width: 370px) { .lx .lx-dock > button:not(.lx-dock-add) { font-size: 11px; } }
 .lx .lx-gear { width: 44px; height: 44px; }
+/* „Text mare” pe un telefon obișnuit (360–440 px): mărirea întreagă împingea „Creații”
+   afară din ecran și lipea etichetele. Bara crește doar puțin; restul ecranului, cât s-a cerut. */
+.lx-dock { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px minmax(0, 1fr) minmax(0, 1fr); }
+.lx .lx-dock > button:not(.lx-dock-add) { min-width: 0; }
+.lx .lx-dock > button:not(.lx-dock-add) > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  html[data-text-scale="1.15"] .lx-dock { zoom: 0.9; }
+  html[data-text-scale="1.3"] .lx-dock { zoom: 0.8; }
+  html[data-text-scale] .lx-dock { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 68px minmax(0, 1fr) minmax(0, 1fr); padding: 0 4px; }
+  html[data-text-scale] .lx .lx-dock > button:not(.lx-dock-add) { font-size: 12px; padding: 0 2px; }
+}
 
 /* Turul: „Pasul 2 din 8” scris, nu doar puncte. */
 .lx-tour-count { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text-dim); }
@@ -2768,3 +2780,16 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-studio-infosheet h2 { margin: 4px 0 0; font-size: 22px; }
 .lx-studio-infosheet p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--text-dim, #c9d2e0); }
 .lx-studio-tile-wrap.compact { flex: none; }
+
+/* „Text mare” pe telefon: nimic tăiat. Comutatoarele (Tema, Text mare) nu mai taie
+   cuvintele: butonul e cel puțin cât cel mai lung cuvânt, iar la nevoie trece pe rândul
+   următor; filtrul pozelor (Toate / Păstrate / De ales / Nu păstrez) stă pe două rânduri;
+   pe cardul zilei, globul decorativ lasă loc textului. */
+@media (max-width: 480px) {
+  html[data-text-scale] .lx-seg:not(.scroll) { flex-wrap: wrap; }
+  html[data-text-scale] .lx-seg:not(.scroll) button { flex: 1 1 0; min-width: min-content; height: auto; min-height: 40px; padding: 4px 6px; white-space: normal; line-height: 1.15; }
+  html[data-text-scale] .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 2px; }
+  html[data-text-scale] .lx-wall-seg button { flex-direction: row; gap: 4px; min-height: 40px; padding: 0 4px; }
+  html[data-text-scale] .lx-wall-seg button span { overflow: visible; }
+  html[data-text-scale] .lx-hero.compact > :first-child { display: none; }
+}

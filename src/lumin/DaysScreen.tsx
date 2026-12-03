@@ -159,7 +159,7 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
             {tr(`lx.days.view.${v}`)}
           </button>
         ))}
-        <button role="tab" aria-selected={inMore} aria-expanded={more} className={inMore ? 'on' : ''} onClick={() => setMore(m => !m)}>
+        <button role="tab" aria-selected={inMore} aria-expanded={more} aria-label={inMore ? undefined : tr('lx.days.moreViews')} className={inMore ? 'on' : ''} onClick={() => setMore(m => !m)}>
           {inMore ? tr(`lx.days.view.${view}`) : '⋯'}
         </button>
       </div>

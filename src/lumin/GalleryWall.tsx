@@ -653,8 +653,13 @@ const Tile = memo(function Tile({ p, index, span, delay, sharp, reveal, onOpen }
   const tr = useTr();
   const picked = useSelection(s => s.ids.includes(p.id));
   const selecting = useSelection(s => s.active);
+  const locale = useStore(s => s.locale);
+  // Pentru cititorul de ecran: ziua și starea pozei (dala n-are niciun text, doar poza).
+  const state = p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting';
+  const label = `${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${state}`)}`;
   return (
     <button ref={reveal} data-reveal-id={p.id} className={`lx-tile ${p.status} ${span}${revealed.has(p.id) ? ' in' : ''}${picked ? ' picked' : ''}`}
+      aria-label={label}
       style={{ ['--d' as string]: `${delay}ms` } as CSSProperties}
       aria-pressed={selecting ? picked : undefined}
       // Ții apăsat: începe selecția multiplă; apoi o atingere bifează / debifează.
