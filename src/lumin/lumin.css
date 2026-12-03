@@ -2717,10 +2717,13 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-gal-more.wide { min-width: 240px; max-width: min(300px, calc(100vw - 32px)); }
 /* „Care îți place mai mult?”: inel mai mic, ca perechea și butoanele să încapă fără derulare. */
 .lx-work.pairs .lx-work-core { gap: 6px; }
-.lx-work.pairs .lx-work-ring { width: 132px; height: 132px; margin: 30px 0 34px; }
-.lx-work.pairs .lx-work-ring > b { font-size: 26px; }
-.lx-work.pairs .lx-work-orbit { inset: -22px; }
-.lx-work.pairs .lx-work-orbit span { width: 28px; height: 28px; margin: -14px; border-radius: 8px; }
+/* Cu perechile: inelul rămâne mare și citibil (video 3 dec.: „miniatura prea mică”), fără orbită —
+   loc pentru cele două poze mari; butoanele „Amândouă/Niciuna” sunt pastile, nu cercuri. */
+.lx-work.pairs .lx-work-ring { width: 168px; height: 168px; margin: 8px 0 10px; }
+.lx-work.pairs .lx-work-ring > b { font-size: 30px; }
+.lx-work.pairs .lx-work-orbit { display: none; }
+.lx-work.pairs .lx-work-pick > div { max-width: 340px; }
+.lx-work-pick .lx-work-pick-alt button { aspect-ratio: auto; border-radius: 999px; padding: 10px 18px; overflow: visible; box-shadow: none; }
 .lx-work.pairs .lx-work-chips { display: none; }
 .lx-work.pairs h2 { font-size: 20px; margin: 0; }
 

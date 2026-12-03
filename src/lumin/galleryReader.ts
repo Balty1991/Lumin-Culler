@@ -208,6 +208,9 @@ export function lastReaderStage(): string { return readerStage; }
 export async function readWholeGallery(byUser = false): Promise<void> {
   readerStage = running ? 'deja pornită' : 'start';
   if (running || !isNativeMediaLibraryAvailable()) return;
+  // Modelele de analiză se încarcă în paralel cu verificarea motoarelor și lista galeriei:
+  // altfel primele 8 poze stăteau ~25 s la „0%” (video 3 dec.), cât se încărcau abia la import.
+  void analysisPool.init().catch(() => undefined);
   // Cerut de om: se reîncearcă și pozele sărite data trecută.
   if (byUser) allowGalleryPrompt();
   readerBlock = null;

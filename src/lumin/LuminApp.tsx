@@ -588,7 +588,8 @@ export function LuminApp() {
         )}
         <GlobalViewer />
 
-        {notice && (
+        {/* Peste ecranul de lucru doar erorile: „38 de poze importate” stătea peste bara de sus (video 3 dec.). */}
+        {notice && !(workModeOn && noticeTone(notice) !== 'error') && (
           // Peste „Lucrez la galeria ta”, mesajul stă sus: jos acoperea perechile și butoanele (raportat).
           <div className={`lx-toast ${noticeTone(notice)}${workModeOn ? ' top' : ''}`} role="status" onClick={clearNotice}>{notice}</div>
         )}

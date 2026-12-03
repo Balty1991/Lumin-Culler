@@ -232,9 +232,12 @@ export function WorkModeOverlay() {
     const real = photos.filter(p => !p.aside);
     return (real.length >= 8 ? real : photos).slice(-8).reverse();
   }, [photos.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [pairsFinished, setPairsFinished] = useState(false);
   if (!open) return null;
   // Cât întreabă „care îți place mai mult?”, totul încape pe ecran fără derulare (raportat).
   const pairsOn = !finished && !preparing && live.real.length >= 12;
+  // După cele 3 alegeri, inelul și orbita revin la mărimea lor (rămâneau mici, video 3 dec.).
+  const pairsCompact = pairsOn && !pairsFinished;
   const done = reader?.done ?? 0;
   const total = reader?.total ?? 0;
   const pct = finished ? 100 : preparing ? prepPct : total ? Math.round((done / total) * 100) : 0;
@@ -255,7 +258,7 @@ export function WorkModeOverlay() {
     eta = tr('lx.work.etaWait');
   }
   return createPortal(
-    <div className={`lx lx-work${live.latest && !finished ? ' scanning' : ''}${pairsOn ? ' pairs' : ''}`} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
+    <div className={`lx lx-work${live.latest && !finished ? ' scanning' : ''}${pairsCompact ? ' pairs' : ''}`} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
       <div className="lx-work-aurora" aria-hidden="true" />
       <div className="lx-work-core">
         <div className="lx-work-ring" style={{ ['--p' as string]: `${pct}` }}>
@@ -305,7 +308,7 @@ export function WorkModeOverlay() {
             <div>{live.best.map((p, i) => <i key={p.id} style={{ ['--i' as string]: `${i}` }}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></i>)}</div>
           </div>
         )}
-        {pairsOn && <TastePairs pool={live.real} />}
+        {pairsOn && <TastePairs pool={live.real} onDone={() => setPairsFinished(true)} />}
         {/* „Cine e ea?”: fața văzută cel mai des, numită dintr-un cuvânt. De aici totul devine
             personal: „Am păstrat-o: e Angi…”, căutarea „Angi la mare”. Pe Azi era jos, nevăzut. */}
         {finished && <div className="lx-work-who"><WhoIsThis /></div>}
@@ -341,13 +344,14 @@ function pickPair(pool: readonly PhotoView[], used: ReadonlySet<string>): [Photo
   const list = people.length >= 2 ? people : free;
   return list.length >= 2 ? [list[list.length - 2], list[list.length - 1]] : null;
 }
-function TastePairs({ pool }: { pool: readonly PhotoView[] }) {
+function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () => void }) {
   const tr = useTr();
   const [used, setUsed] = useState<Set<string>>(() => new Set());
   const [done, setDone] = useState(0);
   // Perechea rămâne pe loc până alege omul (nu sare când vin poze noi).
   const [pair, setPair] = useState<[PhotoView, PhotoView] | null>(null);
   useEffect(() => { if (!pair && done < PAIRS_WANTED) setPair(pickPair(pool, used)); }, [pool, used, pair, done]);
+  useEffect(() => { if (done >= PAIRS_WANTED) onDone?.(); }, [done, onDone]);
   if (done >= PAIRS_WANTED) return <p className="lx-work-pick-done">✓ {tr('lx.work.pickDone', { count: done })}</p>;
   if (!pair) return null;
   const skip = () => {
