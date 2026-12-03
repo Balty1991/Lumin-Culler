@@ -50,11 +50,6 @@ export function buildStories(photos: readonly PhotoView[], now = Date.now(), rit
   const push = (s: Story) => { if (!used.has(s.cover.id)) { used.add(s.cover.id); out.push(s); } };
   const kept = photos.filter(p => p.status === 'selected' && !p.aside);
 
-  // Sfârșit de an: „Anul tău în poze”, înaintea tuturor (25 nov. – 15 ian.).
-  const season = yearSeason(now);
-  const ys = season ? yearStats(photos, season) : null;
-  if (ys && ys.best.length) push({ id: `year-${ys.year}`, kind: 'year', cover: ys.best[0], photos: ys.best, year: ys.year });
-
   // 0. Ritualul zilei: pozele de azi, alese într-un minut (o dată pe zi).
   const today = startOfDay(now);
   const todays = photos.filter(p => !p.aside && startOfDay(photoTime(p)) === today);
@@ -85,6 +80,15 @@ export function buildStories(photos: readonly PhotoView[], now = Date.now(), rit
       const list = kept.filter(p => startOfDay(photoTime(p)) === d).sort(byScore);
       push({ id: `last-${d}`, kind: 'lastDay', cover: coverOf(list), photos: list.slice(0, 24) });
     }
+  }
+
+  // Sfârșit de an: „Anul tău în poze” (25 nov. – 15 ian.), imediat după ziua de azi: prima poveste
+  // e mereu despre azi (raportat: între 25 nov. și 15 ian. deschidea „Anul tău”, nu ziua de azi).
+  const season = yearSeason(now);
+  const ys = season ? yearStats(photos, season) : null;
+  if (ys && ys.best.length) {
+    const cover = ys.best.find(p => !used.has(p.id)) ?? ys.best[0];
+    push({ id: `year-${ys.year}`, kind: 'year', cover, photos: ys.best, year: ys.year });
   }
 
   // 2. Cea mai frumoasă: din ultima săptămână, altfel una din cele mai bune 30, alta în fiecare zi.
