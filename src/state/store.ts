@@ -5148,8 +5148,11 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   applyCloudVerdicts: async verdicts => {
-    const byId = new Map(get().photos.map(p => [p.id, p.status]));
-    const changes = verdicts.filter(v => byId.get(v.id) === 'review');
+    const byId = new Map(get().photos.map(p => [p.id, p]));
+    // Aceeași plasă ca la import: o poză cu oameni (față, nume, sau văzuți de CLIP) nu pleacă
+    // la „Nu păstrez” doar pe verdictul din cloud; rămâne „de decis”.
+    const hasPeople = (p: PhotoView | undefined) => !!p && (p.faceCount > 0 || p.personNames.length > 0 || (p.contentNotes ?? []).includes('peopleFar'));
+    const changes = verdicts.filter(v => byId.get(v.id)?.status === 'review' && !(v.status === 'rejected' && hasPeople(byId.get(v.id))));
     if (!changes.length) return 0;
     await Promise.all(changes.map(c => db.photos.update(c.id, { status: c.status, aiDecided: true })));
     const map = new Map(changes.map(c => [c.id, c.status]));
