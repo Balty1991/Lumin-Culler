@@ -189,7 +189,9 @@ export function engineSkipped(id: string, weak: boolean): boolean {
  * - de fundal (mici): căutarea în cuvinte și uneltele editorului, după esențiale, în liniște;
  * - mari (descrieri, Guma HD, traducerea): doar pe Wi-Fi în fundal, altfel la prima folosire.
  */
-export const ESSENTIAL_ENGINES = ['clip', 'joy'];
+// Doar CLIP înainte de prima privire (raportat: pregătirea dura prea mult, cu două bare de la 0 la 100%).
+// Expresia fețelor (joy) vine în fundal; zâmbetele le vede deja detectorul de fețe.
+export const ESSENTIAL_ENGINES = ['clip'];
 const LARGE_ENGINES = new Set(['describe']);
 export function essentialMb(): number {
   return ENGINES.filter(e => ESSENTIAL_ENGINES.includes(e.id)).reduce((a, e) => a + e.mb, 0);

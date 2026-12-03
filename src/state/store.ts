@@ -802,7 +802,7 @@ interface AppState {
   selectMode: boolean;
 
   boot: () => Promise<void>;
-  runImport: (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean }) => Promise<void>;
+  runImport: (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean }) => Promise<void>;
   setStatus: (id: string, status: PhotoRecord['status']) => Promise<void>;
   /**
    * DE CE ai decis asa: motive apasate (care antreneaza) plus, optional, o nota
@@ -3145,7 +3145,7 @@ export const useStore = create<AppState>((set, get) => ({
     }
   },
 
-  runImport: async (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean }) => {
+  runImport: async (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean }) => {
     // Bug real gasit de auditul QA: fara aceasta garda, un al doilea import
     // pornit inainte ca primul sa se termine suprascria activeCancelToken —
     // "Anuleaza" nu mai putea opri decat importul cel mai recent, primul
@@ -3504,7 +3504,8 @@ export const useStore = create<AppState>((set, get) => ({
     const speedNotice: string | undefined = undefined;
     set(state => ({
       progress: null,
-      notice: (warning && t(get().locale, warning.key, warning.params)) ?? speedNotice ?? doneNotice ?? state.notice,
+      // Citirea din fundal (quiet): fără „5 poze importate” peste poze la fiecare pachet (raportat).
+      notice: (warning && t(get().locale, warning.key, warning.params)) ?? (opts?.quiet ? state.notice : speedNotice ?? doneNotice ?? state.notice),
       lastScan: finishedScan ?? state.lastScan,
       aiDegraded,
       aiBackend: analysisPool.detectedBackend,

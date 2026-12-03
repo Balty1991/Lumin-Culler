@@ -3580,6 +3580,7 @@ export const ro = {
   "lx.models.dlText": "Descarc motorul de căutare… {pct}%",
   "lx.models.scanning": "Analizez pozele: {done} din {total}",
   "lx.models.polishing": "Ultimele detalii (zâmbete, descrieri): {done} din {total}",
+  "lx.models.polishPrep": "Pregătesc motorul de descrieri (o singură dată)…",
   'lx.enhance.pure': "Fără reparații automate",
   'lx.enhance.pureOn': "Pornești de la poza originală. Reglează din Lumină și Culoare.",
   'lx.enhance.pureUndo': "Repară automat",

@@ -2715,3 +2715,11 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-gal-more button.lx-gal-more-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; padding-top: 8px; padding-bottom: 8px; }
 .lx-gal-more-item small { color: var(--text-faint); font-size: 12px; line-height: 1.35; font-weight: 400; white-space: normal; }
 .lx-gal-more.wide { min-width: 240px; max-width: min(300px, calc(100vw - 32px)); }
+/* „Care îți place mai mult?”: inel mai mic, ca perechea și butoanele să încapă fără derulare. */
+.lx-work.pairs .lx-work-core { gap: 6px; }
+.lx-work.pairs .lx-work-ring { width: 132px; height: 132px; margin: 30px 0 34px; }
+.lx-work.pairs .lx-work-ring > b { font-size: 26px; }
+.lx-work.pairs .lx-work-orbit { inset: -22px; }
+.lx-work.pairs .lx-work-orbit span { width: 28px; height: 28px; margin: -14px; border-radius: 8px; }
+.lx-work.pairs .lx-work-chips { display: none; }
+.lx-work.pairs h2 { font-size: 20px; margin: 0; }

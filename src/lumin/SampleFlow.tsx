@@ -9,7 +9,7 @@ import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { seriesExtras } from './LumiFeed';
 import { lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
-import { openAppSettings } from '../core/nativeMediaLibrary';
+import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { translateSceneTag } from '../core/sceneTagLabels';
@@ -156,6 +156,10 @@ export function WorkModeOverlay() {
   };
   useEffect(() => {
     if (!open) { started.current = null; samples.current = []; shownEta.current = null; setFinished(false); return; }
+    // Accesul la poze se cere acum, la deschidere, nu la jumătatea descărcării motorului AI
+    // (raportat: dialogul apărea peste bara de progres și o lua de la capăt). O listă goală
+    // cere doar permisiunea; fără voie de la om (mayTouchGallery) nu face nimic.
+    if (!useLx.getState().reader) void listPhotosInRange(Date.now(), Date.now() + 1).catch(() => undefined);
     // Cât e deschis, nimeni nu atinge aplicația: analiza merge plin.
     analysisPool.setGentle(false);
     analysisPool.setBackground(false);
@@ -229,6 +233,8 @@ export function WorkModeOverlay() {
     return (real.length >= 8 ? real : photos).slice(-8).reverse();
   }, [photos.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
+  // Cât întreabă „care îți place mai mult?”, totul încape pe ecran fără derulare (raportat).
+  const pairsOn = !finished && !preparing && live.real.length >= 12;
   const done = reader?.done ?? 0;
   const total = reader?.total ?? 0;
   const pct = finished ? 100 : preparing ? prepPct : total ? Math.round((done / total) * 100) : 0;
@@ -249,7 +255,7 @@ export function WorkModeOverlay() {
     eta = tr('lx.work.etaWait');
   }
   return createPortal(
-    <div className={live.latest && !finished ? 'lx lx-work scanning' : 'lx lx-work'} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
+    <div className={`lx lx-work${live.latest && !finished ? ' scanning' : ''}${pairsOn ? ' pairs' : ''}`} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
       <div className="lx-work-aurora" aria-hidden="true" />
       <div className="lx-work-core">
         <div className="lx-work-ring" style={{ ['--p' as string]: `${pct}` }}>
@@ -299,12 +305,12 @@ export function WorkModeOverlay() {
             <div>{live.best.map((p, i) => <i key={p.id} style={{ ['--i' as string]: `${i}` }}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></i>)}</div>
           </div>
         )}
-        {!finished && !preparing && live.real.length >= 12 && <TastePairs pool={live.real} />}
+        {pairsOn && <TastePairs pool={live.real} />}
         {/* „Cine e ea?”: fața văzută cel mai des, numită dintr-un cuvânt. De aici totul devine
             personal: „Am păstrat-o: e Angi…”, căutarea „Angi la mare”. Pe Azi era jos, nevăzut. */}
         {finished && <div className="lx-work-who"><WhoIsThis /></div>}
         {!finished && !forSample && eta && <p className="lx-work-eta">{eta}</p>}
-        {!finished && <p className="lx-work-tip">{tr(forSample ? 'lx.sample.readingSub' : 'lx.work.tip')}</p>}
+        {!finished && !pairsOn && <p className="lx-work-tip">{tr(forSample ? 'lx.sample.readingSub' : 'lx.work.tip')}</p>}
         {finished && guessIds.length >= 6 && (
           <button className="lx-btn primary wide lx-work-guess" onClick={() => { close(); markGuessDone(); useLx.getState().openSort(guessIds, tr('lx.work.guessTitle'), true, false); }}>
             {tr('lx.work.guess', { count: guessIds.length })}

@@ -331,7 +331,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         // nu după fiecare pachet, ci la ~200 de poze și la final.
         const momentsNow = Math.floor((i + size) / 200) > Math.floor(i / 200) || i + size >= missing.length;
         try {
-          await jankSpan(momentsNow ? 'analiza+momente' : 'analiza', () => useStore.getState().runImport(files.map(f => f.file), undefined, files.map(f => f.uri), { deferMoments: !momentsNow }));
+          await jankSpan(momentsNow ? 'analiza+momente' : 'analiza', () => useStore.getState().runImport(files.map(f => f.file), undefined, files.map(f => f.uri), { deferMoments: !momentsNow, quiet: true }));
         } finally { unsub(); }
         // Fără mesajul „am importat 24 de poze” după fiecare pachet: rezumatul vine la final.
         useStore.setState({ notice });

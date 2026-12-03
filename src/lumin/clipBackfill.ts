@@ -178,7 +178,10 @@ async function deepPass(): Promise<void> {
   const kept = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
   // Descrierile (Florence-2, ~275 MB în lucru) doar pe telefoanele cu memorie destulă.
   const weak = await weakDevice();
-  const florence = !weak && rows.some(a => !a.aiDescription && kept.has(a.photoId)) ? await prepareFlorence() : false;
+  const needFlorence = !weak && rows.some(a => !a.aiDescription && kept.has(a.photoId));
+  // Încărcarea motorului de descrieri durează: notificarea spune asta, nu „0 din 21” fără mișcare (raportat).
+  if (needFlorence) void updateHeldBackground(0, rows.length, t(useStore.getState().locale, 'lx.models.polishPrep'));
+  const florence = needFlorence ? await prepareFlorence() : false;
   let done = 0;
   const pending = new Map<string, { aiScore: number; sceneTags?: string[]; aiDescription?: string; aiDescriptionTr?: string; aiDescriptionLang?: string }>();
   const flush = () => {
@@ -217,7 +220,8 @@ async function deepPass(): Promise<void> {
     done++;
     // Galeria se redesenează o dată la 10 poze, nu după fiecare (sacadări la derulare).
     if (pending.size >= 10 || done === rows.length) flush();
-    if (done % 10 === 0) { void updateHeldBackground(done, rows.length, bgText(done)); setModelsState({ scanned: done }); }
+    // După fiecare poză: sunt puține (doar cele cu ceva de făcut), iar fiecare durează câteva secunde.
+    void updateHeldBackground(done, rows.length, bgText(done)); setModelsState({ scanned: done });
     await breathe();
   }
   flush();

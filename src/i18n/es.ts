@@ -1383,6 +1383,7 @@ export const dict: Record<string, string> = {
   "lx.models.dlText": "Descargando motor de búsqueda… {pct}%",
   "lx.models.scanning": "Analizando fotos: {done} de {total}",
   "lx.models.polishing": "Últimos detalles (sonrisas, descripciones): {done} de {total}",
+  "lx.models.polishPrep": "Preparando el motor de descripciones (una sola vez)…",
   'lx.enhance.pure': "Sin arreglos automáticos",
   'lx.enhance.pureOn': "Empiezas desde la foto original. Ajusta en Luz y Color.",
   'lx.enhance.pureUndo': "Arreglar de nuevo",
