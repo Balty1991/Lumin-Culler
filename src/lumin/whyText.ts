@@ -94,6 +94,11 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // 4. Seria: păstrată pentru că e cel mai reușit cadru.
   if (keep && k.bestOfSeries) add(tr('lx.why2.bestOfSeries'), tr('lx.reason.best'), 'good');
 
+  // 5a. Conținutul (înaintea cusururilor tehnice: orizontul nu e motivul principal, raportat), spus concret: „fața e acoperită”, „nu privește spre aparat”, „e departe în cadru”
+  // (raportat: „vreau detalii reale de conținut”, nu „nu iese în evidență”).
+  const notes = (p.contentNotes ?? []).filter(n => BAD_NOTES.has(n) === !keep);
+  for (const n of notes.slice(0, 2)) add(tr(`lx.note.${n}`), '', keep ? 'good' : 'bad');
+
   // 5. Ce se vede în poză. Fundalul topit cu subiectul clar nu e „mișcată”.
   const focusOnly = judgedSharpness(p) < 40 && p.subjectInFocus === true;
   const seen = reasonsFor({ ...p, sharpness: focusOnly ? 60 : p.sharpness })
@@ -104,16 +109,15 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     add(text, tr(r.key), r.tone);
   }
 
-  // 6. Conținutul, spus concret: „fața e acoperită”, „nu privește spre aparat”, „e departe în cadru”
-  // (raportat: „vreau detalii reale de conținut”, nu „nu iese în evidență”).
-  const notes = (p.contentNotes ?? []).filter(n => BAD_NOTES.has(n) === !keep);
-  for (const n of notes.slice(0, 2)) add(tr(`lx.note.${n}`), '', keep ? 'good' : 'bad');
-
   // Spus cinstit și cusurul unei poze păstrate („deși e mișcată”).
   const flaw = keep ? seen.find(r => r.tone === 'bad') : undefined;
   const top = parts.slice(0, flaw ? 2 : 3);
   // Fără un motiv „mare”: ce anume a tras scorul în jos (sau în sus), spus concret — nu
   // „nu iese în evidență” (raportat: „să spună de ce a respins: conținutul, poziția, contextul”).
+  // Om în poză, fără un motiv anume: nu cusururi tehnice ca orizontul, ci momentul (raportat).
+  if (!top.length && !keep && (p.faceCount > 0 || (p.contentNotes ?? []).includes('peopleFar'))) {
+    top.push({ text: tr('lx.why.noMoment'), chip: { label: '', tone: 'bad' } });
+  }
   if (!top.length) {
     const factors = (p.aiFactors ?? [])
       .filter(f => (keep ? f.contribution > 0.03 : f.contribution < -0.03) && WHY_FACTORS.has(f.feature))

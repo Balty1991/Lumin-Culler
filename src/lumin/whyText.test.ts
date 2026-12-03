@@ -86,7 +86,7 @@ describe('explainWhy', () => {
 
   it('fără niciun semnal, o propoziție cinstită, fără etichete goale', () => {
     const r = explainWhy({ ...base, status: 'rejected', faceCount: 0, bestSmile: 0, sharpness: 55 }, none, tr);
-    expect(r.sentence).toBe('Am pus-o la Nu păstrez: nu iese în evidență printre pozele pe care le păstrezi.');
+    expect(r.sentence).toBe('Am pus-o la Nu păstrez: nu are un subiect clar și nici un moment anume.');
     expect(r.chips).toEqual([]);
   });
 
@@ -94,5 +94,16 @@ describe('explainWhy', () => {
     const r = explainWhy({ ...base, tasteP: 0.9, personNames: ['Angi'] }, { loved: [], bestOfSeries: true }, trOf(en as Record<string, string>));
     expect(r.sentence).not.toContain('!');
     expect(r.sentence).toMatch(/^I kept it: /);
+  });
+});
+
+describe('motivele din conținut', () => {
+  it('conținutul trece înaintea orizontului; cu un om și fără motiv: momentul, nu „nu iese în evidență”', () => {
+    const tr = trOf(ro as Record<string, string>);
+    const far = explainWhy({ ...base, status: 'rejected', faceCount: 0, bestSmile: 0, sharpness: 55, contentNotes: ['peopleFar'], aiFactors: [{ feature: 'horizonLevel', contribution: -0.5 }] }, none, tr);
+    expect(far.sentence).toContain('oamenii sunt departe');
+    expect(far.sentence).not.toContain('orizont');
+    const plain = explainWhy({ ...base, status: 'rejected', faceCount: 1, bestSmile: 0.3, sharpness: 55, aiFactors: [{ feature: 'horizonLevel', contribution: -0.5 }] }, none, tr);
+    expect(plain.sentence).toContain('nu prinde un moment anume');
   });
 });
