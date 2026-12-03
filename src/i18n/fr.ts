@@ -415,6 +415,7 @@ export const dict: Record<string, string> = {
   "lx.work.block.nothingNew": "J'ai déjà lu toutes les photos de la galerie. Rien de nouveau à trier.",
   "lx.work.block.stopped": "La lecture de la galerie est arrêtée.",
   "lx.work.block.start": "Lancer la lecture",
+  "lx.work.block.slow": "C'est plus long que d'habitude.",
   "lx.work.etaMin": "Encore ~{minutes} min",
   "lx.work.etaH": "Encore ~{hours} h",
   "lx.work.etaWait": "Je calcule le temps restant…",

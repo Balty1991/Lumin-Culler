@@ -201,8 +201,12 @@ export function readerRunning(): boolean {
 export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'stopped' | null;
 let readerBlock: ReaderBlock = null;
 export function lastReaderBlock(): ReaderBlock { return readerBlock; }
+/** Pasul la care a ajuns pornirea citirii (doar pentru diagnoza din build-urile de test). */
+let readerStage = '';
+export function lastReaderStage(): string { return readerStage; }
 
 export async function readWholeGallery(byUser = false): Promise<void> {
+  readerStage = running ? 'deja pornită' : 'start';
   if (running || !isNativeMediaLibraryAvailable()) return;
   // Cerut de om: se reîncearcă și pozele sărite data trecută.
   if (byUser) allowGalleryPrompt();
@@ -214,6 +218,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   // Întâi motoarele AI, apoi galeria (cerut: „încărcarea galeriei să nu pornească până
   // nu descarci toate modelele”). Și pornirea cerută de om așteaptă: când motoarele sunt
   // pe telefon, ENGINES_READY_EVENT repornește citirea (vezi LuminApp).
+  readerStage = 'motoare';
   const { enginesReadyForGallery } = await import('./engines');
   if (!(await enginesReadyForGallery())) {
     const { enginesPromptPending } = await import('./dataMode');
@@ -231,13 +236,16 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   const lx = useLx.getState();
   try {
     // Cu acces parțial nu avem ce citi singuri; fără acces încă, citirea listei cere permisiunea.
+    readerStage = 'acces';
     if ((await getPhotosAccess()) === 'limited') { readerBlock = 'limited'; return; }
+    readerStage = 'lista galeriei';
     const list = await listPhotosInRange(0, Date.now() + 1);
     if (!list.granted) { readerBlock = 'denied'; return; }
     const known = new Set(useStore.getState().photos.map(p => p.mediaUri).filter(Boolean));
     const skipped = readSkipped();
     const allMissing = list.photos.filter(p => !known.has(p.uri) && !skipped.has(p.uri)).sort((a, b) => b.capturedAt - a.capturedAt);
     if (!allMissing.length) { readerBlock = 'nothingNew'; return; }
+    readerStage = `citesc ${allMissing.length}`;
     // Prima privire: doar cele mai noi poze, o singură dată. O bibliotecă veche (deja citită)
     // sau o galerie mică trece direct la citirea întreagă.
     const limit = sampleDone() ? null : sampleLimit(known.size, allMissing.length);

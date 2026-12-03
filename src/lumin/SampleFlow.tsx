@@ -8,8 +8,9 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { seriesExtras } from './LumiFeed';
-import { lastReaderBlock, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
+import { lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
 import { openAppSettings } from '../core/nativeMediaLibrary';
+import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import { useEngines } from './engines';
@@ -186,10 +187,16 @@ export function WorkModeOverlay() {
   const prepPct = Math.round(100 * (eng.busy ? eng.progress : models.progress));
   // Citirea n-a pornit deloc (motoare lipsă, acces parțial, nimic nou…): spus pe față, cu ce poți
   // face, nu „Pornesc… 0%” la nesfârșit (raportat cu înregistrare).
-  const [block, setBlock] = useState<ReaderBlock>(null);
+  const [block, setBlock] = useState<ReaderBlock | 'slow'>(null);
+  const [stage, setStage] = useState('');
   useEffect(() => {
     if (!open || reader || preparing || finished) { setBlock(null); return; }
-    const id = window.setInterval(() => setBlock(lastReaderBlock()), 1000);
+    const since = Date.now();
+    const id = window.setInterval(() => {
+      setStage(lastReaderStage());
+      // Niciun motiv și niciun progres după 15 s: un pas s-a agățat. „Încearcă din nou”, nu așteptare fără capăt.
+      setBlock(lastReaderBlock() ?? (Date.now() - since > 15_000 ? 'slow' : null));
+    }, 1000);
     return () => window.clearInterval(id);
   }, [open, reader, preparing, finished]);
   const base = useRef<Set<string> | null>(null);
@@ -261,11 +268,12 @@ export function WorkModeOverlay() {
         </div>
         <h2>{finished ? tr('lx.work.done') : preparing ? tr('lx.work.prep') : tr(forSample ? 'lx.sample.eyebrow' : 'lx.work.title')}</h2>
         <p>{finished ? tr(forSample ? 'lx.sample.doneSub' : 'lx.work.doneSub') : preparing ? tr('lx.work.prepSub') : total ? tr('lx.work.count', { done, total }) : block ? tr(`lx.work.block.${block}`) : tr('lx.work.starting')}</p>
+        {devUnlimitedAvailable && !reader && !finished && stage && <small className="lx-hint">🔧 {stage}</small>}
         {block && !finished && (block === 'limited' || block === 'denied'
           ? <button className="lx-btn primary wide" onClick={() => void openAppSettings()}>{tr('lx.work.block.openSettings')}</button>
           : block === 'engines'
             ? <button className="lx-btn primary wide" onClick={() => { close(); useLx.getState().setTab('settings'); }}>{tr('lx.work.block.engines.cta')}</button>
-            : block === 'stopped'
+            : block === 'stopped' || block === 'slow'
               ? <button className="lx-btn primary wide" onClick={() => { setBlock(null); void readWholeGallery(true); }}>{tr('lx.work.block.start')}</button>
               : null)}
         {live.latest && !finished && (

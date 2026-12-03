@@ -2480,6 +2480,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.work.block.nothingNew": "I've already read every photo in your gallery. Nothing new to sort.",
   "lx.work.block.stopped": "Reading the gallery is stopped.",
   "lx.work.block.start": "Start reading",
+  "lx.work.block.slow": "This is taking longer than usual.",
   "lx.work.etaMin": "About {minutes} min left",
   "lx.work.etaH": "About {hours} h left",
   "lx.work.etaWait": "Working out how long it takes…",

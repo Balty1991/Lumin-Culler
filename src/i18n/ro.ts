@@ -2566,6 +2566,7 @@ export const ro = {
   "lx.work.block.nothingNew": "Am citit deja toate pozele din galerie. Nimic nou de sortat.",
   "lx.work.block.stopped": "Citirea galeriei e oprită.",
   "lx.work.block.start": "Pornește citirea",
+  "lx.work.block.slow": "Durează mai mult decât de obicei.",
   "lx.work.etaMin": "Mai durează ~{minutes} min",
   "lx.work.etaH": "Mai durează ~{hours} h",
   "lx.work.etaWait": "Calculez cât mai durează…",
