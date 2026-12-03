@@ -1501,8 +1501,15 @@ export async function importFiles(
     if (cancelToken?.cancelled) return;
     try {
       await ensureModels();
-      const bitmap = await decode(image.file, image.mediaUri);
-      const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, isRawFile(image.file) ? undefined : image.mediaUri);
+      // Ca în processOne: pe telefon, analiza nativă citește singură poza din galerie, deci fișierul
+      // nu se mai decodează în pagină (măsurat ~1 s de ecran ținut pe poză). Analiza completă trece
+      // pe aici pentru fiecare cadru din serie și pentru fiecare poză „ratată” pe miniatură, iar
+      // decodarea se făcea degeaba de fiecare dată.
+      const raw = isRawFile(image.file);
+      const bitmap = image.mediaUri && !raw && analysisPool.analyzesFromUri()
+        ? sizeOnly(ready.w, ready.h)
+        : await decode(image.file, image.mediaUri);
+      const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri);
       const analysis = { ...row.item.analysis, ...fresh, photoId: row.item.photo.id };
       const prediction = await contextEngine.predict(analysis, genre);
       analysis.aiScore = prediction.score;
