@@ -14,7 +14,7 @@ describe('motive din conținut', () => {
     expect(contentNotesOf({ faces: [face({ faceScore: 0.3 })], faceCount: 1 })).toContain('faceHidden');
   });
   it('portret bun: privește spre aparat, de aproape, zâmbește', () => {
-    const n = contentNotesOf({ faces: [face({ eyeContact: 0.8 })], faceCount: 1, bestSmile: 0.8 });
+    const n = contentNotesOf({ faces: [face({ box: [0.3, 0.2, 0.3, 0.3], eyeContact: 0.8 })], faceCount: 1, bestSmile: 0.8 });
     expect(n).toEqual(expect.arrayContaining(['lookingAtCamera', 'closeUp', 'smiling']));
     expect(n).not.toContain('lookingAway');
   });
