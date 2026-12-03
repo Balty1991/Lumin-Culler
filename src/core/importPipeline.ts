@@ -10,7 +10,7 @@ import { db, type AnalysisRecord, type PhotoRecord } from './db';
 import { analysisPool, withTimeout } from './workerPool';
 import { contextEngine, type Prediction } from './learning/ContextEngine';
 import { blurDefect, clippingDefect, exposureDefect } from './qualityJudge';
-import { qualityOf } from './clip/clipEngine';
+import { PEOPLE_AT, peoplePresence, qualityOf } from './clip/clipEngine';
 import { groupPhotosByHash } from './hashComparePool';
 import type { HashInput } from '../workers/hashCompare.worker';
 import { parseExif } from './exifParser';
@@ -352,9 +352,13 @@ export function decidePhotoStatus(
   // Fără oameni și fără animale: o captură cu un joc, o imagine promoțională, un desen fotografiat
   // nu sunt amintiri (raportat: 250 de poze „de ales”, printre ele capturi „TOTAL CÂȘTIG”) →
   // „Nu păstrez”. Un peisaj sau o mâncare cu scor mic, dar fără cusur, rămâne „de decis”.
-  if (analysis.faceCount === 0 && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t))) {
+  // Oameni fără față detectată (glugă, fular, din spate): CLIP îi vede; fără CLIP încă, un cusur
+  // singur nu ajunge ca să scoată poza (o vezi „de decis”). Capturile și pozele fără subiect pleacă oricum.
+  const e = analysis.clipEmbedding;
+  const peopleSeen = !!e && e.length === 512 && peoplePresence(e) >= PEOPLE_AT;
+  if (analysis.faceCount === 0 && !peopleSeen && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t))) {
     const junk = hasNoRecognizableSubject(analysis) || onlyManufacturedSubject(analysis);
-    if (score <= thresholds.reject && (junk || defectConfirmed(analysis)) && !moment) return 'rejected';
+    if (score <= thresholds.reject && (junk || (!!e && defectConfirmed(analysis))) && !moment) return 'rejected';
     if (score < thresholds.select && junk) return 'rejected';
   }
   // Momentele (tortul, joaca, râsul): păstrate cu o marjă mai largă, cât poza nu e chiar ratată.
@@ -1807,8 +1811,8 @@ export async function importFiles(
   const demotedIds: string[] = [];
   const scoreById = new Map<string, number>();
   const flawedById = new Map<string, boolean>();
-  const guardById = new Map<string, { hash?: string; faceCount?: number; persons?: string[] }>();
-  for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); guardById.set(h.id, { hash: h.hash, faceCount: h.faceCount, persons: h.persons }); }
+  const guardById = new Map<string, { hash?: string; faceCount?: number; persons?: string[]; clipEmbedding?: number[] }>();
+  for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); guardById.set(h.id, { hash: h.hash, faceCount: h.faceCount, persons: h.persons, clipEmbedding: h.clipEmbedding }); }
   for (const g of groupResults) {
     // Din fiecare serie rămâne doar poza cu scorul cel mai mare. Vezi core/seriesVerdict.ts.
     const outcome = seriesVerdict(

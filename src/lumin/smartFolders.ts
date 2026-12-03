@@ -25,6 +25,8 @@ export function inFolder(p: FolderPhoto, f: SmartFolder): boolean {
   if (p.aside) return false;
   if (f.objects && ((p.faceCount ?? 0) > 0 || (p.personNames?.length ?? 0) > 0)) return false;
   const tags = (p.sceneTags ?? []).map(t => t.toLowerCase());
+  // Oameni fără față detectată (glugă, fular): un copil pe stradă nu e „poza cu mașina” (raportat).
+  if (f.objects && tags.some(t => /^(child|baby|person|people|selfie|group photo|girl|boy|man|woman)$/.test(t))) return false;
   if (f.not && tags.some(t => f.not!.includes(t))) return false;
   return tags.some(t => f.tags.includes(t));
 }

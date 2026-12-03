@@ -9,7 +9,8 @@
  */
 import { db } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
-import { clipAnalyze, prepareClip, refineTags, isClipPlatform } from '../core/clip/clipEngine';
+import { clipAnalyze, prepareClip, refineTags, isClipPlatform, peoplePresence, PEOPLE_AT } from '../core/clip/clipEngine';
+import { safeToDropForDuplicate } from '../core/trustGuard';
 import { downloadModels, getModelsState, refreshModels, setModelsState, syncDownloadGate } from './aiModels';
 import { useStore } from '../state/store';
 import { holdBackgroundAnalysis, releaseBackgroundAnalysis, updateHeldBackground } from '../core/backgroundAnalysis';
@@ -28,6 +29,9 @@ let running = false;
 let holding = false;
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** Un pas de după analiză care se agață nu mai oprește restul: cel mult 3 minute, erorile se înghit. */
+const capped = <T,>(work: Promise<T>, ms = 180_000): Promise<T | undefined> =>
+  Promise.race([work.catch(() => undefined), sleep(ms).then(() => undefined)]);
 /**
  * Așteaptă cât rulează un import (are prioritate). „finalizat” nu mai e import: rămânea uneori
  * agățat după ultimul pachet, iar trecerile de aici așteptau la nesfârșit (raportat: „Analizez
@@ -126,19 +130,23 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     }
     }
     setModelsState({ phase: getModelsState().textReady ? 'ready' : getModelsState().phase === 'scanning' ? 'idle' : getModelsState().phase });
+    // Analiza s-a terminat: notificarea pleacă acum, nu după pașii de mai jos (raportat: „Analizez
+    // pozele: 6 din 6” rămasă pe ecran). Trecerea adâncă își ia singură notificarea, dacă are ce face.
+    if (holding) { holding = false; void releaseBackgroundAnalysis(); }
+    await capped(rescueMisrejected());
     // O dată, după o trecere mare: omul află că poate căuta în cuvinte.
     if (total >= 50 && getModelsState().textReady) {
       useStore.getState().setNotice(t(useStore.getState().locale, 'lx.models.doneNotice', { count: total }));
     }
-    await recheckSpecies();
+    await capped(recheckSpecies());
     // Claritatea pe față: portretele cu fundal estompat nu mai sunt „neclare”; apoi plasele.
-    if (await (await import('./faceFocus')).faceFocusPass() > 0) {
+    if (((await capped((async () => (await import('./faceFocus')).faceFocusPass())())) ?? 0) > 0) {
       const g = await import('./trainingGate');
       await g.protectNamedPeople(); await g.keepBestOfDays();
     }
     // Amprentele noi: modelul de gust personal le poate folosi acum.
-    await (await import('./tasteApply')).trainAndApplyTaste();
-    await paperTextPass();
+    await capped((async () => (await import('./tasteApply')).trainAndApplyTaste())());
+    await capped(paperTextPass());
     await deepPass();
   } catch {
     // CLIP e un bonus: dacă ceva nu merge, aplicația rămâne exact ca înainte.
@@ -162,6 +170,42 @@ export function watchImportsForClip(): void {
     if (was && !now) window.setTimeout(() => { void startClipBackfill(); }, 1500);
     was = now;
   });
+}
+
+/**
+ * Plasa de siguranță, pe pozele scoase deja de motor (nu de om): înapoi „de decis” dacă CLIP vede
+ * oameni fără față detectată (glugă, fular) sau dacă „dublura” nu e o dublură după regulile de acum
+ * (raportat: fetița în zăpadă scoasă ca „aproape la fel” cu o poză de departe). Rulează după CLIP.
+ */
+async function rescueMisrejected(): Promise<number> {
+  const st = useStore.getState();
+  const rejected = st.photos.filter(p => p.status === 'rejected' && p.aiDecided !== false && !p.aside);
+  if (!rejected.length) return 0;
+  const byId = new Map(st.photos.map(p => [p.id, p]));
+  const analyses = await db.analyses.bulkGet(rejected.map(p => p.id));
+  const keptInGroup = new Map<string, string>();
+  for (const p of st.photos) if (p.groupId && p.status === 'selected' && !keptInGroup.has(p.groupId)) keptInGroup.set(p.groupId, p.id);
+  const back: string[] = [];
+  for (let i = 0; i < rejected.length; i++) {
+    const p = rejected[i], a = analyses[i];
+    if (!a) continue;
+    const e = a.clipEmbedding;
+    const keptId = p.groupId ? keptInGroup.get(p.groupId) : undefined;
+    if (keptId && keptId !== p.id) {
+      const k = byId.get(keptId);
+      const ka = k ? await db.analyses.get(keptId) : undefined;
+      if (k && ka && !safeToDropForDuplicate(
+        { id: p.id, hash: (await db.photos.get(p.id))?.dHash, faceCount: a.faceCount, persons: p.personNames, clipEmbedding: e },
+        { id: k.id, hash: (await db.photos.get(k.id))?.dHash, faceCount: ka.faceCount, persons: k.personNames, clipEmbedding: ka.clipEmbedding })) back.push(p.id);
+      continue;
+    }
+    if (a.faceCount === 0 && e?.length === 512 && peoplePresence(e) >= PEOPLE_AT) back.push(p.id);
+  }
+  if (!back.length) return 0;
+  await db.photos.bulkUpdate(back.map(id => ({ key: id, changes: { status: 'review' as const } })));
+  const set = new Set(back);
+  useStore.setState(s => ({ photos: s.photos.map(p => (set.has(p.id) ? { ...p, status: 'review' } : p)) }));
+  return back.length;
 }
 
 const DEEP_SKIP_KEY = 'cherrypic.deepSkip.v1';

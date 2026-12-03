@@ -45,6 +45,8 @@ private val STD = floatArrayOf(0.26862954f, 0.26130258f, 0.27577711f)
 @CapacitorPlugin(name = "Clip")
 class ClipPlugin : Plugin() {
     private val executor = pluginExecutor("Clip", fundal = true)
+    /** Descărcările motoarelor pe firul lor: altfel 275 MB țineau analiza CLIP la coadă minute în șir (raportat: „0 din 6”). */
+    private val downloads = pluginExecutor("ClipDl", fundal = true)
     private var env: OrtEnvironment? = null
     private var session: OrtSession? = null
     private var textSession: OrtSession? = null
@@ -52,6 +54,7 @@ class ClipPlugin : Plugin() {
 
     override fun handleOnDestroy() {
         executor.shutdown()
+        downloads.shutdown()
         runCatching { session?.close() }
         runCatching { textSession?.close() }
         session = null
@@ -148,7 +151,7 @@ class ClipPlugin : Plugin() {
         val name = call.getString("file") ?: ""
         val min = (call.getDouble("min") ?: 1_000_000.0).toLong()
         if (!url.startsWith("https://huggingface.co/") || !Regex("^[a-z0-9_.-]+$").matches(name)) { call.reject("model nepermis"); return }
-        executor.ruleaza(call, "Descărcarea a eșuat") {
+        downloads.ruleaza(call, "Descărcarea a eșuat") {
             val dest = File(context.filesDir, name)
             if (dest.length() <= min) download(url, dest, min, name)
             val o = JSObject(); o.put("ok", dest.length() > min); call.resolve(o)

@@ -271,6 +271,16 @@ export const SPECIES_SEARCH_AT = 0.03;
 export const SPECIES_SHOW_AT = 0.12;
 /** Cât de mult vede CLIP o pisică sau un câine în poză (0..1). */
 export function petPresence(e: ArrayLike<number>): number { return petMass(zeroShot(e)); }
+/** Peste atât, CLIP vede oameni în poză (copil, bebeluș, selfie, grup), chiar cu fața acoperită. */
+export const PEOPLE_AT = 0.12;
+/**
+ * Cât de mult vede CLIP oameni în poză (0..1): copil, bebeluș, selfie, poză de grup. Pentru plasa
+ * de siguranță: o fetiță cu fularul peste față nu are „față detectată”, dar e o amintire (raportat).
+ */
+export function peoplePresence(e: ArrayLike<number>): number {
+  const z = zeroShot(e);
+  return z.filter(x => x.key === 'child' || x.key === 'baby' || x.key === 'selfie' || x.key === 'group photo').reduce((a, x) => a + x.p, 0);
+}
 /** CLIP vede clar ALT animal decât cel căutat (pisica, la „câine”): poza nu intră la căutare. */
 export function otherSpecies(e: ArrayLike<number>, key: string, minP = SPECIES_SEARCH_AT): boolean {
   const seen = seenSpecies(e, zeroShot(e), minP);

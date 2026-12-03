@@ -15,7 +15,10 @@
  */
 
 /** Peste atâtea diferențe în amprenta de 64 de biți, două poze sunt „același moment”, nu dubluri. */
-export const DUPLICATE_MAX_DISTANCE = 18;
+export const DUPLICATE_MAX_DISTANCE = 10;
+/** Cu vectorii CLIP ai ambelor poze: sub atâta asemănare nu sunt aceeași scenă (raportat: o poză de
+ *  aproape scoasă ca „dublură” a unei poze mici, de departe). */
+export const DUPLICATE_MIN_CLIP = 0.93;
 
 export interface GuardPhoto {
   id: string;
@@ -24,6 +27,14 @@ export interface GuardPhoto {
   faceCount?: number;
   /** Persoanele numite recunoscute în poză. */
   persons?: readonly string[];
+  /** Vectorul CLIP (512), când există. */
+  clipEmbedding?: readonly number[];
+}
+
+function cosine(a: readonly number[], b: readonly number[]): number {
+  let d = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+  return na && nb ? d / Math.sqrt(na * nb) : 0;
 }
 
 export function hashDistance(a: string, b: string): number {
@@ -45,6 +56,8 @@ export function safeToDropForDuplicate(loser: GuardPhoto, kept: GuardPhoto): boo
   const keptPersons = new Set(kept.persons ?? []);
   if ((loser.persons ?? []).some(n => !keptPersons.has(n))) return false;
   if (loser.hash && kept.hash && hashDistance(loser.hash, kept.hash) > DUPLICATE_MAX_DISTANCE) return false;
+  if (loser.clipEmbedding?.length && kept.clipEmbedding?.length === loser.clipEmbedding.length
+    && cosine(loser.clipEmbedding, kept.clipEmbedding) < DUPLICATE_MIN_CLIP) return false;
   return true;
 }
 

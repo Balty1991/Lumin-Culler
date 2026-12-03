@@ -40,6 +40,7 @@ export interface SeriesMember {
   hash?: string;
   faceCount?: number;
   persons?: readonly string[];
+  clipEmbedding?: readonly number[];
 }
 
 /** Cu cât poate fi mai mic scorul unui cadru curat ca să-l înlocuiască pe primul, care are un cusur. */

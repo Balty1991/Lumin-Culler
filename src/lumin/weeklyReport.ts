@@ -24,8 +24,7 @@ export function weekKey(now = Date.now()): string {
   return `${thursday.getFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-export function buildWeeklyReport(photos: readonly PhotoView[], now = Date.now()): WeeklyReport {
-  const since = now - 7 * DAY;
+export function buildWeeklyReport(photos: readonly PhotoView[], now = Date.now(), since = now - 7 * DAY): WeeklyReport {
   const recent = photos.filter(p => !p.aside && p.mediaUri && photoTime(p) >= since);
   const groups = new Map<string, PhotoView[]>();
   for (const p of photos) {
@@ -52,4 +51,22 @@ export function weeklyDone(week: string): boolean {
 }
 export function markWeeklyDone(week: string): void {
   try { localStorage.setItem(DONE_KEY, week); } catch { /* fără stocare */ }
+}
+
+/** „Curățenia zilei”: aceeași regulă, doar pozele de azi (de la miezul nopții). */
+export function buildDailyReport(photos: readonly PhotoView[], now = Date.now()): WeeklyReport {
+  const d = new Date(now);
+  const r = buildWeeklyReport(photos, now, new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime());
+  return { ...r, week: dayKey(now) };
+}
+export function dayKey(now = Date.now()): string {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const DAILY_KEY = 'cherrypic.daily.done';
+export function dailyDone(day: string): boolean {
+  try { return localStorage.getItem(DAILY_KEY) === day; } catch { return false; }
+}
+export function markDailyDone(day: string): void {
+  try { localStorage.setItem(DAILY_KEY, day); } catch { /* fără stocare */ }
 }

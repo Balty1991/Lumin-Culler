@@ -13,6 +13,8 @@ import { judgedSharpness } from '../core/qualityJudge';
  */
 export interface WhySignals extends ReasonInput {
   status: string;
+  /** Ce a tras scorul în sus sau în jos (ContextEngine.topFactors). */
+  aiFactors?: readonly { feature: string; contribution: number }[];
   /** Hotărârea e a AI-ului (true) sau a omului (false / absent, ca în magazin). */
   aiDecided?: boolean;
   aiScore: number;
@@ -43,6 +45,9 @@ interface Part { text: string; chip: WhyChip }
 /** Pragurile la care gustul omului e destul de limpede ca să fie spus cu voce tare. */
 export const TASTE_LIKE = 0.7;
 export const TASTE_UNLIKE = 0.3;
+
+/** Factorii pe care știm să-i spunem pe înțeles (lx.whyDown.* / lx.whyUp.*). */
+const WHY_FACTORS = new Set(['sharpness', 'exposureBalance', 'compositionScore', 'subjectProminence', 'bodyCroppedAtEdge', 'strangerPenalty', 'headroom', 'faceScore', 'avgEyeContact', 'bestSmile', 'aesthetic', 'clipQuality', 'highlightClipping', 'shadowClipping', 'horizonLevel', 'isoPenalty', 'joy']);
 
 export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Documentele și capturile nu sunt amintiri: asta e tot motivul, spus scurt.
@@ -99,6 +104,15 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Spus cinstit și cusurul unei poze păstrate („deși e mișcată”).
   const flaw = keep ? seen.find(r => r.tone === 'bad') : undefined;
   const top = parts.slice(0, flaw ? 2 : 3);
+  // Fără un motiv „mare”: ce anume a tras scorul în jos (sau în sus), spus concret — nu
+  // „nu iese în evidență” (raportat: „să spună de ce a respins: conținutul, poziția, contextul”).
+  if (!top.length) {
+    const factors = (p.aiFactors ?? [])
+      .filter(f => (keep ? f.contribution > 0.03 : f.contribution < -0.03) && WHY_FACTORS.has(f.feature))
+      .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
+      .slice(0, 2);
+    for (const f of factors) top.push({ text: tr(`lx.why${keep ? 'Up' : 'Down'}.${f.feature}`), chip: { label: '', tone: keep ? 'good' : 'bad' } });
+  }
   if (!top.length) {
     top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
   }

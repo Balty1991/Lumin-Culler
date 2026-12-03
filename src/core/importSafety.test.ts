@@ -84,10 +84,10 @@ describe('poza singură, „ratată” pe miniatură', () => {
     expect(rows.find(r => r.aiDecided === false)?.status).toBe('rejected');
   });
 
-  it('fără oameni și cu cusurul confirmat de analiza completă, e scoasă', async () => {
+  it('fără oameni, dar fără CLIP care să confirme cusurul (aici: web), ajunge „de decis”', async () => {
     await importFiles([jpeg('cer.jpg')], () => {}, () => {});
     expect(analyze).toHaveBeenCalledTimes(1);
-    expect((await db.photos.toArray())[0].status).toBe('rejected');
+    expect((await db.photos.toArray())[0].status).toBe('review');
   });
 });
 

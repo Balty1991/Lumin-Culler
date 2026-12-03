@@ -278,7 +278,11 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
       const byId = new Map(photos.map(p => [p.id, p]));
       return [similar.source, ...similar.ids].map(id => byId.get(id)).filter((p): p is PhotoView => !!p);
     }
-    if (folder) return photos.filter(p => inFolder(p, folder)).sort((a, b) => photoTime(b) - photoTime(a));
+    // Filtrul de stare (Păstrate / De ales / Nu păstrez) se aplică și în dosar (raportat: „Păstrate”
+    // arăta și pozele de la Nu păstrez când era deschis dosarul „Mașina”).
+    if (folder) return photos.filter(p => inFolder(p, folder)
+      && (filter === 'kept' ? p.status === 'selected' : filter === 'notToday' ? p.status === 'rejected' : filter === 'waiting' ? isWaiting(p.status) : true))
+      .sort((a, b) => photoTime(b) - photoTime(a));
     // Cu o căutare: și documentele (bonul de benzină se caută), în ordinea potrivirii.
     if (searchQuery.trim()) {
       // Și ce a văzut Lumi Cloud în poză (descriere + etichete), unde există.

@@ -60,6 +60,7 @@ export function CleanScreen() {
         )}
       </section>}
 
+      <WeeklyClean daily />
       <WeeklyClean />
       <BurstTidy photos={photos.filter(p => !p.aside)} />
       {/* Un singur card pentru serii (erau două, „79” și „85 în plus”, și nu se înțelegea
