@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useRef, useSyncExternalStore } from
 import { useStore, type PhotoView } from '../state/store';
 import { useArchive } from './archive';
 import { useLx } from './lxStore';
+import { photoTime } from './days';
 
 /**
  * lumin/useLxPhotos.ts
@@ -74,7 +75,9 @@ export function useLxPhotos(): PhotoView[] {
   return useMemo(() => {
     const list = hide(photos, collections, archived);
     if (!range) return list;
-    return list.filter(p => { const t = p.capturedAt ?? 0; return t >= range[0] && t < range[1]; });
+    // Aceeași dată după care Galeria pune poza în lună (fără dată în fișier: ziua importului);
+    // altfel o poză văzută la „Decembrie” dispărea la „Luna asta”.
+    return list.filter(p => { const t = photoTime(p); return t >= range[0] && t < range[1]; });
   }, [photos, collections, archived, range]);
 }
 

@@ -2664,6 +2664,8 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-settings .lx-row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
 .lx-settings .lx-row.stack > .lx-seg { width: 100%; box-sizing: border-box; }
 .lx-settings .lx-seg-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+/* Limba: doar română și engleză, câte o jumătate (în grila de 3 rămânea un gol în dreapta). */
+.lx-settings .lx-seg-grid.lx-seg-lang { grid-template-columns: repeat(2, 1fr); }
 .lx-settings .lx-textsize button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 56px; line-height: 1.1; }
 .lx-settings .lx-textsize button small { font-size: 12.5px; font-weight: 600; color: inherit; }
 .lx-settings .lx-foot { font-size: 13px; }
@@ -2743,10 +2745,16 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-trashed { display: flex; flex-direction: column; gap: 8px; }
 .lx-trashed > b { font-size: 18px; }
 .lx-trashed > span:not(.lx-eyebrow) { font-size: 13.5px; color: var(--text-dim); }
-.lx-trashed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* `.lx-card > div` face din orice div o coloană flex: grila trebuie să câștige (se vedeau poze cât ecranul, una sub alta). */
+.lx-card.lx-trashed > .lx-trashed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex: none; align-self: stretch; min-width: 0; }
+/* Butoanele pe toată lățimea cardului: altfel „Mută 7 în coș” se rupea pe două rânduri. */
+.lx-card.lx-weekly > .lx-decide-actions, .lx-card.lx-trashed > .lx-decide-actions { align-self: stretch; flex: none; min-width: 0; }
+.lx-card.lx-weekly > .lx-decide-actions .lx-btn, .lx-card.lx-trashed > .lx-decide-actions .lx-btn { white-space: nowrap; }
 .lx-trashed-grid button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2); cursor: pointer; }
 .lx-trashed-grid button img, .lx-trashed-grid .lx-thumb-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
-.lx-trashed-grid button.on { box-shadow: 0 0 0 3px var(--pick, #4ade80) inset; }
+/* Conturul peste poză (umbra „inset” rămânea sub imagine și nu se vedea ce ai ales). */
+.lx-trashed-grid button.on { outline: 3px solid var(--pick, #4ade80); outline-offset: -3px; }
+.lx-trashed-grid button.on img { opacity: .82; }
 .lx-trashed-grid button i { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; background: var(--pick, #4ade80); color: #062; }
 /* Informația AI stă SUB poză, nu peste ea (raportat: „la unele poze info acoperă poza”):
    cardul e o coloană, poza ia cât loc rămâne și se vede întreagă deasupra textului. */
@@ -2764,6 +2772,11 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-studio-info { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .22);
   background: rgb(255 255 255 / .08); color: #fff; font: italic 700 15px/1 Georgia, serif; display: grid; place-items: center; cursor: pointer; }
 .lx-studio-info:active { background: rgb(255 255 255 / .2); }
+/* Tema luminoasă: „i” alb pe dala albă nu se vedea deloc. */
+:root[data-theme="light"] .lx-studio-info { color: var(--text); border-color: rgb(0 0 0 / .16); background: rgb(0 0 0 / .04); }
+:root[data-theme="light"] .lx-studio-info:active { background: rgb(0 0 0 / .1); }
+/* Ținta atingerii mai mare decât cercul (30 px era greu de nimerit cu degetul). */
+.lx-studio-info::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
 .lx-studio-infosheet { padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
 .lx-studio-infosheet h2 { margin: 4px 0 0; font-size: 22px; }
 .lx-studio-infosheet p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--text-dim, #c9d2e0); }

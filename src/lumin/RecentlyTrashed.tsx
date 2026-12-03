@@ -15,16 +15,27 @@ import { onLastTrash } from '../state/lastTrash';
  */
 interface Item { uri: string; at: number; src?: string }
 
+const MONTH = 30 * 86_400_000;
+
 async function loadItems(): Promise<Item[]> {
   const [native, mine] = await Promise.all([trashedNativePhotos(), db.trashed.toArray().catch(() => [])]);
   const out = new Map<string, Item>();
   const mineBy = new Map(mine.map(m => [m.uri, m]));
   for (const n of native) {
     const m = mineBy.get(n.uri);
-    out.set(n.uri, { uri: n.uri, at: m?.at ?? n.expiresAt, src: n.thumb ? `data:image/jpeg;base64,${n.thumb}` : m?.thumb ? URL.createObjectURL(m.thumb) : undefined });
+    // Fără jurnalul nostru: ziua mutării e cu 30 de zile înaintea expirării (altfel, cu data
+    // expirării, pozele mutate de altă aplicație ieșeau mereu primele).
+    out.set(n.uri, { uri: n.uri, at: m?.at ?? (n.expiresAt ? n.expiresAt - MONTH : 0), src: n.thumb ? `data:image/jpeg;base64,${n.thumb}` : m?.thumb ? URL.createObjectURL(m.thumb) : undefined });
   }
-  // Coșul Android nu se poate citi pe unele telefoane: rămâne jurnalul nostru.
-  if (!native.length) for (const m of mine) out.set(m.uri, { uri: m.uri, at: m.at, src: m.thumb ? URL.createObjectURL(m.thumb) : undefined });
+  if (native.length) {
+    // Coșul se citește: ce e în jurnal și nu mai e în coș a fost pus înapoi sau golit de Android.
+    const gone = mine.filter(m => !out.has(m.uri)).map(m => m.uri);
+    if (gone.length) void db.trashed.bulkDelete(gone).catch(() => undefined);
+  } else {
+    // Coșul Android nu se poate citi pe unele telefoane: rămâne jurnalul nostru, doar ultimele 30 de zile.
+    const since = Date.now() - MONTH;
+    for (const m of mine) if (m.at >= since) out.set(m.uri, { uri: m.uri, at: m.at, src: m.thumb ? URL.createObjectURL(m.thumb) : undefined });
+  }
   return [...out.values()].sort((a, b) => b.at - a.at);
 }
 
@@ -38,8 +49,13 @@ export function RecentlyTrashed() {
   useEffect(() => onLastTrash(() => setTick(t => t + 1)), []);
   useEffect(() => {
     let alive = true;
-    void loadItems().then(l => { if (alive) setItems(l); });
-    return () => { alive = false; };
+    let urls: string[] = [];
+    void loadItems().then(l => {
+      urls = l.flatMap(i => (i.src?.startsWith('blob:') ? [i.src] : []));
+      if (alive) setItems(l); else urls.forEach(u => URL.revokeObjectURL(u));
+    });
+    // Miniaturile din jurnal sunt blob-uri: eliberate la reîncărcare, nu ținute la nesfârșit.
+    return () => { alive = false; urls.forEach(u => URL.revokeObjectURL(u)); };
   }, [tick]);
   if (!items.length) return null;
 
@@ -79,7 +95,7 @@ export function RecentlyTrashed() {
       <div className="lx-decide-actions">
         {picked.size > 0
           ? <button className="lx-btn primary" disabled={busy} onClick={() => void restore([...picked])}>{tr('lx.trashed.restorePicked', { count: picked.size })}</button>
-          : <button className="lx-btn primary" disabled={busy} onClick={() => void restore(items.map(i => i.uri))}>{tr('lx.trashed.restoreAll', { count: items.length })}</button>}
+          : <button className="lx-btn ghost" disabled={busy} onClick={() => void restore(items.map(i => i.uri))}>{tr('lx.trashed.restoreAll', { count: items.length })}</button>}
       </div>
     </section>
   );

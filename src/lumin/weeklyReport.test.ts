@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildWeeklyReport, weekKey } from './weeklyReport';
+import { buildWeeklyReport, cleanReports, weekKey } from './weeklyReport';
 import type { PhotoView } from '../state/store';
 
 const now = new Date(2026, 10, 11, 12).getTime();
@@ -28,6 +28,25 @@ describe('curățenia săptămânii', () => {
   it('săptămâna e aceeași de luni până duminică', () => {
     expect(weekKey(new Date(2026, 10, 9).getTime())).toBe(weekKey(new Date(2026, 10, 15).getTime()));
     expect(weekKey(new Date(2026, 10, 16).getTime())).not.toBe(weekKey(new Date(2026, 10, 15).getTime()));
+  });
+});
+
+describe('curățenia zilei și a săptămânii', () => {
+  const photos = [
+    p('azi', { status: 'rejected', capturedAt: now - 3_600_000 }),
+    p('ieri', { status: 'rejected', capturedAt: now - day }),
+    p('alaltaieri', { status: 'rejected', capturedAt: now - 2 * day })
+  ];
+  it('nicio poză nu apare în ambele carduri cât e de făcut ziua', () => {
+    const r = cleanReports(photos, now, false);
+    expect(r.split).toBe(true);
+    expect(r.daily.photos.map(x => x.id)).toEqual(['azi']);
+    expect(r.weekly.photos.map(x => x.id).sort()).toEqual(['alaltaieri', 'ieri']);
+  });
+  it('după ce ziua e făcută, săptămâna le cuprinde pe toate', () => {
+    const r = cleanReports(photos, now, true);
+    expect(r.split).toBe(false);
+    expect(r.weekly.photos).toHaveLength(3);
   });
 });
 

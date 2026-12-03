@@ -95,7 +95,7 @@ export function SettingsScreen() {
         <TextSizeRow />
         <div className="lx-row stack">
           <span><b>{tr('lx.settings.language')}</b></span>
-          <div className="lx-seg small lx-seg-grid" role="radiogroup" aria-label={tr('lx.settings.language')}>
+          <div className="lx-seg small lx-seg-grid lx-seg-lang" role="radiogroup" aria-label={tr('lx.settings.language')}>
             {OFFERED_LOCALES.map(l => (
               <button key={l} role="radio" aria-checked={locale === l} lang={l} className={locale === l ? 'on' : ''} onClick={() => setLocale(l)}>{languageName(l)}</button>
             ))}
