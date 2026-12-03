@@ -784,6 +784,8 @@ export class LuminDB extends Dexie {
   collections!: Table<CollectionRecord, string>;
   /** Amprentele etapei 1, ca o rescanare să nu mai decodeze aceeași poză. */
   stageOneCache!: Table<StageOneCacheRecord, string>;
+  /** Ce a mutat Cherrypic în coșul Android: Galeria Xiaomi/Samsung nu arată acel coș (raportat). */
+  trashed!: Table<TrashedRecord, string>;
 
   constructor() {
     super('lumin-culler-v2');
@@ -1041,7 +1043,18 @@ export class LuminDB extends Dexie {
     this.version(13).stores({
       stageOneCache: 'key, updatedAt'
     });
+    this.version(14).stores({
+      trashed: 'uri, at'
+    });
   }
+}
+
+/** O poză mutată în coșul Android de Cherrypic, cu miniatura ei, ca să poată fi pusă înapoi. */
+export interface TrashedRecord {
+  uri: string;
+  at: number;
+  capturedAt?: number;
+  thumb?: Blob;
 }
 
 /** Rezultatul ieftin al unei poze, refolosit la rescanare. JPEG-urile sunt cele reduse, nu originalul. */

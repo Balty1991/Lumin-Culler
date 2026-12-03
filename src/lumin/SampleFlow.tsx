@@ -7,6 +7,7 @@ import { analysisPool } from '../core/workerPool';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
+import { sharpUrl, TILE_SIZE } from './sharp';
 import { seriesExtras } from './LumiFeed';
 import { lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
 import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
@@ -291,7 +292,8 @@ export function WorkModeOverlay() {
             {live.latest.bestSmile >= 0.5 && <span>😊 {tr('lx.work.chip.smile')}</span>}
             {live.latest.faceCount > 0 && !live.latest.allEyesOpen && <span>😑 {tr('lx.work.chip.eyes')}</span>}
             {(live.latest.sceneTags ?? []).filter(t => !/^(fun|leisure|event|skin|flesh)$/i.test(t)).slice(0, 2).map(t => <span key={t}>{translateSceneTag(t, locale)}</span>)}
-            {live.latest.aiScore > 0 && <span>★ {Math.round(live.latest.aiScore)}</span>}
+            {/* Spus în cuvinte: „★ 92” nu se înțelegea (raportat). */}
+            {live.latest.aiScore > 0 && <span>{tr('lx.work.chip.score', { score: Math.round(live.latest.aiScore) })}</span>}
           </div>
         )}
         {(live.faces + live.series + live.blurry + live.blinks > 0 || finished) && (
@@ -352,6 +354,12 @@ function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () 
   const [pair, setPair] = useState<[PhotoView, PhotoView] | null>(null);
   useEffect(() => { if (!pair && done < PAIRS_WANTED) setPair(pickPair(pool, used)); }, [pool, used, pair, done]);
   useEffect(() => { if (done >= PAIRS_WANTED) onDone?.(); }, [done, onDone]);
+  // Perechea următoare se pregătește clară cât omul se uită la cea de acum.
+  useEffect(() => {
+    if (!pair || done + 1 >= PAIRS_WANTED) return;
+    const next = pickPair(pool, new Set([...used, pair[0].id, pair[1].id]));
+    if (next) for (const p of next) void sharpUrl(p.id, TILE_SIZE, true);
+  }, [pair]); // eslint-disable-line react-hooks/exhaustive-deps
   if (done >= PAIRS_WANTED) return <p className="lx-work-pick-done">✓ {tr('lx.work.pickDone', { count: done })}</p>;
   if (!pair) return null;
   const skip = () => {
@@ -369,8 +377,8 @@ function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () 
     <div className="lx-work-pick" key={pair[0].id + pair[1].id}>
       <small>{tr('lx.work.pick')} <span>{done + 1}/{PAIRS_WANTED}</span></small>
       <div>
-        <button onClick={() => choose(pair[0], pair[1])} aria-label={tr('lx.work.pickLeft')}><Thumb id={pair[0].id} lqip={pair[0].lqip} edits={pair[0].edits} /></button>
-        <button onClick={() => choose(pair[1], pair[0])} aria-label={tr('lx.work.pickRight')}><Thumb id={pair[1].id} lqip={pair[1].lqip} edits={pair[1].edits} /></button>
+        <button onClick={() => choose(pair[0], pair[1])} aria-label={tr('lx.work.pickLeft')}><Thumb id={pair[0].id} lqip={pair[0].lqip} edits={pair[0].edits} urgent /></button>
+        <button onClick={() => choose(pair[1], pair[0])} aria-label={tr('lx.work.pickRight')}><Thumb id={pair[1].id} lqip={pair[1].lqip} edits={pair[1].edits} urgent /></button>
       </div>
       {/* Uneori îți plac amândouă sau niciuna (cerut): fără pereche forțată, doar trecem mai departe. */}
       <div className="lx-work-pick-alt">

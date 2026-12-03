@@ -9,6 +9,7 @@ import { Housekeeping } from './Housekeeping';
 import { VideoCleanup } from './VideoCleanup';
 import { FreedCard } from './TwinParts';
 import { WeeklyClean } from './WeeklyClean';
+import { RecentlyTrashed } from './RecentlyTrashed';
 import { FolderClean } from './FolderClean';
 import { BurstTidy } from './BurstTidy';
 import { PageIntro } from './PageHead';
@@ -69,6 +70,7 @@ export function CleanScreen() {
       <FolderClean />
       <Housekeeping />
       <VideoCleanup />
+      <RecentlyTrashed />
       <FreedCard />
       {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
       <section className="lx-clean-how">

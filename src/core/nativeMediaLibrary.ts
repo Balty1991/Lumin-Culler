@@ -21,6 +21,7 @@ interface MediaLibraryPluginApi {
   missingPhotos(options: { uris: string[] }): Promise<{ missing: string[] }>;
   favoritePhotos(options: { uris: string[] }): Promise<{ favorites: string[] }>;
   untrashPhotos(options: { uris: string[] }): Promise<{ cancelled: boolean }>;
+  trashedPhotos(): Promise<{ photos: { uri: string; capturedAt: number; expiresAt: number; thumb?: string }[] }>;
   galleryOverview(): Promise<{ granted: boolean; totalCount: number }>;
   galleryDateRange(): Promise<{ granted: boolean; earliestMs?: number; latestMs?: number }>;
   countPhotosSince(options: { sinceMs: string }): Promise<{ granted: boolean; count: number }>;
@@ -119,6 +120,12 @@ export async function pickNativePhotos(): Promise<NativePickedPhoto[]> {
  * biblioteca aplicatiei — tot mai exista pe telefon, doar n-au putut fi mutate
  * in Cosul de gunoi de data asta.
  */
+/** Pozele din coșul Android (Android 11+); listă goală când nu se poate citi. */
+export async function trashedNativePhotos(): Promise<{ uri: string; capturedAt: number; expiresAt: number; thumb?: string }[]> {
+  if (!Capacitor.isNativePlatform()) return [];
+  try { return (await MediaLibraryNative.trashedPhotos()).photos ?? []; } catch { return []; }
+}
+
 /** Scoate pozele din coșul galeriei (după „Anulează”); dialogul sistemului cere confirmarea. */
 export async function untrashNativePhotos(uris: string[]): Promise<{ cancelled: boolean }> {
   if (!uris.length) return { cancelled: true };

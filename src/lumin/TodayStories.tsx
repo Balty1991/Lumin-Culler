@@ -55,10 +55,12 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
   // „Vineri, 20 noiembrie · 3 poze de văzut” se citea „3 din ziua aceea” (găsit la QA: era una).
   const oneDay = story.photos.every(p => startOfDay(photoTime(p)) === startOfDay(shot));
   // „Anul tău” nu e despre ziua copertei: data ei („Vineri, 27 noiembrie”) încurca.
-  const dayInTitle = story.kind === 'memory' || story.kind === 'best' || story.kind === 'forgotten' || story.kind === 'year';
+  const dayInTitle = story.kind === 'lastDay' || story.kind === 'memory' || story.kind === 'best' || story.kind === 'forgotten' || story.kind === 'year';
   const text = {
     year: { badge: tr('lx.year.badge'), title: tr('lx.year.story', { year: story.year ?? '' }), sub: tr('lx.year.sub'), cta: tr('lx.year.cta') },
     today: { badge: tr('lx.ritual60.badge'), title: tr('lx.ritual60.title'), sub: tr('lx.ritual60.sub', { count }), cta: tr('lx.ritual60.cta') },
+    day: { badge: tr('lx.story.day.badge'), title: tr('lx.story.day.title', { count }), sub: tr('lx.story.day.sub', { kept: story.keptCount ?? 0 }), cta: tr('lx.story.see') },
+    lastDay: { badge: tr('lx.story.lastDay.badge'), title: day, sub: tr('lx.story.lastDay.sub', { count }), cta: tr('lx.story.see') },
     memory: { badge: tr(story.years === 1 ? 'lx.onThisDay' : 'lx.onThisDay.other', { years: story.years ?? 1 }), title: day, sub: tr('lx.story.count', { count }), cta: tr('lx.story.see') },
     best: { badge: tr(story.recent ? 'lx.hero.weekBest' : 'lx.hero.fromGallery'), title: day, sub: tr('lx.story.count', { count }), cta: tr('lx.story.see') },
     waiting: { badge: tr('lx.story.waiting.badge'), title: tr('lx.story.waiting.title', { count }), sub: tr('lx.story.waiting.sub'), cta: tr('lx.story.waiting.cta') },

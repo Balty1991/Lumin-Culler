@@ -776,6 +776,47 @@ class MediaLibraryPlugin : Plugin() {
         }.apply { isDaemon = true }.start()
     }
 
+    /**
+     * Pozele din coșul Android (IS_TRASHED), cu o miniatură mică: Galeria multor telefoane
+     * (Xiaomi/HyperOS) nu arată acest coș, iar omul credea că pozele mutate de Cherrypic s-au
+     * șters definitiv (raportat). De aici le vede și le pune înapoi (untrashPhotos).
+     */
+    @PluginMethod
+    fun trashedPhotos(call: PluginCall) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
+            getPermissionState(photosPermissionAlias) != PermissionState.GRANTED) {
+            call.resolve(JSObject().put("photos", JSArray()))
+            return
+        }
+        Thread {
+            val out = JSArray()
+            try {
+                val base = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+                val args = android.os.Bundle().apply {
+                    putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+                    putStringArray(android.content.ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.MediaColumns.DATE_MODIFIED))
+                    putInt(android.content.ContentResolver.QUERY_ARG_SORT_DIRECTION, android.content.ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
+                    putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, 300)
+                }
+                val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.Images.Media.DATE_TAKEN, MediaStore.MediaColumns.DATE_EXPIRES)
+                context.contentResolver.query(base, cols, args, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        val uri = android.content.ContentUris.withAppendedId(base, c.getLong(0))
+                        val o = JSObject().put("uri", uri.toString()).put("capturedAt", c.getLong(1)).put("expiresAt", c.getLong(2) * 1000)
+                        runCatching {
+                            val bmp = context.contentResolver.loadThumbnail(uri, android.util.Size(240, 240), null)
+                            val bos = java.io.ByteArrayOutputStream()
+                            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bos)
+                            o.put("thumb", android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP))
+                        }
+                        out.put(o)
+                    }
+                }
+            } catch (_: Exception) { /* lista goală */ }
+            call.resolve(JSObject().put("photos", out))
+        }.apply { isDaemon = true }.start()
+    }
+
     @PluginMethod
     fun missingPhotos(call: PluginCall) {
         if (getPermissionState(photosPermissionAlias) != PermissionState.GRANTED) {

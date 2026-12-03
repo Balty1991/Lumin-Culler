@@ -2732,3 +2732,19 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 /* Orbita urmează inelul: la inelul mic din „care îți place mai mult?” stă aproape de el. */
 .lx-work.pairs .lx-work-ring { --orbit: 86px; }
 .lx-work-core > h2, .lx-work-core > p { position: relative; z-index: 3; }
+
+/* Lecția și „De ce?”: în flux, deasupra butoanelor (nu mai plutesc peste/ sub ele). */
+.lx-sort-feedback { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 8px; }
+.lx-sort-feedback:empty { display: none; }
+.lx-sort-feedback .lx-lesson, .lx-sort-feedback .lx-reason { position: static; transform: none; max-width: 100%; }
+.lx-sort-feedback .lx-lesson { white-space: normal; text-align: center; }
+
+/* „Șterse recent”: grilă de miniaturi, atingi ca să alegi ce pui înapoi. */
+.lx-trashed { display: flex; flex-direction: column; gap: 8px; }
+.lx-trashed > b { font-size: 18px; }
+.lx-trashed > span:not(.lx-eyebrow) { font-size: 13.5px; color: var(--text-dim); }
+.lx-trashed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.lx-trashed-grid button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2); cursor: pointer; }
+.lx-trashed-grid button img, .lx-trashed-grid .lx-thumb-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lx-trashed-grid button.on { box-shadow: 0 0 0 3px var(--pick, #4ade80) inset; }
+.lx-trashed-grid button i { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; background: var(--pick, #4ade80); color: #062; }

@@ -4382,6 +4382,14 @@ export const useStore = create<AppState>((set, get) => ({
     recordFreed(actuallyDeleted.reduce((sum, p) => sum + (p.sizeBytes ?? 0), 0));
     // „Anulează”, câteva secunde: pozele sunt în coșul galeriei și se pot pune înapoi.
     setLastTrash(actuallyDeleted.map(p => p.mediaUri!).filter(Boolean));
+    // „Șterse recent” în aplicație: coșul Android nu apare în Galeria multor telefoane (Xiaomi),
+    // iar omul credea că pozele s-au șters definitiv (raportat). Miniatura rămâne 30 de zile.
+    try {
+      const thumbs = await db.thumbnails.bulkGet(ids);
+      const at = Date.now();
+      await db.trashed.bulkPut(actuallyDeleted.map((p, k) => ({ uri: p.mediaUri!, at, capturedAt: p.capturedAt, thumb: thumbs[k]?.blob })));
+      await db.trashed.where('at').below(at - 30 * 86_400_000).delete();
+    } catch { /* doar lista de recuperare */ }
     // Aceleasi 6 tabele golite la "Goleste sesiunea" (clearAll), dar doar pentru
     // ACESTE id-uri — vezi comentariul de acolo pentru ce contine fiecare.
     await Promise.all([

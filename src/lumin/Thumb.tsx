@@ -11,8 +11,10 @@ import { AdjustedImage } from '../ui/AdjustedImage';
  * citește fișierul original (pentru ecranele mari: sortare, ziua deschisă).
  * Cu `edits` (copia „mai frumoasă”), ajustările se văd și aici.
  */
-export function Thumb({ id, lqip, full = false, sharp = true, className, alt = '', edits }: {
+export function Thumb({ id, lqip, full = false, sharp = true, className, alt = '', edits, urgent = false }: {
   id: string;
+  /** Poza clară trece înaintea celorlalte (perechile de vot: „se clarifică greu”, video 3 dec.). */
+  urgent?: boolean;
   edits?: EditAdjustments;
   lqip?: string;
   full?: boolean;
@@ -80,7 +82,7 @@ export function Thumb({ id, lqip, full = false, sharp = true, className, alt = '
         if (long > 0 && long < 90) return; // mică: miniatura ajunge
         if (long > 0) size = sizeFor(long * 1.15);
       }
-      void sharpUrl(id, size).then(url => { if (alive && url) setSrc(url, 2); });
+      void sharpUrl(id, size, urgent).then(url => { if (alive && url) setSrc(url, 2); });
     };
     if (!el || typeof IntersectionObserver === 'undefined') { load(); return () => { alive = false; }; }
     const io = new IntersectionObserver(entries => {
@@ -88,7 +90,7 @@ export function Thumb({ id, lqip, full = false, sharp = true, className, alt = '
     }, { rootMargin: '300px' });
     io.observe(el);
     return () => { alive = false; io.disconnect(); };
-  }, [id, full, sharp, node]);
+  }, [id, full, sharp, node, urgent]);
   const shown = src ?? lqip;
   if (src && edits && !isNeutral(edits)) return <AdjustedImage className={className} src={src} edits={edits} alt={alt} />;
   // Doar previzualizarea de 24 px (miniatura încă se încarcă): estompată, nu pătrățele

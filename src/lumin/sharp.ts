@@ -79,7 +79,8 @@ function trackSharp(p: Promise<unknown>): void {
 }
 
 /** URL-ul pozei clare, gata decodat (null când nu se poate — rămâne miniatura). */
-export function sharpUrl(photoId: string, size: number): Promise<string | null> {
+/** `urgent`: poza la care omul se uită acum (perechile de vot) trece înaintea dalelor. */
+export function sharpUrl(photoId: string, size: number, urgent = false): Promise<string | null> {
   if (!canSharpen()) return Promise.resolve(null);
   const k = `${photoId}@${size}`;
   let p = urls.get(k);
@@ -98,7 +99,7 @@ export function sharpUrl(photoId: string, size: number): Promise<string | null> 
       if (!data) return null;
       const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
       return preload(URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })));
-    }, size >= SCREEN_SIZE).catch(() => null);
+    }, urgent || size >= SCREEN_SIZE).catch(() => null);
     trackSharp(p);
     p.then(u => { if (!u) urls.delete(k); else ready.set(k, u); });
     urls.set(k, p);

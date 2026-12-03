@@ -371,16 +371,20 @@ export function SwipeSort() {
           )}
 
           {comparing && <CompareView a={comparing[0]} b={comparing[1]} onPick={pickInCompare} onClose={() => setComparing(null)} />}
-          {lesson && <div className="lx-lesson" role="status">{lesson}</div>}
-          {ask && (
-            <div className="lx-reason" role="group" aria-label={tr('lx.sort.reason.ask')} onPointerDown={e => e.stopPropagation()}>
-              <span className="lx-reason-q">{tr('lx.sort.reason.ask')}</span>
-              {reasonsFor(ask.kept).map(r => (
-                <button key={r} type="button" className="lx-chip lx-reason-chip" onClick={() => giveReason(r)}>{tr(`lx.sort.reason.${r}`)}</button>
-              ))}
-            </div>
-          )}
-          {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="lx-lesson" role="status">{tr('lx.ritual60.over')}</div>}
+          {/* Lecția și „De ce?” într-un rând al lor, deasupra butoanelor: plutind, ieșeau din ecran
+              sub butoane (raportat: „informația din spate nu se vede”). */}
+          <div className="lx-sort-feedback">
+            {lesson && <div className="lx-lesson" role="status">{lesson}</div>}
+            {ask && (
+              <div className="lx-reason" role="group" aria-label={tr('lx.sort.reason.ask')} onPointerDown={e => e.stopPropagation()}>
+                <span className="lx-reason-q">{tr('lx.sort.reason.ask')}</span>
+                {reasonsFor(ask.kept).map(r => (
+                  <button key={r} type="button" className="lx-chip lx-reason-chip" onClick={() => giveReason(r)}>{tr(`lx.sort.reason.${r}`)}</button>
+                ))}
+              </div>
+            )}
+            {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="lx-lesson" role="status">{tr('lx.ritual60.over')}</div>}
+          </div>
 
           <div className="lx-sort-actions">
             <button className="lx-round drop" onClick={() => decide(false)} aria-label={tr('lx.notToday')}>

@@ -12,7 +12,7 @@ import { yearSeason, yearStats } from './yearStats';
 import { beautyScore } from './beauty';
 import { coverable } from './coverable';
 
-export type StoryKind = 'year' | 'today' | 'memory' | 'best' | 'waiting' | 'series' | 'person' | 'forgotten';
+export type StoryKind = 'year' | 'today' | 'day' | 'lastDay' | 'memory' | 'best' | 'waiting' | 'series' | 'person' | 'forgotten';
 export interface Story {
   id: string;
   kind: StoryKind;
@@ -26,6 +26,8 @@ export interface Story {
   sets?: number;
   /** person: numele. */
   person?: string;
+  /** day: câte au rămas păstrate azi. */
+  keptCount?: number;
   /** best: din ultima săptămână (altfel din toată galeria). */
   recent?: boolean;
 }
@@ -61,11 +63,28 @@ export function buildStories(photos: readonly PhotoView[], now = Date.now(), rit
     push({ id: 'today', kind: 'today', cover: coverOf(list), photos: list });
   }
 
+  // Azi e despre azi (raportat: prima poveste era „Oamenii tăi”, nu ziua de azi). Ritualul
+  // terminat sau sub 3 poze: tot ziua de azi deschide, cu cele mai bune poze ale ei.
+  if (todays.length && !out.some(s => s.kind === 'today')) {
+    const list = [...todays].sort(byScore);
+    push({ id: 'day', kind: 'day', cover: coverOf(list), photos: list, keptCount: todays.filter(p => p.status === 'selected').length });
+  }
+
   // 1. Amintirea de azi (acum un an, doi…).
   const mem = onThisDay(photos as PhotoView[], now)[0];
   if (mem?.photos.length) {
     const list = [...mem.photos].sort(byScore);
     push({ id: `memory-${mem.years}`, kind: 'memory', cover: list[0], photos: list, years: mem.years });
+  }
+
+  // Nicio poză azi și nicio amintire: ultima zi în care ai făcut poze (ieri, alaltăieri…).
+  if (!todays.length && !out.some(s => s.kind === 'memory')) {
+    const last = kept.filter(p => startOfDay(photoTime(p)) < today).sort((a, b) => photoTime(b) - photoTime(a))[0];
+    if (last) {
+      const d = startOfDay(photoTime(last));
+      const list = kept.filter(p => startOfDay(photoTime(p)) === d).sort(byScore);
+      push({ id: `last-${d}`, kind: 'lastDay', cover: coverOf(list), photos: list.slice(0, 24) });
+    }
   }
 
   // 2. Cea mai frumoasă: din ultima săptămână, altfel una din cele mai bune 30, alta în fiecare zi.
