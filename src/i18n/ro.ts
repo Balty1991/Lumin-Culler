@@ -3086,7 +3086,7 @@ export const ro = {
   "lx.trashed.title": "{countDe} poze în coșul telefonului",
   "lx.trashed.sub": "Atinge pozele pe care le vrei înapoi. Stau în coș 30 de zile, apoi Android le șterge. Galeria unor telefoane nu le arată, de aceea le vezi aici.",
   "lx.trashed.pick": "Alege poza",
-  "lx.trashed.restorePicked": "Pune înapoi {count}",
+  "lx.trashed.restorePicked": "Pune înapoi {countDe} poze",
   "lx.trashed.restoreAll": "Pune-le pe toate înapoi",
   "lx.weekly.eyebrow": "Curățenia săptămânii",
   "lx.weekly.title": "Din ultimele 7 zile poți șterge {countDe} poze",
