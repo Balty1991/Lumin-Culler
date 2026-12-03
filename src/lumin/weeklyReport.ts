@@ -24,8 +24,8 @@ export function weekKey(now = Date.now()): string {
   return `${thursday.getFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-export function buildWeeklyReport(photos: readonly PhotoView[], now = Date.now(), since = now - 7 * DAY): WeeklyReport {
-  const recent = photos.filter(p => !p.aside && p.mediaUri && photoTime(p) >= since);
+export function buildWeeklyReport(photos: readonly PhotoView[], now = Date.now(), since = now - 7 * DAY, until = Infinity): WeeklyReport {
+  const recent = photos.filter(p => !p.aside && p.mediaUri && photoTime(p) >= since && photoTime(p) < until);
   const groups = new Map<string, PhotoView[]>();
   for (const p of photos) {
     if (!p.groupId || p.aside) continue;
@@ -53,11 +53,25 @@ export function markWeeklyDone(week: string): void {
   try { localStorage.setItem(DONE_KEY, week); } catch { /* fără stocare */ }
 }
 
+const midnight = (now: number) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+
 /** „Curățenia zilei”: aceeași regulă, doar pozele de azi (de la miezul nopții). */
 export function buildDailyReport(photos: readonly PhotoView[], now = Date.now()): WeeklyReport {
-  const d = new Date(now);
-  const r = buildWeeklyReport(photos, now, new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime());
+  const r = buildWeeklyReport(photos, now, midnight(now));
   return { ...r, week: dayKey(now) };
+}
+
+/**
+ * Cele două carduri din Curățenie, fără aceeași poză de două ori (aceleași poze de azi apăreau
+ * și la „Curățenia zilei”, și la „Curățenia săptămânii”: nu știai dacă sunt 4 sau 11 de șters).
+ * Cât e de făcut curățenia zilei, săptămâna ia doar zilele dinainte (`split`); după ce ziua e
+ * făcută, săptămâna le cuprinde din nou pe toate.
+ */
+export function cleanReports(photos: readonly PhotoView[], now = Date.now(), dayDone = dailyDone(dayKey(now))): { daily: WeeklyReport; weekly: WeeklyReport; split: boolean } {
+  const daily = buildDailyReport(photos, now);
+  const split = daily.photos.length > 0 && !dayDone;
+  const weekly = buildWeeklyReport(photos, now, now - 7 * DAY, split ? midnight(now) : Infinity);
+  return { daily, weekly, split };
 }
 export function dayKey(now = Date.now()): string {
   const d = new Date(now);
