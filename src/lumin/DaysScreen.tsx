@@ -5,7 +5,8 @@ import { LookalikeSheet } from './Lookalike';
 import { FirstsSheet } from './Moments';
 import { Capacitor } from '@capacitor/core';
 import { autoNameFaces, canEmbedFaces, embedMissingFaces, suggestFaces } from './faceIdentity';
-import { useLxPhotos } from './useLxPhotos';
+import { PhotoRange, useLxPhotos } from './useLxPhotos';
+import { rangeOf, WHEN, type When } from './galleryWhen';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { groupDays, type Day } from './days';
@@ -55,6 +56,12 @@ const PhotoMap = lazy(() => import('./PhotoMap').then(m => ({ default: m.PhotoMa
  * și ce a pus AI-ul deoparte (bonuri, capturi, documente).
  */
 export function DaysScreen() {
+  const [when, setWhen] = useState<When>('any');
+  const range = useMemo(() => rangeOf(when), [when]);
+  return <PhotoRange.Provider value={range}><DaysInner when={when} setWhen={setWhen} /></PhotoRange.Provider>;
+}
+
+function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }) {
   const photos = useLxPhotos();
   const persons = useStore(s => s.persons);
   const openDay = useLx(s => s.openDay);
@@ -102,12 +109,12 @@ export function DaysScreen() {
 
       {/* Pe perete: rândul care spune ce e ecranul, apoi căutarea; rotița stă în rândul căutării. */}
       {view === 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
-      {view === 'wall' && <GalleryWall toolbar={<GalleryFilters />} actions={<>
+      {view === 'wall' && <GalleryWall toolbar={<GalleryFilters when={when} setWhen={setWhen} />} actions={<>
         <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
         {Capacitor.isNativePlatform() && <SortAllButton small />}
         <SettingsGear />
       </>} />}
-      {view !== 'wall' && <GalleryFilters />}
+      {view !== 'wall' && <GalleryFilters when={when} setWhen={setWhen} />}
       {view === 'moments' && <MomentsView />}
 
       {view === 'days' && (days.length === 0 ? (
@@ -136,7 +143,7 @@ export function DaysScreen() {
 }
 
 /** Luni: cât din galeria telefonului a văzut și a sortat AI-ul, cu „Sortează luna” unde lipsește. */
-function GalleryFilters() {
+function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => void }) {
   const tr = useTr();
   const view = useLx(s => s.galleryView);
   const setView = useLx(s => s.setGalleryView);
@@ -166,6 +173,12 @@ function GalleryFilters() {
           ))}
         </div>
       )}
+      {/* Filtrul pe dată, pentru toate filele Galeriei (cerut). */}
+      <div className="lx-chips lx-gal-when" role="group" aria-label={tr('lx.aside.when')}>
+        {WHEN.map(w => (
+          <button key={w} className={when === w ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setWhen(w)}>{tr(`lx.aside.when.${w}`)}</button>
+        ))}
+      </div>
     </div>
   );
 }

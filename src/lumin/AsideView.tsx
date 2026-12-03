@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { haptic } from '../core/device';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
@@ -6,6 +6,9 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { autoFolders } from './autoFolders';
+import { photoTime } from './days';
+import { intlTag } from '../i18n';
+
 
 /**
  * lumin/AsideView.tsx
@@ -28,6 +31,7 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
   const openViewer = useLx(s => s.openViewer);
   const openSort = useLx(s => s.openSort);
   const [folder, setFolder] = useState(ALL);
+  const locale = useStore(s => s.locale);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [selecting, setSelecting] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -48,10 +52,13 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
   // Dosarele care se fac singure (bonuri pe ani, acte, capturi de chat) — vezi autoFolders.ts.
   const auto = useMemo(() => autoFolders(aside), [aside]);
   const currentAuto = auto.find(f => f.id === folder);
-  const list = folder === ALL ? aside
+  const byFolder = folder === ALL ? aside
     : folder === LOOSE ? aside.filter(p => !inFolder.has(p.id))
     : currentAuto ? aside.filter(p => currentAuto.ids.includes(p.id))
     : aside.filter(p => current?.members.has(p.id));
+  // Cele mai noi întâi, cu luna deasupra fiecărui grup: știi pe unde ești când derulezi.
+  const list = [...byFolder].sort((a, b) => photoTime(b) - photoTime(a));
+  const monthOf = (p: PhotoView) => { const d = new Date(photoTime(p)); return d.toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' }); };
 
   const toggle = (id: string) => setPicked(prev => {
     const next = new Set(prev);
@@ -104,8 +111,11 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
       </div>
 
       <div className="lx-grid">
-        {list.map(p => (
-          <button key={p.id} className={`lx-grid-cell${selecting ? ' choosing' : ''}${picked.has(p.id) ? ' chosen' : ''}`}
+        {!list.length && <p className="lx-hint lx-aside-month">{tr('lx.aside.when.none')}</p>}
+        {list.map((p, i) => (
+          <Fragment key={p.id}>
+          {(i === 0 || monthOf(list[i - 1]) !== monthOf(p)) && <h3 className="lx-aside-month">{monthOf(p)}</h3>}
+          <button className={`lx-grid-cell${selecting ? ' choosing' : ''}${picked.has(p.id) ? ' chosen' : ''}`}
             onPointerDown={() => startPress(p.id)} onPointerUp={endPress} onPointerLeave={endPress} onPointerCancel={endPress}
             onContextMenu={e => e.preventDefault()}
             onClick={() => {
@@ -116,6 +126,7 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
             <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
             {selecting && <span className="lx-face-check">{picked.has(p.id) ? '✓' : ''}</span>}
           </button>
+          </Fragment>
         ))}
       </div>
 

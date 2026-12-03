@@ -19,6 +19,8 @@ import { useLx } from './lxStore';
  */
 /** Se vede ecranul acesta acum? Filele îl pun pe `false` cât sunt ascunse; în afara lor e `true`. */
 export const PaneActive = createContext(true);
+/** Filtrul pe dată al Galeriei (lumin/galleryWhen.ts): doar în ecranele din interiorul ei. */
+export const PhotoRange = createContext<[number, number] | null>(null);
 
 const THROTTLE_MS = 2000;
 let live = useStore.getState().photos;
@@ -68,7 +70,12 @@ export function useLxPhotos(): PhotoView[] {
   const photos = usePacedPhotos();
   const collections = useStore(s => s.collections);
   const archived = useArchive(s => s.ids);
-  return useMemo(() => hide(photos, collections, archived), [photos, collections, archived]);
+  const range = useContext(PhotoRange);
+  return useMemo(() => {
+    const list = hide(photos, collections, archived);
+    if (!range) return list;
+    return list.filter(p => { const t = p.capturedAt ?? 0; return t >= range[0] && t < range[1]; });
+  }, [photos, collections, archived, range]);
 }
 
 /** Fără „Poze private” și fără Arhivă (lumin/archive.ts). */

@@ -1,5 +1,5 @@
 import { useStore } from '../state/store';
-import { LOCALES, t } from '../i18n';
+import { OFFERED_LOCALES, t } from '../i18n';
 import type { Locale } from '../i18n';
 
 /**
@@ -29,7 +29,7 @@ export function LocaleToggle() {
   return (
     <div className="locale-toggle" role="group" aria-label={tr('menu.language.title')} title={tr('menu.language.title')}>
       {/* Toate limbile aplicației (auditul: în germană, pornirea arăta doar RO/EN). */}
-      {LOCALES.map(l => option(l, l.toUpperCase()))}
+      {OFFERED_LOCALES.map(l => option(l, l.toUpperCase()))}
     </div>
   );
 }

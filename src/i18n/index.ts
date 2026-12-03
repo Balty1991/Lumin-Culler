@@ -16,6 +16,11 @@ import { ro } from './ro';
 export type Locale = 'ro' | 'en' | 'de' | 'it' | 'es' | 'fr';
 export const LOCALES: readonly Locale[] = ['ro', 'en', 'de', 'it', 'es', 'fr'];
 /**
+ * Limbile oferite: doar româna și engleza, traduse complet (cerut: „rămânem doar română și
+ * engleză”). Celelalte erau pe jumătate și amestecau engleza; un telefon în germană primește engleza.
+ */
+export const OFFERED_LOCALES: readonly Locale[] = ['ro', 'en'];
+/**
  * Limbile noi (de, it, es, fr) au doar textele interfeței Cherrypic; restul
  * (modul avansat, textele generate pe telefon) cade pe engleză. Pentru
  * funcțiile care știu doar română/engleză, `baseLocale` dă engleza.
@@ -127,7 +132,7 @@ function deviceLocale(): Locale {
     for (const tag of preferences) {
       if (typeof tag !== 'string') continue;
       const lang = tag.toLowerCase().slice(0, 2) as Locale;
-      if ((LOCALES as readonly string[]).includes(lang)) return lang;
+      if ((OFFERED_LOCALES as readonly string[]).includes(lang)) return lang;
     }
     return 'en';
   } catch {
@@ -147,7 +152,8 @@ function deviceLocale(): Locale {
 export function readStoredLocale(): Locale {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored && (LOCALES as readonly string[]).includes(stored)) return stored as Locale;
+    if (stored && (OFFERED_LOCALES as readonly string[]).includes(stored)) return stored as Locale;
+    if (stored && (LOCALES as readonly string[]).includes(stored)) return 'en';
   } catch {
     // stocare indisponibila — decide limba telefonului, ca la prima pornire
   }

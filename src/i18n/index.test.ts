@@ -59,7 +59,7 @@ describe('locale storage', () => {
   it('fara alegere stocata, urmeaza limba telefonului', () => {
     withDeviceLanguages(['en-US'], () => expect(readStoredLocale()).toBe('en'));
     withDeviceLanguages(['ro-RO'], () => expect(readStoredLocale()).toBe('ro'));
-    withDeviceLanguages(['de-DE', 'fr-FR'], () => expect(readStoredLocale()).toBe('de'));
+    withDeviceLanguages(['de-DE', 'fr-FR'], () => expect(readStoredLocale()).toBe('en'));
     withDeviceLanguages(['pt-BR'], () => expect(readStoredLocale()).toBe('en'));
   });
 

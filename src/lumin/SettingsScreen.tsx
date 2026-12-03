@@ -3,7 +3,7 @@ import { readTextScale, setTextScale, TEXT_SCALES, type TextScale } from './text
 import { usePacedPhotos } from './useLxPhotos';
 import { DEV_UNLIMITED_KEY, devUnlimited, devUnlimitedAvailable } from '../core/entitlement';
 import { Capacitor } from '@capacitor/core';
-import { LOCALES } from '../i18n';
+import { OFFERED_LOCALES } from '../i18n';
 import { Share } from '@capacitor/share';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { buildErrorReport, readErrorLog } from '../core/errorLog';
@@ -26,14 +26,12 @@ import { useTr } from './context';
 import { useEffect, useState } from 'react';
 import { LicensesSheet } from './LicensesSheet';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
-import { SORT_MODES, readSortMode, writeSortMode, type SortMode } from '../core/sortMode';
 import { autoBackupAvailable, autoBackupOn, lastAutoBackupAt, setAutoBackup } from './autoBackup';
 import { canMakePhoneAlbums, organizeKeptByMonth, organizeKeptByPeople, peopleAlbumsAuto, setPeopleAlbumsAuto, syncPeopleAlbums } from './phoneAlbums';
 import { readPaywallLog } from './paywallMoment';
 
 const STRICTNESS: CullingStrictness[] = ['lax', 'balanced', 'strict'];
 const THEMES: Theme[] = ['dark', 'light', 'auto'];
-const MODE_ICON: Record<SortMode, string> = { everyday: '☀', parent: '♡', seller: '◫', creator: '✦' };
 
 /**
  * Numele limbii în limba ei („Română”, „Deutsch”), cum o recunoaște cine o vorbește;
@@ -74,16 +72,6 @@ export function SettingsScreen() {
   const exportBackup = useStore(s => s.exportBackup);
   const setTab = useLx(s => s.setTab);
 
-  const [mode, setMode] = useState<SortMode>(readSortMode);
-  // Schimbarea modului reia deciziile AI-ului de la zero (ale tale rămân), apoi momentele.
-  const chooseMode = async (m: SortMode) => {
-    if (m === mode) return;
-    setMode(m);
-    writeSortMode(m);
-    // Același prag, dar momentele se recalculează: altfel modul se salva și galeria rămânea la fel.
-    await setStrictness(strictness, true);
-  };
-
   const clear = async () => {
     if (!await askConfirm(tr('lx.settings.clearConfirm', { count: photos.length }), { confirmLabel: tr('lx.settings.clear'), danger: true })) return;
     await clearAll();
@@ -108,7 +96,7 @@ export function SettingsScreen() {
         <div className="lx-row stack">
           <span><b>{tr('lx.settings.language')}</b></span>
           <div className="lx-seg small lx-seg-grid" role="radiogroup" aria-label={tr('lx.settings.language')}>
-            {LOCALES.map(l => (
+            {OFFERED_LOCALES.map(l => (
               <button key={l} role="radio" aria-checked={locale === l} lang={l} className={locale === l ? 'on' : ''} onClick={() => setLocale(l)}>{languageName(l)}</button>
             ))}
           </div>
@@ -145,18 +133,8 @@ export function SettingsScreen() {
           ))}
         </div>
         <p className="lx-hint lx-group-hint">{tr(`fr.strict.${strictness}.sub`)}</p>
-      </section>
-      <section className="lx-group">
-        <h2>{tr('lx.mode.title')}</h2>
-        <div className="lx-modes">
-          {SORT_MODES.map(m => (
-            <button key={m} className={mode === m ? 'lx-mode on' : 'lx-mode'} onClick={() => void chooseMode(m)}>
-              <span className="lx-mode-icon" aria-hidden="true">{MODE_ICON[m]}</span>
-              <b>{tr(`lx.mode.${m}`)}</b>
-              <small>{tr(`lx.mode.${m}.sub`)}</small>
-            </button>
-          ))}
-        </div>
+        {/* Ce înseamnă concret, pentru toate trei (cerut: „oferă mai multe detalii”). */}
+        <p className="lx-hint lx-group-hint">{tr('fr.strict.note')}</p>
       </section>
       <button className={premium ? 'lx-card lx-pro-card active' : 'lx-card lx-pro-card'} onClick={() => setPremiumOpen(true)}>
         <span className="lx-pro-badge">PRO</span>

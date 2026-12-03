@@ -192,19 +192,6 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
                 <span>{tr('setup.pick')}</span><span className="v3-mono">→</span>
               </button>
             )}
-            {/* O atingere, și AI-ul pornește mai aproape de om (un părinte: o poză în plus cu copiii).
-                Era doar în Setări, unde un om nou nu ajunge în primele minute. Sub buton, marcat
-                opțional: butonul principal rămâne vizibil fără derulare, iar cine nu știe ce să
-                aleagă nu e oprit de patru întrebări. */}
-            <div className="fr-modes" role="radiogroup" aria-label={tr('lx.mode.title')}>
-              <small>{tr('fr.modes.optional')}</small>
-              {SORT_MODES.map(m => (
-                <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); writeSortMode(m); }}>
-                  <b>{tr(`lx.mode.${m}`)}</b><span>{tr(`lx.mode.${m}.sub`)}</span>
-                </button>
-              ))}
-              <p className="fr-modes-note">{tr('fr.modes.note')}</p>
-            </div>
             <p className="fr-trust v3-center">{tr('aiProfile.private')}</p>
           </section>
         )}
