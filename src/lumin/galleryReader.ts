@@ -194,14 +194,23 @@ export function readerRunning(): boolean {
 }
 
 /** Pornește (sau continuă) citirea galeriei. Tăcută când n-are ce face. */
+/**
+ * De ce n-a pornit citirea (ultima dată). Ecranul „Lucrez la galeria ta” îl arată în loc să rămână
+ * la „Pornesc… 0%” la nesfârșit (raportat cu înregistrare). null = citește sau n-a încercat încă.
+ */
+export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'stopped' | null;
+let readerBlock: ReaderBlock = null;
+export function lastReaderBlock(): ReaderBlock { return readerBlock; }
+
 export async function readWholeGallery(byUser = false): Promise<void> {
   if (running || !isNativeMediaLibraryAvailable()) return;
   // Cerut de om: se reîncearcă și pozele sărite data trecută.
   if (byUser) allowGalleryPrompt();
+  readerBlock = null;
   if (byUser) { try { localStorage.removeItem(STOPPED_KEY); localStorage.removeItem(SKIPPED_KEY); localStorage.setItem(STARTED_KEY, '1'); } catch { /* fără stocare */ } }
-  else if (readerStopped() || !readerStarted()) return;
+  else if (readerStopped() || !readerStarted()) { readerBlock = 'stopped'; return; }
   // După prima privire, restul galeriei pornește doar la cererea omului.
-  if (!byUser && sampleDone() && !fullReadAccepted()) return;
+  if (!byUser && sampleDone() && !fullReadAccepted()) { readerBlock = 'stopped'; return; }
   // Întâi motoarele AI, apoi galeria (cerut: „încărcarea galeriei să nu pornească până
   // nu descarci toate modelele”). Și pornirea cerută de om așteaptă: când motoarele sunt
   // pe telefon, ENGINES_READY_EVENT repornește citirea (vezi LuminApp).
@@ -209,6 +218,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   if (!(await enginesReadyForGallery())) {
     const { enginesPromptPending } = await import('./dataMode');
     if (!enginesPromptPending()) void import('./clipBackfill').then(m => m.startClipBackfill());
+    readerBlock = 'engines';
     return;
   }
   if (running) return;
@@ -221,13 +231,13 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   const lx = useLx.getState();
   try {
     // Cu acces parțial nu avem ce citi singuri; fără acces încă, citirea listei cere permisiunea.
-    if ((await getPhotosAccess()) === 'limited') return;
+    if ((await getPhotosAccess()) === 'limited') { readerBlock = 'limited'; return; }
     const list = await listPhotosInRange(0, Date.now() + 1);
-    if (!list.granted) return;
+    if (!list.granted) { readerBlock = 'denied'; return; }
     const known = new Set(useStore.getState().photos.map(p => p.mediaUri).filter(Boolean));
     const skipped = readSkipped();
     const allMissing = list.photos.filter(p => !known.has(p.uri) && !skipped.has(p.uri)).sort((a, b) => b.capturedAt - a.capturedAt);
-    if (!allMissing.length) return;
+    if (!allMissing.length) { readerBlock = 'nothingNew'; return; }
     // Prima privire: doar cele mai noi poze, o singură dată. O bibliotecă veche (deja citită)
     // sau o galerie mică trece direct la citirea întreagă.
     const limit = sampleDone() ? null : sampleLimit(known.size, allMissing.length);

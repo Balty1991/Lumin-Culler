@@ -8,7 +8,8 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { seriesExtras } from './LumiFeed';
-import { startFullRead, storedSampleResult } from './galleryReader';
+import { lastReaderBlock, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
+import { openAppSettings } from '../core/nativeMediaLibrary';
 import { useLxPhotos } from './useLxPhotos';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import { useEngines } from './engines';
@@ -183,6 +184,14 @@ export function WorkModeOverlay() {
   const models = useModelsState();
   const preparing = !reader && (!!eng.busy || models.phase === 'downloading');
   const prepPct = Math.round(100 * (eng.busy ? eng.progress : models.progress));
+  // Citirea n-a pornit deloc (motoare lipsă, acces parțial, nimic nou…): spus pe față, cu ce poți
+  // face, nu „Pornesc… 0%” la nesfârșit (raportat cu înregistrare).
+  const [block, setBlock] = useState<ReaderBlock>(null);
+  useEffect(() => {
+    if (!open || reader || preparing || finished) { setBlock(null); return; }
+    const id = window.setInterval(() => setBlock(lastReaderBlock()), 1000);
+    return () => window.clearInterval(id);
+  }, [open, reader, preparing, finished]);
   const base = useRef<Set<string> | null>(null);
   if (open && !base.current) base.current = new Set(photos.map(p => p.id));
   if (!open && base.current) base.current = null;
@@ -251,7 +260,14 @@ export function WorkModeOverlay() {
           <b className={live.latest && !finished ? 'lx-work-pct over' : 'lx-work-pct'}>{pct}%</b>
         </div>
         <h2>{finished ? tr('lx.work.done') : preparing ? tr('lx.work.prep') : tr(forSample ? 'lx.sample.eyebrow' : 'lx.work.title')}</h2>
-        <p>{finished ? tr(forSample ? 'lx.sample.doneSub' : 'lx.work.doneSub') : preparing ? tr('lx.work.prepSub') : total ? tr('lx.work.count', { done, total }) : tr('lx.work.starting')}</p>
+        <p>{finished ? tr(forSample ? 'lx.sample.doneSub' : 'lx.work.doneSub') : preparing ? tr('lx.work.prepSub') : total ? tr('lx.work.count', { done, total }) : block ? tr(`lx.work.block.${block}`) : tr('lx.work.starting')}</p>
+        {block && !finished && (block === 'limited' || block === 'denied'
+          ? <button className="lx-btn primary wide" onClick={() => void openAppSettings()}>{tr('lx.work.block.openSettings')}</button>
+          : block === 'engines'
+            ? <button className="lx-btn primary wide" onClick={() => { close(); useLx.getState().setTab('settings'); }}>{tr('lx.work.block.engines.cta')}</button>
+            : block === 'stopped'
+              ? <button className="lx-btn primary wide" onClick={() => { setBlock(null); void readWholeGallery(true); }}>{tr('lx.work.block.start')}</button>
+              : null)}
         {live.latest && !finished && (
           <div className="lx-work-chips" key={live.latest.id} aria-live="polite">
             {live.latest.faceCount > 0 && <span>👤 {tr('lx.work.chip.faces', { count: live.latest.faceCount })}</span>}
