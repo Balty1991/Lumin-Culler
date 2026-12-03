@@ -10,7 +10,8 @@ import { db, type AnalysisRecord, type PhotoRecord } from './db';
 import { analysisPool, withTimeout } from './workerPool';
 import { contextEngine, type Prediction } from './learning/ContextEngine';
 import { blurDefect, clippingDefect, exposureDefect } from './qualityJudge';
-import { PEOPLE_AT, peoplePresence, qualityOf } from './clip/clipEngine';
+import { qualityOf } from './clip/clipEngine';
+import { peopleInFrame } from './contentNotes';
 import { groupPhotosByHash } from './hashComparePool';
 import type { HashInput } from '../workers/hashCompare.worker';
 import { parseExif } from './exifParser';
@@ -354,8 +355,11 @@ export function decidePhotoStatus(
   // „Nu păstrez”. Un peisaj sau o mâncare cu scor mic, dar fără cusur, rămâne „de decis”.
   // Oameni fără față detectată (glugă, fular, din spate): CLIP îi vede; fără CLIP încă, un cusur
   // singur nu ajunge ca să scoată poza (o vezi „de decis”). Capturile și pozele fără subiect pleacă oricum.
+  // Și etichetele de scenă („child”, „person”): pe treapta fără CLIP încă, ele sunt singurul semn
+  // că e cineva în poză (din spate, departe). Găsit la verificare: un copil din spate, etichetat
+  // „child” dar fără vector CLIP, putea pleca la „Nu păstrez” ca o poză fără subiect.
   const e = analysis.clipEmbedding;
-  const peopleSeen = !!e && e.length === 512 && peoplePresence(e) >= PEOPLE_AT;
+  const peopleSeen = peopleInFrame(analysis);
   if (analysis.faceCount === 0 && !peopleSeen && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t))) {
     const junk = hasNoRecognizableSubject(analysis) || onlyManufacturedSubject(analysis);
     if (score <= thresholds.reject && (junk || (!!e && defectConfirmed(analysis))) && !moment) return 'rejected';

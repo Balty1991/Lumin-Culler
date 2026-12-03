@@ -9,7 +9,8 @@
  */
 import { db } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
-import { clipAnalyze, prepareClip, refineTags, isClipPlatform, peoplePresence, PEOPLE_AT } from '../core/clip/clipEngine';
+import { clipAnalyze, prepareClip, refineTags, isClipPlatform } from '../core/clip/clipEngine';
+import { contentNotesOf, peopleInFrame, type ContentNote } from '../core/contentNotes';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { downloadModels, getModelsState, refreshModels, setModelsState, syncDownloadGate } from './aiModels';
 import { useStore } from '../state/store';
@@ -94,14 +95,18 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     const bgText = (d: number) => t(useStore.getState().locale, 'lx.models.scanning', { done: d, total: todo.length });
     if (todo.length > 0 && !holding) { await holdBackgroundAnalysis(todo.length, bgText(0)); holding = true; }
     for (let i = 0; i < todo.length; i += BATCH) {
-      const changed = new Map<string, { sceneTags?: string[]; aiScore: number; aesthetic: number }>();
+      const changed = new Map<string, { sceneTags?: string[]; aiScore: number; aesthetic: number; contentNotes: ContentNote[] }>();
       let k = i;
       for (const id of todo.slice(i, i + BATCH)) {
         k++;
         await waitImportDone();
         await waitForUserIdle();
         const [photo, analysis] = await Promise.all([db.photos.get(id as string), db.analyses.get(id as string)]);
-        if (!photo?.mediaUri || !analysis || analysis.clipEmbedding !== undefined) continue;
+        // Fără adresă în galerie (import de pe web) sau fără analiză (poză ștearsă între timp): nu se
+        // reia la fiecare din cele 20 de runde (găsit la verificare: lista nu se golea niciodată, iar
+        // trecerea repeta „Analizez pozele” de 20 de ori, cu totalul umflat în anunțul de la final).
+        if (!photo?.mediaUri || !analysis) { failed.add(id as string); continue; }
+        if (analysis.clipEmbedding !== undefined) continue;
         const clip = await clipAnalyze({ uri: photo.mediaUri, maxSide: 480 });
         if (!clip) { failed.add(id as string); await breathe(); continue; }
         const tags = refineTags(analysis.sceneTags, clip.embedding);
@@ -112,7 +117,9 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         next.aiUncertainty = prediction.uncertainty;
         next.aiPersonalDelta = prediction.personalDelta;
         await db.analyses.put(next);
-        changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aesthetic: clip.aesthetic });
+        // Și motivele din conținut: „oamenii sunt departe” se vede abia cu CLIP (altfel apărea doar
+        // după repornirea aplicației, iar plasele care îl citesc din galerie nu-l vedeau).
+        changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aesthetic: clip.aesthetic, contentNotes: contentNotesOf(next) });
         // Notificarea se mișcă după fiecare poză, nu doar la final de pachet („0 din 8” pe loc, raportat).
         void updateHeldBackground(k, todo.length, bgText(k));
         await breathe();
@@ -123,7 +130,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         useStore.setState(s => ({
           photos: s.photos.map(p => {
             const c = changed.get(p.id);
-            return c ? { ...p, sceneTags: c.sceneTags, aiScore: c.aiScore, aesthetic: c.aesthetic } : p;
+            return c ? { ...p, sceneTags: c.sceneTags, aiScore: c.aiScore, aesthetic: c.aesthetic, contentNotes: c.contentNotes } : p;
           })
         }));
       }
@@ -186,9 +193,17 @@ async function rescueMisrejected(): Promise<number> {
   const rejected = st.photos.filter(p => p.status === 'rejected' && p.aiDecided !== false && !p.aside);
   if (!rejected.length) return 0;
   const byId = new Map(st.photos.map(p => [p.id, p]));
-  const analyses = await db.analyses.bulkGet(rejected.map(p => p.id));
   const keptInGroup = new Map<string, string>();
   for (const p of st.photos) if (p.groupId && p.status === 'selected' && !keptInGroup.has(p.groupId)) keptInGroup.set(p.groupId, p.id);
+  // Totul dintr-o dată (trei citiri în bloc), nu trei citiri pe fiecare poză respinsă dintr-o serie.
+  const keptIds = [...new Set(rejected.map(p => (p.groupId ? keptInGroup.get(p.groupId) : undefined)).filter((id): id is string => !!id))];
+  const [analyses, keptAnalyses, rows] = await Promise.all([
+    db.analyses.bulkGet(rejected.map(p => p.id)),
+    db.analyses.bulkGet(keptIds),
+    db.photos.bulkGet([...rejected.map(p => p.id), ...keptIds])
+  ]);
+  const keptA = new Map(keptIds.map((id, i) => [id, keptAnalyses[i]]));
+  const hashOf = new Map(rows.filter(r => !!r).map(r => [r!.id, r!.dHash]));
   const back: string[] = [];
   for (let i = 0; i < rejected.length; i++) {
     const p = rejected[i], a = analyses[i];
@@ -197,13 +212,14 @@ async function rescueMisrejected(): Promise<number> {
     const keptId = p.groupId ? keptInGroup.get(p.groupId) : undefined;
     if (keptId && keptId !== p.id) {
       const k = byId.get(keptId);
-      const ka = k ? await db.analyses.get(keptId) : undefined;
+      const ka = keptA.get(keptId);
       if (k && ka && !safeToDropForDuplicate(
-        { id: p.id, hash: (await db.photos.get(p.id))?.dHash, faceCount: a.faceCount, persons: p.personNames, clipEmbedding: e },
-        { id: k.id, hash: (await db.photos.get(k.id))?.dHash, faceCount: ka.faceCount, persons: k.personNames, clipEmbedding: ka.clipEmbedding })) back.push(p.id);
+        { id: p.id, hash: hashOf.get(p.id), faceCount: a.faceCount, persons: p.personNames, clipEmbedding: e },
+        { id: k.id, hash: hashOf.get(k.id), faceCount: ka.faceCount, persons: k.personNames, clipEmbedding: ka.clipEmbedding })) back.push(p.id);
       continue;
     }
-    if (a.faceCount === 0 && e?.length === 512 && peoplePresence(e) >= PEOPLE_AT) back.push(p.id);
+    // Oameni fără față găsită: CLIP sau etichetele de scenă îi văd.
+    if (a.faceCount === 0 && peopleInFrame(a)) back.push(p.id);
   }
   if (!back.length) return 0;
   await db.photos.bulkUpdate(back.map(id => ({ key: id, changes: { status: 'review' as const } })));
@@ -264,7 +280,9 @@ async function deepPass(): Promise<void> {
   const needFlorence = !weak && rows.some(a => wantsCaption(a) && kept.has(a.photoId));
   // Încărcarea motorului de descrieri durează: notificarea spune asta, nu „0 din 21” fără mișcare (raportat).
   if (needFlorence) void updateHeldBackground(0, rows.length, t(useStore.getState().locale, 'lx.models.polishPrep'));
-  const florence = needFlorence ? await prepareFlorence() : false;
+  // Fiecare apel nativ are o limită: unul agățat (memorie, un fișier ciudat) ținea notificarea
+  // „Ultimele detalii: x din N” pe loc la nesfârșit și bloca trecerile următoare (`running`).
+  const florence = needFlorence ? (await capped(prepareFlorence())) === true : false;
   let done = 0;
   const pending = new Map<string, { aiScore: number; sceneTags?: string[]; aiDescription?: string; aiDescriptionTr?: string; aiDescriptionLang?: string }>();
   const flush = () => {
@@ -280,17 +298,17 @@ async function deepPass(): Promise<void> {
     const next = { ...a };
     let changed = false;
     if (a.joy === undefined && a.faces.length > 0) {
-      const joy = await joyOf(photo.mediaUri, a.faces.map(f => f.box as number[]));
+      const joy = (await capped(joyOf(photo.mediaUri, a.faces.map(f => f.box as number[])), 30_000)) ?? null;
       next.joy = joy ?? 0;
       if (joy !== null && joy > 0.85 && !(next.sceneTags ?? []).includes('laughing')) next.sceneTags = [...(next.sceneTags ?? []), 'laughing'];
       changed = true;
     }
     if (florence && wantsCaption(a) && kept.has(a.photoId)) {
-      const cap = await captionPhoto(photo.mediaUri);
+      const cap = (await capped(captionPhoto(photo.mediaUri), 90_000)) ?? null;
       if (cap) { next.aiDescription = cap; changed = true; } else skip.add(a.photoId);
     }
     if (canTranslate && trLang && next.aiDescription && next.aiDescriptionLang !== trLang) {
-      const [t] = (await translateTexts(trLang, [next.aiDescription])) ?? [];
+      const [t] = (await capped(translateTexts(trLang, [next.aiDescription]), 30_000)) ?? [];
       if (t) { next.aiDescriptionTr = t; next.aiDescriptionLang = trLang; changed = true; }
     }
     if (changed) {

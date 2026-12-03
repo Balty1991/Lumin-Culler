@@ -100,7 +100,7 @@ import { safeToDropForDuplicate } from '../core/trustGuard';
 const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
 import { maybeAskForReview, maybeAskForReviewAfterWin } from './reviewPrompt';
-import { contentNotesOf } from '../core/contentNotes';
+import { contentNotesOf, PEOPLE_TAG } from '../core/contentNotes';
 import { passTrashGuard, setLastTrash } from './lastTrash';
 import {
   startBackgroundAnalysis, updateBackgroundAnalysis, stopBackgroundAnalysis,
@@ -4616,6 +4616,8 @@ export const useStore = create<AppState>((set, get) => ({
         bestSmile: view?.bestSmile,
         // Animalele nu se aruncă după oră, ca oamenii (plasa de siguranță, core/trustGuard.ts).
         pet: (view?.petNames?.length ?? 0) > 0 || (view?.sceneTags ?? []).some(tag => PET_SCENE_TAG.test(tag)),
+        // Oameni fără față găsită (core/contentNotes.ts): nici ei nu se aruncă după oră.
+        people: (view?.faceCount ?? 0) === 0 && ((view?.contentNotes ?? []).includes('peopleFar') || (view?.sceneTags ?? []).some(tag => PEOPLE_TAG.test(tag))),
         hash: r.dHash,
         persons: view?.personNames,
         priority: loved || (mode === 'parent' && (view?.faceCount ?? 0) > 0)

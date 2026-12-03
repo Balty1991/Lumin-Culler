@@ -33,6 +33,8 @@ export interface MomentPhoto {
   allEyesOpen?: boolean;
   /** Are un animal în cadru (numit sau recunoscut): nu se aruncă după oră, ca oamenii. */
   pet?: boolean;
+  /** Oameni în cadru fără față găsită (din spate, departe, cu glugă — CLIP sau etichete): ca oamenii. */
+  people?: boolean;
 }
 
 /** 0 = cineva are ochii închiși; 1 = fără fețe sau toți cu ochii deschiși. */
@@ -97,7 +99,9 @@ export function momentChanges(photos: readonly MomentPhoto[], strictness: Cullin
       // Copia ta AI nu aruncă singură poze bune cu copilul tău. Nici cele cu ochii închiși:
       // „același moment” nu înseamnă aceiași oameni (găsit la QA: un cadru cu alt copil, cu ochii
       // închiși, ieșea la „Nu păstrez” fiindcă altcineva, cu 2 minute înainte, avea ochii deschiși).
-      if ((p.faceCount ?? 0) > 0 || p.pet) continue;
+      // La fel pentru oamenii fără față găsită (copilul din spate, în zăpadă): găsit la verificare,
+      // ieșeau „Nu păstrez” doar pentru că momentul își umpluse locurile.
+      if ((p.faceCount ?? 0) > 0 || p.pet || p.people) continue;
       // Locurile momentului sunt ocupate: restul nu mai merită păstrat sau întrebat.
       if (free === 0) out.set(p.id, 'rejected');
     }
