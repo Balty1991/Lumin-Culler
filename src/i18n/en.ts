@@ -2692,6 +2692,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.why.and": " and ",
   "lx.why.fallbackKeep": "it looks good",
   "lx.why.fallbackDrop": "it has no clear subject and no special moment",
+  "lx.why.peopleFallbackDrop": "I see no clear flaw, just a lower score than your other photos",
   "lx.why.noMoment": "it doesn't catch a moment: no look at the camera, no smile",
   "lx.note.eyesDown": "looking down, the eyes can't be seen",
   "lx.note.peopleFar": "the people are far away, their faces can't be seen",
