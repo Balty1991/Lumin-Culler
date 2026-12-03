@@ -146,6 +146,14 @@ export function watchImportsForClip(): void {
   });
 }
 
+const DEEP_SKIP_KEY = 'cherrypic.deepSkip.v1';
+function readDeepSkip(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(DEEP_SKIP_KEY) ?? '[]') as string[]); } catch { return new Set(); }
+}
+function writeDeepSkip(s: Set<string>): void {
+  try { localStorage.setItem(DEEP_SKIP_KEY, JSON.stringify([...s].slice(-3000))); } catch { /* fără stocare */ }
+}
+
 /**
  * A doua trecere, mai adâncă: expresia fețelor (FER+) la pozele cu oameni și
  * descrierea în cuvinte (Florence-2) la pozele păstrate. Ambele doar pe telefon,
@@ -163,9 +171,15 @@ async function deepPass(): Promise<void> {
   // câte una (raportat: „Ultimele detalii: 50 din 150” după aproape jumătate de oră).
   const keptNow = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
   const weakNow = await weakDevice();
-  const rows = await db.analyses.filter(a => (a.joy === undefined && a.faces.length > 0)
-    || (!weakNow && !a.aiDescription && a.clipEmbedding !== undefined && keptNow.has(a.photoId))
-    || needsTr(a)).toArray();
+  // Descrierile doar cu motorul deja pe telefon: altfel pregătirea îl descărca pe loc (275 MB) și
+  // notificarea stătea la „0 din 21” (raportat). Îl aduce descărcarea din fundal, pe rețeaua aleasă.
+  const describeEngine = ENGINES.find(e => e.id === 'describe');
+  const describeReady = !weakNow && !!describeEngine && engineReady(describeEngine);
+  // Pozele la care treaba n-a reușit (descriere goală, poză mutată) nu mai intră la fiecare pornire.
+  const skip = readDeepSkip();
+  const wantsCaption = (a: { photoId: string; aiDescription?: string; clipEmbedding?: number[] }) =>
+    describeReady && !a.aiDescription && a.clipEmbedding !== undefined && keptNow.has(a.photoId) && !skip.has(a.photoId);
+  const rows = await db.analyses.filter(a => !skip.has(a.photoId) && ((a.joy === undefined && a.faces.length > 0) || wantsCaption(a) || needsTr(a))).toArray();
   if (!rows.length) return;
   // Vizibil în Setări și ținut viu în fundal, ca trecerea CLIP.
   setModelsState({ phase: 'scanning', scanned: 0, toScan: rows.length });
@@ -178,7 +192,7 @@ async function deepPass(): Promise<void> {
   const kept = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
   // Descrierile (Florence-2, ~275 MB în lucru) doar pe telefoanele cu memorie destulă.
   const weak = await weakDevice();
-  const needFlorence = !weak && rows.some(a => !a.aiDescription && kept.has(a.photoId));
+  const needFlorence = !weak && rows.some(a => wantsCaption(a) && kept.has(a.photoId));
   // Încărcarea motorului de descrieri durează: notificarea spune asta, nu „0 din 21” fără mișcare (raportat).
   if (needFlorence) void updateHeldBackground(0, rows.length, t(useStore.getState().locale, 'lx.models.polishPrep'));
   const florence = needFlorence ? await prepareFlorence() : false;
@@ -193,7 +207,7 @@ async function deepPass(): Promise<void> {
     while (useStore.getState().progress) await sleep(3000);
     await waitForUserIdle();
     const photo = await db.photos.get(a.photoId);
-    if (!photo?.mediaUri) continue;
+    if (!photo?.mediaUri) { skip.add(a.photoId); done++; continue; }
     const next = { ...a };
     let changed = false;
     if (a.joy === undefined && a.faces.length > 0) {
@@ -202,9 +216,9 @@ async function deepPass(): Promise<void> {
       if (joy !== null && joy > 0.85 && !(next.sceneTags ?? []).includes('laughing')) next.sceneTags = [...(next.sceneTags ?? []), 'laughing'];
       changed = true;
     }
-    if (florence && !a.aiDescription && kept.has(a.photoId)) {
+    if (florence && wantsCaption(a) && kept.has(a.photoId)) {
       const cap = await captionPhoto(photo.mediaUri);
-      if (cap) { next.aiDescription = cap; changed = true; }
+      if (cap) { next.aiDescription = cap; changed = true; } else skip.add(a.photoId);
     }
     if (canTranslate && trLang && next.aiDescription && next.aiDescriptionLang !== trLang) {
       const [t] = (await translateTexts(trLang, [next.aiDescription])) ?? [];
@@ -225,6 +239,7 @@ async function deepPass(): Promise<void> {
     await breathe();
   }
   flush();
+  writeDeepSkip(skip);
   if (florence) await closeFlorence();
   if (canTranslate) await releaseTranslator();
   setModelsState({ phase: getModelsState().textReady ? 'ready' : 'idle', scanned: rows.length });
