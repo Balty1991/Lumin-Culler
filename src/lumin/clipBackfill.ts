@@ -164,6 +164,10 @@ let watching = false;
 export function watchImportsForClip(): void {
   if (watching || !isClipPlatform()) return;
   watching = true;
+  // La pus în încărcare: descrierile amânate pornesc acum.
+  void (navigator as unknown as { getBattery?: () => Promise<EventTarget & { charging: boolean }> }).getBattery?.()
+    .then(b => b.addEventListener('chargingchange', () => { if (b.charging) window.setTimeout(() => { void startClipBackfill(); }, 5000); }))
+    .catch(() => undefined);
   let was = !!useStore.getState().progress;
   useStore.subscribe(st => {
     const now = !!st.progress;
@@ -236,7 +240,10 @@ async function deepPass(): Promise<void> {
   // Descrierile doar cu motorul deja pe telefon: altfel pregătirea îl descărca pe loc (275 MB) și
   // notificarea stătea la „0 din 21” (raportat). Îl aduce descărcarea din fundal, pe rețeaua aleasă.
   const describeEngine = ENGINES.find(e => e.id === 'describe');
-  const describeReady = !weakNow && !!describeEngine && engineReady(describeEngine);
+  // Descrierile durează câteva secunde pe poză: doar cât telefonul se încarcă (raportat: „se pierde
+  // mult timp aici și sunt doar câteva poze”). Zâmbetele, rapide, se fac oricând.
+  const charging = await (await import('./galleryReader')).isCharging();
+  const describeReady = charging && !weakNow && !!describeEngine && engineReady(describeEngine);
   // Pozele la care treaba n-a reușit (descriere goală, poză mutată) nu mai intră la fiecare pornire.
   const skip = readDeepSkip();
   const wantsCaption = (a: { photoId: string; aiDescription?: string; clipEmbedding?: number[] }) =>

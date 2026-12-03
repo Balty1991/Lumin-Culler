@@ -177,7 +177,7 @@ export function readerPace(s: { charging: boolean; visible: boolean; active: boo
   // aici utilizatorii erau pa”). O atingere o oprește oricum pe loc (AnalysisPool).
   return !s.visible || !s.active ? 'full' : 'gentle';
 }
-async function isCharging(): Promise<boolean> {
+export async function isCharging(): Promise<boolean> {
   try {
     const b = await (navigator as unknown as { getBattery?: () => Promise<BatteryLike> }).getBattery?.();
     return !!b && b.charging;
