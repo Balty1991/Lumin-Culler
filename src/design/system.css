@@ -140,7 +140,9 @@ html:root[data-theme="light"] .lx {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--elev-1);
-  backdrop-filter: blur(var(--glass-blur));
+  /* Fără backdrop-filter pe carduri și rânduri: se repetă (10+ pe Setări), iar peste un fundal
+     aproape uniform estomparea nu se vede, dar fiecare cere o copie a fundalului la fiecare cadru.
+     Sticla adevărată rămâne doar pe elementele unice care plutesc (bara de jos, mesajele). */
 }
 .lx-btn {
   border-radius: var(--radius-md);
@@ -177,7 +179,8 @@ html:root[data-theme="light"] .lx-dock {
 }
 
 .lx-tabpane:not([hidden]) .lx-screen {
-  animation: glass-rise var(--dur) var(--ease-out) both;
+  /* backwards: după intrare animația se încheie de tot (vezi .lx-tabpane în lumin.css). */
+  animation: glass-rise var(--dur) var(--ease-out) backwards;
 }
 @keyframes glass-rise {
   from { opacity: 0; transform: translateY(10px); }

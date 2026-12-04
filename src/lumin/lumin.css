@@ -29,7 +29,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 :where(.lx) button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :where(.lx) button:disabled { cursor: default; opacity: 0.45; }
 
-.lx-tabpane:not([hidden]) { animation: lx-fade 0.22s var(--lx-ease) both; }
+/* `backwards`, nu `both`: o animație terminată care „ține” starea finală rămâne activă
+   pentru compozitor, iar tot ecranul stătea pe un strat separat cât era deschis
+   (măsurat la derularea Galeriei: Layerize ~2 s → ~0,9 s pe 8 s, CPU încetinit de 4×).
+   Starea finală e oricum cea normală (opacitate 1, fără transformare). */
+.lx-tabpane:not([hidden]) { animation: lx-fade 0.22s var(--lx-ease) backwards; }
 /* Taburile păstrate ascunse: [hidden] trebuie să câștige peste orice display al ecranelor
    (raportat: Azi apărea și sub Galerie, în toate meniurile). */
 .lx-tabpane[hidden] { display: none !important; }
@@ -144,7 +148,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; border-radius: 18px;
   border: 1px solid var(--lx-line); background: var(--lx-glass); text-align: left;
 }
-.lx-daycard { animation: lx-in 0.4s var(--lx-ease) both; padding: 12px; }
+.lx-daycard { animation: lx-in 0.4s var(--lx-ease) backwards; padding: 12px; }
 .lx-dayrow-thumbs { display: flex; }
 .lx-dayrow-thumbs img, .lx-dayrow-thumbs .lx-thumb-empty { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; border: 2px solid var(--bg); margin-left: -14px; display: block; background: var(--surface-3); }
 .lx-dayrow-thumbs > :first-child { margin-left: 0; }
@@ -673,7 +677,7 @@ body.lx-viewer-open .lx-dock-scrim { visibility: hidden; }
 .lx-rail.on { opacity: 1; }
 .lx-rail i { position: absolute; right: 9px; width: 6px; height: 2px; border-radius: 2px; background: rgb(var(--accent-rgb) / .45); }
 .lx-rail-thumb { position: absolute; right: 4px; top: 0; width: 22px; height: 34px; margin-top: -17px; border-radius: 11px; background: var(--lx-grad);
-  box-shadow: 0 6px 18px -6px rgb(var(--accent-rgb) / .8); transition: top .08s linear; }
+  box-shadow: 0 6px 18px -6px rgb(var(--accent-rgb) / .8); will-change: transform; }
 .lx-rail-bubble { position: absolute; right: 40px; margin-top: -20px; height: 40px; padding: 0 16px; display: grid; place-items: center; white-space: nowrap;
   border-radius: 20px; font-weight: 700; font-size: 14px; color: #06070a; background: var(--lx-grad); box-shadow: 0 12px 30px -10px rgb(0 0 0 / .8); text-transform: capitalize; }
 
@@ -1473,7 +1477,6 @@ html, body { overflow-x: hidden; }
 .lx-tunnel-now small { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .12em; text-transform: uppercase; color: #ff8fae; }
 .lx-tunnel-count { font-family: var(--mono); font-size: 12px; color: #c9b4bf; min-width: 44px; text-align: right; }
 .lx-tunnel-hint { position: absolute; left: 16px; right: 16px; bottom: calc(18px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); margin: 0; text-align: center; font-size: 13px; color: #c9b4bf; pointer-events: none; }
-.lx-3d-btn b { font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: .02em; background: var(--lx-grad); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
 
 /* Filtrele: numărul sub text, ca „Toate / Păstrate / Nu azi” să încapă întregi lângă 3D și grilă. */
 .lx-wall-seg { height: 46px; }
@@ -1595,8 +1598,7 @@ button.lx-tunnel-now:active { background: rgb(255 255 255 / .06); }
 .lx-capsule-card { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; }
 .lx-capsule-card > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lx-capsule-card small { color: var(--text-dim); font-size: 13px; }
-.lx-capsule-card.fresh { border-color: rgb(var(--accent-rgb) / .6); background: linear-gradient(135deg, rgb(var(--accent-rgb) / .2), rgb(var(--accent-rgb) / .05)); animation: lx-capsule-pulse 2.4s ease-in-out infinite; }
-@keyframes lx-capsule-pulse { 50% { box-shadow: 0 0 34px -8px rgb(var(--accent-rgb) / .8); } }
+.lx-capsule-card.fresh { border-color: rgb(var(--accent-rgb) / .6); background: linear-gradient(135deg, rgb(var(--accent-rgb) / .2), rgb(var(--accent-rgb) / .05)); box-shadow: 0 0 28px -10px rgb(var(--accent-rgb) / .7); }
 .lx-capsule-mini { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(var(--accent-rgb) / .14); color: rgb(var(--accent-rgb)); }
 .lx-capsule-mini.open { background: var(--lx-grad); color: var(--on-grad, #1a0510); }
 .lx-capsule-past { padding: 0 2px; }
@@ -1606,7 +1608,8 @@ button.lx-tunnel-now:active { background: rgb(255 255 255 / .06); }
   background: radial-gradient(circle at 35% 30%, #ff8fae, #c4185a 60%, #4a0820); box-shadow: 0 0 60px -10px rgb(255 79 127 / .9), inset 0 0 30px rgb(255 255 255 / .2); animation: lx-orb-breathe 1.6s ease-in-out infinite; }
 .lx-capsule-orb.sealing { animation: lx-orb-seal 1.3s ease-in forwards; }
 .lx-capsule-orb.open { animation: lx-orb-open .9s cubic-bezier(.2,.8,.2,1) forwards; }
-@keyframes lx-orb-breathe { 50% { transform: scale(1.05); box-shadow: 0 0 90px -6px rgb(255 79 127 / 1), inset 0 0 30px rgb(255 255 255 / .25); } }
+/* Doar scara: umbra care creștea la fiecare cadru se redesena (nu se compune). */
+@keyframes lx-orb-breathe { 50% { transform: scale(1.05); } }
 @keyframes lx-orb-seal { 60% { transform: scale(1.12); } 100% { transform: scale(.2); opacity: 0; } }
 @keyframes lx-orb-open { 0% { transform: scale(1); } 40% { transform: scale(1.35); box-shadow: 0 0 160px 20px rgb(255 120 160 / .9); } 100% { transform: scale(.55); opacity: .85; } }
 .lx-capsule-msg { margin: 0; max-width: 520px; text-align: center; font-size: 18px; line-height: 1.5; color: #fff6f9; }
@@ -1855,7 +1858,7 @@ button.lx-look-face.on canvas, button.lx-look-face.on .lx-face-img { box-shadow:
 .lx-scan-pct { font-family: var(--mono, ui-monospace, monospace); font-size: 18px; font-weight: 800; color: #fff6f9; text-shadow: 0 0 10px rgb(255 79 127 / .8); }
 .lx-look-result { animation: lx-reveal .6s cubic-bezier(.2,.8,.2,1); }
 @keyframes lx-spin { to { transform: rotate(360deg); } }
-@keyframes lx-scan-sweep { from { top: 30px; } to { top: 218px; } }
+@keyframes lx-scan-sweep { from { transform: translateY(0); } to { transform: translateY(188px); } }
 @keyframes lx-dash { to { stroke-dashoffset: -10; } }
 @keyframes lx-pulse { 50% { transform: scale(1.8); opacity: .5; } }
 @keyframes lx-reveal { from { opacity: 0; transform: scale(.94); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
@@ -1921,7 +1924,7 @@ button.lx-look-face.on canvas, button.lx-look-face.on .lx-face-img { box-shadow:
 .lx-duel-versus { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
   background: radial-gradient(circle, #2a0b18, #050305); box-shadow: 0 0 0 2px #ff4f7f, 0 0 30px rgb(255 79 127 / .8), inset 0 0 14px rgb(255 79 127 / .5); pointer-events: none; animation: lx-vs-pulse 1.6s ease-in-out infinite; }
 .lx-duel-versus b { font-size: 20px; font-weight: 900; letter-spacing: .04em; color: #fff; text-shadow: 0 0 10px #ff4f7f; }
-@keyframes lx-vs-pulse { 50% { box-shadow: 0 0 0 2px #ff8fae, 0 0 46px rgb(255 79 127 / 1), inset 0 0 18px rgb(255 79 127 / .7); } }
+@keyframes lx-vs-pulse { 50% { transform: translate(-50%, -50%) scale(1.08); } }
 .lx-duel-ask { position: absolute; left: 0; right: 0; top: 50%; margin: 0; transform: translateY(44px); text-align: center; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgb(255 246 249 / .75); pointer-events: none; z-index: 2; }
 .lx-duel-arena .lx-duel-photo.win { border-color: #ff4f7f; box-shadow: 0 0 0 3px #ff4f7f, 0 0 50px -6px rgb(255 79 127 / 1); transform: scale(1.02); transition: transform .3s, box-shadow .3s; }
 .lx-duel-arena .lx-duel-photo.win::after { content: ""; position: absolute; left: 0; right: 0; height: 40%; top: -40%; background: linear-gradient(transparent, rgb(255 143 174 / .45), transparent); animation: lx-duel-sweep .8s ease-out forwards; }
@@ -1932,17 +1935,6 @@ button.lx-look-face.on canvas, button.lx-look-face.on .lx-face-img { box-shadow:
   background: conic-gradient(#ff4f7f calc(var(--p) * 1%), rgb(255 255 255 / .1) 0); box-shadow: 0 0 40px -6px rgb(255 79 127 / .8); }
 .lx-duel-ring span { display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: #0b0508; font-size: 30px; font-weight: 900; }
 
-/* Butonul „3D” din Galerie: atrage atenția discret — un contur care se rotește
-   și o strălucire care trece peste text la câteva secunde. */
-.lx-density-btn.lx-3d-btn { position: relative; overflow: hidden; isolation: isolate; border-color: transparent !important; color: #fff !important;
-  background: linear-gradient(#0d070a, #0d070a) padding-box, conic-gradient(from var(--a3d, 0deg), #ff4f7f, #c86bff, #6bd6ff, #ff4f7f) border-box !important;
-  border: 1.5px solid transparent !important; animation: lx-3d-spin 3.2s linear infinite; text-shadow: 0 0 10px rgb(255 79 127 / .9); }
-.lx-density-btn.lx-3d-btn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; z-index: -1;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .22), transparent); animation: lx-3d-shine 3.6s ease-in-out infinite; }
-@property --a3d { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes lx-3d-spin { to { --a3d: 360deg; } }
-@keyframes lx-3d-shine { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
-@media (prefers-reduced-motion: reduce) { .lx-density-btn.lx-3d-btn, .lx-density-btn.lx-3d-btn::after { animation: none; } }
 .lx-firsts-wrong { margin-left: auto; flex: none; align-self: center; padding: 6px 10px; border-radius: 999px; font-size: 12px; color: var(--text-dim); border: 1px solid var(--lx-line); }
 
 /* Setări: secțiune pliabilă (titlul e buton, cu săgeată). */
@@ -2473,7 +2465,7 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx .lx-chip-btn, .lx .lx-card:is(button) { transition: transform .16s var(--lx-spring), background .2s, border-color .2s; }
 .lx :is(button, a, input, [tabindex]):focus-visible { outline: none; box-shadow: var(--lx-focus); }
 /* Intrarea cardurilor pe Azi: lină, pe rând (doar opacitate și o deplasare mică). */
-.lx-today > .lx-card, .lx-today > section { animation: lx-in .32s var(--lx-ease) both; }
+.lx-today > .lx-card, .lx-today > section { animation: lx-in .32s var(--lx-ease) backwards; }
 .lx-today > :nth-child(2) { animation-delay: .03s; } .lx-today > :nth-child(3) { animation-delay: .06s; }
 .lx-today > :nth-child(4) { animation-delay: .09s; } .lx-today > :nth-child(5) { animation-delay: .12s; }
 .lx-today > :nth-child(n+6) { animation-delay: .15s; }
@@ -2768,3 +2760,9 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-studio-infosheet h2 { margin: 4px 0 0; font-size: 22px; }
 .lx-studio-infosheet p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--text-dim, #c9d2e0); }
 .lx-studio-tile-wrap.compact { flex: none; }
+
+/* ───────────────────────── Viteză: straturi și animații (3 dec.) ─────────────────────────
+   Măsurat cu galeria plină (1.500 de poze, CPU încetinit de 4×). */
+/* Fundalul „viu” din styles.concept.css (body::after) stă sub .lx, care are fundal plin:
+   nu se vedea deloc, dar rula la nesfârșit pe un strat cât tot ecranul. */
+body::after { animation: none; display: none; }

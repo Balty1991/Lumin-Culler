@@ -1,7 +1,7 @@
 import { useHoldAnalysis } from './useHoldAnalysis';
 import { recordTwinDecision } from './twin';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/scoreThresholds';
-import { memo, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { memo, startTransition, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { canVoiceSearch, haptic, hdrViewOn, isUltraHdr, setHdrMode, voiceSearch } from '../core/device';
 import { useLx } from './lxStore';
 import { closeWithTransition, openWithTransition } from './viewTransition';
@@ -421,7 +421,8 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
     if (!el) return;
     const io = new IntersectionObserver(entries => {
       // Fără plafon la lungimea de acum: la import lista crește, iar plafonul oprea grila (raportat).
-      if (entries.some(e => e.isIntersecting)) setShown(n => n + PAGE);
+      // Ca tranziție: următoarele dale se pregătesc fără să blocheze derularea în curs.
+      if (entries.some(e => e.isIntersecting)) startTransition(() => setShown(n => n + PAGE));
     }, { rootMargin: '800px' });
     io.observe(el);
     return () => io.disconnect();
@@ -675,23 +676,43 @@ const Tile = memo(function Tile({ p, index, span, delay, sharp, reveal, onOpen }
 function TimeRail({ months, locale, onPick }: { months: number[]; locale: string; onPick: (start: number) => void }) {
   const [active, setActive] = useState(false);
   const [drag, setDrag] = useState<{ y: number; month: number } | null>(null);
-  const [frac, setFrac] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+  const dragging = useRef(false);
+  dragging.current = !!drag;
+  // Poziția mânerului se scrie direct în pagină, o dată pe cadru, fără stare React: înainte,
+  // fiecare cadru de derulare redesena bara (un commit pe cadru, măsurat: ~480 la 8 s de derulare).
   useEffect(() => {
     let t = 0;
-    const off = onAnyScroll(el => {
+    let frame = 0;
+    let on = false;
+    let target: Element | null = null;
+    // Măsurătorile (scrollHeight & co.) se citesc o dată pe cadru, nu la fiecare eveniment:
+    // citite în evenimentul de derulare, forțau o reașezare a paginii (măsurat: ~370 ms pe 8 s).
+    const paint = () => {
+      frame = 0;
+      const el = target, r = rail.current, th = thumb.current;
+      if (!el || !r || !th) return;
       if (el.scrollHeight <= el.clientHeight + 200) return; // derulări mici (rânduri de butoane), nu pagina
+      if (!on) { on = true; setActive(true); }
+      window.clearTimeout(t); t = window.setTimeout(() => { on = false; setActive(false); }, 1400);
+      if (dragging.current) return;
       const max = el.scrollHeight - el.clientHeight;
-      setFrac(max > 0 ? Math.min(1, el.scrollTop / max) : 0);
-      setActive(true); window.clearTimeout(t); t = window.setTimeout(() => setActive(false), 1400);
+      const frac = max > 0 ? Math.min(1, el.scrollTop / max) : 0;
+      th.style.transform = `translateY(${(frac * r.clientHeight).toFixed(1)}px)`;
+    };
+    const off = onAnyScroll(el => {
+      target = el;
+      if (!frame) frame = requestAnimationFrame(paint);
     });
-    return () => { off(); window.clearTimeout(t); };
+    return () => { off(); window.clearTimeout(t); if (frame) cancelAnimationFrame(frame); };
   }, []);
   const pick = (clientY: number) => {
     const r = rail.current?.getBoundingClientRect();
     if (!r) return;
     const f = Math.max(0, Math.min(0.999, (clientY - r.top) / r.height));
     const month = months[Math.floor(f * months.length)];
+    if (thumb.current) thumb.current.style.transform = `translateY(${(clientY - r.top).toFixed(1)}px)`;
     setDrag(d => (d?.month === month ? { ...d, y: clientY - r.top } : { y: clientY - r.top, month }));
     if (drag?.month !== month) onPick(month);
   };
@@ -701,7 +722,7 @@ function TimeRail({ months, locale, onPick }: { months: number[]; locale: string
       onPointerMove={e => { if (drag) pick(e.clientY); }}
       onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
       {months.map((m, i) => <i key={m} style={{ top: `${(i / months.length) * 100}%` }} />)}
-      <span className="lx-rail-thumb" style={{ top: drag ? drag.y : `${frac * 100}%` }} />
+      <span ref={thumb} className="lx-rail-thumb" />
       {drag && <span className="lx-rail-bubble" style={{ top: drag.y }}>{monthLabel(drag.month, locale)}</span>}
     </div>
   );

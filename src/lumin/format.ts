@@ -8,12 +8,28 @@ export function capitalizeFirst(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
+/**
+ * Formatarea datelor (Intl) costă: fiecare `toLocaleDateString` cu opțiuni își face un
+ * formatator nou. Galeria cere aceleași etichete la fiecare randare (zeci de zile și luni),
+ * deci rezultatul se păstrează pe (dată, limbă, fel). Puține valori distincte: plafon simplu.
+ */
+const labelCache = new Map<string, string>();
+function cachedLabel(key: string, make: () => string): string {
+  let v = labelCache.get(key);
+  if (v === undefined) {
+    if (labelCache.size > 4000) labelCache.clear();
+    v = make();
+    labelCache.set(key, v);
+  }
+  return v;
+}
+
 export function dayLabel(start: number, locale: string, month: 'long' | 'short' = 'long'): string {
-  return capitalizeFirst(new Date(start).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month }));
+  return cachedLabel(`d${start}|${locale}|${month}`, () => capitalizeFirst(new Date(start).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month })));
 }
 
 export function monthLabel(start: number, locale: string): string {
-  return capitalizeFirst(new Date(start).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' }));
+  return cachedLabel(`m${start}|${locale}`, () => capitalizeFirst(new Date(start).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' })));
 }
 
 /**
