@@ -2793,3 +2793,11 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
   html[data-text-scale] .lx-wall-seg button span { overflow: visible; }
   html[data-text-scale] .lx-hero.compact > :first-child { display: none; }
 }
+
+/* Tema luminoasă: „✓ Pornit” (verde deschis pe alb, 3:1), titlurile categoriilor din Creații
+   (roz deschis pe alb, 2:1) și butonul „i” (alb pe alb) nu se citeau. */
+.lx-pill.ok { color: var(--pick-text, var(--pick)); }
+:root[data-theme="light"] .lx-studio-cat h3 { color: var(--accent-text); }
+:root[data-theme="light"] .lx-studio-info { color: var(--text); border-color: rgb(16 22 40 / .2); background: rgb(16 22 40 / .05); }
+/* „i”: cercul rămâne mic, dar ținta de atins are 44 px. */
+.lx-studio-info::before { content: ''; position: absolute; inset: -7px; }

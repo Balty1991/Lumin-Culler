@@ -554,11 +554,11 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
         </div>
       )}
       {/* Un singur rând, derulabil, sub filtre (raportat: „dezordine totală” cu cinci rânduri):
-          Galeria 3D, apoi problemele (neclare, ochi închiși), apoi dosarele, la final capturile.
+          întâi problemele (neclare, ochi închiși), apoi dosarele, capturile, la final Galeria 3D:
+          e o plimbare prin poze, nu o unealtă, și nu mai e primul lucru, colorat, de pe ecran.
           „Documente” nu mai e dosar separat: e deja în „Capturi și documente”. */}
       {plain && !folder && (
         <div className="lx-chips lx-folders lx-wall-tools">
-          {list.length > 0 && <button className="lx-chip-btn lx-chip-3d" onClick={() => setTunnel(true)}>✨ {tr('lx.tunnel.title')}</button>}
           {issues.blurry > 0 && (
             <button className={filter === 'blurry' ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => withTransition(() => setFilter(f => f === 'blurry' ? 'all' : 'blurry'))}>
               {tr('lx.wall.blurry')} <b>{issues.blurry}</b>
@@ -579,6 +579,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
               📄 {tr('lx.wall.asideHint')} <b>{asideCount}</b>
             </button>
           )}
+          {list.length > 0 && <button className="lx-chip-btn" onClick={() => setTunnel(true)}>✨ {tr('lx.tunnel.title')}</button>}
         </div>
       )}
       {/* Seriile de ordonat stau în Curățenie: aici galeria începe direct cu pozele (auditul de interfață). */}
