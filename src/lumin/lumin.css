@@ -677,7 +677,7 @@ body.lx-viewer-open .lx-dock-scrim { visibility: hidden; }
 .lx-rail.on { opacity: 1; }
 .lx-rail i { position: absolute; right: 9px; width: 6px; height: 2px; border-radius: 2px; background: rgb(var(--accent-rgb) / .45); }
 .lx-rail-thumb { position: absolute; right: 4px; top: 0; width: 22px; height: 34px; margin-top: -17px; border-radius: 11px; background: var(--lx-grad);
-  box-shadow: 0 6px 18px -6px rgb(var(--accent-rgb) / .8); will-change: transform; }
+  box-shadow: 0 6px 18px -6px rgb(var(--accent-rgb) / .8); }
 .lx-rail-bubble { position: absolute; right: 40px; margin-top: -20px; height: 40px; padding: 0 16px; display: grid; place-items: center; white-space: nowrap;
   border-radius: 20px; font-weight: 700; font-size: 14px; color: #06070a; background: var(--lx-grad); box-shadow: 0 12px 30px -10px rgb(0 0 0 / .8); text-transform: capitalize; }
 
@@ -2813,3 +2813,46 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 /* Fundalul „viu” din styles.concept.css (body::after) stă sub .lx, care are fundal plin:
    nu se vedea deloc, dar rula la nesfârșit pe un strat cât tot ecranul. */
 body::after { animation: none; display: none; }
+
+/* ───────────────────────── Sistem vizual: aceleași stări peste tot (4 dec.) ─────────────────────────
+   1. Două familii de litere, nu trei: titluri în Sora, restul în Inter. Cifrele (contoare, date,
+      etichete mici) erau în JetBrains Mono și arătau ca un ecran de programator lângă textul
+      obișnuit; acum sunt în Inter, cu cifre de lățime egală, ca să nu „danseze” când se schimbă.
+   2. Gradientul de brand rămâne doar unde e o acțiune principală (butonul din mijlocul barei,
+      butoanele „primary”). Ce e ALES (o filă, un filtru, o mărime) are aceeași stare tonală ca
+      fila activă din bara de jos: fond ușor de accent, contur fin, text normal. Înainte, patru
+      rânduri de filtre din Galerie aveau fiecare câte o pastilă cu gradient și nu mai era clar
+      ce e important.
+   3. Ținte de atingere de cel puțin 44 px pe filtre, file și pastile. */
+.lx { --mono: "Inter Variable", var(--sans); }
+.lx :is(.lx-eyebrow, .lx-pill, .lx-stats b, .lx-chip-btn b, .lx-wall-head small, .lx-wall-seg button b, .lx-viewer-count,
+  .lx-sort-title span, .lx-verdict b, .lx-series-more, .lx-density span, .lx-group h2, .lx-pick-score, .lx-grid-score) {
+  font-variant-numeric: tabular-nums;
+}
+.lx .lx-eyebrow { font-weight: 600; }
+.lx .lx-wall-head small { font-size: 13px; color: var(--text-dim); }
+
+html:root .lx :is(.lx-seg button.on, .lx-wall-seg button.on, .lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-sizes button.on) {
+  background: rgb(var(--accent-rgb) / .18);
+  color: var(--text);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .5);
+  text-shadow: none;
+}
+html:root[data-theme="light"] .lx :is(.lx-seg button.on, .lx-wall-seg button.on, .lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-sizes button.on) {
+  background: rgb(var(--accent-rgb) / .1);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .38);
+}
+html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.on) b { background: none; color: inherit; opacity: .85; }
+.lx .lx-chip-btn.lx-chip-3d { font-weight: 650; }
+
+.lx :is(.lx-chip-btn, .lx-wall-seg button, .lx-gal-tabs .lx-seg button, .lx-density-btn) { min-height: 44px; }
+
+/* Rotița în tema luminoasă: era un cerc gri închis, semitransparent, pe un ecran alb. */
+:root[data-theme="light"] .lx .lx-gear { background: rgb(255 255 255 / .9); border-color: var(--line-strong); color: var(--text);
+  box-shadow: 0 6px 16px -10px rgb(16 22 40 / .35); }
+/* Pe Azi rotița stă peste poza poveștii: acolo rămâne închisă, ca pe orice fotografie. */
+:root[data-theme="light"] .lx[data-tab="today"]:has(.lx-stories) .lx-gear { background: rgb(12 10 16 / .45); border-color: rgb(255 255 255 / .16); color: #fff; box-shadow: none; }
+/* Titlurile de categorie din Creații: în tema luminoasă roz-pal pe alb (contrast slab). */
+:root[data-theme="light"] .lx-studio-cat h3 { color: var(--accent-text); }

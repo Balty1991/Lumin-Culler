@@ -30,7 +30,6 @@ import { groupDays } from './days';
 import { learnFromShare } from './signals';
 import { PaneActive, usePacedPhotos, visiblePhotos } from './useLxPhotos';
 import { autoBackupIfDue, markRestoreAsked, restorableBackup, setAutoBackup } from './autoBackup';
-import { Viewer } from './GalleryWall';
 import { superviseUnsure } from './cloud';
 import { autoSortToday, decideRestIfAllowed, summarizeToday } from './autoSort';
 import { markReaderStartedIfLegacy, readWholeGallery, readerStarted, readerStopped } from './galleryReader';
@@ -64,6 +63,9 @@ import { signalAppReady } from '../core/device';
 const TodayPane = memo(TodayScreen);
 const SwipeSort = lazy(() => import('./SwipeSort').then(m => ({ default: m.SwipeSort })));
 const Assistant = lazy(() => import('./Assistant').then(m => ({ default: m.Assistant })));
+// Poza mare vine cu codul Galeriei (mare, cu toate foile ei): adus la prima deschidere sau din
+// timp, cu restul ecranelor, nu la pornire. Pornirea citea și compila tot ce ține de Galerie.
+const Viewer = lazy(() => import('./GalleryWall').then(m => ({ default: m.Viewer })));
 const AppTour = lazy(() => import('./AppTour').then(m => ({ default: m.AppTour })));
 const PremiumPanel = lazy(() => import('../ui/PremiumPanel').then(m => ({ default: m.PremiumPanel })));
 
@@ -625,6 +627,6 @@ function GlobalViewer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewer]);
   if (!viewer || !list.length) return null;
-  return <Viewer list={list} index={Math.min(viewer.index, list.length - 1)}
-    onIndex={i => useLx.setState({ viewer: { ids: viewer.ids, index: i } })} onClose={() => useLx.getState().closeViewer()} />;
+  return <Suspense fallback={null}><Viewer list={list} index={Math.min(viewer.index, list.length - 1)}
+    onIndex={i => useLx.setState({ viewer: { ids: viewer.ids, index: i } })} onClose={() => useLx.getState().closeViewer()} /></Suspense>;
 }

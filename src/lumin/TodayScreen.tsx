@@ -5,7 +5,7 @@ import { storedSampleResult } from './galleryReader';
 import { claimPaywall, setPaywallContext, trialDaysLeft } from './paywallMoment';
 import { formatBytes } from '../core/freedSpace';
 import { listPhotosInRange, readGalleryDateRange, readGalleryOverview, readPhotoFiles } from '../core/nativeMediaLibrary';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TrainingCard } from './TrainingCard';
 import { MIN_LESSONS, countLessons } from './trainingGate';
 import { useLxPhotos } from './useLxPhotos';
@@ -47,7 +47,9 @@ import { RephotoSheet, canRephoto } from './Rephoto';
 import { CapsuleCard } from './Capsule';
 import { ForgottenCard, MissingCard } from './Insights';
 import { BeenHereCard } from './Moments';
-import { StudioStrip } from './Studio';
+// Rândul „Creații” stă în „Mai mult”, strâns: codul Creațiilor (cu toate foile lor) nu mai
+// intră în pornire, vine când se deschide (sau din timp, cu ecranele preîncărcate).
+const StudioStrip = lazy(() => import('./Studio').then(m => ({ default: m.StudioStrip })));
 import { FamilyVote } from './FamilyVote';
 import { LivePhotoSheet } from './LivePhoto';
 import { livePhotoAvailable } from './livePhoto';
@@ -405,7 +407,7 @@ export function TodayScreen() {
       {/* Restul stă strâns: Azi rămâne scurt (cerut de audit: peste 20 de blocuri). */}
       {!beginner && <details className="lx-more">
         <summary>{tr('lx.today.more')}</summary>
-        <StudioStrip />
+        <Suspense fallback={null}><StudioStrip /></Suspense>
         {!showStories && <ForgottenCard />}
         {/* Cifrele zilei („serii / nu păstrez / bonuri”) repetau, în alte cuvinte, rândul de sus. */}
 

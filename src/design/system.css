@@ -98,6 +98,8 @@ html:root[data-theme="light"][data-palette="cherry"] {
   --brand-grad: linear-gradient(135deg, #e11d68 0%, #7c3aed 55%, #0891b2 100%);
   --glass-bg: rgb(255 255 255 / 0.86);
   --glass-border: rgb(16 22 40 / 0.08);
+  /* Umbra cardurilor, pe alb: cea întunecată (făcută pentru fundalul negru) lăsa o pată gri sub fiecare card. */
+  --elev-1: 0 1px 2px rgb(16 22 40 / 0.05), 0 10px 24px -18px rgb(16 22 40 / 0.22);
   --atelier-canvas: #f3f5fb;
   --atelier-panel: #ffffff;
   --atelier-ink: #12141c;
@@ -154,6 +156,15 @@ html:root[data-palette] .btn-accent.big {
   background: var(--brand-grad);
   color: var(--on-grad);
   box-shadow: var(--glow);
+}
+/* Tema luminoasă: textul închis pe mijlocul violet al gradientului avea contrast ~3:1
+   („Verifică 12” pe Azi). Același gradient, cu opriri mai adânci, și text alb: ≥ 4,5:1 pe toată lungimea. */
+html:root[data-theme="light"][data-palette] .lx-btn.primary,
+html:root[data-theme="light"][data-palette] .v3-cta,
+html:root[data-theme="light"][data-palette] .btn-accent.big {
+  background: linear-gradient(135deg, #c2185b 0%, #6d28d9 55%, #0e7490 100%);
+  color: #fff;
+  box-shadow: 0 10px 24px -14px rgb(109 40 217 / 0.6);
 }
 .lx-btn:active:not(:disabled), .v3-cta:active { transform: scale(0.97); }
 
