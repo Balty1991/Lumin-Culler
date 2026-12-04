@@ -553,6 +553,8 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
                     <button key={d} className={density === d ? 'on' : ''} onClick={e => { setDensity(d, e.currentTarget); setWallMore(false); }}>{d}</button>
                   ))}
                 </div>
+                {/* Galeria 3D stă aici, nu în rândul de dosare (raportat: „stau inestetic acolo”). */}
+                {list.length > 0 && <button className="lx-gal-more-item" role="menuitem" onClick={() => { setWallMore(false); setTunnel(true); }}><span>✨ {tr('lx.tunnel.title')}</span></button>}
               </div>
             )}
           </div>
@@ -573,7 +575,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           e o plimbare prin poze, nu o unealtă, și nu mai e primul lucru, colorat, de pe ecran.
           „Documente” nu mai e dosar separat: e deja în „Capturi și documente”. */}
       {plain && !folder && (
-        <div className="lx-chips lx-folders lx-wall-tools">
+        <div className="lx-chips lx-folders lx-wall-tools compact">
           {issues.blurry > 0 && (
             <button className={filter === 'blurry' ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => withTransition(() => setFilter(f => f === 'blurry' ? 'all' : 'blurry'))}>
               {tr('lx.wall.blurry')} <b>{issues.blurry}</b>
@@ -587,7 +589,6 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           {SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).map(f => (
             <button key={f.id} className="lx-chip-btn" onClick={() => setFolder(f)}>{f.emoji} {tr(`lx.folder.${f.id}`)} <b>{folders.get(f.id)}</b></button>
           ))}
-          {list.length > 0 && <button className="lx-chip-btn" onClick={() => setTunnel(true)}>✨ {tr('lx.tunnel.title')}</button>}
         </div>
       )}
       {/* Seriile de ordonat stau în Curățenie: aici galeria începe direct cu pozele (auditul de interfață). */}

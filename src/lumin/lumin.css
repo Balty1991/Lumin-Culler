@@ -2903,3 +2903,10 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 .lx-aside-cta .lx-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
 .lx-aside-cta .lx-btn b { padding: 1px 8px; border-radius: 999px; background: var(--surface-2, rgb(255 255 255 / .08)); font-variant-numeric: tabular-nums; }
 .lx-aside-cta small { font-size: 12.5px; color: var(--text-faint, rgb(255 255 255 / .55)); padding-left: 4px; }
+
+/* Dosarele și filtrele de probleme: etichete mici, pe un rând derulabil, nu butoane mari. */
+.lx-wall-tools.compact { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 6px 0 2px; scrollbar-width: none; }
+.lx-wall-tools.compact::-webkit-scrollbar { display: none; }
+.lx-wall-tools.compact .lx-chip-btn { flex: none; min-height: 36px; padding: 4px 12px; font-size: 13.5px; }
+.lx-wall-tools.compact .lx-chip-btn b { font-size: 12px; }
+.lx-wall-menu .lx-gal-more-item { margin-top: 6px; width: 100%; text-align: left; }
