@@ -39,7 +39,7 @@ import type { PhotoView } from '../state/store';
 import { intlTag, plural } from '../i18n';
 import { reasonsFor, rejectWhyKey } from './reasons';
 import { beautyScore } from './beauty';
-import { PageIntro, SettingsGear } from './PageHead';
+import { SettingsGear } from './PageHead';
 
 // Ordinea filelor urmează folosirea: toate pozele, apoi pe zile (ce a ales AI-ul în fiecare),
 // oamenii, momentele. Sub „⋯”, cele rare, fiecare cu un rând care spune ce arată.
@@ -94,18 +94,17 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
   return (
     <div className="lx-screen">
-      {/* Pe perete, antetul e un singur rând (căutarea + „+”): pozele încep mai sus. */}
+      {/* Același antet pe toate filele (raportat la testul ca utilizator: pe „Poze” titlul și
+          „Adaugă poze” dispăreau, iar antetul sărea la schimbarea filei): rândul care spune ce e
+          ecranul, apoi butoanele; pe „Poze” ele stau lângă căutare. */}
+      {view !== 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
       {view !== 'wall' && (
-        <header className="lx-head">
-          <h1 className="lx-title">{tr('lx.days.title')}</h1>
-          <div className="lx-head-actions">
-            <button className="lx-btn ghost small" onClick={pick}>{tr('lx.addPhotos')}</button>
-            {Capacitor.isNativePlatform() && <SortAllButton small />}
-            <SettingsGear />
-          </div>
-        </header>
+        <div className="lx-gal-actions">
+          <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
+          {Capacitor.isNativePlatform() && <SortAllButton small />}
+          <SettingsGear />
+        </div>
       )}
-      {view !== 'wall' && <PageIntro textKey="lx.page.days.sub" />}
 
       {/* Pe perete: rândul care spune ce e ecranul, apoi căutarea; rotița stă în rândul căutării. */}
       {view === 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}

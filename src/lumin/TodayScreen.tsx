@@ -165,6 +165,31 @@ export function TodayScreen() {
   // import cerut de om rămâne ecranul de progres, ca să se vadă ce se întâmplă.
   const showStories = !busy && stories.length > 0;
   const heroShown = useHeroPick() !== null || showStories;
+  const askInHero = !!today && today.kept.length === 0 && today.waiting.length > 0 && !busy && !focusSample && !today.waiting.some(p => p.status === 'pending' || p.status === 'candidate');
+  const decideCard = today && today.waiting.length > 0 ? (
+    <section className="lx-card lx-decide">
+        <div>
+          <b>{tr(plural(today.waiting.length, 'lx.today.unsure.one', 'lx.today.unsure'), { count: today.waiting.length })}</b>
+          <span>{today.waiting.length * 4 >= 90
+            ? tr('lx.today.unsureSubMin', { minutes: Math.round(today.waiting.length * 4 / 60) })
+            : tr('lx.today.unsureSub', { seconds: Math.max(10, today.waiting.length * 4) })}</span>
+        </div>
+        <div className="lx-decide-actions">
+          <button className="lx-btn primary" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
+          <button className="lx-btn ghost" onClick={() => void (async () => {
+            const ids = today.waiting.filter(p => p.status === 'review').map(p => p.id);
+            const st = useStore.getState();
+            if (st.premiumLocked) { st.gatePremium('acceptAll'); return; }
+            if (!ids.length) { st.setNotice(tr('lx.today.acceptAll.empty')); return; }
+            const ok = await st.askConfirm(tr('lx.today.acceptAll.confirm', { count: ids.length }), { confirmLabel: tr('lx.today.acceptAll') });
+            if (ok) await st.acceptDayPicks(ids);
+          })()}>
+            {tr('lx.today.acceptAll')}{premiumLocked && <b className="lx-pro">PRO</b>}
+          </button>
+        </div>
+      </section>
+  ) : null;
+
   return (
     <div className="lx-screen lx-today">
       {showStories ? (
@@ -215,9 +240,7 @@ export function TodayScreen() {
                 ? tr(plural(today.kept.length, 'lx.today.kept.one', 'lx.today.kept'), { count: today.kept.length })
                 : today.waiting.some(p => p.status === 'pending' || p.status === 'candidate')
                   ? tr('lx.today.keptNone.busy')
-                  : today.waiting.length > 0
-                    ? tr(plural(today.waiting.length, 'lx.today.keptNone.ask.one', 'lx.today.keptNone.ask'), { count: today.waiting.length })
-                    : tr('lx.today.keptNone')}</em>
+                  : tr('lx.today.keptNone')}</em>
             </h1>
             {/* Cifrele zilei spuse pe nume, cu acces la toate pozele (raportat: „scrie 15, dar în
                 dreapta sunt 10, nu mai înțelegi nimic”). */}
@@ -226,6 +249,7 @@ export function TodayScreen() {
               {dayBreakdown(today, tr)} <b>{tr('lx.today.seeAll')} ›</b>
             </button>
             {/* „Nu păstrez” nu înseamnă șters (raportat: „nu e clar ce se șterge”): spus pe față. */}
+            {askInHero && decideCard}
             {today.rejected.length > 0
               ? <p className="lx-sub">{tr('lx.today.outNote')}</p>
               : today.waiting.length === 0 && <p className="lx-sub">{tr('lx.today.allDone')}</p>}
@@ -355,29 +379,8 @@ export function TodayScreen() {
         </section>
       )}
 
-      {today && today.waiting.length > 0 && !busy && !focusSample && (
-        <section className="lx-card lx-decide">
-          <div>
-            <b>{tr(plural(today.waiting.length, 'lx.today.unsure.one', 'lx.today.unsure'), { count: today.waiting.length })}</b>
-            <span>{today.waiting.length * 4 >= 90
-              ? tr('lx.today.unsureSubMin', { minutes: Math.round(today.waiting.length * 4 / 60) })
-              : tr('lx.today.unsureSub', { seconds: Math.max(10, today.waiting.length * 4) })}</span>
-          </div>
-          <div className="lx-decide-actions">
-            <button className="lx-btn primary" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
-            <button className="lx-btn ghost" onClick={() => void (async () => {
-              const ids = today.waiting.filter(p => p.status === 'review').map(p => p.id);
-              const st = useStore.getState();
-              if (st.premiumLocked) { st.gatePremium('acceptAll'); return; }
-              if (!ids.length) { st.setNotice(tr('lx.today.acceptAll.empty')); return; }
-              const ok = await st.askConfirm(tr('lx.today.acceptAll.confirm', { count: ids.length }), { confirmLabel: tr('lx.today.acceptAll') });
-              if (ok) await st.acceptDayPicks(ids);
-            })()}>
-              {tr('lx.today.acceptAll')}{premiumLocked && <b className="lx-pro">PRO</b>}
-            </button>
-          </div>
-        </section>
-      )}
+      {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
+      {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && decideCard}
 
       {/* Antrenamentul doar când nu e deja altceva de făcut aici (citirea, rezultatul, pozele de azi). */}
       {!sortingActive && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0) && <TrainingCard />}
