@@ -636,6 +636,8 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
       {day.series.length > 0 && (
         <section className="lx-section">
           <div className="lx-section-head"><h2>{tr('lx.day.seriesTitle')}</h2></div>
+          {/* Nu sunt poze în plus: aceleași poze, grupate (raportat: „5 sau 6? cea păstrată e din cele 2”). */}
+          <p className="lx-hint">{tr('lx.day.seriesHint')}</p>
           <div className="lx-series-list">
             {day.series.map(s => (
               <button key={s.id} className="lx-series" onClick={() => useLx.getState().openViewer(s.photos.map(p => p.id), s.photos.findIndex(p => p.id === s.best.id))}>
