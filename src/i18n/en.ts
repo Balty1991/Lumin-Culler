@@ -2534,7 +2534,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.select.collage": "Collage",
   "lx.select.reel": "Reel",
   "lx.wall.asideHint": "Screenshots & documents →",
-  "lx.wall.asideLine": "You have {total} photos: {here} here and {count} screenshots and documents, set aside. See them ›",
+  "lx.wall.asideLine": "You have {total} photos: {here} here and {count} screenshots and documents, set aside. See them\u00a0›",
   "lx.wall.blinks": "Eyes closed",
   "lx.wall.blurry": "Blurry",
   "lx.wall.kindEmpty": "Nothing like that.",

@@ -100,7 +100,15 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
           ecranul, apoi butoanele; pe „Poze” ele stau lângă căutare. */}
       {view !== 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
       {view !== 'wall' && (
-        <div className="lx-gal-actions">
+        <div className="lx-search-row lx-gal-actions">
+          {/* Același rând ca pe „Poze”: căutarea în stânga (golul negru arăta neterminat, raportat cu video).
+              Atingerea duce la „Poze” și deschide tastatura. */}
+          <button className="lx-search lx-search-fake" onClick={() => {
+            useLx.getState().setGalleryView('wall');
+            window.setTimeout(() => document.querySelector<HTMLInputElement>('.lx-search input')?.focus(), 120);
+          }}>
+            <span aria-hidden="true">⌕</span><span>{tr('lx.search.placeholder')}</span>
+          </button>
           <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
           {Capacitor.isNativePlatform() && <SortAllButton small />}
           <SettingsGear />

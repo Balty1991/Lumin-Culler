@@ -2886,7 +2886,9 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 
 /* Cardul „la care nu sunt sigur” în interiorul cardului zilei. */
 .lx-hero-text .lx-decide { margin: 10px 0 4px; text-align: left; }
-.lx-gal-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 4px 0 6px; }
+.lx-gal-actions { margin: 4px 0 6px; }
+.lx-search-fake { flex: 1; min-width: 0; color: var(--text-faint, rgb(255 255 255 / .5)); font: inherit; font-size: 15px; text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lx-search-fake > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 
 /* Capturile puse deoparte, la vedere sub filtrele Galeriei. */
 .lx-aside-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 8px 0 2px; padding: 8px 14px; border-radius: 14px;
