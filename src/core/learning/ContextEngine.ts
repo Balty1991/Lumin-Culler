@@ -23,6 +23,7 @@ import { affinity, readEmbeddingMemory, recordEmbeddingDecision, resetEmbeddingM
 import { tagAffinity, readTagMemory, recordTagDecision, resetTagMemory } from './tagMemory';
 import { hasProminentFace, subjectProminence } from '../subjectProminence';
 import { judgedSharpness } from '../qualityJudge';
+import { qualityOf } from '../clip/clipEngine';
 import { t, type Locale } from '../../i18n';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -322,6 +323,11 @@ export const PRIOR_WEIGHTS: FeatureVector = {
  * duritatea luminii, spatiul negativ: nu au o directie universala, vezi
  * comentariile din PRIOR_WEIGHTS).
  */
+/** Sub atât, CLIP vede poza clar mișcată (mai strict decât pragul de confirmare 0,4 de la respingere). */
+const CLIP_BLUR_CAP_AT = 0.3;
+/** Nota maximă a unei poze văzute mișcate: sub pragul de „Păstrez”, deci rămâne „de decis”. */
+const BLUR_SCORE_CAP = 45;
+
 export function priorAnchor(feature: string): number {
   return PRIOR_WEIGHTS[feature] ?? 0;
 }
@@ -962,8 +968,23 @@ export class ContextEngine {
     const priorProbability = Number.isFinite(zPrior) ? 1 / (1 + Math.exp(-zPrior)) : 0.5;
     contributions.sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
 
+    // Al doilea judecător al clarității: noaptea, claritatea măsurată e ridicată ca să nu pedepsească
+    // întunericul, iar fundalul luminat e clar — copiii mișcați, fără fețe găsite, ieșeau „77 din 100”
+    // (raportat). Când CLIP vede clar poza mișcată, nota nu trece de „de decis”. Nu respinge nimic:
+    // doar nu mai lasă o poză neclară să pară reușită. Subiectul confirmat clar (fundal topit) e ocolit.
+    let score = Math.round(probability * 100);
+    let top = contributions.slice(0, 4);
+    const e = analysis.clipEmbedding;
+    if (e && e.length === 512 && analysis.subjectInFocus !== true) {
+      const sharp = qualityOf(e).parts.sharp;
+      if (sharp !== undefined && sharp < CLIP_BLUR_CAP_AT && score > BLUR_SCORE_CAP) {
+        score = BLUR_SCORE_CAP;
+        top = [{ feature: 'sharpness', contribution: -1 }, ...top.filter(f => f.feature !== 'sharpness')].slice(0, 4);
+      }
+    }
+
     return {
-      score: Math.round(probability * 100),
+      score,
       personalDelta: Math.round((probability - priorProbability) * 100),
       probability,
       uncertainty: uncertaintyOf(probability, normalized),
@@ -972,7 +993,7 @@ export class ContextEngine {
         model.sampleCount < COLD_START_SAMPLES ? 'cold'
         : model.sampleCount < TRAINED_SAMPLES ? 'warming'
         : 'trained',
-      topFactors: contributions.slice(0, 4)
+      topFactors: top
     };
   }
 

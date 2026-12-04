@@ -2856,3 +2856,6 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 :root[data-theme="light"] .lx[data-tab="today"]:has(.lx-stories) .lx-gear { background: rgb(12 10 16 / .45); border-color: rgb(255 255 255 / .16); color: #fff; box-shadow: none; }
 /* Titlurile de categorie din Creații: în tema luminoasă roz-pal pe alb (contrast slab). */
 :root[data-theme="light"] .lx-studio-cat h3 { color: var(--accent-text); }
+/* Conturul de focus pe toată pastila, nu pe <select>-ul dinăuntru (raportat: „conturul nu se încadrează”). */
+.lx-gal-when select:focus, .lx-gal-when select:focus-visible { outline: none; box-shadow: none; }
+.lx-gal-when:focus-within { outline: 2px solid rgb(var(--accent-rgb, 255 59 107) / .8); outline-offset: 2px; }

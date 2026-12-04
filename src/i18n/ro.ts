@@ -3677,7 +3677,7 @@ export const ro = {
   "lx.models.confirm": "Descarc motoarele AI (≈224 MB). Pe date mobile poate costa. Continui?",
   "lx.models.dlVision": "Descarc motorul de imagine… {pct}%",
   "lx.models.dlText": "Descarc motorul de căutare… {pct}%",
-  "lx.models.scanning": "Analizez pozele: {done} din {total}",
+  "lx.models.scanning": "Pasul 2: AI-ul se uită mai atent (obiecte, oameni fără față, claritate): {done} din {total}",
   "lx.models.polishing": "Ultimele detalii (zâmbete, descrieri): {done} din {total}",
   "lx.models.polishPrep": "Pregătesc motorul de descrieri (o singură dată)…",
   'lx.enhance.pure': "Fără reparații automate",

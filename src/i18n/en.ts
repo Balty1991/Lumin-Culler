@@ -3591,7 +3591,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.models.confirm": "Download the AI engines (≈224 MB)? On mobile data this may cost. Continue?",
   "lx.models.dlVision": "Downloading image engine… {pct}%",
   "lx.models.dlText": "Downloading search engine… {pct}%",
-  "lx.models.scanning": "Analyzing photos: {done} of {total}",
+  "lx.models.scanning": "Step 2: the AI takes a closer look (objects, people without a face, sharpness): {done} of {total}",
   "lx.models.polishing": "Final touches (smiles, captions): {done} of {total}",
   "lx.models.polishPrep": "Preparing the description engine (once)…",
   'lx.enhance.pure': "No automatic fixes",

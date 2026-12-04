@@ -26,7 +26,19 @@ export async function trainedEnough(): Promise<boolean> {
 /** Refuzurile AI-ului din pozele noi devin „de văzut”, cât timp nu e antrenat. */
 export async function holdRejectsUntilTrained(ids: string[]): Promise<number> {
   if (!ids.length || await trainedEnough()) return 0;
-  return useStore.getState().softenAutoRejects(ids);
+  // Doar pozele cu oameni sau animale așteaptă antrenamentul. Cele fără nimeni (ecran pozat, bon,
+  // cadru mișcat fără subiect) pleacă la „Nu păstrez” de la început — raportat: „nu a avut curaj
+  // să respingă nimic”, 24 „de ales” și 0 scoase. Tot nu se șterge nimic fără om.
+  const byId = new Map(useStore.getState().photos.map(p => [p.id, p]));
+  const living = ids.filter(id => { const p = byId.get(id); return !p || hasLife(p); });
+  return living.length ? useStore.getState().softenAutoRejects(living) : 0;
+}
+
+const LIFE_TAG = /^(child|baby|person|people|girl|boy|man|woman|toddler|selfie|group photo|cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
+/** Oameni sau animale în poză, după orice semn avem (fețe, nume, CLIP, etichete). */
+function hasLife(p: PhotoView): boolean {
+  return p.faceCount > 0 || p.personNames.length > 0 || (p.petNames?.length ?? 0) > 0
+    || (p.contentNotes ?? []).includes('peopleFar') || (p.sceneTags ?? []).some(t => LIFE_TAG.test(t));
 }
 
 /**
