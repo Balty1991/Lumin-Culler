@@ -174,11 +174,13 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
         </div>
       )}
       {/* Filtrul pe dată, pentru toate filele Galeriei (cerut). */}
-      <div className="lx-chips lx-gal-when" role="group" aria-label={tr('lx.aside.when')}>
-        {WHEN.map(w => (
-          <button key={w} className={when === w ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setWhen(w)}>{tr(`lx.aside.when.${w}`)}</button>
-        ))}
-      </div>
+      {/* O singură pastilă, nu un rând întreg: Galeria avea 5 rânduri de comenzi înainte de prima poză. */}
+      <label className={when === 'any' ? 'lx-gal-when' : 'lx-gal-when on'}>
+        <span aria-hidden="true">📅</span>
+        <select value={when} onChange={e => setWhen(e.target.value as When)} aria-label={tr('lx.aside.when')}>
+          {WHEN.map(w => <option key={w} value={w}>{tr(`lx.aside.when.${w}`)}</option>)}
+        </select>
+      </label>
     </div>
   );
 }
