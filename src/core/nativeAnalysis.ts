@@ -243,7 +243,9 @@ function cropFaceBitmap(
 // indiferent ce worker/platforma a produs embeddingul.
 // Ridicat de la 0,55 și cu margine față de următorul om (raportat: copii și adulți amestecați
 // în același album): cel mai apropiat reper singur nu ajunge, mai ales la fețe de copii.
-const NATIVE_RECOGNITION_THRESHOLD = 0.62;
+// Ridicat la 0,67 (raportat 4 dec.: un băiat din grupă intrase în albumul „Selin”): la copii
+// de aceeași vârstă, 0,62 apropia fețe diferite. Mai bine „nu știu” decât un nume greșit.
+const NATIVE_RECOGNITION_THRESHOLD = 0.67;
 const NATIVE_RECOGNITION_MARGIN = 0.05;
 
 function nativeCosineSimilarity(a: number[], b: number[]): number {

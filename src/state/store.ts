@@ -1267,7 +1267,7 @@ async function relabelAnalyses(mapping: Map<string, { id: string; name: string }
 // worker-ul nu poate fi importat aici (ar trage Comlink/@vladmandic/human in
 // thread-ul principal doar pentru o constanta), asa ca pragul e duplicat, ca
 // si cosineSimilarity din core/faceClustering.ts pentru acelasi motiv.
-const RETROACTIVE_MATCH_THRESHOLD = 0.62;
+const RETROACTIVE_MATCH_THRESHOLD = 0.67;
 
 function faceCosineSimilarity(a: number[], b: number[]): number {
   let dot = 0, na = 0, nb = 0;
