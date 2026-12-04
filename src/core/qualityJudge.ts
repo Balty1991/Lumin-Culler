@@ -48,6 +48,8 @@ export interface QualitySignals {
   peakSharpness?: number;
   motionRatio?: number;
   brightLevel?: number;
+  /** Etichetele de scenă: un om fără față găsită (mișcat, din spate) tot om e. */
+  sceneTags?: readonly string[];
 }
 
 /**
@@ -105,7 +107,17 @@ const PEAK_SHARE = 0.8;
  * @param humanSubject cadrul e judecat după un om (implicit: are fețe). ContextEngine
  *   trimite aici „subiect uman prominent”, ca un trecător mic să nu schimbe judecata.
  */
-export function judgedSharpness(a: QualitySignals, humanSubject = a.faceCount > 0): number {
+/** Om în cadru după etichete, chiar fără față găsită (copilul mișcat noaptea, din spate). */
+const PERSON_TAG = /^(child|baby|person|people|girl|boy|man|woman|toddler|selfie|group photo)$/i;
+export function personInFrame(a: Pick<QualitySignals, 'faceCount' | 'sceneTags'>): boolean {
+  return a.faceCount > 0 || (a.sceneTags ?? []).some(t => PERSON_TAG.test(t));
+}
+
+/*
+ * Un om fără față găsită nu e un peisaj: curba blândă și „cele mai clare zone” (felinare, zăpadă)
+ * făceau o poză complet mișcată noaptea, cu un copil, „clară” (raportat de două ori, nota 69–77).
+ */
+export function judgedSharpness(a: QualitySignals, humanSubject = personInFrame(a)): number {
   const gain = darkGain(a.exposure);
   const raw = Math.min(100, Math.max(0, a.sharpness) * gain);
   const shaken = cameraShake(a);

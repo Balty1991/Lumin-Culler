@@ -22,7 +22,7 @@ import { db, type AnalysisRecord, type ContextModelRecord, type EmbeddingMemoryR
 import { affinity, readEmbeddingMemory, recordEmbeddingDecision, resetEmbeddingMemory } from './embeddingMemory';
 import { tagAffinity, readTagMemory, recordTagDecision, resetTagMemory } from './tagMemory';
 import { hasProminentFace, subjectProminence } from '../subjectProminence';
-import { judgedSharpness } from '../qualityJudge';
+import { judgedSharpness, personInFrame } from '../qualityJudge';
 import { qualityOf } from '../clip/clipEngine';
 import { t, type Locale } from '../../i18n';
 
@@ -613,8 +613,9 @@ export function landscapeSharpness(rawSharpness: number): number {
  * `faces` gol cu faceCount > 0 (inregistrari mai vechi, fara cutii salvate)
  * pastreaza comportamentul de dinainte: prominent.
  */
-export function hasProminentSubject(a: Pick<AnalysisRecord, 'faceCount' | 'faces'>): boolean {
-  if (a.faceCount === 0) return false;
+export function hasProminentSubject(a: Pick<AnalysisRecord, 'faceCount' | 'faces'> & { sceneTags?: readonly string[] }): boolean {
+  // Om fără față găsită (mișcat, din spate): judecat ca om, nu ca peisaj (core/qualityJudge.ts).
+  if (a.faceCount === 0) return personInFrame(a);
   if (!a.faces.length) return true;
   return hasProminentFace(a.faces);
 }

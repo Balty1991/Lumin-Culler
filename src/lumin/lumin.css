@@ -2796,7 +2796,7 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 :root[data-theme="light"] .lx-studio-info:active { background: rgb(0 0 0 / .1); }
 /* Ținta atingerii mai mare decât cercul (30 px era greu de nimerit cu degetul). */
 .lx-studio-info::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
-.lx-studio-infosheet { padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+.lx-studio-infosheet { padding: 22px 20px calc(24px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; gap: 10px; }
 .lx-studio-infosheet h2 { margin: 4px 0 0; font-size: 22px; }
 .lx-studio-infosheet p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--text-dim, #c9d2e0); }
 .lx-studio-tile-wrap.compact { flex: none; }
