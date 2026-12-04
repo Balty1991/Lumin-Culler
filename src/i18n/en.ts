@@ -2508,6 +2508,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.work.best": "Your best so far",
   "lx.work.prep": "Setting up AI on your phone",
   "lx.work.prepSub": "Just once. Everything runs here only: your photos never leave the phone.",
+  "lx.work.prepMb": "Downloading the AI engine: {done} of {total} MB · only once. Faster on Wi-Fi.",
   "lx.work.pick": "While I work: which one do you like more?",
   "lx.work.pickDone": "Thanks! I learned from {count} choices.",
   "lx.work.pickLeft": "First photo",

@@ -15,7 +15,7 @@ import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { translateSceneTag } from '../core/sceneTagLabels';
-import { useEngines } from './engines';
+import { ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
 import { WhoIsThis } from './WhoIsThis';
@@ -191,6 +191,7 @@ export function WorkModeOverlay() {
   const models = useModelsState();
   const preparing = !reader && (!!eng.busy || models.phase === 'downloading');
   const prepPct = Math.round(100 * (eng.busy ? eng.progress : models.progress));
+  const prepMb = eng.busy ? ENGINES.find(e => e.id === eng.busy)?.mb : undefined;
   // Citirea n-a pornit deloc (motoare lipsă, acces parțial, nimic nou…): spus pe față, cu ce poți
   // face, nu „Pornesc… 0%” la nesfârșit (raportat cu înregistrare).
   const [block, setBlock] = useState<ReaderBlock | 'slow'>(null);
@@ -240,7 +241,9 @@ export function WorkModeOverlay() {
   useEffect(() => { if (!open) setPairsFinished(false); }, [open]);
   if (!open) return null;
   // Cât întreabă „care îți place mai mult?”, totul încape pe ecran fără derulare (raportat).
-  const pairsOn = !finished && !preparing && live.real.length >= 12;
+  // Perechile încep devreme (de la 6 poze, nu 12: apăreau abia la 69%) și rămân și după ce citirea
+  // s-a terminat, până la cele 3 alegeri (raportat: „doar 2 selecții”, citirea se terminase).
+  const pairsOn = !preparing && live.real.length >= 6 && !(finished && pairsFinished);
   // După cele 3 alegeri, inelul și orbita revin la mărimea lor (rămâneau mici, video 3 dec.).
   const pairsCompact = pairsOn && !pairsFinished;
   const done = reader?.done ?? 0;
@@ -281,6 +284,8 @@ export function WorkModeOverlay() {
           <b className={live.latest && !finished ? 'lx-work-pct over' : 'lx-work-pct'}>{pct}%</b>
         </div>
         <h2>{finished ? tr('lx.work.done') : preparing ? tr('lx.work.prep') : tr(forSample ? 'lx.sample.eyebrow' : 'lx.work.title')}</h2>
+        {/* Cât s-a descărcat, în MB: un minut la 20% părea blocat (raportat; pe date mobile, 89 MB). */}
+        {preparing && prepMb && <p className="lx-work-eta">{tr('lx.work.prepMb', { done: Math.round(prepMb * prepPct / 100), total: prepMb })}</p>}
         <p>{finished ? tr(forSample ? 'lx.sample.doneSub' : 'lx.work.doneSub') : preparing ? tr('lx.work.prepSub') : total ? tr('lx.work.count', { done, total }) : block ? tr(`lx.work.block.${block}`) : tr('lx.work.starting')}</p>
         {devUnlimitedAvailable && !reader && !finished && stage && <small className="lx-hint">🔧 {stage}</small>}
         {block && !finished && (block === 'limited' || block === 'denied'

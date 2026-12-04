@@ -2594,6 +2594,7 @@ export const ro = {
   "lx.work.best": "Cele mai bune ale tale, până acum",
   "lx.work.prep": "Pregătesc AI-ul pe telefon",
   "lx.work.prepSub": "O singură dată. Totul rulează doar aici: pozele tale nu pleacă nicăieri.",
+  "lx.work.prepMb": "Descarc motorul AI: {done} din {total} MB · o singură dată. Pe Wi-Fi merge mai repede.",
   "lx.work.pick": "Cât lucrez: care îți place mai mult?",
   "lx.work.pickDone": "Mulțumesc! Am învățat din {count} alegeri.",
   "lx.work.pickLeft": "Prima poză",
