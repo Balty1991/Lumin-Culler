@@ -21,20 +21,20 @@ async function loadItems(): Promise<Item[]> {
   const [native, mine] = await Promise.all([trashedNativePhotos(), db.trashed.toArray().catch(() => [])]);
   const out = new Map<string, Item>();
   const mineBy = new Map(mine.map(m => [m.uri, m]));
-  for (const n of native) {
-    const m = mineBy.get(n.uri);
-    // Fără jurnalul nostru: ziua mutării e cu 30 de zile înaintea expirării (altfel, cu data
-    // expirării, pozele mutate de altă aplicație ieșeau mereu primele).
-    out.set(n.uri, { uri: n.uri, at: m?.at ?? (n.expiresAt ? n.expiresAt - MONTH : 0), src: n.thumb ? `data:image/jpeg;base64,${n.thumb}` : m?.thumb ? URL.createObjectURL(m.thumb) : undefined });
+  // Doar ce a mutat Cherrypic în coș (jurnalul aplicației), nu tot coșul telefonului: altfel apăreau
+  // și pozele șterse din alte aplicații (raportat: „ar trebui să arate doar ce aplicația a șters”).
+  // Coșul Android, când se poate citi, dă miniatura și spune ce e încă acolo.
+  const nativeBy = new Map(native.map(n => [n.uri, n]));
+  const since = Date.now() - MONTH;
+  for (const m of mine) {
+    const n = nativeBy.get(m.uri);
+    if (native.length && !n) continue; // pus înapoi sau golit de Android
+    if (!native.length && m.at < since) continue;
+    out.set(m.uri, { uri: m.uri, at: m.at, src: n?.thumb ? `data:image/jpeg;base64,${n.thumb}` : m.thumb ? URL.createObjectURL(m.thumb) : undefined });
   }
   if (native.length) {
-    // Coșul se citește: ce e în jurnal și nu mai e în coș a fost pus înapoi sau golit de Android.
-    const gone = mine.filter(m => !out.has(m.uri)).map(m => m.uri);
+    const gone = mine.filter(m => !nativeBy.has(m.uri)).map(m => m.uri);
     if (gone.length) void db.trashed.bulkDelete(gone).catch(() => undefined);
-  } else {
-    // Coșul Android nu se poate citi pe unele telefoane: rămâne jurnalul nostru, doar ultimele 30 de zile.
-    const since = Date.now() - MONTH;
-    for (const m of mine) if (m.at >= since) out.set(m.uri, { uri: m.uri, at: m.at, src: m.thumb ? URL.createObjectURL(m.thumb) : undefined });
   }
   return [...out.values()].sort((a, b) => b.at - a.at);
 }
