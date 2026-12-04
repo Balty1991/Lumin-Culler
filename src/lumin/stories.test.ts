@@ -24,4 +24,13 @@ describe('poveștile de pe Azi', () => {
     expect(buildStories(photos, now, true).some(s => s.kind === 'today')).toBe(false);
     expect(buildStories(photos.slice(0, 2), now).some(s => s.kind === 'today')).toBe(false);
   });
+  it('în sezonul „Anul tău” (decembrie), prima poveste rămâne ziua de azi', () => {
+    const dec = new Date(2026, 11, 3, 20, 0).getTime();
+    const at = (h: number) => new Date(2026, 11, 3, h, 0).getTime();
+    const older = Array.from({ length: 24 }, (_, i) => p(`o${i}`, { capturedAt: new Date(2026, i % 10, 1 + i, 12).getTime(), aiScore: 95 }));
+    const day = [p('d1', { capturedAt: at(9) }), p('d2', { capturedAt: at(11), status: 'review' })];
+    const s = buildStories([...older, ...day], dec, true);
+    expect(s[0].kind).toBe('day');
+    expect(s[0].keptCount).toBe(1);
+  });
 });

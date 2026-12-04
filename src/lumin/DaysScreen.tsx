@@ -118,7 +118,7 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
       {view === 'moments' && <MomentsView />}
 
       {view === 'days' && (days.length === 0 ? (
-        <p className="lx-empty">{tr('lx.days.empty')}</p>
+        <p className="lx-empty">{tr(when === 'any' ? 'lx.days.empty' : 'lx.wall.emptyWhen')}</p>
       ) : (
         <div className="lx-days">
           <DayCards days={days} />
@@ -134,7 +134,7 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
       {view === 'aside' && <ArchiveEntry />}
       {view === 'aside' && (aside.length === 0 ? (
-        <p className="lx-empty">{tr('lx.days.asideEmpty')}</p>
+        <p className="lx-empty">{tr(when === 'any' ? 'lx.days.asideEmpty' : 'lx.wall.emptyWhen')}</p>
       ) : (
         <AsideView aside={aside} />
       ))}
@@ -159,7 +159,7 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
             {tr(`lx.days.view.${v}`)}
           </button>
         ))}
-        <button role="tab" aria-selected={inMore} aria-expanded={more} className={inMore ? 'on' : ''} onClick={() => setMore(m => !m)}>
+        <button role="tab" aria-selected={inMore} aria-expanded={more} aria-label={inMore ? undefined : tr('lx.days.moreViews')} className={inMore ? 'on' : ''} onClick={() => setMore(m => !m)}>
           {inMore ? tr(`lx.days.view.${view}`) : '⋯'}
         </button>
       </div>
@@ -174,11 +174,13 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
         </div>
       )}
       {/* Filtrul pe dată, pentru toate filele Galeriei (cerut). */}
-      <div className="lx-chips lx-gal-when" role="group" aria-label={tr('lx.aside.when')}>
-        {WHEN.map(w => (
-          <button key={w} className={when === w ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setWhen(w)}>{tr(`lx.aside.when.${w}`)}</button>
-        ))}
-      </div>
+      {/* O singură pastilă, nu un rând întreg: Galeria avea 5 rânduri de comenzi înainte de prima poză. */}
+      <label className={when === 'any' ? 'lx-gal-when' : 'lx-gal-when on'}>
+        <span aria-hidden="true">📅</span>
+        <select value={when} onChange={e => setWhen(e.target.value as When)} aria-label={tr('lx.aside.when')}>
+          {WHEN.map(w => <option key={w} value={w}>{tr(`lx.aside.when.${w}`)}</option>)}
+        </select>
+      </label>
     </div>
   );
 }

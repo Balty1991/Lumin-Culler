@@ -168,8 +168,9 @@ function Tile({ tool, onOpen, compact }: { tool: Tool; onOpen: () => void; compa
         {!compact && <button className="lx-studio-info" onClick={() => setInfo(true)} aria-label={tr('lx.studio.info.about', { name: tr(`lx.studio.t.${tool.id}`) })}>i</button>}
       </div>
       {info && createPortal(
-        <div className="lx-sheet-wrap" onClick={() => setInfo(false)}>
-          <div className="lx-sheet lx-studio-infosheet" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+        // `lx` pe fereastră: în afara lui, „Începe” nu-și găsea culorile și apărea ca un dreptunghi gol.
+        <div className="lx lx-sheet-wrap" onClick={() => setInfo(false)}>
+          <div className="lx-sheet lx-studio-infosheet" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${tool.id}`)} onClick={e => e.stopPropagation()}>
             <span className="lx-studio-glyph">{tool.glyph}</span>
             <h2>{tr(`lx.studio.t.${tool.id}`)}</h2>
             <p>{tr(`lx.studio.info.${tool.id}`)}</p>

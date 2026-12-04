@@ -235,6 +235,9 @@ export function WorkModeOverlay() {
     return (real.length >= 8 ? real : photos).slice(-8).reverse();
   }, [photos.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pairsFinished, setPairsFinished] = useState(false);
+  // La o nouă deschidere perechile pornesc de la 1/3, deci și inelul revine la forma lor
+  // (rămânea mare, iar perechea împingea butoanele sub ecran).
+  useEffect(() => { if (!open) setPairsFinished(false); }, [open]);
   if (!open) return null;
   // Cât întreabă „care îți place mai mult?”, totul încape pe ecran fără derulare (raportat).
   const pairsOn = !finished && !preparing && live.real.length >= 12;

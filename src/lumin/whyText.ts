@@ -96,13 +96,20 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
 
   // 5a. Conținutul (înaintea cusururilor tehnice: orizontul nu e motivul principal, raportat), spus concret: „fața e acoperită”, „nu privește spre aparat”, „e departe în cadru”
   // (raportat: „vreau detalii reale de conținut”, nu „nu iese în evidență”).
-  const notes = (p.contentNotes ?? []).filter(n => BAD_NOTES.has(n) === !keep);
-  for (const n of notes.slice(0, 2)) add(tr(`lx.note.${n}`), '', keep ? 'good' : 'bad');
-
+  const allNotes = p.contentNotes ?? [];
   // 5. Ce se vede în poză. Fundalul topit cu subiectul clar nu e „mișcată”.
   const focusOnly = judgedSharpness(p) < 40 && p.subjectInFocus === true;
   const seen = reasonsFor({ ...p, sharpness: focusOnly ? 60 : p.sharpness })
-    .filter(r => r.key !== 'lx.reason.series' && !r.key.startsWith('lx.reason.aside'));
+    .filter(r => r.key !== 'lx.reason.series' && !r.key.startsWith('lx.reason.aside'))
+    // Același lucru nu se spune de două ori: „zâmbește” (din conținut) și „are un zâmbet frumos”;
+    // „privește în jos” și „cineva are ochii închiși” pentru singurul om din poză.
+    .filter(r => !(r.key === 'lx.reason.smile' && allNotes.includes('smiling'))
+      && !(r.key === 'lx.reason.eyesClosed' && p.faceCount === 1 && allNotes.includes('eyesDown')));
+  // „Chipul se vede clar” nu stă lângă „e mișcată”.
+  const blurry = seen.some(r => r.key === 'lx.reason.blurry');
+  const notes = allNotes.filter(n => BAD_NOTES.has(n) === !keep && !(n === 'closeUp' && blurry));
+  for (const n of notes.slice(0, 2)) add(tr(`lx.note.${n}`), '', keep ? 'good' : 'bad');
+
   if (keep && focusOnly) add(tr('lx.why2.focus'), tr('lx.why2.chip.focus'), 'good');
   for (const r of seen.filter(r => r.tone === (keep ? 'good' : 'bad'))) {
     const text = r.key === 'lx.reason.smile' && p.faceCount === 1 ? tr('lx.why2.smileOne') : tr(`${r.key}.why`);
@@ -115,7 +122,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Fără un motiv „mare”: ce anume a tras scorul în jos (sau în sus), spus concret — nu
   // „nu iese în evidență” (raportat: „să spună de ce a respins: conținutul, poziția, contextul”).
   // Om în poză, fără un motiv anume: nu cusururi tehnice ca orizontul, ci momentul (raportat).
-  if (!top.length && !keep && (p.faceCount > 0 || (p.contentNotes ?? []).includes('peopleFar'))) {
+  // Nu când se vede că privește spre aparat sau zâmbește: textul ar spune exact pe dos.
+  if (!top.length && !keep && (p.faceCount > 0 || allNotes.includes('peopleFar'))
+    && !allNotes.includes('lookingAtCamera') && !allNotes.includes('smiling') && p.bestSmile < 0.6) {
     top.push({ text: tr('lx.why.noMoment'), chip: { label: '', tone: 'bad' } });
   }
   if (!top.length) {
@@ -126,7 +135,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     for (const f of factors) top.push({ text: tr(`lx.why${keep ? 'Up' : 'Down'}.${f.feature}`), chip: { label: '', tone: keep ? 'good' : 'bad' } });
   }
   if (!top.length) {
-    top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
+    // Cu oameni în poză, „nu are un subiect clar” ar fi fals: spus cinstit, fără cusur inventat.
+    const people = p.faceCount > 0 || allNotes.includes('peopleFar');
+    top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : people ? 'lx.why.peopleFallbackDrop' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
   }
   const texts = top.map(x => x.text);
   const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];

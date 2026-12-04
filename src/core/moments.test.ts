@@ -65,4 +65,9 @@ describe('moments', () => {
     const list = [0, 0.5, 1, 1.5].map((m, i) => ({ ...photo('d' + i, m, 90 - i), pet: true }));
     expect(momentChanges(list, 'strict').size).toBe(0);
   });
+
+  it('nu aruncă după oră nici oamenii fără față găsită (copilul din spate, cu glugă)', () => {
+    const list = [0, 0.5, 1, 1.5].map((m, i) => ({ ...photo('o' + i, m, 90 - i, 'review'), faceCount: 0, people: true }));
+    expect(momentChanges(list, 'strict').size).toBe(0);
+  });
 });

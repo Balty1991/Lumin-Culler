@@ -2656,6 +2656,8 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-settings .lx-row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
 .lx-settings .lx-row.stack > .lx-seg { width: 100%; box-sizing: border-box; }
 .lx-settings .lx-seg-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+/* Limba: doar română și engleză, câte o jumătate (în grila de 3 rămânea un gol în dreapta). */
+.lx-settings .lx-seg-grid.lx-seg-lang { grid-template-columns: repeat(2, 1fr); }
 .lx-settings .lx-textsize button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 56px; line-height: 1.1; }
 .lx-settings .lx-textsize button small { font-size: 12.5px; font-weight: 600; color: inherit; }
 .lx-settings .lx-foot { font-size: 13px; }
@@ -2671,6 +2673,17 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx .lx-dock-add-label { font-size: 12px; color: var(--text-dim); }
 @media (max-width: 370px) { .lx .lx-dock > button:not(.lx-dock-add) { font-size: 11px; } }
 .lx .lx-gear { width: 44px; height: 44px; }
+/* „Text mare” pe un telefon obișnuit (360–440 px): mărirea întreagă împingea „Creații”
+   afară din ecran și lipea etichetele. Bara crește doar puțin; restul ecranului, cât s-a cerut. */
+.lx-dock { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px minmax(0, 1fr) minmax(0, 1fr); }
+.lx .lx-dock > button:not(.lx-dock-add) { min-width: 0; }
+.lx .lx-dock > button:not(.lx-dock-add) > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  html[data-text-scale="1.15"] .lx-dock { zoom: 0.9; }
+  html[data-text-scale="1.3"] .lx-dock { zoom: 0.8; }
+  html[data-text-scale] .lx-dock { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 68px minmax(0, 1fr) minmax(0, 1fr); padding: 0 4px; }
+  html[data-text-scale] .lx .lx-dock > button:not(.lx-dock-add) { font-size: 12px; padding: 0 2px; }
+}
 
 /* Turul: „Pasul 2 din 8” scris, nu doar puncte. */
 .lx-tour-count { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text-dim); }
@@ -2735,10 +2748,16 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-trashed { display: flex; flex-direction: column; gap: 8px; }
 .lx-trashed > b { font-size: 18px; }
 .lx-trashed > span:not(.lx-eyebrow) { font-size: 13.5px; color: var(--text-dim); }
-.lx-trashed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* `.lx-card > div` face din orice div o coloană flex: grila trebuie să câștige (se vedeau poze cât ecranul, una sub alta). */
+.lx-card.lx-trashed > .lx-trashed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex: none; align-self: stretch; min-width: 0; }
+/* Butoanele pe toată lățimea cardului: altfel „Mută 7 în coș” se rupea pe două rânduri. */
+.lx-card.lx-weekly > .lx-decide-actions, .lx-card.lx-trashed > .lx-decide-actions { align-self: stretch; flex: none; min-width: 0; }
+.lx-card.lx-weekly > .lx-decide-actions .lx-btn, .lx-card.lx-trashed > .lx-decide-actions .lx-btn { white-space: nowrap; }
 .lx-trashed-grid button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2); cursor: pointer; }
 .lx-trashed-grid button img, .lx-trashed-grid .lx-thumb-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
-.lx-trashed-grid button.on { box-shadow: 0 0 0 3px var(--pick, #4ade80) inset; }
+/* Conturul peste poză (umbra „inset” rămânea sub imagine și nu se vedea ce ai ales). */
+.lx-trashed-grid button.on { outline: 3px solid var(--pick, #4ade80); outline-offset: -3px; }
+.lx-trashed-grid button.on img { opacity: .82; }
 .lx-trashed-grid button i { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; background: var(--pick, #4ade80); color: #062; }
 /* Informația AI stă SUB poză, nu peste ea (raportat: „la unele poze info acoperă poza”):
    cardul e o coloană, poza ia cât loc rămâne și se vede întreagă deasupra textului. */
@@ -2747,8 +2766,13 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-card-photo.top .lx-card-ai { position: relative; left: auto; right: auto; bottom: auto; margin: 0 10px 10px; flex: none; }
 
 /* Capturi și acte: filtrul pe dată și luna deasupra fiecărui grup. */
-.lx-gal-when { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 8px 0 4px; scrollbar-width: none; }
-.lx-gal-when .lx-chip-btn { flex: none; }
+.lx-gal-when { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 2px; padding: 0 12px; min-height: 40px; border-radius: 999px;
+  border: 1px solid var(--lx-line); background: var(--surface-2, rgb(255 255 255 / .05)); color: var(--text); font-size: 14px; font-weight: 600; }
+.lx-gal-when.on { border-color: rgb(var(--accent-rgb, 255 59 107) / .7); }
+.lx-gal-when select { appearance: none; -webkit-appearance: none; background: none; border: 0; color: inherit; font: inherit; padding: 8px 18px 8px 0; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 6px center, right 1px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.lx-gal-when select option { color: #111; }
 .lx-grid .lx-aside-month { grid-column: 1 / -1; margin: 10px 2px 2px; font-size: 14px; font-weight: 700; color: var(--text-dim); text-transform: capitalize; }
 /* Creații: butonul „i” pe fiecare dală și fereastra cu explicația pe larg. */
 .lx-studio-tile-wrap { position: relative; display: flex; }
@@ -2756,10 +2780,33 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-studio-info { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .22);
   background: rgb(255 255 255 / .08); color: #fff; font: italic 700 15px/1 Georgia, serif; display: grid; place-items: center; cursor: pointer; }
 .lx-studio-info:active { background: rgb(255 255 255 / .2); }
+/* Tema luminoasă: „i” alb pe dala albă nu se vedea deloc. */
+:root[data-theme="light"] .lx-studio-info { color: var(--text); border-color: rgb(0 0 0 / .16); background: rgb(0 0 0 / .04); }
+:root[data-theme="light"] .lx-studio-info:active { background: rgb(0 0 0 / .1); }
+/* Ținta atingerii mai mare decât cercul (30 px era greu de nimerit cu degetul). */
+.lx-studio-info::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
 .lx-studio-infosheet { padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
 .lx-studio-infosheet h2 { margin: 4px 0 0; font-size: 22px; }
 .lx-studio-infosheet p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--text-dim, #c9d2e0); }
 .lx-studio-tile-wrap.compact { flex: none; }
+
+/* „Text mare” pe telefon: nimic tăiat. Comutatoarele (Tema, Text mare) nu mai taie
+   cuvintele: butonul e cel puțin cât cel mai lung cuvânt, iar la nevoie trece pe rândul
+   următor; filtrul pozelor (Toate / Păstrate / De ales / Nu păstrez) stă pe două rânduri;
+   pe cardul zilei, globul decorativ lasă loc textului. */
+@media (max-width: 480px) {
+  html[data-text-scale] .lx-seg:not(.scroll) { flex-wrap: wrap; }
+  html[data-text-scale] .lx-seg:not(.scroll) button { flex: 1 1 0; min-width: min-content; height: auto; min-height: 40px; padding: 4px 6px; white-space: normal; line-height: 1.15; }
+  html[data-text-scale] .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 2px; }
+  html[data-text-scale] .lx-wall-seg button { flex-direction: row; gap: 4px; min-height: 40px; padding: 0 4px; }
+  html[data-text-scale] .lx-wall-seg button span { overflow: visible; }
+  html[data-text-scale] .lx-hero.compact > :first-child { display: none; }
+}
+
+/* Tema luminoasă: „✓ Pornit” (verde deschis pe alb, 3:1), titlurile categoriilor din Creații
+   (roz deschis pe alb, 2:1) nu se citeau. */
+.lx-pill.ok { color: var(--pick-text, var(--pick)); }
+:root[data-theme="light"] .lx-studio-cat h3 { color: var(--accent-text); }
 
 /* ───────────────────────── Viteză: straturi și animații (3 dec.) ─────────────────────────
    Măsurat cu galeria plină (1.500 de poze, CPU încetinit de 4×). */
