@@ -564,7 +564,6 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
         <button className="lx-aside-line" onClick={() => useLx.getState().setGalleryView('aside')}>
           <span aria-hidden="true">📄</span>
           <span>{tr('lx.wall.asideLine', { count: asideCount, total: photos.length, here: photos.length - asideCount })}</span>
-          <b aria-hidden="true">›</b>
         </button>
       )}
       {/* Un singur rând, derulabil, sub filtre (raportat: „dezordine totală” cu cinci rânduri):
