@@ -558,6 +558,15 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           </div>
         </div>
       )}
+      {/* Capturile și documentele puse deoparte, la vedere sub filtre (raportat: „ar trebui arătat undeva
+          că ai capturile puse deoparte”; „Toate 543” nu le numără, iar butonul lor era ascuns în rândul derulabil). */}
+      {plain && !folder && asideCount > 0 && (
+        <button className="lx-aside-line" onClick={() => useLx.getState().setGalleryView('aside')}>
+          <span aria-hidden="true">📄</span>
+          <span>{tr('lx.wall.asideLine', { count: asideCount, total: photos.length, here: photos.length - asideCount })}</span>
+          <b aria-hidden="true">›</b>
+        </button>
+      )}
       {/* Un singur rând, derulabil, sub filtre (raportat: „dezordine totală” cu cinci rânduri):
           întâi problemele (neclare, ochi închiși), apoi dosarele, capturile, la final Galeria 3D:
           e o plimbare prin poze, nu o unealtă, și nu mai e primul lucru, colorat, de pe ecran.
@@ -577,13 +586,6 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           {SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).map(f => (
             <button key={f.id} className="lx-chip-btn" onClick={() => setFolder(f)}>{f.emoji} {tr(`lx.folder.${f.id}`)} <b>{folders.get(f.id)}</b></button>
           ))}
-          {/* „Toate” nu numără capturile și documentele: le spunem unde sunt (raportat:
-              „De ce în Galerie apar 364, dar ele sunt 1615?”). */}
-          {asideCount > 0 && filter === 'all' && (
-            <button className="lx-chip-btn" onClick={() => useLx.getState().setGalleryView('aside')}>
-              📄 {tr('lx.wall.asideHint')} <b>{asideCount}</b>
-            </button>
-          )}
           {list.length > 0 && <button className="lx-chip-btn" onClick={() => setTunnel(true)}>✨ {tr('lx.tunnel.title')}</button>}
         </div>
       )}
