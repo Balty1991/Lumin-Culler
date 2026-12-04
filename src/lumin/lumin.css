@@ -2910,3 +2910,4 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 .lx-wall-tools.compact .lx-chip-btn { flex: none; min-height: 36px; padding: 4px 12px; font-size: 13.5px; }
 .lx-wall-tools.compact .lx-chip-btn b { font-size: 12px; }
 .lx-wall-menu .lx-gal-more-item { margin-top: 6px; width: 100%; text-align: left; }
+.lx-sample-kept { font-weight: 600; }

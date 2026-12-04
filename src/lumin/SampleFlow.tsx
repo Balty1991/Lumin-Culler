@@ -14,6 +14,8 @@ import { lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, stor
 import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
+import { photoTime } from './days';
+import { intlTag } from '../i18n';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
@@ -38,6 +40,7 @@ export function SampleResultCard() {
   const reader = useLx(s => s.reader);
   const setTab = useLx(s => s.setTab);
   const photos = useLxPhotos();
+  const locale = useStore(s => s.locale);
   const result = live ?? storedSampleResult();
   // Pentru toată galeria: Android să nu oprească citirea când omul iese din aplicație.
   const [battery, setBattery] = useState<BatteryRestriction>('unknown');
@@ -58,7 +61,13 @@ export function SampleResultCard() {
     // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
     const withPeople = kept.filter(p => (p.faceCount ?? 0) > 0);
     const best = [...(withPeople.length >= 2 ? withPeople : kept)].sort((a, b) => b.aiScore - a.aiScore);
+    // Ce a fost verificat, spus pe față: perioada și din ce e făcut numărul (raportat: „acasă spune
+    // 72, în galerie 76, și nu spune ce sunt cele 72, de când, de unde”).
+    const times = mine.map(photoTime).filter(t => t > 0).sort((a, b) => a - b);
     return {
+      ids: [...mine].sort((a, b) => photoTime(b) - photoTime(a)).map(p => p.id),
+      from: times[0], to: times[times.length - 1],
+      real: real.length,
       total: mine.length,
       kept: kept.length,
       series: seriesExtras(real).extras.length,
@@ -69,6 +78,7 @@ export function SampleResultCard() {
     };
   }, [result, photos]);
   if (!result || !sum || reader) return null;
+  const fmtDay = (t: number) => new Date(t).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' });
   const full = () => {
     setSampleResult(null);
     setWorkMode(true);
@@ -77,14 +87,19 @@ export function SampleResultCard() {
   const facts = [
     sum.series > 0 && tr('lx.sample.series', { count: sum.series }),
     sum.blurry > 0 && tr('lx.sample.blurry', { count: sum.blurry }),
-    sum.blinks > 0 && tr('lx.sample.blinks', { count: sum.blinks }),
-    sum.aside > 0 && tr('lx.sample.aside', { count: sum.aside })
+    sum.blinks > 0 && tr('lx.sample.blinks', { count: sum.blinks })
   ].filter(Boolean) as string[];
   return (
     <section className="lx-card lx-sample" role="status">
       <span className="lx-eyebrow">{tr('lx.sample.eyebrow')}</span>
-      <b className="lx-sample-title">{tr('lx.sample.title', { total: sum.total, kept: sum.kept })}</b>
-      {result.left > 0 && <span className="lx-sample-partial">{tr('lx.sample.partial', { total: sum.total, left: result.left })}</span>}
+      <b className="lx-sample-title">{tr('lx.sample.title2', { total: sum.total })}</b>
+      <span className="lx-sample-partial">
+        {sum.from && sum.to ? tr('lx.sample.range', { from: fmtDay(sum.from), to: fmtDay(sum.to) }) + ' ' : ''}
+        {tr('lx.sample.made', { real: sum.real, aside: sum.aside })}
+      </span>
+      <span className="lx-sample-kept">{tr('lx.sample.keptLine', { kept: sum.kept, real: sum.real })}</span>
+      {result.left > 0 && <span className="lx-sample-partial">{tr('lx.sample.partial2', { left: result.left })}</span>}
+      <button className="lx-link" onClick={() => useLx.getState().openViewer(sum.ids, 0)}>{tr('lx.sample.seeThese', { total: sum.total })} ›</button>
       {facts.length > 0 && <div className="lx-sample-facts">{facts.map(f => <span key={f}>{f}</span>)}</div>}
       {sum.best.length > 0 && (
         <div className="lx-sample-best" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
