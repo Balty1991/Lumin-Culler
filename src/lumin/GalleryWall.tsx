@@ -1086,6 +1086,11 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
               <button className="danger" onClick={() => void deleteRejectedPhotos([p.id], { includeAside: true, anyStatus: true }).then(r => {
                 if (!r.deleted) return;
                 if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2));
+                // Ai șters o captură: mai sunt altele la fel? Spus o dată, cu unde le găsești (ca Google, după ștergeri manuale).
+                if (p.aside) {
+                  const more = useStore.getState().photos.filter(x => x.aside === p.aside && x.id !== p.id && x.mediaUri).length;
+                  if (more >= 3) useStore.getState().setNotice(tr('lx.viewer.moreLikeThis', { count: more }));
+                }
               })}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}<small>{tr('lx.more.d.delete')}</small></button>
             )}
           </div>

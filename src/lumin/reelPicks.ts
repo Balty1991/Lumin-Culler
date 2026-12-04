@@ -7,10 +7,12 @@
 import type { PhotoView } from '../state/store';
 import { photoTime } from './days';
 import { beautyScore } from './beauty';
+import { withoutHidden } from './hiddenPeople';
 
 const DAY = 86_400_000;
 
-export function reelPicks(photos: readonly PhotoView[], max = 12, now = Date.now()): string[] {
+export function reelPicks(allPhotos: readonly PhotoView[], max = 12, now = Date.now()): string[] {
+  const photos = withoutHidden(allPhotos);
   const kept = photos.filter(p => p.status === 'selected' && !p.aside);
   const within = (days: number) => kept.filter(p => photoTime(p) >= now - days * DAY);
   let pool = within(7);

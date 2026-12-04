@@ -40,6 +40,7 @@ import { intlTag, plural } from '../i18n';
 import { reasonsFor, rejectWhyKey } from './reasons';
 import { beautyScore } from './beauty';
 import { SettingsGear } from './PageHead';
+import { hiddenPeople, setPersonHidden } from './hiddenPeople';
 
 // Ordinea filelor urmează folosirea: toate pozele, apoi pe zile (ce a ales AI-ul în fiecare),
 // oamenii, momentele. Sub „⋯”, cele rare, fiecare cu un rând care spune ce arată.
@@ -482,6 +483,7 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
       {!editing && <FaceCheckButton name={name} />}
       {!editing && <FindPersonButton name={name} count={list.length} />}
       {!editing && <SharePersonButton name={name} list={list} />}
+      {!editing && <HidePersonToggle name={name} />}
       {!editing && canMakePhoneAlbums() && list.some(p => p.status === 'selected') && (
         <button className="lx-btn ghost wide" onClick={() => void copyToPhoneAlbum(name, list.filter(p => p.status === 'selected'))}>{tr('lx.phone.personAlbum', { name })}</button>
       )}
@@ -751,5 +753,16 @@ function SharePersonButton({ name, list }: { name: string; list: PhotoView[] }) 
         else useStore.getState().setNotice(tr('lx.recap.failed'));
       })().catch(() => undefined).finally(() => setBusy(false));
     }}>{busy ? '…' : tr('lx.people.collage', { name })}</button>
+  );
+}
+
+/** „Nu-l arăta în amintiri”: pozele rămân, doar nu mai apar în povești și în filmele făcute singure. */
+function HidePersonToggle({ name }: { name: string }) {
+  const tr = useTr();
+  const [hidden, setHidden] = useState(() => hiddenPeople().has(name));
+  return (
+    <button className="lx-btn ghost wide" onClick={() => { setPersonHidden(name, !hidden); setHidden(!hidden); useStore.getState().setNotice(tr(hidden ? 'lx.hidePerson.shown' : 'lx.hidePerson.hidden', { name })); }}>
+      {tr(hidden ? 'lx.hidePerson.show' : 'lx.hidePerson.hide', { name })}
+    </button>
   );
 }

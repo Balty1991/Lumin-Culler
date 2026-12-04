@@ -11,6 +11,7 @@ import { onThisDay } from './momentAlbums';
 import { yearSeason, yearStats } from './yearStats';
 import { beautyScore } from './beauty';
 import { coverable } from './coverable';
+import { withoutHidden } from './hiddenPeople';
 
 export type StoryKind = 'year' | 'today' | 'day' | 'lastDay' | 'memory' | 'best' | 'waiting' | 'series' | 'person' | 'forgotten';
 export interface Story {
@@ -44,7 +45,9 @@ const coverOf = (list: readonly PhotoView[]): PhotoView => {
   return [...(people.length ? people : pool)].sort(byScore)[0];
 };
 
-export function buildStories(photos: readonly PhotoView[], now = Date.now(), ritualDoneToday = false): Story[] {
+export function buildStories(allPhotos: readonly PhotoView[], now = Date.now(), ritualDoneToday = false): Story[] {
+  // Oamenii ascunși din amintiri nu apar în povești (lumin/hiddenPeople.ts).
+  const photos = withoutHidden(allPhotos);
   const out: Story[] = [];
   const used = new Set<string>();
   const push = (s: Story) => { if (!used.has(s.cover.id)) { used.add(s.cover.id); out.push(s); } };
