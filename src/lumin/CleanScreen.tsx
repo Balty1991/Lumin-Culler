@@ -14,6 +14,7 @@ import { FolderClean } from './FolderClean';
 import { BurstTidy } from './BurstTidy';
 import { PageIntro } from './PageHead';
 import { autopilotKeeps } from '../state/batchOps';
+import { TrustReport } from './TrustReport';
 
 /**
  * lumin/CleanScreen.tsx
@@ -72,6 +73,8 @@ export function CleanScreen() {
       <VideoCleanup />
       <RecentlyTrashed />
       <FreedCard />
+      {/* Dovezile, lângă „Cum se șterge”: ce a făcut AI-ul și cum te-a protejat (trustReport.ts). */}
+      <TrustReport />
       {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
       <section className="lx-clean-how">
         <b>{tr('lx.clean.how.title')}</b>

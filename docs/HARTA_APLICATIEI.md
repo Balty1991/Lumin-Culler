@@ -148,6 +148,7 @@ cardurile care au ceva de arătat:
 | Curățenia casei | „Nu păstrez” rămase în lunile trecute; capturi vechi de 30+ zile; copii identice |
 | Clipuri video | copii ale aceluiași clip, clipuri de o clipă, cele mai mari |
 | Spațiu eliberat | cât ai eliberat până acum |
+| Raportul de încredere | cifre verificabile: poze cu oamenii tăi ținute departe de ștergerea în bloc, poze lăsate ție când AI-ul n-a fost sigur, respingeri verificate și salvate de tine, câte se mai pot pune înapoi; garanția „nimic fără Da-ul tău” |
 | Cum se șterge | cei trei pași, spuși o dată |
 
 ### Creații (`Studio.tsx`)
