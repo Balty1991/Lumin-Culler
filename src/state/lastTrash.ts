@@ -22,9 +22,14 @@ export function onLastTrash(l: Listener): () => void {
  * (lumin/TrashPreview.tsx) arată exemple și cere „Da”. Fără gardă înregistrată
  * (teste, vechea interfață), ștergerea merge ca înainte.
  */
-type Guard = (ids: string[]) => Promise<boolean>;
+/**
+ * Răspunsul: `false` = nu atinge nimic; `true` = pleacă toate; `{ keep }` = pleacă toate în afară
+ * de acestea (omul a atins o poză în previzualizare ca s-o păstreze).
+ */
+export type TrashVerdict = boolean | { keep: string[] };
+type Guard = (ids: string[]) => Promise<TrashVerdict>;
 let guard: Guard | null = null;
 export function setTrashGuard(g: Guard | null): void { guard = g; }
-export async function passTrashGuard(ids: string[]): Promise<boolean> {
+export async function passTrashGuard(ids: string[]): Promise<TrashVerdict> {
   return guard ? guard(ids) : true;
 }

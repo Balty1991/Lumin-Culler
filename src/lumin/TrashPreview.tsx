@@ -1,46 +1,98 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { setTrashGuard } from '../state/lastTrash';
+import { setTrashGuard, type TrashVerdict } from '../state/lastTrash';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { formatBytes } from '../core/freedSpace';
+import { hasPeople, trashBreakdown } from './trashBreakdown';
 
 /**
  * lumin/TrashPreview.tsx
- * „Uite ce mut în coș”: înainte ca mai mult de 10 poze să plece deodată, 12
- * exemple (cele mai bune dintre ele întâi — dacă vreuna nu trebuia, se vede
- * imediat), cu totalul și spațiul eliberat. „Da” le mută, „Nu” nu atinge nimic.
+ * „Uite ce mut în coș”: înainte ca mai mult de 10 poze să plece deodată, DE CE pleacă
+ * (pe grupuri: mișcate, dubluri, alese de tine…) și 12 exemple: întâi cele cu oameni,
+ * apoi cele mai reușite. Dacă vreuna nu trebuia, o atingi și rămâne (trece la Păstrez,
+ * iar AI-ul învață din asta); restul pleacă. „Nu” nu atinge nimic.
+ * Cercetarea (docs/cercetare/piata-2026.md): frica nr. 1 din recenziile concurenței e
+ * ștergerea greșită; o listă de „N poze” nu o liniștește, motivele și „salvează-o” da.
  */
 const MIN_PREVIEW = 10;
 
 export function TrashPreviewHost() {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const [req, setReq] = useState<{ ids: string[]; resolve: (ok: boolean) => void } | null>(null);
+  const [req, setReq] = useState<{ ids: string[]; resolve: (v: TrashVerdict) => void } | null>(null);
+  const [keep, setKeep] = useState<Set<string>>(() => new Set());
   useEffect(() => {
-    setTrashGuard(ids => (ids.length <= MIN_PREVIEW ? Promise.resolve(true) : new Promise(resolve => setReq({ ids, resolve }))));
+    setTrashGuard(ids => (ids.length <= MIN_PREVIEW ? Promise.resolve(true) : new Promise(resolve => {
+      setKeep(new Set());
+      setReq({ ids, resolve });
+    })));
     return () => setTrashGuard(null);
   }, []);
-  if (!req) return null;
-  const byId = new Map(useStore.getState().photos.map(p => [p.id, p]));
-  const list = req.ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
-  const sample = [...list].sort((a, b) => b.aiScore - a.aiScore).slice(0, 12);
-  const bytes = list.reduce((n, p) => n + (p.sizeBytes ?? 0), 0);
-  const answer = (ok: boolean) => { req.resolve(ok); setReq(null); };
+  const view = useMemo(() => {
+    if (!req) return null;
+    const byId = new Map(useStore.getState().photos.map(p => [p.id, p]));
+    const list = req.ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
+    return { list, byId, ...trashBreakdown(list) };
+  }, [req]);
+  if (!req || !view) return null;
+  const going = view.list.filter(p => !keep.has(p.id));
+  const bytes = going.reduce((n, p) => n + (p.sizeBytes ?? 0), 0);
+  const toggle = (id: string) => setKeep(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const answer = (ok: boolean) => {
+    if (ok && keep.size > 0) {
+      // Atinsă = „asta rămâne”: decizia omului, ca un „Păstrez” dat din sortare (și AI-ul învață).
+      const setStatus = useStore.getState().setStatus;
+      for (const id of keep) void setStatus(id, 'selected');
+      req.resolve({ keep: [...keep] });
+    } else {
+      req.resolve(ok);
+    }
+    setReq(null);
+  };
   return createPortal(
     <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={() => answer(false)}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
-        <h2>🗑 {tr('lx.trashCheck.title', { count: list.length })}</h2>
-        <p className="lx-hint">{tr('lx.trashCheck.sub', { size: formatBytes(bytes, locale) })}</p>
-        <div className="lx-video-grid">
-          {sample.map(p => (
-            <div key={p.id} className="lx-video-cell"><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></div>
+        <h2>🗑 {tr('lx.trashCheck.title', { count: going.length })}</h2>
+        <div className="lx-chips lx-trash-why" aria-label={tr('lx.trashCheck.whyLabel')}>
+          {view.groups.map(g => (
+            <span key={g.kind} className="lx-chip">{tr(`lx.trashCheck.kind.${g.kind}`, { count: g.count })}</span>
           ))}
         </div>
+        {view.withPeople > 0 && <p className="lx-hint lx-trash-people">👤 {tr('lx.trashCheck.people', { count: view.withPeople })}</p>}
+        <p className="lx-hint">{tr('lx.trashCheck.sub', { size: formatBytes(bytes, locale) })}</p>
+        <div className="lx-video-grid">
+          {view.sample.map(id => {
+            const p = view.byId.get(id);
+            if (!p) return null;
+            const kept = keep.has(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={kept ? 'lx-video-cell lx-trash-kept' : 'lx-video-cell'}
+                aria-pressed={kept}
+                aria-label={tr(kept ? 'lx.trashCheck.keptLabel' : 'lx.trashCheck.keepLabel')}
+                onClick={() => toggle(id)}
+              >
+                <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
+                {hasPeople(p) && !kept && <span className="lx-trash-badge" aria-hidden="true">👤</span>}
+                {kept && <span className="lx-trash-keep">{tr('lx.trashCheck.kept')}</span>}
+              </button>
+            );
+          })}
+        </div>
+        {keep.size > 0 && <p className="lx-hint">{tr('lx.trashCheck.keeping', { count: keep.size })}</p>}
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={() => answer(false)}>{tr('lx.trashCheck.no')}</button>
-          <button className="lx-btn danger" onClick={() => answer(true)}>{tr('lx.trashCheck.yes', { count: list.length })}</button>
+          {going.length > 0
+            ? <button className="lx-btn danger" onClick={() => answer(true)}>{tr('lx.trashCheck.yes', { count: going.length })}</button>
+            : <button className="lx-btn primary" onClick={() => answer(true)}>{tr('lx.trashCheck.keepAll')}</button>}
         </div>
       </div>
     </div>,

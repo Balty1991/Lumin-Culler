@@ -4331,7 +4331,7 @@ export const useStore = create<AppState>((set, get) => ({
     const familyCount = bulk ? picked.deletable.filter(p => autopilotKeeps(p) === 'family').length : 0;
     const keptAside = (p: PhotoView) => autopilotKeeps(p) === 'aside' && !opts?.includeAside;
     const asideCount = bulk ? picked.deletable.filter(keptAside).length : 0;
-    const deletable = bulk ? picked.deletable.filter(p => autopilotKeeps(p) !== 'family' && !keptAside(p)) : picked.deletable;
+    let deletable = bulk ? picked.deletable.filter(p => autopilotKeeps(p) !== 'family' && !keptAside(p)) : picked.deletable;
     const skippedCount = picked.skippedCount + familyCount + asideCount;
     if (!deletable.length) {
       if (bulk && (familyCount > 0 || asideCount > 0)) {
@@ -4358,7 +4358,15 @@ export const useStore = create<AppState>((set, get) => ({
     // gratuita, oricat de mult ai de golit.
 
     // Întâi omul vede ce pleacă (pentru loturile mari) — vezi state/lastTrash.ts.
-    if (!(await passTrashGuard(deletable.map(p => p.id)))) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
+    const verdict = await passTrashGuard(deletable.map(p => p.id));
+    if (!verdict) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
+    // Pozele atinse în previzualizare („păstrez-o”) au fost deja trecute la Păstrez de interfață;
+    // aici doar nu mai pleacă. Dacă le-a păstrat pe toate, nu deschidem dialogul Android degeaba.
+    if (verdict !== true) {
+      const spared = new Set(verdict.keep);
+      deletable = deletable.filter(p => !spared.has(p.id));
+      if (!deletable.length) return { deleted: 0, skipped: skippedCount, cancelled: false };
+    }
     let result: { cancelled: boolean; skippedUris: string[]; favorites?: string[] };
     try {
       result = await deleteNativePhotos(deletable.map(p => p.mediaUri!));

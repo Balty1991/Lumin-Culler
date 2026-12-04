@@ -925,6 +925,13 @@ body.lx-viewer-open .lx-hero-media img { animation-play-state: paused; }
 .lx-video-cell { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-3); }
 .lx-video-cell img, .lx-video-cell .lx-thumb-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lx-video-cell.chosen { box-shadow: 0 0 0 3px var(--reject); }
+/* Previzualizarea coșului: de ce pleacă, pozele cu oameni marcate, cele atinse rămân. */
+.lx-trash-why { margin: 2px 0 6px; }
+.lx-trash-people { color: var(--text); }
+.lx-trash-badge { position: absolute; top: 4px; left: 4px; font-size: 12px; line-height: 1; padding: 3px 5px; border-radius: 8px; background: rgb(6 7 10 / .6); }
+.lx-video-cell.lx-trash-kept { box-shadow: 0 0 0 3px var(--pick); }
+.lx-video-cell.lx-trash-kept img { opacity: .55; }
+.lx-trash-keep { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 12px; font-weight: 700; color: #06070a; background: var(--pick); border-radius: 6px; padding: 2px 4px; text-align: center; }
 .lx-video-meta { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 11px; font-family: var(--mono); color: #fff; background: rgb(6 7 10 / .6); border-radius: 6px; padding: 2px 4px; text-align: center; }
 
 /* Editor, „Cadru”: doar rezultatul, la proporția decupajului. */
