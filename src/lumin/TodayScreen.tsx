@@ -32,6 +32,7 @@ import { buildCoverage, useGalleryMonths } from './coverage';
 import { onThisDay } from './momentAlbums';
 import { StoryButton } from './Story';
 import { photoTime } from './days';
+import { LocalBadge } from './LocalBadge';
 
 /**
  * lumin/TodayScreen.tsx
@@ -175,6 +176,7 @@ export function TodayScreen() {
             <b>{tr(greetKey())}</b>
             <span className="lx-eyebrow">{dateLabel}</span>
             <span className="lx-page-sub">{tr('lx.page.today.sub')}</span>
+            <LocalBadge />
           </div>
           {streak > 1 && <span className="lx-pill warm">{tr('lx.streak', { count: streak })}</span>}
         </header>

@@ -24,6 +24,7 @@ import { ENGINES, engineReady, refreshEngines } from './engines';
 import { captionPhoto, closeFlorence, joyOf, prepareFlorence } from '../core/extraEngines';
 
 const BATCH = 12;
+const RESCORE_KEY = 'cherrypic.rescore.v3';
 const PAUSE_MS = 40;
 let running = false;
 /** Raportat: „în fundal nu face analiza”. Notificarea ține aplicația activă și când ieși din ea. */
@@ -141,6 +142,15 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     // pozele: 6 din 6” rămasă pe ecran). Trecerea adâncă își ia singură notificarea, dacă are ce face.
     if (holding) { holding = false; void releaseBackgroundAnalysis(); }
     await capped(rescueMisrejected());
+    // O dată, după regulile noi (claritatea pe întuneric, notele plafonate pentru pozele mișcate,
+    // pozele fără nimeni cu notă mică): notele vechi se refac, iar deciziile AI-ului cu ele. Ce a
+    // hotărât omul nu se atinge (core/redecide.ts). Raportat: poze mișcate și „strada cu mașina” păstrate.
+    try {
+      if (localStorage.getItem(RESCORE_KEY) !== '1') {
+        await capped(useStore.getState().rescorePhotos(), 300_000);
+        localStorage.setItem(RESCORE_KEY, '1');
+      }
+    } catch { /* data viitoare */ }
     // O dată, după o trecere mare: omul află că poate căuta în cuvinte.
     if (total >= 50 && getModelsState().textReady) {
       useStore.getState().setNotice(t(useStore.getState().locale, 'lx.models.doneNotice', { count: total }));

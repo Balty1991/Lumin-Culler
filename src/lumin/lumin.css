@@ -2870,3 +2870,14 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 /* Conturul de focus pe toată pastila, nu pe <select>-ul dinăuntru (raportat: „conturul nu se încadrează”). */
 .lx-gal-when select:focus, .lx-gal-when select:focus-visible { outline: none; box-shadow: none; }
 .lx-gal-when:focus-within { outline: 2px solid rgb(var(--accent-rgb, 255 59 107) / .8); outline-offset: 2px; }
+
+/* „🔒 Totul pe telefon”: ce ne deosebește, la vedere pe Azi. */
+.lx-local-badge { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 8px; min-height: 32px; padding: 4px 12px;
+  border-radius: 999px; border: 1px solid rgb(var(--pick-rgb, 74 222 128) / .45); background: rgb(var(--pick-rgb, 74 222 128) / .12);
+  color: var(--pick, #4ade80); font-size: 13px; font-weight: 700; cursor: pointer; }
+.lx-local-badge.on-photo { background: rgb(6 7 10 / .45); color: #d6ffe4; border-color: rgb(214 255 228 / .35); }
+.lx-story-greet > div { display: flex; flex-direction: column; align-items: flex-start; }
+.lx-local-sheet { padding: 22px 20px calc(24px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+.lx-local-sheet .lx-local-icon { font-size: 34px; }
+.lx-local-sheet h2 { font-size: 21px; }
+.lx-local-sheet ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.45; color: var(--text-dim, #c9d2e0); }

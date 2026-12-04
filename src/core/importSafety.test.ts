@@ -88,9 +88,15 @@ describe('poza singură, „ratată” pe miniatură', () => {
     expect(rows.find(r => r.aiDecided === false)?.status).toBe('rejected');
   });
 
-  it('fără oameni, dar fără CLIP care să confirme cusurul (aici: web), ajunge „de decis”', async () => {
+  it('fără oameni și cu nota foarte mică (aici 8): „Nu păstrez” (nu se șterge), după analiza completă', async () => {
     await importFiles([jpeg('cer.jpg')], () => {}, () => {});
     expect(analyze).toHaveBeenCalledTimes(1);
+    expect((await db.photos.toArray())[0].status).toBe('rejected');
+  });
+
+  it('fără oameni, dar cu un om după etichete (din spate): rămâne „de decis”', async () => {
+    fullAnalysis = { sceneTags: ['child'] };
+    await importFiles([jpeg('copil.jpg')], () => {}, () => {});
     expect((await db.photos.toArray())[0].status).toBe('review');
   });
 });

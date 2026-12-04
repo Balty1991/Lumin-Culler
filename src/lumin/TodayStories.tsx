@@ -10,6 +10,7 @@ import { photoTime } from './days';
 import { buildStories, type Story } from './stories';
 import { readRitualDays } from '../core/ritualStreak';
 import { startOfDay } from '../core/todayDigest';
+import { LocalBadge } from './LocalBadge';
 
 /**
  * lumin/TodayStories.tsx
@@ -108,7 +109,7 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
           </div>
         )}
         <div className="lx-story-greet">
-          <div><b>{greeting}</b><span>{date}</span></div>
+          <div><b>{greeting}</b><span>{date}</span><LocalBadge onPhoto /></div>
           {streak && <span className="lx-story-streak">{streak}</span>}
         </div>
       </div>

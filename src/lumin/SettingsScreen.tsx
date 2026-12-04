@@ -122,6 +122,7 @@ export function SettingsScreen() {
         <AutonomyPicker />
         {/* Spus o dată, pentru toate trei: „Decid tot” sună a ștergere fără întrebare. */}
         <p className="lx-safe-note"><span aria-hidden="true">🔒</span><span>{tr('lx.settings.safeNote')}</span></p>
+        <p className="lx-safe-note"><span aria-hidden="true">📱</span><span>{tr('lx.local.settings')}</span></p>
       </section>
       <section className="lx-group">
         <h2>{tr('lx.settings.ai')}</h2>

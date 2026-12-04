@@ -364,6 +364,10 @@ export function decidePhotoStatus(
     const junk = hasNoRecognizableSubject(analysis) || onlyManufacturedSubject(analysis);
     if (score <= thresholds.reject && (junk || (!!e && defectConfirmed(analysis))) && !moment) return 'rejected';
     if (score < thresholds.select && junk) return 'rejected';
+    // Fără nimeni în poză și cu nota în jumătatea de jos (strada cu mașini, o clădire, un colț
+    // oarecare): „Nu păstrez”, nu „de decis” — raportat: „poze nesemnificative păstrate”, „nu a
+    // avut curaj să respingă nimic”. Nu se șterge nimic; peisajele frumoase au nota mai mare.
+    if (score < (thresholds.select + thresholds.reject) / 2 && !moment) return 'rejected';
   }
   // Momentele (tortul, joaca, râsul): păstrate cu o marjă mai largă, cât poza nu e chiar ratată.
   if (
