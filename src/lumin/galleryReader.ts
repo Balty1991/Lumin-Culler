@@ -277,7 +277,9 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     let yearAnnounced = false;
     lx.setReader({ done: base + done, total: all });
     for (let i = 0; i < missing.length; i += chunkSizeAt(i)) {
-      const size = chunkSizeAt(i);
+      // Cât omul se uită la ecranul de lucru: pachete mici, ca procentul să urce des (în pachete de
+      // 64, bara stătea la 0% și la 69% cât se pregătea tot pachetul, raportat cu video).
+      const size = chunkSizeAt(i, sampling || useLx.getState().workMode ? 16 : CHUNK);
       // Așteaptă: alt import, aplicația în spate, bateria slabă.
       if (stopRequested) break;
       // Nu mai așteaptă cât aplicația e în spate: serviciul din fundal (cu notificarea

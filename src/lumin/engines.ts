@@ -236,6 +236,10 @@ export async function fetchRemainingEngines(): Promise<void> {
       .filter(e => !engineReady(e) && !engineSkipped(e.id, weak) && !ESSENTIAL_ENGINES.includes(e.id))
       .sort((a, b) => Number(LARGE_ENGINES.has(a.id) || !!a.lang) - Number(LARGE_ENGINES.has(b.id) || !!b.lang) || a.mb - b.mb);
     for (const e of todo) {
+      // Nu cât se citesc pozele pe ecranul de lucru: descărcarea concura cu prima citire și ținea
+      // „Pregătesc AI-ul” încă un minut (raportat cu video). Pornesc după ce citirea s-a oprit.
+      const { useLx } = await import('./lxStore');
+      while (useLx.getState().reader || useLx.getState().workMode) await new Promise(r => setTimeout(r, 5000));
       if (!(await syncDownloadGate())) return;
       if ((LARGE_ENGINES.has(e.id) || e.lang) && !(await onRealWifi())) continue;
       await downloadEngine(e.id);

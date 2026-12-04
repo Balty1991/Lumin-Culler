@@ -15,7 +15,7 @@ import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { translateSceneTag } from '../core/sceneTagLabels';
-import { ENGINES, useEngines } from './engines';
+import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
 import { WhoIsThis } from './WhoIsThis';
@@ -189,7 +189,8 @@ export function WorkModeOverlay() {
   // și apoi un card mic pe Azi).
   const eng = useEngines();
   const models = useModelsState();
-  const preparing = !reader && (!!eng.busy || models.phase === 'downloading');
+  // Doar motorul esențial ține ecranul la „Pregătesc”: restul (filme, descrieri) vin în fundal, după.
+  const preparing = !reader && ((!!eng.busy && ESSENTIAL_ENGINES.includes(eng.busy)) || models.phase === 'downloading');
   const prepPct = Math.round(100 * (eng.busy ? eng.progress : models.progress));
   const prepMb = eng.busy ? ENGINES.find(e => e.id === eng.busy)?.mb : undefined;
   // Citirea n-a pornit deloc (motoare lipsă, acces parțial, nimic nou…): spus pe față, cu ce poți
