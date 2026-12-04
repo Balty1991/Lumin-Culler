@@ -2622,6 +2622,8 @@ export const ro = {
   "lx.select.reel": "Reel",
   "lx.wall.asideHint": "Capturi și documente →",
   "lx.wall.asideLine": "Ai {total} de poze: {here} sunt aici, iar {count} sunt capturi și documente, puse deoparte. Vezi-le\u00a0›",
+  "lx.wall.asideBtn": "Capturi și documente",
+  "lx.wall.asideInfo": "Puse deoparte, nu intră în cifrele de sus. În total ai {total} de poze.",
   "lx.wall.blinks": "Ochi închiși",
   "lx.wall.blurry": "Neclare",
   "lx.wall.kindEmpty": "Nimic de felul ăsta.",

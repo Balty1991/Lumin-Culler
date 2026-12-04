@@ -561,10 +561,12 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
       {/* Capturile și documentele puse deoparte, la vedere sub filtre (raportat: „ar trebui arătat undeva
           că ai capturile puse deoparte”; „Toate 543” nu le numără, iar butonul lor era ascuns în rândul derulabil). */}
       {plain && !folder && asideCount > 0 && (
-        <button className="lx-aside-line" onClick={() => useLx.getState().setGalleryView('aside')}>
-          <span aria-hidden="true">📄</span>
-          <span>{tr('lx.wall.asideLine', { count: asideCount, total: photos.length, here: photos.length - asideCount })}</span>
-        </button>
+        <div className="lx-aside-cta">
+          <button className="lx-btn ghost" onClick={() => useLx.getState().setGalleryView('aside')}>
+            <span aria-hidden="true">📄</span> {tr('lx.wall.asideBtn')} <b>{asideCount}</b> <span aria-hidden="true">›</span>
+          </button>
+          <small>{tr('lx.wall.asideInfo', { total: photos.length })}</small>
+        </div>
       )}
       {/* Un singur rând, derulabil, sub filtre (raportat: „dezordine totală” cu cinci rânduri):
           întâi problemele (neclare, ochi închiși), apoi dosarele, capturile, la final Galeria 3D:
