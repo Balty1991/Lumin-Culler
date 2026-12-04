@@ -4,7 +4,7 @@ import { useLxPhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { formatBytes } from '../core/freedSpace';
-import { buildDailyReport, buildWeeklyReport, dailyDone, markDailyDone, markWeeklyDone, weeklyDone } from './weeklyReport';
+import { cleanReports, dailyDone, markDailyDone, markWeeklyDone, weeklyDone } from './weeklyReport';
 import { Thumb } from './Thumb';
 import { photoTime } from './days';
 import { intlTag } from '../i18n';
@@ -25,7 +25,9 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   const premiumLocked = useStore(s => s.premiumLocked);
   const [busy, setBusy] = useState(false);
   const [freed, setFreed] = useState<{ count: number; bytes: number } | null>(null);
-  const report = useMemo(() => daily ? buildDailyReport(photos) : buildWeeklyReport(photos), [photos, daily]);
+  // Fără aceeași poză în ambele carduri: cât e de făcut ziua, săptămâna ia zilele dinainte.
+  const reports = useMemo(() => cleanReports(photos), [photos]);
+  const report = daily ? reports.daily : reports.weekly;
   const k = daily ? 'lx.daily' : 'lx.weekly';
   const isDone = daily ? dailyDone : weeklyDone;
   const markDone = daily ? markDailyDone : markWeeklyDone;
@@ -34,7 +36,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
     <section className="lx-card lx-weekly" role="status">
       <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}</span>
       <b>{tr(`${k}.done`, { count: freed.count })}</b>
-      {freed.bytes > 0 && <span>{tr('lx.feed.frees', { size: formatBytes(freed.bytes, locale) })}</span>}
+      {freed.bytes > 0 && <span>{tr('lx.weekly.freed', { size: formatBytes(freed.bytes, locale) })}</span>}
     </section>
   );
   if (report.photos.length < (daily ? 1 : 3) || isDone(report.week)) return null;
@@ -55,11 +57,11 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   return (
     <section className="lx-card lx-weekly">
       <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}{premiumLocked && <b className="lx-pro">PRO</b>}</span>
-      <b>{tr(`${k}.title`, { count: report.photos.length })}</b>
+      <b>{tr(!daily && reports.split ? 'lx.weekly.titleBefore' : `${k}.title`, { count: report.photos.length })}</b>
       <span>{[
         report.extras > 0 ? tr('lx.weekly.extras', { count: report.extras }) : '',
         report.rejected > 0 ? tr('lx.weekly.rejected', { count: report.rejected }) : '',
-        report.bytes > 0 ? tr('lx.feed.frees', { size: formatBytes(report.bytes, locale) }) : ''
+        report.bytes > 0 ? tr('lx.weekly.size', { size: formatBytes(report.bytes, locale) }) : ''
       ].filter(Boolean).join(' · ')}</span>
       {/* Fiecare poză cu ziua ei și de ce pleacă (raportat: „nu înțelegi ce ștergi, ce serii,
           de când, la ce se referă pozele în plus”). */}
@@ -81,7 +83,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
         <button className="lx-btn primary" disabled={busy} onClick={() => void run()}>{tr(`${k}.go`, { count: report.photos.length })}</button>
         <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.feed.see')}</button>
       </div>
-      <small className="lx-weekly-note">{tr(premiumLocked ? 'lx.weekly.noteFree' : 'lx.weekly.note')}</small>
+      <small className="lx-weekly-note">{tr(daily ? 'lx.daily.note' : premiumLocked ? 'lx.weekly.noteFree' : 'lx.weekly.note')}</small>
     </section>
   );
 }

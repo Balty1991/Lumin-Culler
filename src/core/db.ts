@@ -244,6 +244,11 @@ export interface FaceInsight {
   smile: number;
   eyesOpen: { left: number; right: number };
   isBlinking: boolean;
+  /**
+   * Înclinarea capului sus/jos, în grade (calea mesh, core/nativeFaceMesh.ts). Optional: absentă pe
+   * ML Kit, pe web și pe înregistrările vechi. Deosebește „privește în jos” de clipit (core/contentNotes.ts).
+   */
+  pitch?: number;
   personId: string | null;
   personName: string | null;
   similarity: number;

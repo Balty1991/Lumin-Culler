@@ -118,7 +118,7 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
       {view === 'moments' && <MomentsView />}
 
       {view === 'days' && (days.length === 0 ? (
-        <p className="lx-empty">{tr('lx.days.empty')}</p>
+        <p className="lx-empty">{tr(when === 'any' ? 'lx.days.empty' : 'lx.wall.emptyWhen')}</p>
       ) : (
         <div className="lx-days">
           <DayCards days={days} />
@@ -134,7 +134,7 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
       {view === 'aside' && <ArchiveEntry />}
       {view === 'aside' && (aside.length === 0 ? (
-        <p className="lx-empty">{tr('lx.days.asideEmpty')}</p>
+        <p className="lx-empty">{tr(when === 'any' ? 'lx.days.asideEmpty' : 'lx.wall.emptyWhen')}</p>
       ) : (
         <AsideView aside={aside} />
       ))}

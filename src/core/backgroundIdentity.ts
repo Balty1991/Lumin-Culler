@@ -111,6 +111,7 @@ function insightsFromMesh(faces: MeshFaceBox[], width: number, height: number, b
       smile: face.smile ?? 0,
       eyesOpen: { left, right },
       isBlinking: faceBlinks({ smile: face.smile ?? 0, pitch: face.pitch, eyesOpen: { left, right } }, blinkThreshold),
+      ...(typeof face.pitch === 'number' ? { pitch: Math.round(face.pitch) } : {}),
       personId: null,
       personName: null,
       similarity: 0

@@ -4,6 +4,7 @@ import { hasNamedDefect } from '../core/importPipeline';
 import { blendWithPrior, buildTasteModel, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
 import { readPairs } from '../core/learning/pairs';
 import { photoTime } from './days';
+import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
 
 /**
  * lumin/tasteApply.ts
@@ -37,7 +38,7 @@ export function seriesPairs(photos: readonly { id: string; groupId?: string | nu
 /** Ce citește tasteActions dintr-o poză (un subset din PhotoView). */
 export type TastePhoto = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aside' | 'groupId' | 'faceCount' | 'allEyesOpen' | 'aiScore'
   | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'groupEyesOpenRatio' | 'subjectInFocus'
-  | 'peakSharpness' | 'motionRatio' | 'brightLevel'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags'>>;
+  | 'peakSharpness' | 'motionRatio' | 'brightLevel'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags' | 'contentNotes'>>;
 
 /** Un animal în cadru (numit sau recunoscut): ca oamenii, nu e scos niciodată de gust. */
 const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
@@ -58,7 +59,12 @@ const TASTE_DROP = 0.15;
  *  - un al doilea cadru dintr-o serie care are deja unul păstrat (raportat de
  *    multe ori: „toate pozele aproape identice păstrate”).
  */
-export function tasteActions(photos: readonly TastePhoto[], probOf: (p: TastePhoto) => number | undefined): { keep: string[]; toReview: string[]; drop: string[] } {
+export function tasteActions(
+  photos: readonly TastePhoto[],
+  probOf: (p: TastePhoto) => number | undefined,
+  /** Oameni fără față găsită (CLIP îi vede: din spate, cu glugă). Fără el, doar fețele și etichetele. */
+  peopleOf?: (p: TastePhoto) => boolean
+): { keep: string[]; toReview: string[]; drop: string[] } {
   const seriesKept = new Set(photos.filter(p => p.groupId && p.status === 'selected').map(p => p.groupId as string));
   const keep: string[] = [], toReview: string[] = [], drop: string[] = [];
   for (const p of photos) {
@@ -67,7 +73,10 @@ export function tasteActions(photos: readonly TastePhoto[], probOf: (p: TastePho
     if (prob === undefined) continue;
     // Plasa de siguranță (core/trustGuard.ts): oamenii și animalele nu sunt scoși de gust.
     // Găsit la QA: o poză cu câinele, fără oameni, ieșea „Nu păstrez” doar din gust.
-    const people = (p.faceCount ?? 0) > 0 || (p.petNames?.length ?? 0) > 0 || (p.sceneTags ?? []).some(t => PET.test(t));
+    // Și oamenii fără față găsită (găsit la verificare: copilul din spate, fără față, putea fi scos
+    // de gust imediat după ce plasa de după CLIP îl adusese înapoi „de decis”).
+    const people = (p.faceCount ?? 0) > 0 || (p.petNames?.length ?? 0) > 0 || (p.sceneTags ?? []).some(t => PET.test(t) || PEOPLE_TAG.test(t))
+      || (p.contentNotes ?? []).includes('peopleFar') || (peopleOf?.(p) ?? false);
     if (prob >= TASTE_KEEP) {
       const undecided = p.status !== 'selected' && p.status !== 'rejected';
       if (!undecided || p.allEyesOpen === false || hasNamedDefect(p)) continue;
@@ -130,6 +139,9 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     const { keep, toReview, drop } = tasteActions(st.photos, p => {
       const e = embOfAll.get(p.id);
       return e?.length ? blendWithPrior(model, e, p.aiScore / 100) : undefined;
+    }, p => {
+      const e = embOfAll.get(p.id);
+      return (p.faceCount ?? 0) === 0 && !!e && peopleInFrame({ clipEmbedding: e });
     });
     const kept = keep.length ? await st.promoteAutoPicks(keep) : 0;
     if (toReview.length) await useStore.getState().softenAutoKeeps(toReview);

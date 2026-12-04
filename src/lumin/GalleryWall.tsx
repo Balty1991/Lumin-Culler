@@ -5,7 +5,7 @@ import { memo, useCallback, useContext, useDeferredValue, useEffect, useLayoutEf
 import { canVoiceSearch, haptic, hdrViewOn, isUltraHdr, setHdrMode, voiceSearch } from '../core/device';
 import { useLx } from './lxStore';
 import { closeWithTransition, openWithTransition } from './viewTransition';
-import { PaneActive, useLxPhotos } from './useLxPhotos';
+import { PaneActive, PhotoRange, useLxPhotos } from './useLxPhotos';
 import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
@@ -205,6 +205,10 @@ function withTransition(change: () => void) {
 function WallEmpty({ query, filter, hasPhotos }: { query: string; filter: Filter; hasPhotos: boolean }) {
   const tr = useTr();
   const actions = useLxActions();
+  // Cu filtrul pe dată („Azi”, „Luna asta”…) lista goală nu înseamnă o galerie goală: înainte
+  // apărea „Galeria ta e goală deocamdată” doar pentru că azi nu făcuseși poze.
+  const ranged = useContext(PhotoRange) !== null;
+  if (ranged && !hasPhotos && !query) return <p className="lx-empty">{tr('lx.wall.emptyWhen')}</p>;
   if (!hasPhotos && !query) {
     return (
       <div className="lx-empty-card lx-wall-empty">
@@ -1054,16 +1058,14 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
             {cloudAvailable() && <button onClick={() => setWriting(true)}><span><Icon name="pen" /></span>{tr('lx.caption.button')}<small>{tr('lx.more.d.caption')}</small></button>}
             <button onClick={() => void hidePhotos([p.id], tr).then(done => { if (done) { if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2)); } })}><span><Icon name="lock" /></span>{tr('lx.private.hide')}<small>{tr('lx.more.d.private')}</small></button>
             {/* Ștergerea unei singure poze, oricare ar fi (cerut: „să poți șterge și individual”).
-                Trece prin confirmarea Android și ajunge în coș; renunțat, poza rămâne cum era. */}
+                Trece prin confirmarea Android și ajunge în coș; renunțat, poza rămâne neatinsă.
+                Statusul nu se mai schimbă înainte: „Nu păstrez” pus doar ca să treacă la ștergere
+                învăța motorul că poza nu-ți place, chiar dacă renunțai (și pierdea „hotărâtă de AI”). */}
             {p.mediaUri && (
-              <button className="danger" onClick={() => void (async () => {
-                const prev = p.status;
-                const st = useStore.getState();
-                if (prev !== 'rejected') await st.setStatus(p.id, 'rejected');
-                const r = await deleteRejectedPhotos([p.id], { includeAside: true });
-                if (!r.deleted) { if (prev !== 'rejected') await st.setStatus(p.id, prev); return; }
+              <button className="danger" onClick={() => void deleteRejectedPhotos([p.id], { includeAside: true, anyStatus: true }).then(r => {
+                if (!r.deleted) return;
                 if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2));
-              })()}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}<small>{tr('lx.more.d.delete')}</small></button>
+              })}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}<small>{tr('lx.more.d.delete')}</small></button>
             )}
           </div>
         )}

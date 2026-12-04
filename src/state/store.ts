@@ -100,7 +100,7 @@ import { safeToDropForDuplicate } from '../core/trustGuard';
 const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
 import { maybeAskForReview, maybeAskForReviewAfterWin } from './reviewPrompt';
-import { contentNotesOf } from '../core/contentNotes';
+import { contentNotesOf, PEOPLE_TAG } from '../core/contentNotes';
 import { passTrashGuard, setLastTrash } from './lastTrash';
 import {
   startBackgroundAnalysis, updateBackgroundAnalysis, stopBackgroundAnalysis,
@@ -919,8 +919,12 @@ interface AppState {
    * trebuie sa arate distinct cate poze au fost efectiv sterse fata de cate
    * au ramas doar respinse.
    */
-  /** `ids` = doar aceste poze respinse (ex. „Nu azi” dintr-o zi); altfel toate. */
-  deleteRejectedPhotos: (ids?: string[], opts?: { includeAside?: boolean }) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
+  /**
+   * `ids` = doar aceste poze respinse (ex. „Nu azi” dintr-o zi); altfel toate. `anyStatus`: și
+   * pozele nerespinse dintre `ids` (ștergerea unei singure poze din poza deschisă), fără să le
+   * treacă întâi pe „Nu păstrez”: aceea ar fi învățat motorul că nu-ți place poza.
+   */
+  deleteRejectedPhotos: (ids?: string[], opts?: { includeAside?: boolean; anyStatus?: boolean }) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
   /** Comuta o singura poza in/din selectia in masa — Ctrl/Cmd+Click sau, cat timp selectia nu e goala, orice click simplu pe card. */
   toggleMultiSelect: (id: string) => void;
   /** Selecteaza tot intervalul dintre ultimul anchor si `id`, in ordinea data (lista filtrata curenta) — Shift+Click. */
@@ -4317,7 +4321,10 @@ export const useStore = create<AppState>((set, get) => ({
   deleteRejectedPhotos: async (onlyIds, opts) => {
     const locale = get().locale;
     const only = onlyIds ? new Set(onlyIds) : null;
-    const picked = selectDeletableRejected(outsideVault(get().photos, get().collections).filter(p => !only || only.has(p.id)));
+    const pool = outsideVault(get().photos, get().collections).filter(p => !only || only.has(p.id));
+    const picked = only && opts?.anyStatus
+      ? { deletable: pool.filter(p => !!p.mediaUri), skippedCount: pool.filter(p => !p.mediaUri).length }
+      : selectDeletableRejected(pool);
     // În bloc: familia nu intră în coș, iar documentele și capturile rămân la
     // „Deoparte”. O singură poză, ștearsă din vizualizare, rămâne alegerea omului.
     const bulk = !onlyIds || onlyIds.length > 1;
@@ -4380,7 +4387,7 @@ export const useStore = create<AppState>((set, get) => ({
     const idSet = new Set(ids);
     // Ce a scos motorul ca „mișcat” și ai șters tu: judecata a fost bună (core/defectTolerance.ts).
     try {
-      const gone = await db.analyses.bulkGet(actuallyDeleted.filter(p => p.aiDecided !== false).map(p => p.id));
+      const gone = await db.analyses.bulkGet(actuallyDeleted.filter(p => p.aiDecided !== false && p.status === 'rejected').map(p => p.id));
       recordBlurOutcome(false, gone.filter(a => !!a && blurDefect(a)).length);
     } catch { /* doar statistică */ }
     recordFreed(actuallyDeleted.reduce((sum, p) => sum + (p.sizeBytes ?? 0), 0));
@@ -4616,6 +4623,8 @@ export const useStore = create<AppState>((set, get) => ({
         bestSmile: view?.bestSmile,
         // Animalele nu se aruncă după oră, ca oamenii (plasa de siguranță, core/trustGuard.ts).
         pet: (view?.petNames?.length ?? 0) > 0 || (view?.sceneTags ?? []).some(tag => PET_SCENE_TAG.test(tag)),
+        // Oameni fără față găsită (core/contentNotes.ts): nici ei nu se aruncă după oră.
+        people: (view?.faceCount ?? 0) === 0 && ((view?.contentNotes ?? []).includes('peopleFar') || (view?.sceneTags ?? []).some(tag => PEOPLE_TAG.test(tag))),
         hash: r.dHash,
         persons: view?.personNames,
         priority: loved || (mode === 'parent' && (view?.faceCount ?? 0) > 0)
@@ -5146,8 +5155,11 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   applyCloudVerdicts: async verdicts => {
-    const byId = new Map(get().photos.map(p => [p.id, p.status]));
-    const changes = verdicts.filter(v => byId.get(v.id) === 'review');
+    const byId = new Map(get().photos.map(p => [p.id, p]));
+    // Aceeași plasă ca la import: o poză cu oameni (față, nume, sau văzuți de CLIP) nu pleacă
+    // la „Nu păstrez” doar pe verdictul din cloud; rămâne „de decis”.
+    const hasPeople = (p: PhotoView | undefined) => !!p && (p.faceCount > 0 || p.personNames.length > 0 || (p.contentNotes ?? []).includes('peopleFar'));
+    const changes = verdicts.filter(v => byId.get(v.id)?.status === 'review' && !(v.status === 'rejected' && hasPeople(byId.get(v.id))));
     if (!changes.length) return 0;
     await Promise.all(changes.map(c => db.photos.update(c.id, { status: c.status, aiDecided: true })));
     const map = new Map(changes.map(c => [c.id, c.status]));

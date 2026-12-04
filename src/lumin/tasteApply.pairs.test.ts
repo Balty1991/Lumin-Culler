@@ -62,3 +62,22 @@ describe('tasteActions: gustul nu păstrează singur ce un om n-ar păstra', () 
     expect(r.drop).toEqual([]);
   });
 });
+
+describe('tasteActions: plasa de siguranță pentru oameni', () => {
+  const ph = (o: Partial<TastePhoto> & { id: string }): TastePhoto => ({
+    status: 'review', aiDecided: true, faceCount: 0, allEyesOpen: true, aiScore: 30, sharpness: 70, exposure: 50, groupEyesOpenRatio: 1, ...o
+  });
+  const unloved = () => 0.05;
+  it('nu scoate un peisaj protejat, dar scoate un peisaj care nu-ți place (comportamentul vechi)', () => {
+    expect(tasteActions([ph({ id: 'peisaj' })], unloved).drop).toEqual(['peisaj']);
+  });
+  it('nu scoate poza cu oameni fără față: etichete, motivul „oamenii sunt departe” sau CLIP', () => {
+    const r = tasteActions([
+      ph({ id: 'eticheta', sceneTags: ['child'] }),
+      ph({ id: 'nota', contentNotes: ['peopleFar'] }),
+      ph({ id: 'clip' })
+    ], unloved, p => p.id === 'clip');
+    expect(r.drop).toEqual([]);
+    expect(r.toReview).toEqual([]);
+  });
+});

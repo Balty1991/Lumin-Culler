@@ -22,6 +22,8 @@ vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
 });
 
 let fullAnalysis: Record<string, unknown> = {};
+let fromUri = false;
+const seenUris: (string | undefined)[] = [];
 const defaultAnalyze = async (photoId: string): Promise<Record<string, unknown>> => ({
   photoId, faces: [], faceCount: 0, knownFaceCount: 0, strangerCount: 0, bestSmile: 0, allEyesOpen: true,
   sharpness: 5, exposure: 8, sceneType: 'landscape', aiScore: 0, analyzedAt: Date.now(), sceneTags: ['mountain'], ...fullAnalysis
@@ -33,7 +35,7 @@ vi.mock('./workerPool', async () => {
     ...actual,
     analysisPool: {
       waitWhileUiHeld: async () => undefined, size: 1, init: vi.fn(async () => {}), setKnownPersons: vi.fn(async () => {}),
-      analyzesFromUri: () => false, analyze: (id: string) => analyze(id)
+      analyzesFromUri: () => fromUri, analyze: (id: string, bitmap?: ImageBitmap, uri?: string) => { seenUris.push(uri); return analyze(id); }
     }
   };
 });
@@ -58,6 +60,8 @@ beforeEach(async () => {
   analyze.mockClear();
   analyze.mockImplementation(defaultAnalyze);
   fullAnalysis = {};
+  fromUri = false;
+  seenUris.length = 0;
 });
 
 describe('poza singură, „ratată” pe miniatură', () => {
@@ -98,5 +102,24 @@ describe('data pozei fără EXIF', () => {
     const row = (await db.photos.toArray())[0];
     expect(row.capturedAt).toBe(new Date(2026, 10, 25, 10, 0, 0).getTime());
     expect(row.capturedAtExact).toBe(false);
+  });
+});
+
+describe('analiza completă pe telefon', () => {
+  it('nu mai decodează fișierul în pagină când analiza nativă citește poza din galerie', async () => {
+    const decodeCalls = vi.mocked(createImageBitmap);
+    fullAnalysis = { faceCount: 1, faces: [{ box: [0, 0, 1, 1] }] };
+    decodeCalls.mockClear();
+    await importFiles([jpeg('a.jpg')], () => {}, () => {}, undefined, undefined, undefined, undefined, ['content://media/1']);
+    const withDecode = decodeCalls.mock.calls.length;
+    await Promise.all([db.photos.clear(), db.analyses.clear()]);
+    fromUri = true;
+    decodeCalls.mockClear();
+    await importFiles([jpeg('b.jpg')], () => {}, () => {}, undefined, undefined, undefined, undefined, ['content://media/2']);
+    expect(analyze).toHaveBeenCalledTimes(2);
+    expect(decodeCalls.mock.calls.length).toBeLessThan(withDecode);
+    expect(seenUris).toEqual(['content://media/1', 'content://media/2']);
+    // Plasa rămâne: poza cu un om tot „de decis”, nu „Nu păstrez”.
+    expect((await db.photos.toArray())[0].status).toBe('review');
   });
 });

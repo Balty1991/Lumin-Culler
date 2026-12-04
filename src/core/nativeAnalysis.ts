@@ -367,6 +367,7 @@ function fromLandmarker(
       smile: f.smile,
       eyesOpen: f.eyesOpen,
       isBlinking: faceBlinks(f, MESH_BLINK_THRESHOLD), // f.pitch: privirea în jos nu e clipit
+      ...(typeof f.pitch === 'number' ? { pitch: Math.round(f.pitch) } : {}),
       mouthOpen: f.mouthOpen,
       eyeContact: f.eyeContact,
       emotion: {

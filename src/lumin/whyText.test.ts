@@ -107,3 +107,44 @@ describe('motivele din conținut', () => {
     expect(plain.sentence).toContain('nu prinde un moment anume');
   });
 });
+
+describe('motivele din conținut, fără dubluri și fără contradicții', () => {
+  const tr = trOf(ro as Record<string, string>);
+  it('„zâmbește” nu e spus de două ori (din conținut și din motivele clasice)', () => {
+    const r = explainWhy({ ...base, contentNotes: ['smiling', 'lookingAtCamera'] }, none, tr);
+    expect(r.sentence).toContain('zâmbește');
+    expect(r.sentence).not.toContain('are un zâmbet frumos');
+  });
+  it('„privește în jos” nu vine împreună cu „cineva are ochii închiși” pentru singurul om', () => {
+    const r = explainWhy({ ...base, status: 'rejected', allEyesOpen: false, bestSmile: 0.1, contentNotes: ['eyesDown'] }, none, tr);
+    expect(r.sentence).toContain('privește în jos');
+    expect(r.sentence).not.toContain('ochii închiși');
+  });
+  it('„chipul se vede clar” nu stă lângă „e mișcată”', () => {
+    const r = explainWhy({ ...base, sharpness: 20, contentNotes: ['closeUp'] }, none, tr);
+    expect(r.sentence).not.toContain('se vede clar');
+    expect(r.sentence).toContain('mișcată');
+  });
+  it('nu spune „nicio privire spre aparat” când omul chiar privește spre aparat', () => {
+    const r = explainWhy({ ...base, status: 'rejected', bestSmile: 0.3, sharpness: 55, contentNotes: ['lookingAtCamera'] }, none, tr);
+    expect(r.sentence).not.toContain('nicio privire');
+    expect(r.sentence).not.toContain('nu are un subiect clar');
+    expect(r.sentence).toContain('nu văd un cusur anume');
+  });
+  it('o poză cu oameni pusă la Nu păstrez nu primește niciodată „nu are un subiect clar”', () => {
+    const noteSets: NonNullable<WhySignals['contentNotes']>[] = [[], ['lookingAway'], ['eyesDown'], ['smallSubject', 'noSmile'], ['cutOff'], ['lookingAtCamera'], ['smiling', 'closeUp']];
+    for (const contentNotes of noteSets)
+      for (const bestSmile of [0, 0.3, 0.8])
+        for (const sharpness of [20, 55, 85]) {
+          const r = explainWhy({ ...base, status: 'rejected', aiScore: 30, bestSmile, sharpness, contentNotes }, none, tr);
+          expect(r.sentence, JSON.stringify({ contentNotes, bestSmile, sharpness })).not.toContain('nu are un subiect clar');
+          expect(r.sentence).not.toContain('!');
+        }
+  });
+  it('în engleză există toate textele noi', () => {
+    const enTr = trOf(en as Record<string, string>);
+    for (const n of ['faceHidden', 'peopleFar', 'eyesDown', 'lookingAway', 'smallSubject', 'cutOff', 'strangers', 'noSmile', 'tightHead', 'lookingAtCamera', 'closeUp', 'smiling', 'wholeFrame'])
+      expect(enTr(`lx.note.${n}`)).not.toContain('!');
+    expect(enTr('lx.why.peopleFallbackDrop')).not.toContain('!');
+  });
+});

@@ -38,3 +38,18 @@ describe('al doilea judecător (CLIP) înainte de respingere', () => {
     expect(defectConfirmed({ ...(miscata as object), clipEmbedding: new Array(512).fill(0) } as never)).toBe(false);
   });
 });
+
+import { decidePhotoStatus } from './importPipeline';
+describe('respingerea singură a unei poze fără față găsită', () => {
+  const base = {
+    faceCount: 0, knownFaceCount: 0, textCoverage: 0, subjectInFocus: undefined, sharpness: 5, exposure: 50,
+    highlightClipping: 0, shadowClipping: 0, allEyesOpen: true, groupEyesOpenRatio: undefined
+  };
+  it('fără subiect recunoscut și scor mic: „Nu păstrez” (comportamentul vechi)', () => {
+    expect(decidePhotoStatus(5, { ...base, sceneTags: [] } as never)).toBe('rejected');
+  });
+  it('etichetată „copil” sau „persoană”, chiar fără vector CLIP: niciodată „Nu păstrez” singură', () => {
+    for (const tag of ['child', 'Person', 'baby'])
+      expect(decidePhotoStatus(5, { ...base, sceneTags: [tag] } as never)).not.toBe('rejected');
+  });
+});
