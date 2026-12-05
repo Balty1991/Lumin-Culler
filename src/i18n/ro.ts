@@ -2540,6 +2540,7 @@ export const ro = {
   "lx.sample.eyebrow": "Prima privire",
   "lx.sample.title": "Din {total} poze, am ales {kept}",
   "lx.sample.title2": "Am verificat cele mai noi {total} poze ale tale",
+  "lx.sample.skippedRead": "Am citit {read} de poze; {skipped} n-au intrat, fiindcă erau copii identice ale altor poze (de exemplu, primite pe WhatsApp) sau fișiere care nu se deschid.",
   "lx.sample.range": "De pe {from} până pe {to}.",
   "lx.sample.made": "Dintre ele, {real} sunt poze și {aside} sunt capturi și documente.",
   "lx.sample.keptLine": "Din cele {real} poze, am păstrat {kept}. Asta e proba: așa lucrez pe toată galeria.",

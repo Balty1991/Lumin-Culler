@@ -98,6 +98,8 @@ export function SampleResultCard() {
         {tr('lx.sample.made', { real: sum.real, aside: sum.aside })}
       </span>
       <span className="lx-sample-kept">{tr('lx.sample.keptLine', { kept: sum.kept, real: sum.real })}</span>
+      {/* Câte s-au citit dar n-au intrat (copii identice, fișiere stricate): altfel „150” la început și „56” la final nu se leagă. */}
+      {(result.read ?? 0) > sum.total && <span className="lx-sample-partial">{tr('lx.sample.skippedRead', { read: result.read ?? 0, skipped: (result.read ?? 0) - sum.total })}</span>}
       {result.left > 0 && <span className="lx-sample-partial">{tr('lx.sample.partial2', { left: result.left })}</span>}
       <button className="lx-link" onClick={() => useLx.getState().openViewer(sum.ids, 0)}>{tr('lx.sample.seeThese', { total: sum.total })} ›</button>
       {facts.length > 0 && <div className="lx-sample-facts">{facts.map(f => <span key={f}>{f}</span>)}</div>}

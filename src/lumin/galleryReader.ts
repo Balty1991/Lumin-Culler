@@ -63,9 +63,9 @@ const SAMPLE_DONE_KEY = 'cp.sample.done';
 const FULL_KEY = 'cp.sample.full';
 const SAMPLE_RESULT_KEY = 'cp.sample.result';
 /** Rezultatul primei priviri, și după repornirea aplicației (până pornește citirea întreagă). */
-export function storedSampleResult(): { ids: string[]; left: number } | null {
+export function storedSampleResult(): { ids: string[]; left: number; read?: number } | null {
   if (!sampleDone() || fullReadAccepted()) return null;
-  try { return JSON.parse(localStorage.getItem(SAMPLE_RESULT_KEY) ?? 'null') as { ids: string[]; left: number } | null; } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(SAMPLE_RESULT_KEY) ?? 'null') as { ids: string[]; left: number; read?: number } | null; } catch { return null; }
 }
 function flag(k: string): boolean { try { return localStorage.getItem(k) === '1'; } catch { return true; } }
 function setFlag(k: string): void { try { localStorage.setItem(k, '1'); } catch { /* fără stocare */ } }
@@ -397,7 +397,8 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); } catch { /* fără stocare */ }
       if (fresh.length) {
         await useStore.getState().applyMoments().catch(() => {});
-        const result = { ids: fresh.map(p => p.id), left: allMissing.length - missing.length };
+        // `read`: câte s-au citit; diferența față de cele intrate e spusă pe card (raportat: „a scris 150, a terminat 56”).
+        const result = { ids: fresh.map(p => p.id), left: allMissing.length - missing.length, read: missing.length };
         try { localStorage.setItem(SAMPLE_RESULT_KEY, JSON.stringify(result)); } catch { /* fără stocare */ }
         useLx.getState().setSampleResult(result);
       }

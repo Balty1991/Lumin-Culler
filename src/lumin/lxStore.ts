@@ -52,8 +52,8 @@ interface LxState {
   sampling: boolean;
   setSampling: (on: boolean) => void;
   /** Rezultatul primei priviri: pozele citite și câte au rămas din galerie. */
-  sampleResult: { ids: string[]; left: number } | null;
-  setSampleResult: (r: { ids: string[]; left: number } | null) => void;
+  sampleResult: { ids: string[]; left: number; read?: number } | null;
+  setSampleResult: (r: { ids: string[]; left: number; read?: number } | null) => void;
   /** Ecranul „Lucrez la galeria ta” e deschis: citirea merge pe viteză maximă. */
   workMode: boolean;
   setWorkMode: (on: boolean) => void;

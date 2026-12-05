@@ -2454,6 +2454,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.sample.eyebrow": "First look",
   "lx.sample.title": "Out of {total} photos, I picked {kept}",
   "lx.sample.title2": "I checked your {total} newest photos",
+  "lx.sample.skippedRead": "I read {read} photos; {skipped} weren’t added because they were identical copies of others (for example from WhatsApp) or files that won’t open.",
   "lx.sample.range": "From {from} to {to}.",
   "lx.sample.made": "Of those, {real} are photos and {aside} are screenshots and documents.",
   "lx.sample.keptLine": "Of the {real} photos, I kept {kept}. This is the sample: that’s how I work on the whole gallery.",
