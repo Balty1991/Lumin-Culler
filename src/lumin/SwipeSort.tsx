@@ -78,6 +78,11 @@ export function SwipeSort() {
   const [lesson, setLesson] = useState<string | null>(null);
   /** „De ce?” după o corectură: pentru poza tocmai trecută, fără să oprească pachetul. */
   const [ask, setAsk] = useState<{ id: string; kept: boolean; names: string[]; f: ReasonFeatures } | null>(null);
+  /** Poza rămâne pe ecran cât întrebăm „De ce?” (cerut): plecăm după motiv, „Treci mai departe” sau ~8 s. */
+  const [pending, setPending] = useState<boolean | null>(null);
+  const pendingRef = useRef<boolean | null>(null);
+  pendingRef.current = pending;
+  const afterAskRef = useRef<(() => void) | null>(null);
   /** Alt cadru din aceeași rafală, adus în față fără să schimbe rândul pachetului. */
   const [peek, setPeek] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -149,9 +154,14 @@ export function SwipeSort() {
   // Întrebarea pleacă singură după ~4 s: e o rugăminte, nu un pas obligatoriu.
   useEffect(() => {
     if (!ask) return;
-    const t = window.setTimeout(() => setAsk(null), 4000);
+    const t = window.setTimeout(() => { setAsk(null); if (pendingRef.current !== null) window.dispatchEvent(new Event('cp-sort-after-ask')); }, 8000);
     return () => window.clearTimeout(t);
   }, [ask]);
+  useEffect(() => {
+    const go = () => afterAskRef.current?.();
+    window.addEventListener('cp-sort-after-ask', go);
+    return () => window.removeEventListener('cp-sort-after-ask', go);
+  }, []);
 
   // Seria, cea mai bună din ea și motivul AI-ului: o dată pe poză, nu la fiecare mișcare.
   const seriesInfo = useMemo(() => {
@@ -172,7 +182,18 @@ export function SwipeSort() {
     if (el) el.style.transform = 'translate(0px, 0px) rotate(0deg)';
     setIntentState(null);
   };
+  /** După „De ce?”: poza pleacă abia acum, în direcția aleasă. */
+  const afterAsk = () => {
+    const keep = pendingRef.current;
+    if (keep === null) return;
+    setPending(null);
+    setAsk(null);
+    setFlying(keep ? 'right' : 'left');
+    window.setTimeout(() => { setFlying(null); resetCard(); setPeek(null); advance(); }, FLY_MS);
+  };
+  afterAskRef.current = afterAsk;
   const decide = (keep: boolean) => {
+    if (pending !== null) { afterAsk(); return; }
     if (!shown || flying) return;
     haptic(keep ? 'confirm' : 'reject');
     if (!peek && index + 1 === queue.length) window.setTimeout(() => haptic('success'), 260);
@@ -194,6 +215,8 @@ export function SwipeSort() {
     if (aiKeep === keep) setGuessed(n => n + 1);
     if (peek && peek !== current?.id) { setPeek(null); return; }
     setDecisions(n => n + 1);
+    // Corectură: poza rămâne până răspunzi la „De ce?” (sau treci mai departe).
+    if (corrected) { setPending(keep); return; }
     setFlying(keep ? 'right' : 'left');
     window.setTimeout(() => { setFlying(null); resetCard(); setPeek(null); advance(); }, FLY_MS);
   };
@@ -205,8 +228,10 @@ export function SwipeSort() {
     if (r === 'person' && ask.names.length) recordPersonDecision(ask.names, true);
     setAsk(null);
     setLesson(tr('lx.sort.reason.thanks'));
+    afterAsk();
   };
   const later = () => {
+    if (pending !== null) { afterAsk(); return; }
     if (!shown || flying) return;
     haptic('tick');
     remember(index, [shown.id]);
@@ -381,6 +406,7 @@ export function SwipeSort() {
                 {reasonsFor(ask.kept).map(r => (
                   <button key={r} type="button" className="lx-chip lx-reason-chip" onClick={() => giveReason(r)}>{tr(`lx.sort.reason.${r}`)}</button>
                 ))}
+                {pending !== null && <button type="button" className="lx-chip lx-reason-chip skip" onClick={afterAsk}>{tr('lx.sort.reason.skip')} →</button>}
               </div>
             )}
             {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="lx-lesson" role="status">{tr('lx.ritual60.over')}</div>}
