@@ -57,6 +57,9 @@ export function SampleResultCard() {
     const mine = photos.filter(p => ids.has(p.id));
     if (!mine.length) return null;
     const real = mine.filter(p => !p.aside);
+    // O serie e rezolvată când ai hotărât tu la oricare poză din ea (ai ales cadrul păstrat).
+    const decidedGroups = new Set(real.filter(p => p.aiDecided === false && p.groupId).map(p => p.groupId));
+    const open = (p: PhotoView) => p.aiDecided !== false && !(p.groupId && decidedGroups.has(p.groupId));
     const kept = real.filter(p => p.status === 'selected');
     // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
     const withPeople = kept.filter(p => (p.faceCount ?? 0) > 0);
@@ -73,9 +76,10 @@ export function SampleResultCard() {
       series: seriesExtras(real).extras.length,
       blurry: selectBlurry(real).length,
       blinks: selectBlinks(real).length,
-      seriesIds: seriesExtras(real).extras.map(p => p.id),
-      blurryIds: selectBlurry(real).map(p => p.id),
-      blinksIds: selectBlinks(real).map(p => p.id),
+      // Ce ai rezolvat tu (aiDecided === false) nu mai apare: situația e rezolvată (cerut).
+      seriesIds: seriesExtras(real).extras.filter(open).map(p => p.id),
+      blurryIds: selectBlurry(real).filter(open).map(p => p.id),
+      blinksIds: selectBlinks(real).filter(open).map(p => p.id),
       aside: mine.length - real.length,
       best: best.slice(0, 4)
     };
