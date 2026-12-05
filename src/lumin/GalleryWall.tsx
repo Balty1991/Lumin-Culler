@@ -447,6 +447,8 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
     return out;
   }, [list]);
 
+  // Butonul „Galerie 3D” stă lângă filtrul de dată (DaysScreen): îl deschide de acolo.
+  useEffect(() => { const open = () => setTunnel(true); window.addEventListener('cherrypic-open-3d', open); return () => window.removeEventListener('cherrypic-open-3d', open); }, []);
   const asideCount = useMemo(() => photos.reduce((n, p) => n + (p.aside ? 1 : 0), 0), [photos]);
   const count = (f: Filter) => photos.filter(p => !p.aside && (f === 'all' || (f === 'waiting' ? isWaiting(p.status) : p.status === (f === 'kept' ? 'selected' : 'rejected')))).length;
   const open = (i: number, el: HTMLElement) => openWithTransition(() => setViewer({ index: i, origin: el.getBoundingClientRect() }));
@@ -553,8 +555,6 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
                     <button key={d} className={density === d ? 'on' : ''} onClick={e => { setDensity(d, e.currentTarget); setWallMore(false); }}>{d}</button>
                   ))}
                 </div>
-                {/* Galeria 3D stă aici, nu în rândul de dosare (raportat: „stau inestetic acolo”). */}
-                {list.length > 0 && <button className="lx-gal-more-item" role="menuitem" onClick={() => { setWallMore(false); setTunnel(true); }}><span>✨ {tr('lx.tunnel.title')}</span></button>}
               </div>
             )}
           </div>

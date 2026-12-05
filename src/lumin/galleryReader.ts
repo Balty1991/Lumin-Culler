@@ -136,7 +136,9 @@ async function placeFaces(): Promise<void> {
   }
 }
 
-const SKIPPED_KEY = 'lumin-gallery-read-skipped';
+// v2: lista veche putea conține poze sărite din greșeală de bucla cu pasul greșit (5 dec.), notate
+// „de ignorat” pentru totdeauna. Cheia nouă le lasă să fie citite din nou.
+const SKIPPED_KEY = 'lumin-gallery-read-skipped.v2';
 function readSkipped(): Set<string> {
   // Și pozele care au închis aplicația de două ori (core/crashGuard.ts).
   const crashed = crashSkippedUris();
@@ -276,10 +278,13 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     const yearAgo = Date.now() - 365 * 86_400_000;
     let yearAnnounced = false;
     lx.setReader({ done: base + done, total: all });
-    for (let i = 0; i < missing.length; i += chunkSizeAt(i)) {
+    // Pasul buclei e EXACT mărimea pachetului citit. Bug găsit (raportat „150 la început, 56 la final”):
+    // pachetul era de 16, dar bucla înainta cu 32/64, deci sărea peste poze.
+    let size = 0;
+    for (let i = 0; i < missing.length; i += size) {
       // Cât omul se uită la ecranul de lucru: pachete mici, ca procentul să urce des (în pachete de
       // 64, bara stătea la 0% și la 69% cât se pregătea tot pachetul, raportat cu video).
-      const size = chunkSizeAt(i, sampling || useLx.getState().workMode ? 16 : CHUNK);
+      size = chunkSizeAt(i, sampling || useLx.getState().workMode ? 16 : CHUNK);
       // Așteaptă: alt import, aplicația în spate, bateria slabă.
       if (stopRequested) break;
       // Nu mai așteaptă cât aplicația e în spate: serviciul din fundal (cu notificarea

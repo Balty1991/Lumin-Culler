@@ -183,12 +183,16 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
       )}
       {/* Filtrul pe dată, pentru toate filele Galeriei (cerut). */}
       {/* O singură pastilă, nu un rând întreg: Galeria avea 5 rânduri de comenzi înainte de prima poză. */}
-      <label className={when === 'any' ? 'lx-gal-when' : 'lx-gal-when on'}>
-        <span aria-hidden="true">📅</span>
-        <select value={when} onChange={e => setWhen(e.target.value as When)} aria-label={tr('lx.aside.when')}>
-          {WHEN.map(w => <option key={w} value={w}>{tr(`lx.aside.when.${w}`)}</option>)}
-        </select>
-      </label>
+      <div className="lx-gal-when-row">
+        <label className={when === 'any' ? 'lx-gal-when' : 'lx-gal-when on'}>
+          <span aria-hidden="true">📅</span>
+          <select value={when} onChange={e => setWhen(e.target.value as When)} aria-label={tr('lx.aside.when')}>
+            {WHEN.map(w => <option key={w} value={w}>{tr(`lx.aside.when.${w}`)}</option>)}
+          </select>
+        </label>
+        {/* Galeria 3D la vedere, lângă dată (raportat: în „⋯” era prea ascunsă). */}
+        {view === 'wall' && <button className="lx-gal-3d" onClick={() => window.dispatchEvent(new Event('cherrypic-open-3d'))}>✨ {tr('lx.tunnel.title')}</button>}
+      </div>
     </div>
   );
 }
