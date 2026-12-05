@@ -2922,3 +2922,12 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 .lx-gal-3d { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 2px; min-height: 40px; padding: 0 14px; border-radius: 999px;
   border: 1px solid rgb(var(--accent-rgb, 255 59 107) / .45); background: rgb(var(--accent-rgb, 255 59 107) / .12); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .lx-reason-chip.skip { color: var(--text-dim); border-style: dashed; }
+
+/* Seria la mărime mare: buton „⤢” pe fiecare poză și o vedere pe tot ecranul. */
+.lx-tidy-cell { position: relative; flex: none; width: calc((100% - 16px) / 3); }
+.lx-tidy-cell > .lx-tidy-photo { width: 100%; }
+.lx-tidy-zoom { position: absolute; left: 6px; bottom: 6px; width: 36px; height: 36px; border-radius: 10px; border: 0; background: rgb(6 7 10 / .62); color: #fff; font-size: 18px; display: grid; place-items: center; cursor: pointer; }
+.lx-tidy-zoomview { position: fixed; inset: 0; z-index: 1250; background: #04050a; display: flex; flex-direction: column; padding-bottom: calc(14px + var(--safe-bottom, 0px)); }
+.lx-tidy-zoomimg { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }
+.lx-tidy-zoomimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lx-tidy-zoomview .lx-decide-actions { padding: 8px 16px 0; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
@@ -80,6 +80,8 @@ function BurstTidySheet({ groups, onClose, onDone }: { groups: Array<[string, Ph
   const tr = useTr();
   const locale = useStore(s => s.locale);
   const [keep, setKeep] = useState<Record<string, string>>({});
+  const [zoom, setZoom] = useState<{ gid: string; ids: string[]; at: number } | null>(null);
+  const zoomX = useRef(0);
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
@@ -137,11 +139,15 @@ function BurstTidySheet({ groups, onClose, onDone }: { groups: Array<[string, Ph
                 {members.map(m => {
                   const isKeep = keep[gid] === m.id;
                   return (
-                    <button key={m.id} className={isKeep ? 'lx-tidy-photo keep' : 'lx-tidy-photo'} disabled={off}
-                      onClick={() => setKeep(k => ({ ...k, [gid]: m.id }))} aria-pressed={isKeep}>
-                      <Thumb id={m.id} lqip={m.lqip} edits={m.edits} />
-                      {isKeep && <span className="lx-tidy-badge"><Icon name="check" size={14} /></span>}
-                    </button>
+                    <div key={m.id} className="lx-tidy-cell">
+                      <button className={isKeep ? 'lx-tidy-photo keep' : 'lx-tidy-photo'} disabled={off}
+                        onClick={() => setKeep(k => ({ ...k, [gid]: m.id }))} aria-pressed={isKeep}>
+                        <Thumb id={m.id} lqip={m.lqip} edits={m.edits} />
+                        {isKeep && <span className="lx-tidy-badge"><Icon name="check" size={14} /></span>}
+                      </button>
+                      {/* Mare, ca să vezi diferențele (cerut): treci de la una la alta și alegi de acolo. */}
+                      <button className="lx-tidy-zoom" onClick={() => setZoom({ gid, ids: members.map(x => x.id), at: members.indexOf(m) })} aria-label={tr('lx.burstTidy.zoom')}>⤢</button>
+                    </div>
                   );
                 })}
               </div>
@@ -152,6 +158,26 @@ function BurstTidySheet({ groups, onClose, onDone }: { groups: Array<[string, Ph
           );
         })}
       </div>
+      {zoom && (
+        <div className="lx-tidy-zoomview" role="dialog" aria-modal="true">
+          <header className="lx-viewer-top">
+            <button className="lx-icon-btn" onClick={() => setZoom(null)} aria-label={tr('lx.close')}>✕</button>
+            <span className="lx-viewer-date">{zoom.at + 1} / {zoom.ids.length}</span>
+          </header>
+          <div className="lx-tidy-zoomimg"
+            onTouchStart={e => { zoomX.current = e.touches[0].clientX; }}
+            onTouchEnd={e => { const dx = e.changedTouches[0].clientX - zoomX.current; if (Math.abs(dx) > 40) setZoom(z => z && ({ ...z, at: Math.max(0, Math.min(z.ids.length - 1, z.at + (dx < 0 ? 1 : -1))) })); }}>
+            <Thumb key={zoom.ids[zoom.at]} id={zoom.ids[zoom.at]} full />
+            {zoom.at > 0 && <button className="lx-viewer-arrow prev" onClick={() => setZoom(z => z && ({ ...z, at: z.at - 1 }))} aria-label={tr('lx.story.prev')}>‹</button>}
+            {zoom.at < zoom.ids.length - 1 && <button className="lx-viewer-arrow next" onClick={() => setZoom(z => z && ({ ...z, at: z.at + 1 }))} aria-label={tr('lx.story.next')}>›</button>}
+          </div>
+          <div className="lx-decide-actions">
+            {keep[zoom.gid] === zoom.ids[zoom.at]
+              ? <button className="lx-btn ghost" onClick={() => setZoom(null)}>✓ {tr('lx.burstTidy.thisStays')}</button>
+              : <button className="lx-btn primary" onClick={() => { setKeep(k => ({ ...k, [zoom.gid]: zoom.ids[zoom.at] })); setZoom(null); }}>{tr('lx.burstTidy.keepThis')}</button>}
+          </div>
+        </div>
+      )}
       <div className="lx-viewer-info">
         <p className="lx-tidy-note">{tr('lx.burstTidy.safeNote')}</p>
         <div className="lx-decide-actions">
