@@ -73,6 +73,9 @@ export function SampleResultCard() {
       series: seriesExtras(real).extras.length,
       blurry: selectBlurry(real).length,
       blinks: selectBlinks(real).length,
+      seriesIds: seriesExtras(real).extras.map(p => p.id),
+      blurryIds: selectBlurry(real).map(p => p.id),
+      blinksIds: selectBlinks(real).map(p => p.id),
       aside: mine.length - real.length,
       best: best.slice(0, 4)
     };
@@ -84,11 +87,12 @@ export function SampleResultCard() {
     setWorkMode(true);
     void startFullRead();
   };
-  const facts = [
-    sum.series > 0 && tr('lx.sample.series', { count: sum.series }),
-    sum.blurry > 0 && tr('lx.sample.blurry', { count: sum.blurry }),
-    sum.blinks > 0 && tr('lx.sample.blinks', { count: sum.blinks })
-  ].filter(Boolean) as string[];
+  // Fiecare cifră deschide pozele ei (cerut: „ar trebui să fie ca link, să le poți vedea”).
+  const facts = ([
+    [sum.series, 'lx.sample.series', sum.seriesIds],
+    [sum.blurry, 'lx.sample.blurry', sum.blurryIds],
+    [sum.blinks, 'lx.sample.blinks', sum.blinksIds]
+  ] as const).filter(([n]) => n > 0).map(([n, key, ids]) => ({ text: tr(key, { count: n }), ids }));
   return (
     <section className="lx-card lx-sample" role="status">
       <span className="lx-eyebrow">{tr('lx.sample.eyebrow')}</span>
@@ -102,7 +106,9 @@ export function SampleResultCard() {
       {(result.read ?? 0) > sum.total && <span className="lx-sample-partial">{tr('lx.sample.skippedRead', { read: result.read ?? 0, skipped: (result.read ?? 0) - sum.total })}</span>}
       {result.left > 0 && <span className="lx-sample-partial">{tr('lx.sample.partial2', { left: result.left })}</span>}
       <button className="lx-link" onClick={() => useLx.getState().openViewer(sum.ids, 0)}>{tr('lx.sample.seeThese', { total: sum.total })} ›</button>
-      {facts.length > 0 && <div className="lx-sample-facts">{facts.map(f => <span key={f}>{f}</span>)}</div>}
+      {facts.length > 0 && <div className="lx-sample-facts">{facts.map(f => (
+        <button key={f.text} className="lx-sample-fact" onClick={() => useLx.getState().openViewer([...f.ids], 0)}>{f.text} <b aria-hidden="true">›</b></button>
+      ))}</div>}
       {sum.best.length > 0 && (
         <div className="lx-sample-best" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
           {sum.best.map((p, i) => (
