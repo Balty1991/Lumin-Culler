@@ -2931,3 +2931,9 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 .lx-tidy-zoomimg { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }
 .lx-tidy-zoomimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .lx-tidy-zoomview .lx-decide-actions { padding: 8px 16px 0; }
+
+/* Cardul zilei, compact, pe telefon: bulina cu inelele lua o treime din lățime, iar textul se
+   îngrămădea în dreapta (raportat cu captură). Pe ecrane înguste rămâne doar textul. */
+@media (max-width: 520px) { .lx-hero.compact > .lx-orb, .lx-hero.compact > :first-child:not(.lx-hero-text) { display: none; } }
+.lx-today .lx-decide-actions { flex-wrap: wrap; }
+.lx-today .lx-decide-actions .lx-btn { flex: 1 1 auto; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

@@ -249,7 +249,6 @@ export function TodayScreen() {
               {dayBreakdown(today, tr)} <b>{tr('lx.today.seeAll')} ›</b>
             </button>
             {/* „Nu păstrez” nu înseamnă șters (raportat: „nu e clar ce se șterge”): spus pe față. */}
-            {askInHero && decideCard}
             {today.rejected.length > 0
               ? <p className="lx-sub">{tr('lx.today.outNote')}</p>
               : today.waiting.length === 0 && <p className="lx-sub">{tr('lx.today.allDone')}</p>}
@@ -265,6 +264,8 @@ export function TodayScreen() {
           </div>
         )}
       </section>}
+      {/* Sub cardul zilei, pe toată lățimea: înăuntru ieșea din chenar, cu butonul pe trei rânduri (raportat). */}
+      {askInHero && today && today.photos.length > 0 && decideCard}
 
       <TrialEndCard />
       {!sortingActive && !focusSample && <AutonomyOfferCard />}

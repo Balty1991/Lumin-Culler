@@ -8,9 +8,9 @@
  */
 
 /** Omul a păstrat ce AI-ul ar fi aruncat. */
-export const KEEP_REASONS = ['person', 'moment', 'memory'] as const;
+export const KEEP_REASONS = ['person', 'moment', 'memory', 'beautiful', 'funny', 'useful'] as const;
 /** Omul a aruncat ce AI-ul ar fi păstrat. */
-export const DROP_REASONS = ['blurry', 'looks', 'better'] as const;
+export const DROP_REASONS = ['screenshot', 'blurry', 'dark', 'looks', 'better', 'notMemory', 'stranger'] as const;
 export type KeepReason = (typeof KEEP_REASONS)[number];
 export type DropReason = (typeof DROP_REASONS)[number];
 export type CorrectionReason = KeepReason | DropReason;

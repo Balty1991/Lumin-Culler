@@ -7,8 +7,8 @@ describe('reasons (corectură cu motiv)', () => {
   beforeEach(() => localStorage.clear());
 
   it('oferă motivele potrivite direcției', () => {
-    expect(reasonsFor(true)).toEqual(['person', 'moment', 'memory']);
-    expect(reasonsFor(false)).toEqual(['blurry', 'looks', 'better']);
+    expect(reasonsFor(true)).toEqual(['person', 'moment', 'memory', 'beautiful', 'funny', 'useful']);
+    expect(reasonsFor(false)).toEqual(['screenshot', 'blurry', 'dark', 'looks', 'better', 'notMemory', 'stranger']);
     expect(isReason('person')).toBe(true);
     expect(isReason('altceva')).toBe(false);
   });
@@ -31,7 +31,7 @@ describe('reasons (corectură cu motiv)', () => {
     recordReason('a', 'person', f);
     recordReason('b', 'person', f);
     recordReason('c', 'looks', f);
-    expect(reasonCounts()).toEqual({ person: 2, moment: 0, memory: 0, blurry: 0, looks: 1, better: 0 });
+    expect(reasonCounts()).toEqual({ person: 2, moment: 0, memory: 0, beautiful: 0, funny: 0, useful: 0, screenshot: 0, blurry: 0, dark: 0, looks: 1, better: 0, notMemory: 0, stranger: 0 });
   });
 
   it('jurnalul e plafonat și rezistă la date stricate', () => {

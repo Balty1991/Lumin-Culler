@@ -90,7 +90,7 @@ export function buildStories(allPhotos: readonly PhotoView[], now = Date.now(), 
   const season = yearSeason(now);
   const ys = season ? yearStats(photos, season) : null;
   if (ys && ys.best.length) {
-    const cover = ys.best.find(p => !used.has(p.id)) ?? ys.best[0];
+    const cover = ys.best.find(p => !used.has(p.id) && coverable(p)) ?? ys.best.find(coverable) ?? ys.best[0];
     push({ id: `year-${ys.year}`, kind: 'year', cover, photos: ys.best, year: ys.year });
   }
 

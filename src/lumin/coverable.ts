@@ -15,6 +15,9 @@ export function coverable(p: CoverInput): boolean {
   if (p.aside) return false;
   const base = (p.fileName ?? '').split(/[\\/]/).pop() ?? '';
   if (SCREEN_NAME.test(base)) return false;
+  // Cardurile făcute de Cherrypic și salvate în galerie (anul în poze, colaje): textul și fețele
+  // lor stăteau sub titlul poveștii (raportat: „2026 în poze” peste „Elena 59%”).
+  if (/^cherrypic[-_]/i.test(base)) return false;
   if (p.sceneTags?.some(t => SCREEN_TAGS.test(t))) return false;
   if ((p.textCoverage ?? 0) >= TEXT_HEAVY) return false;
   return true;

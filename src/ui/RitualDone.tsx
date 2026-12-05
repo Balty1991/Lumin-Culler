@@ -5,6 +5,7 @@ import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { checkNotificationAccess, isNativeNotificationsAvailable, requestNotificationAccess } from '../core/nativeNotifications';
 import { t, plural } from '../i18n';
 import { readDailyScore } from '../core/tasteScore';
+import { useLx } from '../lumin/lxStore';
 
 /**
  * ui/RitualDone.tsx
@@ -45,7 +46,10 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
     const mine = photos.filter(p => set.has(p.id));
     return {
       kept: mine.filter(p => p.status === 'selected').length,
-      notToday: mine.filter(p => p.status === 'rejected').length
+      notToday: mine.filter(p => p.status === 'rejected').length,
+      // Doar ce ai văzut acum pe ecran: coșul nu mai ia toată biblioteca „Nu păstrez” fără s-o vezi
+      // (raportat: „mă pune să mut 100 de poze în coș fără să știu care sunt”).
+      trashIds: mine.filter(p => p.status === 'rejected' && p.mediaUri).map(p => p.id)
     };
   }, [ids, photos]);
   const rejectedOnPhone = useMemo(() => photos.filter(p => p.status === 'rejected' && p.mediaUri).length, [photos]);
@@ -53,7 +57,7 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
   const trash = async () => {
     setTrashing(true);
     try {
-      const r = await deleteRejectedPhotos();
+      const r = await deleteRejectedPhotos(session.trashIds);
       if (!r.cancelled) setTrashed(r.deleted);
     } finally {
       setTrashing(false);
@@ -79,10 +83,16 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
         const pct = Math.round((sc.hits / sc.total) * 100);
         return <p className="rd-match">{tr('ritual.match', { hits: sc.hits, total: sc.total, pct })}</p>;
       })()}
-      {isNativeMediaLibraryAvailable() && rejectedOnPhone > 0 && trashed === null && (
+      {isNativeMediaLibraryAvailable() && session.trashIds.length > 0 && trashed === null && (
         <button className="v3-cta" onClick={() => void trash()} disabled={trashing}>
-          <span>{tr(plural(rejectedOnPhone, 'ritual.trash.one', 'ritual.trash'), { count: rejectedOnPhone })}</span>
+          <span>{tr(plural(session.trashIds.length, 'ritual.trashSeen.one', 'ritual.trashSeen'), { count: session.trashIds.length })}</span>
           <span className="v3-mono">→</span>
+        </button>
+      )}
+      {/* Restul pozelor de la „Nu păstrez” (alese de AI, nevăzute aici): întâi le vezi, în Curățenie. */}
+      {isNativeMediaLibraryAvailable() && rejectedOnPhone > session.trashIds.length && (
+        <button className="v3-outline-btn" onClick={() => { const lx = useLx.getState(); lx.closeSort(); lx.setTab('clean'); }}>
+          {tr('ritual.seeRest', { count: rejectedOnPhone - (trashed === null ? session.trashIds.length : 0) })}
         </button>
       )}
       {trashed !== null && <p className="rd-note">{tr('ritual.trashed', { count: trashed })}</p>}
@@ -93,7 +103,7 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
           <button className="lx-link" onClick={() => { try { localStorage.setItem('lx.notifyAsked', '1'); } catch { /* */ } setNotify(null); }}>{tr('ritual.notify.no')}</button>
         </div>
       )}
-      {isNativeMediaLibraryAvailable() && rejectedOnPhone > 0 && trashed === null && <p className="rd-note">{tr('ritual.trashHint')}</p>}
+      {isNativeMediaLibraryAvailable() && session.trashIds.length > 0 && trashed === null && <p className="rd-note">{tr('ritual.trashHint')}</p>}
     </div>
   );
 }
