@@ -151,12 +151,8 @@ export function SwipeSort() {
     const t = window.setTimeout(() => setLesson(null), 1800);
     return () => window.clearTimeout(t);
   }, [lesson]);
-  // Întrebarea pleacă singură după ~4 s: e o rugăminte, nu un pas obligatoriu.
-  useEffect(() => {
-    if (!ask) return;
-    const t = window.setTimeout(() => { setAsk(null); if (pendingRef.current !== null) window.dispatchEvent(new Event('cp-sort-after-ask')); }, 8000);
-    return () => window.clearTimeout(t);
-  }, [ask]);
+  // „De ce?” așteaptă cât vrei: pleacă doar la un motiv ales sau la „Treci mai departe”
+  // (raportat: „stă câteva secunde și trece la poza următoare dacă nu selectez ceva”).
   useEffect(() => {
     const go = () => afterAskRef.current?.();
     window.addEventListener('cp-sort-after-ask', go);

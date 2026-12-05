@@ -79,9 +79,10 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   }
 
   // 2. Oamenii: cei la care ții, cu cifra ta; altfel doar numele, dacă îl știm.
-  const loved = k.loved.find(l => p.personNames.includes(l.name));
+  // Doar ca motiv de păstrare: „Am pus-o la Nu păstrez: e Ami” spunea pe dos (raportat).
+  const loved = keep ? k.loved.find(l => p.personNames.includes(l.name)) : undefined;
   if (loved) add(tr('lx.why.person', { name: loved.name, ofTen: Math.round(loved.rate * 10) }), loved.name, 'good');
-  else if (p.personNames.length) {
+  else if (keep && p.personNames.length) {
     const names = p.personNames.slice(0, 2).join(tr('lx.why.and'));
     add(tr('lx.why.isPerson', { name: names }), names, 'info');
   }

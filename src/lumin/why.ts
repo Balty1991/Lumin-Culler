@@ -72,7 +72,9 @@ export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boo
   if (twin && typeof twin === 'object') betterTwin = { sharper: twin.sharpness >= p.sharpness + SHARPER_BY };
   else if (twin) betterTwin = { sharper: false };
   // Din serie, doar unde verdictul e deja „n-ai păstra-o” (nu contrazice eticheta AI-ului).
-  else if (best !== undefined && best > p.aiScore + 3 && (p.status === 'rejected' || (p.status !== 'selected' && p.aiScore < 50))) {
+  // Scoasă de AI dintr-o serie = dublura uneia păstrate, chiar cu nota apropiată (raportat: poza de
+  // grup, „din 2 poze aproape la fel”, explicată cu „nu are un subiect clar”).
+  else if (best !== undefined && ((p.status === 'rejected' && p.aiDecided !== false) || (best > p.aiScore + 3 && p.status !== 'selected' && p.aiScore < 50))) {
     betterTwin = { sharper: bestSharp !== undefined && bestSharp >= p.sharpness + SHARPER_BY };
   }
   // „Genul de poză pe care o păstrezi” doar pe subiecte care spun ceva

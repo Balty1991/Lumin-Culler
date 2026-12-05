@@ -228,8 +228,10 @@ async function rescueMisrejected(): Promise<number> {
         { id: k.id, hash: hashOf.get(k.id), faceCount: ka.faceCount, persons: k.personNames, clipEmbedding: ka.clipEmbedding })) back.push(p.id);
       continue;
     }
-    // Oameni fără față găsită: CLIP sau etichetele de scenă îi văd.
-    if (a.faceCount === 0 && peopleInFrame(a)) back.push(p.id);
+    // Oamenii nu pleacă singuri, fără o dublură păstrată: nici cei fără față găsită (CLIP sau
+    // etichetele îi văd), nici cei a căror față a fost găsită abia mai târziu (fularul, culcată
+    // pe o parte) — raportat: Ami, nota 93, „AI: n-aș păstra-o”, fără niciun motiv.
+    if ((a.faceCount ?? 0) > 0 || p.personNames.length > 0 || peopleInFrame(a)) back.push(p.id);
   }
   if (!back.length) return 0;
   await db.photos.bulkUpdate(back.map(id => ({ key: id, changes: { status: 'review' as const } })));
