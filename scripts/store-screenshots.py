@@ -221,47 +221,47 @@ def compune(sursa, eticheta, titlu, subtitlu, nume, insigna=None, limba='ro'):
 # Numele fișierelor din SRC, pe ecran (se completează când vin capturile noi,
 # FĂRĂ oameni în poze — vezi antetul).
 SURSE_RO = {
-    'sortare': 'f7aaeb5f-image.jpg', 'serii': '14fa3884-image.jpg', 'deoparte': '90df1155-image.jpg',
-    'azi': 'a8274629-image.jpg', 'tunel': '6f2725b7-image.jpg', 'seamana': 'c1ad7fe3-image.jpg',
-    'studio': '53f0c274-image.jpg', 'momente': '3f0d5d98-image.jpg'
+    # Se completează cu numele capturilor noi (decembrie 2026), FĂRĂ oameni reali în poze.
+    'ghicit': '', 'deCe': '', 'serii': '', 'curatenie': '',
+    'privire': '', 'azi': '', 'tunel': '', 'studio': ''
 }
 SURSE_EN = dict(SURSE_RO)
 
 TEXTE = {
     'ro': [
-        ('sortare', 'Alege ca tine', 'Păstrez sau Nu azi',
+        ('ghicit', 'Alege ca tine', 'Păstrez sau Nu păstrez',
          'Glisezi, iar AI-ul îți învață gustul din fiecare alegere.', None),
-        ('serii', 'Curățenie', 'Din fiecare serie, cea mai bună',
-         'Dublurile și pozele mișcate trec la „Nu azi”. Nimic nu se șterge fără tine.', None),
-        ('deoparte', 'Ordine', 'Bonuri și capturi, puse deoparte',
-         'AI-ul le recunoaște singur și nu ți le mai cere la sortare.', None),
-        ('azi', 'Azi', 'Acum un an, în ziua asta',
+        ('deCe', 'Îți spune de ce', 'Fiecare decizie, explicată',
+         'Și tu îi spui de ce nu e de acord — dintr-o atingere.', None),
+        ('serii', 'Serii', 'Din 5 poze la fel, cea mai bună',
+         'Le vezi mari, una lângă alta, și alegi tu.', None),
+        ('curatenie', 'Curățenie', 'Vezi tot înainte să ștergi',
+         'Dublurile și pozele mișcate, puse deoparte. Nimic nu pleacă fără tine.', None),
+        ('privire', 'Prima privire', 'Galeria ta, citită în câteva minute',
+         'Câte poze bune ai, câte dubluri și câte capturi.', None),
+        ('azi', 'Azi', 'Ziua ta, pusă în ordine',
          'Amintirile tale te găsesc singure, în fiecare zi.', None),
         ('tunel', 'Galerie 3D', 'Călătorește prin anii tăi',
-         'Un tunel al amintirilor, lună cu lună, pe fiecare om drag.', None),
-        ('seamana', 'Familie', 'Cu cine seamănă copilul?',
-         'Comparat după trăsăturile feței, direct pe telefon.', None),
-        ('studio', 'Studio', 'Coperta lunii, din pozele tale',
-         'Plus filme, Cum a crescut, Capsula timpului și altele.', None),
-        ('momente', 'Confidențialitate', 'Nicio poză nu pleacă de pe telefon',
+         'Un tunel al amintirilor, lună cu lună.', None),
+        ('studio', 'Confidențialitate', 'Nicio poză nu pleacă de pe telefon',
          'Tot AI-ul rulează pe telefon. Fără cont, fără reclame.', None)
     ],
     'en': [
-        ('sortare', 'Picks like you', 'Keep or Not today',
+        ('ghicit', 'Picks like you', 'Keep or Not keeping',
          'Swipe, and the AI learns your taste from every choice.', None),
-        ('serii', 'Cleanup', 'The best shot of every burst',
-         'Duplicates and blurry shots move to “Not today”. Nothing is deleted without you.', None),
-        ('deoparte', 'Tidy', 'Receipts and screenshots, set aside',
-         'The AI spots them on its own and keeps them out of sorting.', None),
-        ('azi', 'Today', 'One year ago, on this day',
+        ('deCe', 'Tells you why', 'Every decision, explained',
+         'And you tell it why you disagree — with one tap.', None),
+        ('serii', 'Bursts', 'The best of 5 near-identical shots',
+         'See them large, side by side, and pick yourself.', None),
+        ('curatenie', 'Cleanup', 'See everything before deleting',
+         'Duplicates and blurry shots, set aside. Nothing leaves without you.', None),
+        ('privire', 'First look', 'Your gallery, read in minutes',
+         'How many good photos, duplicates and screenshots you have.', None),
+        ('azi', 'Today', 'Your day, in order',
          'Your memories find you, every day.', None),
         ('tunel', '3D gallery', 'Travel through your years',
-         'A tunnel of memories, month by month, for everyone you love.', None),
-        ('seamana', 'Family', 'Who does your child look like?',
-         'Compared by facial features, right on your phone.', None),
-        ('studio', 'Studio', 'Cover of the month, from your photos',
-         'Plus films, How they grew, Time capsule and more.', None),
-        ('momente', 'Privacy', 'No photo ever leaves your phone',
+         'A tunnel of memories, month by month.', None),
+        ('studio', 'Privacy', 'No photo ever leaves your phone',
          'All the AI runs on your phone. No account, no ads.', None)
     ]
 }
