@@ -4049,6 +4049,7 @@ export const ro = {
   'lx.cover.cardTitle': "Coperta lunii {month}",
   'lx.cover.cardSub': "Ca o revistă, cu cea mai bună poză a lunii",
   'lx.cover.kept': "{countDe} momente păstrate",
+  'lx.cover.kept.one': "un moment păstrat",
   'lx.cover.with': "Cel mai des cu {name}",
   'lx.cover.day': "Ziua preferată: {day}",
   "lx.engines.clip": "Frumusețe și etichete",

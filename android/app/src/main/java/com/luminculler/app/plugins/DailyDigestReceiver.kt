@@ -124,6 +124,12 @@ class DailyDigestReceiver : BroadcastReceiver() {
             }.getOrDefault(0)
         }
 
+        /** Data fotografierii (MediaStore), 0 dacă nu se poate citi. */
+        private fun takenAt(context: Context, uri: android.net.Uri): Long = runCatching {
+            context.contentResolver.query(uri, arrayOf(MediaStore.Images.Media.DATE_TAKEN), null, null, null)
+                ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L } ?: 0L
+        }.getOrDefault(0L)
+
         /**
          * Miniatura ultimei poze de azi, pentru notificarea mare. Doar Android 10+
          * (loadThumbnail); fără ea notificarea rămâne text, ca înainte.
@@ -137,8 +143,11 @@ class DailyDigestReceiver : BroadcastReceiver() {
                 set(Calendar.MILLISECOND, 0)
             }.timeInMillis
             // Întâi poza aleasă de AI azi (cea de pe widget): pe ea o trimite „Trimite familiei”.
+            // Doar dacă e chiar o poză de azi: alegerea widget-ului putea fi o amintire mai veche,
+            // salvată azi (raportat: „Ai făcut 23 de poze azi” cu pisica din altă zi).
             LuminWidgetProvider.bestUriToday(context, start)?.let { best ->
-                sharpPreview(context, android.net.Uri.parse(best), 1080)?.let { return it }
+                val uri = android.net.Uri.parse(best)
+                if (takenAt(context, uri) >= start) sharpPreview(context, uri, 1080)?.let { return it }
             }
             return runCatching {
                 val id = context.contentResolver.query(

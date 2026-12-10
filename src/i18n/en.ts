@@ -3963,6 +3963,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.cover.cardTitle': "{month} cover",
   'lx.cover.cardSub': "Like a magazine, with the month's best photo",
   'lx.cover.kept': "{count} moments kept",
+  'lx.cover.kept.one': "one moment kept",
   'lx.cover.with': "Most often with {name}",
   'lx.cover.day': "Favorite day: {day}",
   "lx.engines.clip": "Beauty and labels",

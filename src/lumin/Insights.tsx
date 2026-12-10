@@ -180,7 +180,7 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
         issue: month,
         big: tr(`lx.profile.arch.${profile.archetype}`),
         lines: [
-          tr('lx.cover.kept', { count: profile.kept || profile.total }),
+          tr((profile.kept || profile.total) === 1 ? 'lx.cover.kept.one' : 'lx.cover.kept', { count: profile.kept || profile.total }),
           ...(profile.people[0] ? [tr('lx.cover.with', { name: profile.people[0].name })] : []),
           ...(profile.weekday !== null ? [tr('lx.cover.day', { day: weekday })] : [])
         ]
