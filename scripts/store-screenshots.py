@@ -158,7 +158,9 @@ def compune(sursa, eticheta, titlu, subtitlu, nume, insigna=None, limba='ro'):
 
     # ── Telefonul ───────────────────────────────────────────────────────────
     im = Image.open(os.path.join(SRC, sursa)).convert('RGB')
-    im = taie_bara_de_sistem(im)
+    # Capturile din browserul de test (fără bara Android) nu se taie.
+    if not os.environ.get('LUMIN_NO_CROP'):
+        im = taie_bara_de_sistem(im)
 
     sus = y + 54
     disponibil = H - sus - 116          # 116 = loc pentru semnatura de jos
@@ -221,9 +223,9 @@ def compune(sursa, eticheta, titlu, subtitlu, nume, insigna=None, limba='ro'):
 # Numele fișierelor din SRC, pe ecran (se completează când vin capturile noi,
 # FĂRĂ oameni în poze — vezi antetul).
 SURSE_RO = {
-    # Se completează cu numele capturilor noi (decembrie 2026), FĂRĂ oameni reali în poze.
-    'ghicit': '', 'deCe': '', 'serii': '', 'curatenie': '',
-    'privire': '', 'azi': '', 'tunel': '', 'studio': ''
+    # Capturi din aplicație (decembrie 2026), cu poze de prezentare generate, fără oameni reali.
+    'ghicit': 'ghicit.png', 'deCe': 'deCe.png', 'azi': 'azi.png', 'galerie': 'galerie.png',
+    'tunel': 'tunel.png', 'coperta': 'coperta.png', 'creatii': 'creatii.png', 'privat': 'privat.png'
 }
 SURSE_EN = dict(SURSE_RO)
 
@@ -231,37 +233,37 @@ TEXTE = {
     'ro': [
         ('ghicit', 'Alege ca tine', 'Păstrez sau Nu păstrez',
          'Glisezi, iar AI-ul îți învață gustul din fiecare alegere.', None),
-        ('deCe', 'Îți spune de ce', 'Fiecare decizie, explicată',
-         'Și tu îi spui de ce nu e de acord — dintr-o atingere.', None),
-        ('serii', 'Serii', 'Din 5 poze la fel, cea mai bună',
-         'Le vezi mari, una lângă alta, și alegi tu.', None),
-        ('curatenie', 'Curățenie', 'Vezi tot înainte să ștergi',
-         'Dublurile și pozele mișcate, puse deoparte. Nimic nu pleacă fără tine.', None),
-        ('privire', 'Prima privire', 'Galeria ta, citită în câteva minute',
-         'Câte poze bune ai, câte dubluri și câte capturi.', None),
-        ('azi', 'Azi', 'Ziua ta, pusă în ordine',
+        ('deCe', 'Îți spune de ce', 'Nu e de acord? Spune-i de ce',
+         'Dintr-o atingere. Data viitoare alege mai bine.', None),
+        ('azi', 'Amintiri', 'Acum un an, în ziua asta',
          'Amintirile tale te găsesc singure, în fiecare zi.', None),
+        ('galerie', 'Galerie', 'Cea mai bună poză din fiecare lună',
+         'Caută, filtrează pe dată și vezi ce e păstrat.', None),
         ('tunel', 'Galerie 3D', 'Călătorește prin anii tăi',
          'Un tunel al amintirilor, lună cu lună.', None),
-        ('studio', 'Confidențialitate', 'Nicio poză nu pleacă de pe telefon',
+        ('coperta', 'Studio', 'Coperta lunii, din pozele tale',
+         'Gata de trimis la bunici, într-o atingere.', None),
+        ('creatii', 'Creații', 'Colaje, filme și premierele copilului',
+         'Prima zăpadă, primul tort, capsula timpului și altele.', None),
+        ('privat', 'Confidențialitate', 'Nicio poză nu pleacă de pe telefon',
          'Tot AI-ul rulează pe telefon. Fără cont, fără reclame.', None)
     ],
     'en': [
         ('ghicit', 'Picks like you', 'Keep or Not keeping',
          'Swipe, and the AI learns your taste from every choice.', None),
-        ('deCe', 'Tells you why', 'Every decision, explained',
-         'And you tell it why you disagree — with one tap.', None),
-        ('serii', 'Bursts', 'The best of 5 near-identical shots',
-         'See them large, side by side, and pick yourself.', None),
-        ('curatenie', 'Cleanup', 'See everything before deleting',
-         'Duplicates and blurry shots, set aside. Nothing leaves without you.', None),
-        ('privire', 'First look', 'Your gallery, read in minutes',
-         'How many good photos, duplicates and screenshots you have.', None),
-        ('azi', 'Today', 'Your day, in order',
+        ('deCe', 'Tells you why', 'Disagree? Tell it why',
+         'One tap. Next time it picks better.', None),
+        ('azi', 'Memories', 'One year ago, on this day',
          'Your memories find you, every day.', None),
+        ('galerie', 'Gallery', 'The best photo of every month',
+         'Search, filter by date and see what you kept.', None),
         ('tunel', '3D gallery', 'Travel through your years',
          'A tunnel of memories, month by month.', None),
-        ('studio', 'Privacy', 'No photo ever leaves your phone',
+        ('coperta', 'Studio', 'Cover of the month, from your photos',
+         'Ready to send to the grandparents, in one tap.', None),
+        ('creatii', 'Create', 'Collages, films and your child’s firsts',
+         'First snow, first cake, time capsule and more.', None),
+        ('privat', 'Privacy', 'No photo ever leaves your phone',
          'All the AI runs on your phone. No account, no ads.', None)
     ]
 }
