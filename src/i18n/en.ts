@@ -2280,6 +2280,8 @@ export const en: Record<TranslationKey, string> = {
   "lx.sort.finish": "Done",
   "lx.sort.lessonKeep": "Noted: you would keep it. Learning.",
   "lx.sort.lessonDrop": "Noted: you would not keep it. Learning.",
+  "lx.sort.correctedKeep": "I would have left it out, you kept it. Tell me why, so I learn.",
+  "lx.sort.correctedDrop": "I would have kept it, you didn’t. Tell me why, so I learn.",
   "lx.sort.reason.ask": "Why?",
   "lx.sort.reason.skip": "Skip",
   "lx.sort.reason.person": "someone dear is in it",

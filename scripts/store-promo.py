@@ -131,7 +131,7 @@ def footer(bg):
 T = {
     'ro': {
         'hero': ('AI-ul tău de poze', 'Doar pozele bune rămân', {'bune'}, 'Alege din mii de poze ca tine, direct pe telefon.'),
-        'best': ('Serii', 'Din 4 la fel, păstrez cea mai bună', {'cea', 'mai', 'bună'}, 'Le vezi mari, una lângă alta. Decizia e a ta.'),
+        'best': ('Serii', 'Din 4 la fel, păstrez cea mai bună', {'cea', 'mai', 'bună'}, 'Pe celelalte le pun deoparte și îți spun de ce.'),
         'swipe': ('Alege ca tine', 'Învață gustul tău', {'gustul'}, 'Glisezi Păstrez sau Nu păstrez. Fiecare alegere îl face mai bun.'),
         'why': ('Fără cutie neagră', 'Îți spune de ce', {'de', 'ce'}, 'Și tu îi spui când greșește — dintr-o atingere.'),
         'aside': ('Ordine', 'Capturile nu-ți mai încurcă galeria', {'capturile'}, 'Bonuri, liste și capturi de ecran, puse deoparte singure.'),
@@ -139,11 +139,11 @@ T = {
         'create': ('Creații', 'Colaje și coperte gata de trimis', {'gata'}, 'Pentru bunici, pentru prieteni, într-o atingere.'),
         'privacy': ('Confidențialitate', '100% pe telefonul tău', {'100%'}, 'Nicio poză nu pleacă nicăieri.'),
         'labels': {'keep': 'Păstrez', 'drop': 'Nu păstrez', 'best': 'Cea mai bună', 'blur': 'Mișcată', 'dark': 'Întunecată', 'same': 'Aproape la fel',
-                   'aside': 'Pus deoparte', 'copy': 'Copie', 'checks': ['Fără cont', 'Fără reclame', 'AI-ul rulează pe telefon', 'Nimic nu se șterge fără tine']},
+                   'aside': 'Pus deoparte', 'copy': 'Copie', 'cut': 'Capul tăiat', 'summary': ('4 poze', '1 păstrată'), 'checks': ['Fără cont', 'Fără reclame', 'AI-ul rulează pe telefon', 'Nimic nu se șterge fără tine']},
     },
     'en': {
         'hero': ('Your photo AI', 'Only the good photos stay', {'good'}, 'Picks from thousands of photos like you would, right on your phone.'),
-        'best': ('Bursts', 'Of 4 alike, I keep the best one', {'best'}, 'See them large, side by side. The call is yours.'),
+        'best': ('Bursts', 'Of 4 alike, I keep the best one', {'best'}, 'The rest go aside, and I tell you why.'),
         'swipe': ('Picks like you', 'It learns your taste', {'taste'}, 'Swipe Keep or Don’t keep. Every choice makes it better.'),
         'why': ('No black box', 'It tells you why', {'why'}, 'And you tell it when it’s wrong — with one tap.'),
         'aside': ('Tidy', 'Screenshots stop cluttering your gallery', {'screenshots'}, 'Receipts, lists and screenshots, set aside on their own.'),
@@ -151,7 +151,7 @@ T = {
         'create': ('Create', 'Collages and covers, ready to send', {'ready'}, 'For grandparents and friends, in one tap.'),
         'privacy': ('Privacy', '100% on your phone', {'100%'}, 'No photo ever leaves it.'),
         'labels': {'keep': 'Keep', 'drop': 'Don’t keep', 'best': 'The best one', 'blur': 'Blurry', 'dark': 'Too dark', 'same': 'Near duplicate',
-                   'aside': 'Set aside', 'copy': 'Copy', 'checks': ['No account', 'No ads', 'The AI runs on your phone', 'Nothing is deleted without you']},
+                   'aside': 'Set aside', 'copy': 'Copy', 'cut': 'Head cut off', 'summary': ('4 photos', '1 kept'), 'checks': ['No account', 'No ads', 'The AI runs on your phone', 'Nothing is deleted without you']},
     },
 }
 
@@ -185,22 +185,38 @@ def s_hero(lang):
 
 
 def s_best(lang):
+    """Cea mai bună, mare, sus; dedesubt cele trei cadre scoase, fiecare cu defectul ei vizibil."""
     t = T[lang]; L = t['labels']
     bg = baza.fundal().convert('RGBA')
     y = headline(bg, *t['best'])
-    top = y + 70
-    cw, chh, gap = 450, 580, 40
-    x0 = (W - cw * 2 - gap) // 2
-    grid = [('IMG_01.jpg', None, False, PINK), ('IMG_01c.jpg', (L['blur'], RED, '✕'), True, None),
-            ('IMG_01b.jpg', (L['same'], AMBER, '≈'), True, None), ('IMG_01d.jpg', (L['dark'], RED, '✕'), True, None)]
-    for i, (name, verdict, dim, border) in enumerate(grid):
-        c = card(name, cw, chh, verdict, dim=dim, border=border)
-        x = x0 + (i % 2) * (cw + gap)
-        yy = top + (i // 2) * (chh + gap)
-        shadowed(bg, c, x, yy)
-        if border:
-            p = pill(L['best'], PINK, 36, icon='★')
-            bg.paste(p, (x + (cw - p.width) // 2, yy - p.height // 2), p)
+    top = y + 80
+    big_w, big_h = 800, 700
+    c = card('IMG_01.jpg', big_w, big_h, (L['keep'], GREEN, '✓'), border=PINK, r=40)
+    x = (W - big_w) // 2
+    shadowed(bg, c, x, top, blur=44, alpha=190)
+    p = pill(L['best'], PINK, 40, icon='★')
+    bg.paste(p, (x + (big_w - p.width) // 2, top - p.height // 2), p)
+    small_w, small_h, gap = 300, 360, 30
+    x0 = (W - small_w * 3 - gap * 2) // 2
+    yy = top + big_h + 70
+    for i, (name, label) in enumerate([('IMG_01c.jpg', L['blur']), ('IMG_01d.jpg', L['dark']), ('IMG_01b.jpg', L['cut'])]):
+        sc = card(name, small_w, small_h, r=28)
+        ImageDraw.Draw(sc).rounded_rectangle([2, 2, small_w - 3, small_h - 3], 28, outline=RED, width=6)
+        px = x0 + i * (small_w + gap)
+        shadowed(bg, sc, px, yy, blur=26)
+        lp = pill(label, RED, 30, icon='✕')
+        bg.paste(lp, (px + (small_w - lp.width) // 2, yy + small_h - lp.height // 2), lp)
+    # „4 poze → 1 păstrată”: săgeata din fontul cu simboluri, textul cu al aplicației.
+    d = ImageDraw.Draw(bg)
+    left, right = L['summary']
+    f, fa = font(46), ImageFont.truetype(SYMBOLS, 46)
+    parts = [(left + '  ', f, WHITE), ('→', fa, PINK), ('  ' + right, f, GREEN)]
+    total = sum(d.textlength(t_, font=f_) for t_, f_, _ in parts)
+    x = (W - total) / 2
+    ys = yy + small_h + 58
+    for t_, f_, c_ in parts:
+        d.text((x, ys), t_, font=f_, fill=c_)
+        x += d.textlength(t_, font=f_)
     save(bg, lang, 2, 'serii')
 
 

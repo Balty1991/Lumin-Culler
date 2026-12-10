@@ -363,7 +363,9 @@ export function SwipeSort() {
                   {/* Scorul brut, fără etichetă, încurca: doar în build-urile de test. */}
                   {devUnlimitedAvailable && <b>{shown.aiScore}</b>}
                 </span>
-                <p className="lx-why">{whyText}</p>
+                {/* După o corectură, nu un motiv inventat din semnalele pozei (raportat: „orizontul e strâmb”
+                    la o poză dreaptă, păstrată de AI): spus cinstit ce s-a întâmplat, iar motivul îl dă omul. */}
+                <p className="lx-why">{pending !== null && ask?.id === shown.id ? tr(pending ? 'lx.sort.correctedKeep' : 'lx.sort.correctedDrop') : whyText}</p>
                 <CloudLine id={shown.id} />
                 {seriesBest && (
                   <span className="lx-series-note">

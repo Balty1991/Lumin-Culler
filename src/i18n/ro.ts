@@ -2366,6 +2366,8 @@ export const ro = {
   "lx.sort.finish": "Gata",
   "lx.sort.lessonKeep": "Am notat: tu ai păstra-o. Învăț.",
   "lx.sort.lessonDrop": "Am notat: tu n-ai păstra-o. Învăț.",
+  "lx.sort.correctedKeep": "Eu aș fi lăsat-o deoparte, tu ai păstrat-o. Spune-mi de ce, ca să învăț.",
+  "lx.sort.correctedDrop": "Eu aș fi păstrat-o, tu nu. Spune-mi de ce, ca să învăț.",
   "lx.sort.reason.ask": "De ce?",
   "lx.sort.reason.skip": "Treci mai departe",
   "lx.sort.reason.person": "e cu cineva drag",
