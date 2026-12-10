@@ -1013,6 +1013,8 @@ interface AppState {
    * sa nu mai apara drept "strain" in restul bibliotecii curente.
    */
   /** `auto`: numele a fost pus de aplicație, nu de om — fața se etichetează, dar NU devine referință pentru recunoașteri viitoare. */
+  /** Repere și vederi reîncărcate după ce amprentele fețelor s-au refăcut (lumin/faceIdentity.ts). */
+  reloadFaceIdentities: (referenceByPerson: Map<string, number[][]>) => Promise<void>;
   enrollFaceCluster: (name: string, members: { photoId: string; faceIndex: number; embedding: number[] }[], options?: { auto?: boolean }) => Promise<void>;
   /**
    * Corectează un nume pus greșit: scoate persoana `name` de pe fețele ei din
@@ -5081,6 +5083,19 @@ export const useStore = create<AppState>((set, get) => ({
     } catch (err) {
       set({ notice: t(locale, 'store.personProfiles.importFailed', { error: err instanceof Error ? err.message : String(err) }) });
     }
+  },
+
+  reloadFaceIdentities: async referenceByPerson => {
+    // Reperele vechi (amprente fără fața îndreptată) se înlocuiesc cu cele noi ale fețelor numite de om.
+    const old = await db.persons.toArray();
+    const next = old.map(p => {
+      const refs = referenceByPerson.get(p.id);
+      return refs?.length ? { ...p, embeddings: refs.slice(-MAX_PERSON_EMBEDDINGS), updatedAt: Date.now() } : p;
+    });
+    await db.persons.bulkPut(next);
+    await analysisPool.setKnownPersons(next).catch(() => {});
+    const views = await reloadPhotoViews();
+    set({ persons: next, photos: views });
   },
 
   enrollFaceCluster: async (name, members, options) => {

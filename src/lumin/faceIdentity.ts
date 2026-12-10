@@ -2,6 +2,7 @@ import { registerPlugin, Capacitor } from '@capacitor/core';
 import { db } from '../core/db';
 import { waitForUserIdle } from '../core/userIdle';
 import { useStore } from '../state/store';
+import { coverable } from './coverable';
 
 /**
  * lumin/faceIdentity.ts
@@ -12,14 +13,17 @@ import { useStore } from '../state/store';
  * 3. fețele noi care seamănă clar cu cineva numit primesc numele singure.
  *
  * Amprenta se ține pe fața din analiză (`embedding`), marcată cu modelul ei
- * (`embeddingModel: 'sface'`), ca să nu se amestece cu amprentele altui model.
+ * (`embeddingModel: 'sface2'`), ca să nu se amestece cu amprentele altui model.
  */
 interface FaceEmbedApi {
   embedFaces(options: { uri: string; boxes: [number, number, number, number][] }): Promise<{ embeddings: number[][] }>;
 }
 const FaceEmbed = registerPlugin<FaceEmbedApi>('FaceEmbed');
 
-export const MODEL = 'sface';
+// „sface2”: fața îndreptată după ochi, nas și gură înainte de amprentă (FaceEmbedPlugin).
+// Amprentele „sface” (fără îndreptare) amestecau oamenii (raportat 10 dec.: „încurcă persoanele
+// foarte mult”); se refac toate, iar numele puse de aplicație cu ele se pun din nou.
+export const MODEL = 'sface2';
 /** Două fețe la peste atât (cosinus) sunt, foarte probabil, același om. */
 export const SAME_PERSON = 0.42;
 /** Recunoașterea automată cere mai mult: un nume greșit e mai rău decât niciunul. */
@@ -42,9 +46,12 @@ const MIN_FACE_AREA = 0.0008;
 // Ridicat de la 0,42 la 0,46 (raportat cu capturi: doi adulți puși la copilul lor —
 // părinții seamănă cu copilul destul cât să treacă pragul de „seamănă”).
 const SAME_DAY_NAME = 0.5;
-/** Capturile de ecran și documentele nu intră la oameni: fețele din ele sunt de pe un ecran. */
+/**
+ * Capturile de ecran, documentele și cardurile făcute de Cherrypic nu intră la oameni: fețele din
+ * ele sunt de pe un ecran (raportat: coperta „CHERRYPIC” și „Compar cu Andrei” în albumul unui copil).
+ */
 function asidePhotoIds(): Set<string> {
-  return new Set(useStore.getState().photos.filter(p => p.aside).map(p => p.id));
+  return new Set(useStore.getState().photos.filter(p => p.aside || !coverable(p)).map(p => p.id));
 }
 const DAY_MS = 86_400_000;
 
@@ -138,6 +145,7 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
     const todo = await db.analyses.filter(a => !!uri.get(a.photoId) && (a.faces as Face[] | undefined ?? [])
       .some(f => f.embeddingModel !== MODEL && f.box[2] * f.box[3] >= MIN_FACE_AREA)).toArray();
     let made = 0;
+    let cleared = 0;
     for (let i = 0; i < todo.length; i++) {
       await waitForUserIdle(4000);
       const a = todo[i];
@@ -148,18 +156,94 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
         idx.forEach((k, j) => {
           const e = r.embeddings[j];
           // Și o încercare ratată se marchează, ca să nu se reia la nesfârșit.
-          faces[k] = { ...faces[k], embedding: e?.length ? e : faces[k].embedding, embeddingModel: MODEL };
+          const f = faces[k];
+          // Un nume pus de aplicație cu amprenta veche nu mai e de încredere: se șterge și se pune
+          // din nou (autoNameFaces) cu amprenta nouă. Numele puse de om rămân.
+          const appNamed = !!f.personId && (f.autoNamed || f.similarity !== undefined);
+          faces[k] = {
+            ...f, embedding: e?.length ? e : undefined, embeddingModel: MODEL,
+            ...(appNamed ? { personId: null, personName: null, autoNamed: undefined, similarity: undefined } : {})
+          };
+          if (appNamed) cleared++;
           if (e?.length) made++;
         });
-        await db.analyses.update(a.photoId, { faces: faces as typeof a.faces });
+        await db.analyses.update(a.photoId, {
+          faces: faces as typeof a.faces,
+          knownFaceCount: faces.filter(f => f.personId).length,
+          strangerCount: faces.filter(f => !f.personId).length
+        });
       } catch {
         // o poză care nu se mai poate citi nu oprește restul
       }
       onProgress?.(i + 1, todo.length);
     }
+    // Reperele oamenilor, din amprentele noi ale fețelor numite de om; vederile, fără numele șterse.
+    if (made || cleared) {
+      await pruneMixedPeople().catch(() => 0);
+      const { named } = await readSfaceFaces();
+      await useStore.getState().reloadFaceIdentities(named).catch(() => undefined);
+    }
     return made;
   })().finally(() => { running = null; });
   return running;
+}
+
+/** Sub atât (media asemănării cu celelalte fețe ale omului), fața numită e, foarte probabil, alt om. */
+export const OUTLIER_BELOW = 0.2;
+
+/**
+ * Fețele unui om care nu seamănă cu niciuna dintre celelalte ale lui. Funcție pură: primește
+ * amprentele (cel puțin 4, altfel nu se poate spune cine e „în plus”) și întoarce pozițiile lor.
+ */
+export function outlierFaces(embeddings: readonly (readonly number[])[], below = OUTLIER_BELOW): number[] {
+  if (embeddings.length < 4) return [];
+  const out: number[] = [];
+  embeddings.forEach((e, i) => {
+    let sum = 0;
+    embeddings.forEach((o, j) => { if (j !== i) sum += cosine(e as number[], o as number[]); });
+    if (sum / (embeddings.length - 1) < below) out.push(i);
+  });
+  // Dacă jumătate ar fi „în plus”, grupul e prea amestecat ca să știm care e omul: nu se atinge.
+  return out.length * 2 >= embeddings.length ? [] : out;
+}
+
+/**
+ * Albumele numite dintr-un grup „Cine e?” care amesteca oameni (făcut cu amprentele vechi):
+ * fețele care nu seamănă deloc cu restul pozelor omului își pierd numele și nu i se mai pun.
+ */
+async function pruneMixedPeople(): Promise<number> {
+  const byPerson = new Map<string, { photoId: string; faceIndex: number; e: number[] }[]>();
+  await db.analyses.each(a => {
+    (a.faces as Face[] | undefined ?? []).forEach((f, faceIndex) => {
+      if (!f.personId || f.embeddingModel !== MODEL || !f.embedding?.length) return;
+      const list = byPerson.get(f.personId) ?? [];
+      list.push({ photoId: a.photoId, faceIndex, e: f.embedding });
+      byPerson.set(f.personId, list);
+    });
+  });
+  const drop = new Map<string, { faceIndex: number; personId: string }[]>();
+  for (const [personId, list] of byPerson) {
+    for (const i of outlierFaces(list.map(x => x.e))) {
+      const x = list[i];
+      drop.set(x.photoId, [...(drop.get(x.photoId) ?? []), { faceIndex: x.faceIndex, personId }]);
+    }
+  }
+  let n = 0;
+  for (const [photoId, items] of drop) {
+    await db.transaction('rw', db.analyses, async () => {
+      const a = await db.analyses.get(photoId);
+      if (!a) return;
+      const faces = a.faces as Face[];
+      for (const { faceIndex, personId } of items) {
+        const f = faces[faceIndex];
+        if (!f || f.personId !== personId) continue;
+        faces[faceIndex] = { ...f, personId: null, personName: null, autoNamed: undefined, similarity: undefined, notPersonIds: [...(f.notPersonIds ?? []), personId] };
+        n++;
+      }
+      await db.analyses.put({ ...a, faces: faces as typeof a.faces, knownFaceCount: faces.filter(f => f.personId).length, strangerCount: faces.filter(f => !f.personId).length });
+    });
+  }
+  return n;
 }
 
 interface PersonModel { id: string; name: string; sum: number[]; exemplars: number[][] }

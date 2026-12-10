@@ -4,6 +4,9 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -14,6 +17,12 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.google.mediapipe.framework.image.BitmapImageBuilder
+import com.google.mediapipe.tasks.core.BaseOptions
+import com.google.mediapipe.tasks.core.Delegate
+import com.google.mediapipe.tasks.vision.core.RunningMode
+import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
+import com.luminculler.app.ReleasableModel
 import java.nio.FloatBuffer
 import kotlin.math.max
 import kotlin.math.min
@@ -22,6 +31,18 @@ import kotlin.math.sqrt
 
 private const val MODEL_FILE = "face_sface_int8.onnx"
 private const val SIZE = 112
+/** Cât de mult în jurul cutiei feței dăm modelului de puncte (are nevoie de toată fața, cu margine). */
+private const val LANDMARK_CONTEXT = 1.8
+/** Latura la care se caută punctele feței: destul pentru ochi și gură, rapid pe procesor. */
+private const val LANDMARK_SIDE = 256
+/**
+ * Pozițiile ochilor, nasului și colțurilor gurii într-o față de 112×112, cum a fost antrenat
+ * SFace (același șablon ca ArcFace). Ordinea: ochiul din stânga imaginii, cel din dreapta, vârful
+ * nasului, colțul gurii din stânga, din dreapta.
+ */
+private val TEMPLATE = floatArrayOf(
+    38.2946f, 51.6963f, 73.5318f, 51.5014f, 56.0252f, 71.7366f, 41.5493f, 92.3655f, 70.7299f, 92.2041f
+)
 /** Cât de mare decodăm poza ca să tăiem fețele din ea: destul pentru 112 px pe față. */
 private const val DECODE_MAX_SIDE = 1600
 /** Plafonul pentru fețele mici: destul cât o față de 3,5% din lățime să aibă 112 px. */
@@ -44,10 +65,21 @@ class FaceEmbedPlugin : Plugin() {
     private var env: OrtEnvironment? = null
     private var session: OrtSession? = null
 
+    /** Modelul de puncte al feței (același fișier ca FaceMeshPlugin), o singură față pe decupaj. */
+    private val landmarker = ReleasableModel<FaceLandmarker>({
+        val options = FaceLandmarker.FaceLandmarkerOptions.builder()
+            .setBaseOptions(BaseOptions.builder().setModelAssetPath("face_landmarker.task").setDelegate(Delegate.CPU).build())
+            .setNumFaces(1)
+            .setRunningMode(RunningMode.IMAGE)
+            .build()
+        FaceLandmarker.createFromOptions(context, options)
+    }, { it.close() })
+
     override fun handleOnDestroy() {
         executor.shutdown()
         runCatching { session?.close() }
         session = null
+        runCatching { landmarker.release() }
         super.handleOnDestroy()
     }
 
@@ -85,7 +117,75 @@ class FaceEmbedPlugin : Plugin() {
         }
     }
 
+    /**
+     * Fața îndreptată: găsește ochii, nasul și gura (MediaPipe Face Landmarker) într-un decupaj
+     * larg din jurul cutiei și le aduce, printr-o asemănare (rotire + mărire + mutare), în pozițiile
+     * șablonului SFace. Fără asta, o față înclinată sau culcată dădea altă amprentă decât aceeași
+     * față dreaptă, iar oameni diferiți ajungeau sub același nume. Null dacă nu se găsesc punctele.
+     */
+    private fun alignedFace(photo: Bitmap, box: DoubleArray): Bitmap? {
+        val w = photo.width.toDouble()
+        val h = photo.height.toDouble()
+        val cx = (box[0] + box[2] / 2) * w
+        val cy = (box[1] + box[3] / 2) * h
+        val side = max(box[2] * w, box[3] * h) * LANDMARK_CONTEXT
+        val left = (cx - side / 2).coerceIn(0.0, w - 1).roundToInt()
+        val top = (cy - side / 2).coerceIn(0.0, h - 1).roundToInt()
+        val cw = min(side, w - left).roundToInt().coerceAtLeast(1)
+        val ch = min(side, h - top).roundToInt().coerceAtLeast(1)
+        val region = Bitmap.createBitmap(photo, left, top, cw, ch)
+        val scale = LANDMARK_SIDE.toFloat() / max(cw, ch)
+        val small = if (scale < 1f) Bitmap.createScaledBitmap(region, max(1, (cw * scale).roundToInt()), max(1, (ch * scale).roundToInt()), true) else region
+        val k = if (scale < 1f) scale else 1f
+        val points = try {
+            val model = landmarker.beginUse()
+            try {
+                val result = model.detect(BitmapImageBuilder(small).build())
+                val mesh = result.faceLandmarks().firstOrNull() ?: return null
+                fun pt(i: Int) = mesh[i].x() * small.width to mesh[i].y() * small.height
+                fun mid(a: Int, b: Int): Pair<Float, Float> { val p = pt(a); val q = pt(b); return (p.first + q.first) / 2 to (p.second + q.second) / 2 }
+                // Ochiul din stânga imaginii: colțurile 33 și 133; din dreapta: 362 și 263.
+                // Nasul: 1. Colțurile gurii: 61 (stânga imaginii) și 291.
+                listOf(mid(33, 133), mid(362, 263), pt(1), pt(61), pt(291))
+            } finally {
+                landmarker.endUse()
+            }
+        } catch (_: Throwable) {
+            null
+        } finally {
+            if (small !== region) small.recycle()
+        } ?: run { if (region !== photo) region.recycle(); return null }
+
+        // Punctele, în pixelii decupajului mare.
+        val src = FloatArray(10)
+        points.forEachIndexed { i, (x, y) -> src[2 * i] = x / k; src[2 * i + 1] = y / k }
+        // Asemănarea care duce punctele găsite cel mai aproape de șablon (cele mai mici pătrate).
+        var sx = 0f; var sy = 0f; var dx = 0f; var dy = 0f
+        for (i in 0 until 5) { sx += src[2 * i]; sy += src[2 * i + 1]; dx += TEMPLATE[2 * i]; dy += TEMPLATE[2 * i + 1] }
+        sx /= 5; sy /= 5; dx /= 5; dy /= 5
+        var num1 = 0f; var num2 = 0f; var den = 0f
+        for (i in 0 until 5) {
+            val px = src[2 * i] - sx; val py = src[2 * i + 1] - sy
+            val qx = TEMPLATE[2 * i] - dx; val qy = TEMPLATE[2 * i + 1] - dy
+            num1 += px * qx + py * qy
+            num2 += px * qy - py * qx
+            den += px * px + py * py
+        }
+        if (den <= 0f) { if (region !== photo) region.recycle(); return null }
+        val a = num1 / den
+        val b = num2 / den
+        val tx = dx - (a * sx - b * sy)
+        val ty = dy - (b * sx + a * sy)
+        val m = Matrix().apply { setValues(floatArrayOf(a, -b, tx, b, a, ty, 0f, 0f, 1f)) }
+        val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(region, m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        if (region !== photo) region.recycle()
+        return out
+    }
+
     private fun embed(photo: Bitmap, box: DoubleArray): FloatArray? {
+        val aligned = runCatching { alignedFace(photo, box) }.getOrNull()
+        if (aligned != null) return embedFace(aligned)
         val w = photo.width.toDouble()
         val h = photo.height.toDouble()
         val cx = (box[0] + box[2] / 2) * w
@@ -99,7 +199,11 @@ class FaceEmbedPlugin : Plugin() {
         val crop = Bitmap.createBitmap(photo, left.roundToInt(), top.roundToInt(), cw, ch)
         val face = Bitmap.createScaledBitmap(crop, SIZE, SIZE, true)
         if (crop !== photo && crop !== face) crop.recycle()
+        return embedFace(face)
+    }
 
+    /** Amprenta unei fețe deja de 112×112 (o eliberează după). */
+    private fun embedFace(face: Bitmap): FloatArray? {
         val pixels = IntArray(SIZE * SIZE)
         face.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
         face.recycle()

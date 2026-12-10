@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}), Capacitor: { isNativePlatform: () => false, isPluginAvailable: () => false } }));
 vi.mock('../core/db', () => ({ db: {} }));
 vi.mock('../state/store', () => ({ useStore: { getState: () => ({}) } }));
-import { clusterFaces, cosine } from './faceIdentity';
+import { clusterFaces, cosine, outlierFaces } from './faceIdentity';
 
 const face = (id: string, e: number[]) => ({ photoId: id, faceIndex: 0, box: [0, 0, 0.2, 0.2] as [number, number, number, number], embedding: e });
 
@@ -15,5 +15,14 @@ describe('faceIdentity', () => {
   it('grupează fețele care seamănă, cele mai mari grupuri primele', () => {
     const groups = clusterFaces([face('a', [1, 0.1]), face('b', [0, 1]), face('c', [0.95, 0.15]), face('d', [1, 0])]);
     expect(groups.map(g => g.map(f => f.photoId).sort())).toEqual([['a', 'c', 'd'], ['b']]);
+  });
+  it('scoate din album doar fața care nu seamănă cu celelalte ale omului', () => {
+    const ami = [[1, 0.1, 0], [0.95, 0.15, 0], [1, 0.05, 0.05], [0.9, 0.2, 0]];
+    expect(outlierFaces([...ami, [0, 0, 1]])).toEqual([4]);
+    expect(outlierFaces(ami)).toEqual([]);
+    // Sub 4 fețe nu se poate spune cine e „în plus”.
+    expect(outlierFaces([[1, 0], [0, 1], [1, 0]])).toEqual([]);
+    // Jumătate amestecate: nu se atinge nimic.
+    expect(outlierFaces([[1, 0], [1, 0], [0, 1], [0, 1]])).toEqual([]);
   });
 });
