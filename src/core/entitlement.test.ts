@@ -361,6 +361,22 @@ describe('refreshEntitlement retine ce a raspuns Play', () => {
     expect(mod.isPremiumFeatureLocked()).toBe(true); // acum chiar are de unde cumpara
   });
 
+  it('abonamentul pierdut (plata respinsa) se arata, nu cade tacut', async () => {
+    localStorage.setItem('lumin-premium', '1');
+    const mod = await loadWithPrice({ answered: true, price: '19,99 RON' }, { answered: true, active: false });
+    await mod.refreshEntitlement();
+    expect(mod.premiumLostAt()).not.toBeNull();
+    mod.dismissPremiumLost();
+    expect(mod.premiumLostAt()).toBeNull();
+  });
+
+  it('un abonament activ sterge semnalul de pierdere', async () => {
+    localStorage.setItem('cp.premium.lost', '123');
+    const mod = await loadWithPrice({ answered: true, price: '19,99 RON' }, { answered: true, active: true });
+    await mod.refreshEntitlement();
+    expect(mod.premiumLostAt()).toBeNull();
+  });
+
   it('pastreaza entitlement-ul confirmat daca Play nu raspunde temporar', async () => {
     localStorage.setItem('lumin-premium', '1');
     const mod = await loadWithPrice(

@@ -25,6 +25,8 @@ export interface PaywallLogEntry {
   at: number;
   event: PaywallEvent;
   source: string;
+  /** Doar la `trial_started`: câte zile are proba, din oferta Play (`trialDays`). */
+  days?: number;
 }
 
 let sessionUsed = false;
@@ -60,8 +62,8 @@ export function readPaywallContext(): string {
   try { return localStorage.getItem(CONTEXT_KEY) ?? ''; } catch { return ''; }
 }
 
-export function logPaywall(event: PaywallEvent, source: string, now = Date.now()): void {
-  const entry: PaywallLogEntry = { at: now, event, source };
+export function logPaywall(event: PaywallEvent, source: string, now = Date.now(), days?: number): void {
+  const entry: PaywallLogEntry = { at: now, event, source, ...(days && days > 0 ? { days } : {}) };
   try {
     const prev = readPaywallLog();
     localStorage.setItem(LOG_KEY, JSON.stringify([entry, ...prev].slice(0, MAX_LOG)));
@@ -91,10 +93,18 @@ export function purchaseEvent(planId: string | undefined): PaywallEvent | null {
  * Din jurnalul local: începutul probei + durata ei. Nu știe de o anulare făcută în
  * Play, așa că apelantul o arată doar cât abonamentul e activ.
  */
-export const TRIAL_DAYS = 7;
+/**
+ * Durata probei vine din oferta Play (salvată la pornire, `days`). 7 e doar rezerva pentru
+ * probele pornite înainte de această salvare (jurnale vechi, fără `days`), nu o sursă de adevăr.
+ */
+export const FALLBACK_TRIAL_DAYS = 7;
+export function trialLength(entry: Pick<PaywallLogEntry, 'days'>): number {
+  return entry.days && entry.days > 0 ? entry.days : FALLBACK_TRIAL_DAYS;
+}
 export function trialDaysLeft(now = Date.now(), log: readonly PaywallLogEntry[] = readPaywallLog()): number | null {
   const start = log.find(e => e.event === 'trial_started');
   if (!start) return null;
-  const left = Math.ceil((start.at + TRIAL_DAYS * 86_400_000 - now) / 86_400_000);
-  return left > 0 && left <= TRIAL_DAYS ? left : null;
+  const days = trialLength(start);
+  const left = Math.ceil((start.at + days * 86_400_000 - now) / 86_400_000);
+  return left > 0 && left <= days ? left : null;
 }

@@ -28,6 +28,8 @@ export const APP_ID = 'com.luminculler.app';
 
 export const STORE_URL_WEB = `https://play.google.com/store/apps/details?id=${APP_ID}`;
 const STORE_URL_NATIVE = `market://details?id=${APP_ID}`;
+/** Pagina abonamentelor din Google Play, deschisă direct pe Cherrypic (anulare, plan, metodă de plată). */
+export const SUBSCRIPTIONS_URL = `https://play.google.com/store/account/subscriptions?package=${APP_ID}`;
 
 /**
  * Deschide fisa din magazin. Intoarce adresa chiar deschisa, ca apelantul (si

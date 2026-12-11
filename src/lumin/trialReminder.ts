@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { readPaywallLog, TRIAL_DAYS, type PaywallLogEntry } from './paywallMoment';
+import { readPaywallLog, trialLength, FALLBACK_TRIAL_DAYS, type PaywallLogEntry } from './paywallMoment';
 
 /**
  * lumin/trialReminder.ts
@@ -21,8 +21,9 @@ const Native = registerPlugin<AlarmApi>('Notifications');
 const nativeOk = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('Notifications');
 
 /** Când sună memento-ul pentru proba pornită la `startAt`: cu 2 zile înainte de final, la 10 dimineața. */
-export function trialReminderTime(startAt: number): number {
-  const d = new Date(startAt + (TRIAL_DAYS - DAYS_BEFORE_END) * 86_400_000);
+export function trialReminderTime(startAt: number, trialDays = FALLBACK_TRIAL_DAYS): number {
+  // O probă de 3 zile: memento-ul a doua zi, nu înainte de începutul ei.
+  const d = new Date(startAt + Math.max(1, trialDays - DAYS_BEFORE_END) * 86_400_000);
   d.setHours(10, 0, 0, 0);
   return d.getTime();
 }
@@ -38,7 +39,7 @@ export function scheduleTrialReminder(
 ): number | null {
   const start = log.find(e => e.event === 'trial_started');
   if (!start) return null;
-  const at = trialReminderTime(start.at);
+  const at = trialReminderTime(start.at, trialLength(start));
   if (at <= now) return null;
   if (nativeOk()) void Native.scheduleCapsule({ id: TRIAL_REMINDER_ID, at, ...text }).catch(() => {});
   return at;

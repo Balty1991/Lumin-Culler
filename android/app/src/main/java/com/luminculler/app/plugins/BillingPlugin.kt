@@ -85,7 +85,7 @@ class BillingPlugin : Plugin() {
      * creeaza in Play Console → Produse → Produse in aplicatie, cu exact acest
      * ID. Lipsa lui nu strica nimic: planul pur si simplu nu apare.
      */
-    private val lifetimeId = "cherrypic_pro_forever"
+    private val lifetimeId = Entitlement.LIFETIME_ID
 
     private var pendingPurchaseCall: PluginCall? = null
 
@@ -244,7 +244,8 @@ class BillingPlugin : Plugin() {
                         call.resolve(JSObject().put("active", false))
                         return@queryPurchasesAsync
                     }
-                    val owned = inapp.filter { p -> p.isActive() && lifetimeId in p.products }
+                    // Și Pro pe viață din vechiul Lumin Culler (același pachet): plătit o dată, rămâne plătit.
+                    val owned = inapp.filter { p -> p.isActive() && Entitlement.ownsLifetime(p.products) }
                     owned.forEach { acknowledge(it) }
                     call.resolve(JSObject().put("active", owned.isNotEmpty()))
                 }
@@ -484,6 +485,29 @@ class BillingPlugin : Plugin() {
              * nicio oferta valabila pentru contul asta" aratau identic — o lista
              * goala. Vezi mesajul de eroare de mai jos.
              */
+            // Abonamentul activ de acum (alt plan): lunarul și anualul sunt produse separate,
+            // deci fără înlocuire explicită Play le-ar fi încasat pe amândouă în paralel.
+            client.queryPurchasesAsync(
+                QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+            ) { owned, current ->
+                val active = if (owned.responseCode == BillingClient.BillingResponseCode.OK)
+                    current.filter { p -> p.isActive() && p.products.any { it in productIds } } else emptyList()
+                if (active.any { wanted in it.products }) {
+                    call.reject("Already subscribed to $wanted")
+                    return@queryPurchasesAsync
+                }
+                launchSubscription(call, wanted, active.firstOrNull())
+            }
+        }
+    }
+
+    /**
+     * Deschide plata pentru `wanted`. Cu `replacing` (abonamentul celălalt, activ), Play îl
+     * înlocuiește: lunar → anual imediat, cu zilele rămase scăzute din preț
+     * (WITH_TIME_PRORATION); anual → lunar abia la sfârșitul anului deja plătit (DEFERRED).
+     */
+    private fun launchSubscription(call: PluginCall, wanted: String, replacing: Purchase?) {
+        run {
             queryProducts(call) { products ->
                 val details = products.firstOrNull { it.productId == wanted }
                 val offerToken = details?.let { bestOffer(it) }?.offerToken
@@ -494,14 +518,27 @@ class BillingPlugin : Plugin() {
                     )
                     return@queryProducts
                 }
-                val flowParams = BillingFlowParams.newBuilder().setProductDetailsParamsList(
+                val builder = BillingFlowParams.newBuilder().setProductDetailsParamsList(
                     listOf(
                         BillingFlowParams.ProductDetailsParams.newBuilder()
                             .setProductDetails(details)
                             .setOfferToken(offerToken)
                             .build()
                     )
-                ).build()
+                )
+                if (replacing != null) {
+                    val mode = if (wanted == yearlyId)
+                        BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITH_TIME_PRORATION
+                    else
+                        BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.DEFERRED
+                    builder.setSubscriptionUpdateParams(
+                        BillingFlowParams.SubscriptionUpdateParams.newBuilder()
+                            .setOldPurchaseToken(replacing.purchaseToken)
+                            .setSubscriptionReplacementMode(mode)
+                            .build()
+                    )
+                }
+                val flowParams = builder.build()
                 // `call` e tinut deschis pana raspunde listener-ul; setKeepAlive
                 // impiedica Capacitor sa-l elibereze la iesirea din metoda.
                 call.setKeepAlive(true)

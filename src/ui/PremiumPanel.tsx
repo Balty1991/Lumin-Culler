@@ -12,6 +12,7 @@ import { FREE_DAILY, cloudAvailable } from '../lumin/cloud';
 import { seriesExtras } from '../lumin/LumiFeed';
 import { formatBytes } from '../core/freedSpace';
 import { logPaywall, purchaseEvent, readPaywallContext } from '../lumin/paywallMoment';
+import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { Icon } from '../lumin/icons';
 import { scheduleTrialReminder } from '../lumin/trialReminder';
 
@@ -242,7 +243,7 @@ export function PremiumPanel() {
                   .then(async outcome => {
                     if (outcome === 'purchased') {
                       if (picked?.trialDays) {
-                        logPaywall('trial_started', picked.id);
+                        logPaywall('trial_started', picked.id, Date.now(), picked.trialDays);
                         scheduleTrialReminder({ title: tr('lx.trialEnd.title', { count: 2 }), body: tr('lx.trialEnd.sub') });
                       }
                       const ev = purchaseEvent(picked?.id);
@@ -406,6 +407,7 @@ export function PremiumPanel() {
               </button>
             )}
             <p className="premium-soon" role="status">{tr('premium.manage')}</p>
+            <a className="ghost premium-restore" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.trialEnd.manage')}</a>
           </>
         ) : isBillingAvailable() && (picked ?? price) ? (
           <>

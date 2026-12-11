@@ -213,6 +213,8 @@ jobs:
           else
             ./gradlew assembleDebug -Parm64Only=true
           fi
+          # Testele native pure (cine are Premium pe viață, EntitlementTest): rapide, fără telefon.
+          ./gradlew testDebugUnitTest --tests 'com.luminculler.app.plugins.EntitlementTest' -Parm64Only=true
       # Pornirea a căzut în versiunea 46 (tema de după splash lipsea): verificat înainte de build.
       - name: Tema de după splash
         run: bash scripts/check-splash-theme.sh

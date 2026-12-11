@@ -27,3 +27,19 @@ describe('memento-ul de sfârșit de probă', () => {
     expect(scheduleTrialReminder(text, start, [])).toBeNull();
   });
 });
+
+describe('proba citită din ofertă (audit 11 dec.)', () => {
+  it('memento-ul urmează durata ofertei, nu 7 zile fixe', async () => {
+    const { trialReminderTime } = await import('./trialReminder');
+    const start = new Date(2026, 0, 1, 12).getTime();
+    expect(new Date(trialReminderTime(start, 14)).getDate()).toBe(13);
+    expect(new Date(trialReminderTime(start, 3)).getDate()).toBe(2);
+  });
+  it('zilele rămase din proba de 3 zile', async () => {
+    const { trialDaysLeft } = await import('./paywallMoment');
+    const start = new Date(2026, 0, 1, 12).getTime();
+    const log = [{ at: start, event: 'trial_started' as const, source: 'x', days: 3 }];
+    expect(trialDaysLeft(start + 86_400_000, log)).toBe(2);
+    expect(trialDaysLeft(start + 4 * 86_400_000, log)).toBeNull();
+  });
+});

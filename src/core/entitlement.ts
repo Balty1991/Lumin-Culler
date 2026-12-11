@@ -34,6 +34,8 @@ const PURCHASABLE_KEY = 'lumin-billing-ready';
 const NO_PRODUCT_KEY = 'lumin-billing-absent';
 /** Numele cheii ramane cel vechi ca sa nu se piarda contorul celor care au deja aplicatia. */
 const USAGE_LOG_KEY = 'lumin-export-log';
+/** Când a pierdut omul Premium (era abonat, Play spune acum „nu”): plată eșuată, cont suspendat. */
+const LOST_KEY = 'cp.premium.lost';
 
 /**
  * Abonati la schimbarile de drepturi.
@@ -102,7 +104,13 @@ export async function refreshEntitlement(): Promise<boolean> {
   const [statusAnswer, priceAnswer] = await Promise.all([queryPremiumStatusAnswer(), queryPremiumPriceAnswer()]);
   const before = { premium: isPremium(), purchasable: isPurchasable(), locked: isPremiumFeatureLocked() };
   try {
-    if (statusAnswer.answered) localStorage.setItem(PREMIUM_FLAG_KEY, statusAnswer.active ? '1' : '0');
+    if (statusAnswer.answered) {
+      // Pierderea accesului nu e tăcută: o plată respinsă (account hold) scoate abonamentul din
+      // lista lui Play, iar omul trebuie să afle de ce și unde o repară (premiumLostAt, pe Azi).
+      if (before.premium && !statusAnswer.active) localStorage.setItem(LOST_KEY, String(Date.now()));
+      if (statusAnswer.active) localStorage.removeItem(LOST_KEY);
+      localStorage.setItem(PREMIUM_FLAG_KEY, statusAnswer.active ? '1' : '0');
+    }
     // Doar cand chiar am primit un pret. Un pret absent poate insemna "n-am
     // aflat" (fara retea, serviciu picat), nu "nu se poate cumpara" — deci nu
     // stergem un `1` scris cand Play chiar raspunsese.
@@ -393,4 +401,18 @@ export function remainingFreePhotos(now = Date.now()): number {
 /** true daca utilizatorul mai poate inrola inca o persoana fara abonament. */
 export function canEnrollAnotherPersonFree(currentPersonCount: number): boolean {
   return isPremium() || currentPersonCount < FREE_ENROLLED_PERSONS;
+}
+
+/** Momentul în care s-a pierdut Premium (de arătat omului), sau null. */
+export function premiumLostAt(): number | null {
+  try {
+    const v = Number(localStorage.getItem(LOST_KEY));
+    return Number.isFinite(v) && v > 0 && !isPremium() ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function dismissPremiumLost(): void {
+  try { localStorage.removeItem(LOST_KEY); } catch { /* fără stocare */ }
 }

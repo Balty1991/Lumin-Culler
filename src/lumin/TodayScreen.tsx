@@ -3,6 +3,8 @@ import { useReaderYielding } from './readerYield';
 import { GuessCard, SampleResultCard, useGuessIds } from './SampleFlow';
 import { storedSampleResult } from './galleryReader';
 import { claimPaywall, setPaywallContext, trialDaysLeft } from './paywallMoment';
+import { dismissPremiumLost, premiumLostAt } from '../core/entitlement';
+import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { formatBytes } from '../core/freedSpace';
 import { listPhotosInRange, readGalleryDateRange, readGalleryOverview, readPhotoFiles } from '../core/nativeMediaLibrary';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -268,6 +270,7 @@ export function TodayScreen() {
       {askInHero && today && today.photos.length > 0 && decideCard}
 
       <TrialEndCard />
+      <PaymentIssueCard />
       {!sortingActive && !focusSample && <AutonomyOfferCard />}
       {/* Redesign (video 13 nov.: 6–7 carduri care spuneau același lucru): câte unul, pe rând.
           Raportul de dimineață doar dimineața și nu peste rezultatul citirii. */}
@@ -817,7 +820,29 @@ function TrialEndCard() {
       <b>{tr(left === 1 ? 'lx.trialEnd.one' : 'lx.trialEnd.title', { count: left })}</b>
       <span>{tr('lx.trialEnd.sub')}</span>
       <div className="lx-decide-actions">
-        <a className="lx-btn ghost" href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noreferrer">{tr('lx.trialEnd.manage')}</a>
+        <a className="lx-btn ghost" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.trialEnd.manage')}</a>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Abonamentul s-a oprit (plată respinsă, cont suspendat de Play): spus pe față, cu drum direct
+ * spre pagina abonamentelor din Play, nu o cădere tăcută a funcțiilor Pro (audit 11 dec.).
+ */
+function PaymentIssueCard() {
+  const tr = useTr();
+  useStore(s => s.premium);
+  const [hidden, setHidden] = useState(false);
+  if (hidden || premiumLostAt() === null) return null;
+  return (
+    <section className="lx-card lx-auto-result" role="alert">
+      <button className="lx-auto-close" onClick={() => { dismissPremiumLost(); setHidden(true); }} aria-label={tr('lx.close')}>✕</button>
+      <span className="lx-eyebrow">Cherrypic Pro</span>
+      <b>{tr('lx.payIssue.title')}</b>
+      <span>{tr('lx.payIssue.sub')}</span>
+      <div className="lx-decide-actions">
+        <a className="lx-btn primary" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.payIssue.fix')}</a>
       </div>
     </section>
   );
