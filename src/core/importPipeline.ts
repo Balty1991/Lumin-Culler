@@ -27,6 +27,7 @@ import { hasRealGps } from './gpsCoordinates';
 import { deriveThresholds, FIXED_THRESHOLDS, type Thresholds, applyStrictness } from './scoreThresholds';
 import { readCullingStrictness } from '../state/cullingStrictness';
 import { quickDuplicateScan, type QuickScanResult } from './quickDuplicateScan';
+import { hashBatchSuspects } from './importHashBackfill';
 import { buildLibraryIndex, partitionAlreadyImported } from './alreadyImported';
 import { writeGroupingMotive } from './groupingDiagnostics';
 import { contradictsLightDecision, dHashFromRgba, FINE_SIDE, hamming64, thumbMetrics } from './dhash';
@@ -1732,6 +1733,20 @@ export async function importFiles(
   await flushPersist();
   await Promise.all(persistedWrites);
   dbMs += performance.now() - dbStarted;
+
+  // Amprentele SHA-256 ale suspectilor de dimensiune din lot, salvate pe
+  // poze: dovada „acelasi fisier" pentru copiile identice, folosita de
+  // exactDuplicates la curatenie. Sta AICI, dupa persistedWrites, ca
+  // randurile sa existe sigur cand update-ul ajunge la ele. Tot pe
+  // margine: nu citeste decat fisierele care impart o dimensiune cu altul
+  // din lot si nu opreste nimic daca esueaza (core/importHashBackfill.ts).
+  void hashBatchSuspects(
+    [...committed.entries()].map(([index, { item }]) => ({ id: item.photo.id, file: images[index].file }))
+  ).then(async hashes => {
+    for (const [id, sha256] of hashes) await db.photos.update(id, { sha256 });
+  }).catch(() => {
+    // fara amprenta, copiile raman pe regula dHash + dimensiune, ca pana acum
+  });
   // Analiza completă a seriilor (și a pozelor singure pe care treapta ușoară le-ar fi scos)
   // se așteaptă ÎNAINTE de grupare: verdictul seriei și plasa de siguranță citesc fețele,
   // persoanele și amprentele ei. Înainte, în aplicație gruparea rula pe analiza ușoară (fără
