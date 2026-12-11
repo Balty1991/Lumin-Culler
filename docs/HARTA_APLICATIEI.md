@@ -19,8 +19,8 @@ noi, pe ecranul **Azi**.
 | 1 | **Azi** | Pozele de azi: ce a păstrat AI-ul, ce mai ai de ales, amintirea zilei | zilnic |
 | 2 | **Galerie** | Toate pozele: caută, filtrează, pe zile, oameni, momente | zilnic / des |
 | 3 (mijloc, rotund) | **Asistent** | O acțiune, nu o pagină: deschide „Întreabă-ți galeria” (cauți poze sau ceri ceva: „fă-mi un film”, „găsește dublurile”, „adaugă poze”) | des |
-| 4 | **Curățenie** | Ce poți scoate din galerie: serii, „Nu păstrez”, dosare, capturi vechi, clipuri | săptămânal |
-| 5 | **Creații** | Filme, colaje, amintiri, jocuri făcute din poze (nu schimbă galeria) | rar |
+| 4 | **Oameni** | Vederea „Oameni” a Galeriei, cu buton propriu (redesign v2, 11 dec. 2026) | des |
+| 5 | **Mai mult** | Foaie cu: **Curățenie** (serii, „Nu păstrez”, dosare, capturi vechi, clipuri), **Creații** (filme, colaje, amintiri), **AI-ul tău**, **Setări**. Cât stai pe unul din ele, „Mai mult” e aprins | săptămânal / rar |
 
 ### În afara barei
 

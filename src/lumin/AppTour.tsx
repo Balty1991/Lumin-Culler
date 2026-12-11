@@ -29,7 +29,9 @@ const STEPS: Step[] = [
   { key: 'swipe', tab: 'today', swipe: true },
   { key: 'gallery', dock: 1, tab: 'days' },
   { key: 'ask', dock: 2 },
-  { key: 'clean', dock: 3, tab: 'clean' },
+  { key: 'people', dock: 3, tab: 'days' },
+  // Redesign v2: Curățenia și Creațiile se deschid din „Mai mult” (al 5-lea buton).
+  { key: 'clean', dock: 4, tab: 'clean' },
   { key: 'brain', dock: 4, tab: 'brain' },
   { key: 'ai', tab: 'ai' },
   { key: 'settings', tab: 'settings' }
