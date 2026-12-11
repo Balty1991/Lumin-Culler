@@ -254,6 +254,13 @@ export function LuminApp() {
     const id = window.setTimeout(() => { void import('./speciesRelabel').then(m => m.relabelSpeciesOnce()).catch(() => undefined); }, 20_000);
     return () => window.clearTimeout(id);
   }, [booted]);
+  // Amprentele SHA-256 ale bibliotecii vechi (importate înainte de regula
+  // „același fișier" dovedit): trecere de fundal, cel mult o dată pe zi.
+  useEffect(() => {
+    if (!booted) return;
+    const id = window.setTimeout(() => { void import('../core/libraryHashBackfill').then(m => m.backfillLibraryHashes()).catch(() => undefined); }, 30_000);
+    return () => window.clearTimeout(id);
+  }, [booted]);
   // Memento-ul de sfârșit de probă se reface la fiecare pornire (Android pierde alarmele la repornire).
   useEffect(() => {
     if (!booted) return;
