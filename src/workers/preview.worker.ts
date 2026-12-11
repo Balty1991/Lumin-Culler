@@ -15,8 +15,14 @@ function canvasToJpeg(canvas: OffscreenCanvas, quality: number): Promise<Blob> {
 async function blobToDataUrl(blob: Blob): Promise<string> {
   const buffer = await blob.arrayBuffer();
   const bytes = new Uint8Array(buffer);
+  // Pe bucati de 32 KB, nu octet cu octet: concatenarea caracter-cu-caracter
+  // realoca sirul la fiecare pas (cost patratic pe motoarele fara rope-uri
+  // eficiente), iar un singur fromCharCode pe tot blob-ul ar depasi limita
+  // de argumente a functiei.
   let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
   return `data:image/jpeg;base64,${btoa(binary)}`;
 }
 

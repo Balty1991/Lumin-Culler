@@ -25,6 +25,8 @@ const LAST_RUN_KEY = 'cherrypic.hashBackfill.lastRun';
 const MIN_INTERVAL_MS = 24 * 3600 * 1000;
 /** Bugetul unei treceri: destul pentru sute de poze, fără să țină aplicația ocupată. */
 const TIME_BUDGET_MS = 20_000;
+/** Câte poze se amprentează deodată — vezi bucla din backfillLibraryHashes. */
+const HASH_CONCURRENCY = 3;
 
 let running = false;
 
@@ -58,16 +60,24 @@ export async function backfillLibraryHashes(now = Date.now()): Promise<number> {
       for (const id of list) if (id) targets.push(id);
     }
     const started = Date.now();
-    for (const id of targets) {
+    // In transe de cate 3: secvential, fiecare poza insemna trei asteptari in
+    // lant (citirea originalului, digestia, scrierea amprentei), iar bugetul
+    // de 20 s se consuma mai mult pe latente decat pe munca. In paralel mic,
+    // acelasi buget amprenteaza mai multe poze, fara varf de memorie (un
+    // original in mana per fir). Bugetul se verifica intre transe, ca pana
+    // acum — o transa inceputa se termina, deci depasirea maxima e o transa.
+    for (let start = 0; start < targets.length; start += HASH_CONCURRENCY) {
       if (Date.now() - started > TIME_BUDGET_MS) break;
-      try {
-        const original = await db.originals.get(id);
-        if (!original) continue;
-        const hash = await sha256Hex(original.blob);
-        if (!hash) continue;
-        await db.photos.update(id, { sha256: hash });
-        done++;
-      } catch { /* poza rămâne pe regula veche */ }
+      await Promise.all(targets.slice(start, start + HASH_CONCURRENCY).map(async id => {
+        try {
+          const original = await db.originals.get(id);
+          if (!original) return;
+          const hash = await sha256Hex(original.blob);
+          if (!hash) return;
+          await db.photos.update(id, { sha256: hash });
+          done++;
+        } catch { /* poza rămâne pe regula veche */ }
+      }));
     }
     try { localStorage.setItem(LAST_RUN_KEY, String(now)); } catch { /* neesențial */ }
     return done;
