@@ -93,6 +93,17 @@ export interface PhotoRecord {
    */
   sizeBytes?: number;
   /**
+   * Amprenta SHA-256 a fisierului intreg (hex), calculata la import doar
+   * pentru fisierele care impart dimensiunea cu alt fisier din acelasi lot
+   * (core/importHashBackfill.ts). Ea e dovada „acelasi fisier, octet cu
+   * octet" pentru copiile identice (core/exactDuplicates.ts) — dHash +
+   * dimensiune raman plasa pentru pozele fara amprenta. Optional: absent la
+   * pozele importate inainte de acest camp si la cele fara suspecti de
+   * dimensiune; absenta inseamna „nu stim", niciodata „nu e copie". La fel
+   * ca sizeBytes: camp neindexat, fara bump de schema.
+   */
+  sha256?: string;
+  /**
    * Rating 1-5 stele, independent de status (ca in Lightroom: flag-ul
    * pick/reject si rating-ul sunt axe separate — o poza poate fi Selectata
    * SI 3 stele, sau De verificat fara nicio stea). Optional/0/absent = fara
