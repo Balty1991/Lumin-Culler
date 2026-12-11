@@ -34,9 +34,9 @@ describe('modelele Human.js din pachetul Android', () => {
     const workflow = citeste('.github/workflows/android-debug-build.yml');
     expect(workflow).toContain('for m in blazeface faceres; do');
     expect(workflow).toContain('VITE_TEST_IDENTITY=1');
-    // Fără VITE_FACERES=1, codul ține `description` oprit și greutățile copiate
-    // n-ar fi cerute niciodată (vezi faceAnalysis.worker.ts).
-    expect(workflow).toContain('VITE_FACERES=1');
+    // Aceeași variabilă pornește și `description` în worker: fără ea, codul
+    // ține embeddingul oprit și greutățile copiate n-ar fi cerute niciodată
+    // (vezi FACERES_AVAILABLE în faceAnalysis.worker.ts).
     for (const model of MODELE_GRELE) {
       expect(workflow, `${model} nu intra în APK-ul de test`).not.toMatch(new RegExp(`for m in .*${model}`));
     }
@@ -69,7 +69,11 @@ describe('modelele Human.js din pachetul Android', () => {
     const deploy = citeste('.github/workflows/deploy.yml');
     expect(deploy).toContain('for m in blazeface facemesh iris emotion centernet; do');
     expect(deploy).not.toMatch(/for m in [^;]*faceres/);
-    expect(deploy).not.toContain('VITE_FACERES=1');
+    // Și codul ține embeddingul oprit în afara build-ului de test, ca lipsa
+    // fișierelor să nu spargă analiza web.
+    const worker = citeste('src/workers/faceAnalysis.worker.ts');
+    expect(worker).toContain('description: { enabled: FACERES_AVAILABLE }');
+    expect(worker).toMatch(/FACERES_AVAILABLE =\s*\n?\s*\(import\.meta\.env as \{ VITE_TEST_IDENTITY/);
   });
 });
 
