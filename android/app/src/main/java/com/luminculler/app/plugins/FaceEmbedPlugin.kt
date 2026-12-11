@@ -193,13 +193,15 @@ class FaceEmbedPlugin : Plugin() {
     }
 
     /** Amprenta și dacă a fost făcută pe fața îndreptată (true) sau pe decupajul simplu (false). */
-    private fun embed(photo: Bitmap, box: DoubleArray): Pair<FloatArray?, Boolean> {
+    /**
+     * Pregătește fața de 112×112 pentru amprentă: îndreptată după trăsături
+     * când se poate (true), altfel decuparea simplă în jurul cutiei (false);
+     * null dacă fața nu se poate pregăti (prea mică). Bitmap-ul returnat e al
+     * apelantului — el îl eliberează după inferență.
+     */
+    private fun prepareFace(photo: Bitmap, box: DoubleArray): Pair<Bitmap, Boolean>? {
         val aligned = runCatching { alignedFace(photo, box) }.getOrNull()
-        if (aligned != null) return embedFace(aligned) to true
-        return embedPlain(photo, box) to false
-    }
-
-    private fun embedPlain(photo: Bitmap, box: DoubleArray): FloatArray? {
+        if (aligned != null) return aligned to true
         val w = photo.width.toDouble()
         val h = photo.height.toDouble()
         val cx = (box[0] + box[2] / 2) * w
@@ -213,34 +215,71 @@ class FaceEmbedPlugin : Plugin() {
         val crop = Bitmap.createBitmap(photo, left.roundToInt(), top.roundToInt(), cw, ch)
         val face = Bitmap.createScaledBitmap(crop, SIZE, SIZE, true)
         if (crop !== photo && crop !== face) crop.recycle()
-        return embedFace(face)
+        return face to false
     }
 
-    /** Amprenta unei fețe deja de 112×112 (o eliberează după). */
-    private fun embedFace(face: Bitmap): FloatArray? {
+    /** Vectorul brut al modelului, adus la lungime 1 (amprentele se compară prin cosinus). */
+    private fun normalize(raw: FloatArray): FloatArray? {
+        var norm = 0.0
+        for (v in raw) norm += v * v
+        val n = sqrt(norm).toFloat().takeIf { it > 0f } ?: return null
+        return FloatArray(raw.size) { raw[it] / n }
+    }
+
+    /** Scrie pixelii unei fețe în tensorul de intrare, la rândul `row` din lot. */
+    private fun writeFace(input: FloatBuffer, face: Bitmap, row: Int) {
         val pixels = IntArray(SIZE * SIZE)
         face.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
-        face.recycle()
-        val input = FloatBuffer.allocate(3 * SIZE * SIZE)
         val plane = SIZE * SIZE
+        val base = row * 3 * plane
         for (i in 0 until plane) {
             val p = pixels[i]
-            input.put(i, ((p shr 16) and 0xFF).toFloat())
-            input.put(plane + i, ((p shr 8) and 0xFF).toFloat())
-            input.put(2 * plane + i, (p and 0xFF).toFloat())
+            input.put(base + i, ((p shr 16) and 0xFF).toFloat())
+            input.put(base + plane + i, ((p shr 8) and 0xFF).toFloat())
+            input.put(base + 2 * plane + i, (p and 0xFF).toFloat())
         }
+    }
+
+    /** Amprenta unei singure fețe (calea de rezervă, fără lot). Nu eliberează bitmap-ul. */
+    private fun embedOne(face: Bitmap): FloatArray? {
+        val input = FloatBuffer.allocate(3 * SIZE * SIZE)
+        writeFace(input, face, 0)
         val s = session()
         val e = env ?: return null
         OnnxTensor.createTensor(e, input, longArrayOf(1, 3, SIZE.toLong(), SIZE.toLong())).use { tensor ->
             s.run(mapOf(s.inputNames.first() to tensor)).use { out ->
                 @Suppress("UNCHECKED_CAST")
                 val raw = (out[0].value as Array<FloatArray>)[0]
-                var norm = 0.0
-                for (v in raw) norm += v * v
-                val n = sqrt(norm).toFloat().takeIf { it > 0f } ?: return null
-                return FloatArray(raw.size) { raw[it] / n }
+                return normalize(raw)
             }
         }
+    }
+
+    /**
+     * Amprentele tuturor fețelor pregătite dintr-o poză, cu O SINGURĂ rulare a
+     * modelului (lotul [N, 3, 112, 112]). Înainte, fiecare față plătea o
+     * rulare separată — costul fix al inferenței se repeta de N ori pe poză,
+     * iar pozele de grup (cele mai multe fețe) erau cele mai lente. Dacă
+     * rularea în lot eșuează (un model fără axă de lot dinamică), se cade pe
+     * rularea pe rând, cu aceleași bitmap-uri: același rezultat, doar mai lent.
+     */
+    private fun embedBatch(faces: List<Bitmap>): List<FloatArray?> {
+        if (faces.isEmpty()) return emptyList()
+        val e = env ?: OrtEnvironment.getEnvironment().also { env = it }
+        val input = FloatBuffer.allocate(faces.size * 3 * SIZE * SIZE)
+        faces.forEachIndexed { idx, face -> writeFace(input, face, idx) }
+        val batched = runCatching {
+            val s = session()
+            OnnxTensor.createTensor(e, input, longArrayOf(faces.size.toLong(), 3, SIZE.toLong(), SIZE.toLong())).use { tensor ->
+                s.run(mapOf(s.inputNames.first() to tensor)).use { out ->
+                    @Suppress("UNCHECKED_CAST")
+                    val rows = out[0].value as Array<FloatArray>
+                    rows.map { normalize(it) }
+                }
+            }
+        }.getOrNull()
+        if (batched != null && batched.size == faces.size) return batched
+        return faces.map { embedOne(it) }
     }
 
     /** { uri, boxes: [[x,y,w,h], …] } → { embeddings: [[…128], …] } (listă goală pentru o față ratată). */
@@ -262,15 +301,28 @@ class FaceEmbedPlugin : Plugin() {
             val result = JSArray()
             val alignedFlags = JSArray()
             try {
+                // Mai întâi se pregătesc toate fețele, apoi o singură inferență
+                // pentru toată poza (vezi embedBatch). Fețele care nu se pot
+                // pregăti rămân cu amprentă goală, ca înainte.
+                val prepared = ArrayList<Pair<Bitmap, Boolean>?>(boxes.length())
                 for (i in 0 until boxes.length()) {
                     val b = boxes.getJSONArray(i)
                     val box = DoubleArray(4) { b.getDouble(it) }
-                    val (vec, aligned) = runCatching { embed(photo, box) }.getOrElse { null to false }
-                    val arr = JSArray()
-                    vec?.forEach { arr.put(it.toDouble()) }
-                    result.put(arr)
-                    alignedFlags.put(aligned)
+                    prepared.add(runCatching { prepareFace(photo, box) }.getOrNull())
                 }
+                val vecs = embedBatch(prepared.mapNotNull { it?.first })
+                var v = 0
+                for (p in prepared) {
+                    val arr = JSArray()
+                    if (p == null) {
+                        alignedFlags.put(false)
+                    } else {
+                        vecs.getOrNull(v++)?.forEach { arr.put(it.toDouble()) }
+                        alignedFlags.put(p.second)
+                    }
+                    result.put(arr)
+                }
+                prepared.forEach { it?.first?.recycle() }
             } finally {
                 photo.recycle()
             }
