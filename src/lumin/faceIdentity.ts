@@ -329,6 +329,48 @@ export async function autoNameFaces(): Promise<number> {
   return total;
 }
 
+/**
+ * „Nu e Ami” pe câteva fețe: celelalte fețe numite de aplicație (nu de om) care seamănă
+ * clar mai mult cu cele respinse decât cu fețele lui Ami numite de om pleacă odată cu ele
+ * (raportat 11 dec.: o altă fetiță blondă, de 11 ori în albumul lui Ami, aleasă una câte una).
+ * Funcție pură; întoarce pozițiile candidaților de scos.
+ */
+export function alsoRejected(
+  rejected: readonly (readonly number[])[],
+  keepRefs: readonly (readonly number[])[],
+  candidates: readonly (readonly number[])[],
+  margin = 0.05
+): number[] {
+  if (!rejected.length) return [];
+  const best = (e: readonly number[], set: readonly (readonly number[])[]) =>
+    set.reduce((m, x) => Math.max(m, cosine(e as number[], x as number[])), -1);
+  const out: number[] = [];
+  candidates.forEach((c, i) => {
+    const r = best(c, rejected);
+    const k = keepRefs.length ? best(c, keepRefs) : -1;
+    // Fără repere numite de om, doar asemănarea clară cu cele respinse.
+    if (keepRefs.length ? r >= SAME_PERSON && r > k + margin : r >= AUTO_NAME) out.push(i);
+  });
+  return out;
+}
+
+/** Pozele de scos în plus când omul spune „Nu e {name}” pe `rejectedPhotoIds`. */
+export async function photosLikeRejected(personName: string, rejectedPhotoIds: readonly string[]): Promise<string[]> {
+  const person = useStore.getState().persons.find(p => p.name.trim().toLowerCase() === personName.trim().toLowerCase());
+  if (!person) return [];
+  const picked = new Set(rejectedPhotoIds);
+  const rejected: number[][] = [], keep: number[][] = [], cand: { photoId: string; e: number[] }[] = [];
+  await db.analyses.each(a => {
+    for (const f of (a.faces as Face[] | undefined ?? [])) {
+      if (f.personId !== person.id || f.embeddingModel !== MODEL || !f.embedding?.length) continue;
+      if (picked.has(a.photoId)) rejected.push(f.embedding);
+      else if (f.autoNamed || f.similarity !== undefined) cand.push({ photoId: a.photoId, e: f.embedding });
+      else if (f.aligned !== false) keep.push(f.embedding);
+    }
+  });
+  return [...new Set(alsoRejected(rejected, keep, cand.map(c => c.e)).map(i => cand[i].photoId))];
+}
+
 /** Peste atât (cosinus) față de poza aleasă de om, fața rămâne în album la curățare. */
 export const KEEP_LIKE = 0.45;
 /**

@@ -140,7 +140,7 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
       )}
       {picked.size > 0 && (
         <div className="lx-pickbar" role="region" aria-live="polite">
-          <span>{tr('lx.people.picked', { count: picked.size })}</span>
+          <span>{tr(picked.size === 1 ? 'lx.people.picked.one' : 'lx.people.picked', { count: picked.size })}</span>
           <button className="lx-btn ghost small" onClick={() => setPicked(new Map())}>{tr('lx.people.clear')}</button>
           <button className="lx-btn primary small" disabled={busy} onClick={() => void namePicked()}>{tr('lx.people.name')}</button>
         </div>
