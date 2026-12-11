@@ -1,0 +1,27 @@
+# Amprentele SHA-256 ale modelelor descărcate de aplicație (plugin-urile Android) verificate pe
+# fișierele reale de pe Hugging Face. O amprentă greșită ar opri AI-ul pe toate telefoanele
+# (modelul bun șters, descărcarea respinsă), deci se verifică la orice schimbare a plugin-urilor
+# și o dată pe săptămână (un fișier schimbat pe Hugging Face ar strica la fel).
+name: Model hashes
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'android/app/src/main/java/com/luminculler/app/plugins/**'
+      - 'scripts/verify-model-hashes.mjs'
+      - '.github/workflows/model-hashes.yml'
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/verify-model-hashes.mjs
