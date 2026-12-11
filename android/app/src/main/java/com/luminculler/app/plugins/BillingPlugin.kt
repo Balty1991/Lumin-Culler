@@ -505,6 +505,13 @@ class BillingPlugin : Plugin() {
      * Deschide plata pentru `wanted`. Cu `replacing` (abonamentul celălalt, activ), Play îl
      * înlocuiește: lunar → anual imediat, cu zilele rămase scăzute din preț
      * (WITH_TIME_PRORATION); anual → lunar abia la sfârșitul anului deja plătit (DEFERRED).
+     *
+     * Din Billing 8.1, modul de înlocuire nu mai stă pe flux
+     * (`SubscriptionUpdateParams.setSubscriptionReplacementMode` e depreciat), ci pe produs,
+     * în `SubscriptionProductReplacementParams`; pe flux rămâne doar tokenul vechii achiziții.
+     * Cele două moduri NU se setează în ambele locuri: Play întoarce DEVELOPER_ERROR.
+     * Atenție la constante: `ReplacementMode` din cele două API-uri au valori întregi diferite,
+     * deci modul se ia din clasa produsului, nu din cea a fluxului.
      */
     private fun launchSubscription(call: PluginCall, wanted: String, replacing: Purchase?) {
         run {
@@ -518,23 +525,29 @@ class BillingPlugin : Plugin() {
                     )
                     return@queryProducts
                 }
-                val builder = BillingFlowParams.newBuilder().setProductDetailsParamsList(
-                    listOf(
-                        BillingFlowParams.ProductDetailsParams.newBuilder()
-                            .setProductDetails(details)
-                            .setOfferToken(offerToken)
-                            .build()
-                    )
-                )
+                val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+                    .setProductDetails(details)
+                    .setOfferToken(offerToken)
                 if (replacing != null) {
                     val mode = if (wanted == yearlyId)
-                        BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITH_TIME_PRORATION
+                        BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.WITH_TIME_PRORATION
                     else
-                        BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.DEFERRED
+                        BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.DEFERRED
+                    productParams.setSubscriptionProductReplacementParams(
+                        BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.newBuilder()
+                            .setOldPurchaseToken(replacing.purchaseToken)
+                            .setOldProductId(replacing.products.firstOrNull { it in productIds } ?: replacing.products.first())
+                            .setReplacementMode(mode)
+                            .build()
+                    )
+                }
+                val builder = BillingFlowParams.newBuilder().setProductDetailsParamsList(
+                    listOf(productParams.build())
+                )
+                if (replacing != null) {
                     builder.setSubscriptionUpdateParams(
                         BillingFlowParams.SubscriptionUpdateParams.newBuilder()
                             .setOldPurchaseToken(replacing.purchaseToken)
-                            .setSubscriptionReplacementMode(mode)
                             .build()
                     )
                 }
