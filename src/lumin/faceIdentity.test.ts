@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}), Capacitor: { isNativePlatform: () => false, isPluginAvailable: () => false } }));
 vi.mock('../core/db', () => ({ db: {} }));
 vi.mock('../state/store', () => ({ useStore: { getState: () => ({}) } }));
-import { clusterFaces, cosine, outlierFaces } from './faceIdentity';
+import { alsoRejected, clusterFaces, cosine, outlierFaces } from './faceIdentity';
 
 const face = (id: string, e: number[]) => ({ photoId: id, faceIndex: 0, box: [0, 0, 0.2, 0.2] as [number, number, number, number], embedding: e });
 
@@ -24,5 +24,12 @@ describe('faceIdentity', () => {
     expect(outlierFaces([[1, 0], [0, 1], [1, 0]])).toEqual([]);
     // Jumătate amestecate: nu se atinge nimic.
     expect(outlierFaces([[1, 0], [1, 0], [0, 1], [0, 1]])).toEqual([]);
+  });
+  it('„Nu e Ami”: pleacă și fețele puse de aplicație care seamănă cu cele respinse', () => {
+    const ami = [[1, 0, 0], [0.97, 0.1, 0]];
+    const alta = [[0, 1, 0]];
+    // candidații: încă o „altă fetiță”, o Ami adevărată, una nehotărâtă
+    expect(alsoRejected(alta, ami, [[0.05, 0.98, 0], [0.99, 0.05, 0], [0.7, 0.7, 0]])).toEqual([0]);
+    expect(alsoRejected([], ami, [[0, 1, 0]])).toEqual([]);
   });
 });

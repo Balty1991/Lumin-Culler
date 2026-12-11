@@ -2694,6 +2694,7 @@ export const ro = {
   "lx.brain.loved": "Ții la:",
   "lx.people.pickHint": "Atinge toate fețele aceleiași persoane, apoi „Numește”. Sau atinge pe cineva deja numit ca să le adaugi la el.",
   "lx.people.picked": "{count} fețe alese",
+  "lx.people.picked.one": "o față aleasă",
   "lx.people.clear": "Renunță",
   "lx.people.name": "Numește",
   "lx.people.addHere": "Adaugă aici",
