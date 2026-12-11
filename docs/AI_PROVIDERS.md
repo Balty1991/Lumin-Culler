@@ -1,3 +1,5 @@
+> **ISTORIC — serviciul descris aici nu mai există.** Clientul cloud a fost scos din aplicație (audit 11 dec. 2026, P1-1): Cherrypic nu are niciun server, nicio poză nu pleacă de pe telefon. Documentul rămâne doar ca istoric; o eventuală reactivare se face ca proiect separat, cu politică de confidențialitate și Data safety actualizate înainte de build.
+
 # Asistentul AI: de ce se oprea, și ce am schimbat
 
 ## Ce s-a întâmplat

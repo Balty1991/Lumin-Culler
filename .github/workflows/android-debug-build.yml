@@ -105,23 +105,7 @@ jobs:
           # pragul de mai jos prinde o lista trunchiata inainte sa ajunga intr-un
           # pachet "verde" in care numele de localitati lipsesc in tacere.
           if [ "$lines" -lt 150000 ]; then echo "::error::lista de localitati pare trunchiata ($lines randuri)" && exit 1; fi
-      - name: Lumi Cloud address
-        # Adresa serverului (server/, Cloudflare Workers AI). Fără secrete sau
-        # dacă nu răspunde, aplicația ascunde Lumi Cloud.
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          url=""
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            sub=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
-            if [ -n "$sub" ] && curl -sSf -m 20 -A "Lumin-CI/1.0" "https://lumin-ai.$sub.workers.dev/v1/capabilities" > /dev/null; then
-              url="https://lumin-ai.$sub.workers.dev"
-            fi
-          fi
-          echo "Lumi Cloud: ${url:-(oprit)}"
-          # Serverul e oprit în aplicație (totul pe telefon); adresa nu se mai transmite.
-      # Release-ul rulează lint; fără el aici, o eroare de lint se vedea abia la AAB (versiunea 44).
+      # Pasul care verifica serverul Cloudflare (Lumi Cloud) a fost scos: aplicația nu are server (audit 11 dec. 2026).
       - name: Lint
         run: npm run lint
       - name: Build web

@@ -38,6 +38,12 @@ describe('modelele Human.js din pachetul Android', () => {
     }
   });
 
+  it('release-ul are poarta care oprește greutățile faceres în AAB (audit P1-4)', () => {
+    const workflow = citeste('.github/workflows/release-android.yml');
+    expect(workflow).toContain('Fără modele cu licență necomercială în AAB');
+    expect(workflow).toMatch(/grep -iE 'faceres/);
+  });
+
   it('release-ul nu copiază niciun model Human.js', () => {
     const workflow = citeste('.github/workflows/release-android.yml');
     expect(workflow).toContain('Human.js nu mai intra in APK');
