@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 
 /**
  * src/androidModels.test.ts
- * Ce modele Human.js intra in APK: niciunul. PWA-ul le pastreaza pe toate sase.
+ * Ce modele Human.js intra in APK: niciunul. PWA-ul le pastreaza pe celelalte
+ * cinci — faceres nu se publica nicaieri (licenta non-comerciala).
  *
  * A doua jumatate a lui e5 din auditul motoarelor: pe Android, analiza normala
  * nu atinge deloc Human.js (ruleaza pe plugin-urile native), iar singurele doua
@@ -33,6 +34,9 @@ describe('modelele Human.js din pachetul Android', () => {
     const workflow = citeste('.github/workflows/android-debug-build.yml');
     expect(workflow).toContain('for m in blazeface faceres; do');
     expect(workflow).toContain('VITE_TEST_IDENTITY=1');
+    // Fără VITE_FACERES=1, codul ține `description` oprit și greutățile copiate
+    // n-ar fi cerute niciodată (vezi faceAnalysis.worker.ts).
+    expect(workflow).toContain('VITE_FACERES=1');
     for (const model of MODELE_GRELE) {
       expect(workflow, `${model} nu intra în APK-ul de test`).not.toMatch(new RegExp(`for m in .*${model}`));
     }
@@ -55,13 +59,17 @@ describe('modelele Human.js din pachetul Android', () => {
   });
 
   /**
-   * PWA-ul le pastreaza pe toate sase: acolo Human.js chiar face analiza
-   * completa. Cele doua liste TREBUIE sa ramana diferite — daca cineva le
-   * uniformizeaza "ca sa fie la fel", una dintre ele se strica.
+   * PWA-ul pastreaza cinci din sase: acolo Human.js chiar face analiza
+   * completa, dar faceres (VGGFace2, licenta non-comerciala) nu se publica —
+   * decizia proprietarului, 11 dec. 2026. In cod, `description` e oprit fara
+   * VITE_FACERES, deci lipsa fisierelor nu sparge analiza web; se pierde doar
+   * embeddingul de identitate Human.js pe web.
    */
-  it('PWA-ul le pastreaza pe toate sase — acolo Human.js face analiza intreaga', () => {
+  it('PWA-ul nu publica faceres — licenta non-comerciala nu intra in build public', () => {
     const deploy = citeste('.github/workflows/deploy.yml');
-    expect(deploy).toContain('for m in blazeface facemesh iris emotion faceres centernet; do');
+    expect(deploy).toContain('for m in blazeface facemesh iris emotion centernet; do');
+    expect(deploy).not.toMatch(/for m in [^;]*faceres/);
+    expect(deploy).not.toContain('VITE_FACERES=1');
   });
 });
 
