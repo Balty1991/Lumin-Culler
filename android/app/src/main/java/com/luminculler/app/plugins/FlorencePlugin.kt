@@ -71,8 +71,22 @@ class FlorencePlugin : Plugin() {
     @PluginMethod
     fun prepare(call: PluginCall) {
         executor.ruleaza(call, "Descrierea nu s-a putut descărca") {
-            download("$FL_BASE/tokenizer.json", tokFile(), 1_000_000, FL_TOK_SHA256)
-            for (f in FL_FILES) download("$FL_BASE/onnx/$f.onnx", file(f), FL_MIN[f]!!, FL_SHA[f])
+            // Fișierele sunt independente (destinații diferite, iar ModelDownload
+            // nu ține stare partajată între apeluri): descărcate în paralel,
+            // prima pregătire durează cât cel mai mare fișier (~80 MB), nu cât
+            // suma lor (~275 MB). Fișierele deja bune se sar singure în fetch().
+            val sarcini = ArrayList<() -> Unit>()
+            sarcini.add { download("$FL_BASE/tokenizer.json", tokFile(), 1_000_000, FL_TOK_SHA256) }
+            for (f in FL_FILES) sarcini.add { download("$FL_BASE/onnx/$f.onnx", file(f), FL_MIN[f]!!, FL_SHA[f]) }
+            val esec = arrayOfNulls<Exception>(1)
+            val fire = sarcini.map { s ->
+                Thread {
+                    try { s() } catch (e: Exception) { synchronized(esec) { if (esec[0] == null) esec[0] = e } }
+                }
+            }
+            fire.forEach { it.start() }
+            fire.forEach { it.join() }
+            esec[0]?.let { throw it }
             val o = JSObject(); o.put("ready", ready()); call.resolve(o)
         }
     }
