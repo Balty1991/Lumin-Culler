@@ -17,6 +17,14 @@ import java.nio.LongBuffer
 private const val FL_BASE = "https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/main"
 private val FL_FILES = listOf("vision_encoder_int8", "embed_tokens_int8", "encoder_model_int8", "decoder_model_int8")
 private val FL_MIN = mapOf("vision_encoder_int8" to 80_000_000L, "embed_tokens_int8" to 30_000_000L, "encoder_model_int8" to 35_000_000L, "decoder_model_int8" to 80_000_000L)
+/** Amprente SHA-256 calculate din fișierele reale de pe Hugging Face (11 dec. 2026). */
+private val FL_SHA = mapOf(
+    "vision_encoder_int8" to "d7876c1ab0f7ec11998942ca189e99a775c5a4a912b813c7745d0f6fa9343487",
+    "embed_tokens_int8" to "6b2258db1c8ee9b160576ccde3cd3814d83a2edaed0dd1c6ca9ff3c38fa62214",
+    "encoder_model_int8" to "f4ad7a68f1fb875d3bcf735ea14a7021b7ba7e83baf7cf10289881b4ed6d9b85",
+    "decoder_model_int8" to "c529b26bafce2ee76f886f3a0e374bb646b07a6d8b7640fd8a50d7a48843dd67"
+)
+private const val FL_TOK_SHA256 = "d69dcdb2323e124ac4f800cb9863ddccea0d7bb11e16125e8df3bd60f2f8aeac"
 private const val FL_SIDE = 768
 /** „What does the image describe?” tokenizat o dată, în CI (tokenizer-ul Florence-2). */
 private val PROMPT_IDS = longArrayOf(0, 2264, 473, 5, 2274, 6190, 116, 2)
@@ -51,8 +59,8 @@ class FlorencePlugin : Plugin() {
     private fun tokFile() = File(context.filesDir, "florence_tokenizer.json")
     private fun ready() = FL_FILES.all { file(it).length() > FL_MIN[it]!! } && tokFile().length() > 1_000_000
 
-    private fun download(url: String, dest: File, min: Long) {
-        ModelDownload.fetch(url, dest, min)
+    private fun download(url: String, dest: File, min: Long, sha256: String? = null) {
+        ModelDownload.fetch(url, dest, min, sha256 = sha256)
     }
 
     @PluginMethod
@@ -63,8 +71,8 @@ class FlorencePlugin : Plugin() {
     @PluginMethod
     fun prepare(call: PluginCall) {
         executor.ruleaza(call, "Descrierea nu s-a putut descărca") {
-            download("$FL_BASE/tokenizer.json", tokFile(), 1_000_000)
-            for (f in FL_FILES) download("$FL_BASE/onnx/$f.onnx", file(f), FL_MIN[f]!!)
+            download("$FL_BASE/tokenizer.json", tokFile(), 1_000_000, FL_TOK_SHA256)
+            for (f in FL_FILES) download("$FL_BASE/onnx/$f.onnx", file(f), FL_MIN[f]!!, FL_SHA[f])
             val o = JSObject(); o.put("ready", ready()); call.resolve(o)
         }
     }
