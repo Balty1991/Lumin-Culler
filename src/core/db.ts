@@ -746,6 +746,25 @@ export interface HistoryRecord {
   ts: number;
 }
 
+/**
+ * O faptă a AI-ului, scrisă în jurnalul de activitate (lumin/AiJournal.tsx):
+ * ce a hotărât singur, când, pe ce poză. Separat de `history` (care e stiva
+ * de anulare a omului — amestecate, „anulează" ar fi putut anula o hotărâre
+ * de fundal în locul uneia a omului). Jurnalul e temelia încrederii pentru
+ * autonomia viitoare: întâi vezi tot ce face, abia apoi îl lași singur.
+ */
+export interface AiJournalRecord {
+  id?: number;
+  at: number;
+  kind: 'redecide' | 'series';
+  photoId?: string;
+  from?: PhotoRecord['status'];
+  to?: PhotoRecord['status'];
+  /** Pentru 'series': câte cadre are seria și la câte le-a schimbat starea. */
+  count?: number;
+  changed?: number;
+}
+
 // ── Database ─────────────────────────────────────────────────────────────────
 
 /**
@@ -797,6 +816,7 @@ export class LuminDB extends Dexie {
   tagMemory!: Table<TagMemoryRecord, string>;
   corrections!: Table<CorrectionRecord, number>;
   history!: Table<HistoryRecord, number>;
+  aiJournal!: Table<AiJournalRecord, number>;
   collections!: Table<CollectionRecord, string>;
   /** Amprentele etapei 1, ca o rescanare să nu mai decodeze aceeași poză. */
   stageOneCache!: Table<StageOneCacheRecord, string>;
@@ -1061,6 +1081,10 @@ export class LuminDB extends Dexie {
     });
     this.version(14).stores({
       trashed: 'uri, at'
+    });
+    // v15: jurnalul de activitate al AI-ului. Tabelă nouă, nimic existent nu se atinge.
+    this.version(15).stores({
+      aiJournal: '++id, at'
     });
   }
 }

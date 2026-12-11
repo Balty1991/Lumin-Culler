@@ -1,6 +1,7 @@
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { BrainScreen } from './BrainScreen';
+import { AiJournal } from './AiJournal';
 import { PageIntro } from './PageHead';
 
 /**
@@ -25,6 +26,7 @@ export function AiPage() {
       </header>
       <PageIntro textKey="lx.page.ai.sub" />
       <BrainScreen embedded />
+      <AiJournal />
     </div>
   );
 }
