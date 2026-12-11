@@ -74,6 +74,7 @@ vi.mock('./workerPool', async () => {
       size: 1,
       init: vi.fn(async () => {}),
       setKnownPersons: vi.fn(async () => {}),
+      analyzesFromUri: () => false,
       analyze: vi.fn(async (photoId: string) => {
         analyzedCount++;
         if (failingAnalysisNames.has(photoId)) throw new Error('analiza esuata (test)');
@@ -280,5 +281,13 @@ describe('importFiles — contabilitate si curatenie', () => {
   it('scrie toate tabelele unei poze in aceeasi tranzactie (photo + miniatura + preview + analiza)', async () => {
     await importFiles([jpeg('a.jpg')], () => {}, () => {});
     expect(putCalls).toEqual(expect.arrayContaining(['photos', 'thumbnails', 'previews', 'analyses']));
+  });
+
+  it('o poza SINGURA primeste si ea analiza completa, in trecerea amanata de dupa import (T4)', async () => {
+    // O singura poza in lot = fara perechi, fara serie: inainte de T4 ramanea
+    // doar cu analiza usoara (analyzedCount 0). In modul de test trecerea
+    // amanata e asteptata, deci la intoarcere analiza completa a rulat.
+    await importFiles([jpeg('singura.jpg')], () => {}, () => {});
+    expect(analyzedCount).toBe(1);
   });
 });
