@@ -4,6 +4,7 @@
  * -> scor ContextEngine -> persistare IndexedDB -> grupare serii (persistata).
  * Preview-ul de 2048px (standard Lightroom) este cel pe care se judeca claritatea.
  */
+import { waitForUserIdle } from './userIdle';
 import { jankSpan } from './jankLog';
 import { decodeHeicToJpegBlob, isHeicDecodingSupported } from './nativeHeicDecoder';
 import { db, type AnalysisRecord, type PhotoRecord } from './db';
@@ -1700,6 +1701,9 @@ export async function importFiles(
       if (!row) continue;
       // Gruparea de mai sus e rezultatul final: cine a prins un grup iese aici.
       if (groups.has(row.item.photo.id)) continue;
+      // Pe fundal, cât omul atinge ecranul: analiza completă e cea mai grea muncă, iar prima
+      // citire a galeriei a fost deja raportată „anevoioasă” (verificarea predării Ziggy nr. 3).
+      if (import.meta.env.MODE !== 'test') await waitForUserIdle();
       await upgradeIndex(i);
     }
   })();
