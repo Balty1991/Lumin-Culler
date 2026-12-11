@@ -79,6 +79,7 @@ export function TodayScreen() {
   const openSort = useLx(s => s.openSort);
   const setTab = useLx(s => s.setTab);
   const setOpenDay = useLx(s => s.setOpenDay);
+  const setGalleryView = useLx(s => s.setGalleryView);
   const autoResult = useLx(s => s.autoResult);
   const reader = useLx(s => s.reader);
   const readerResult = useLx(s => s.readerResult);
@@ -228,10 +229,14 @@ export function TodayScreen() {
           </div>
         ) : today && today.photos.length > 0 && today.photos.length === today.aside.length ? (
           // Azi doar capturi de ecran/documente: „Din 27 de poze, am ales 0” părea o greșeală
-          // (raportat cu captură). Spus pe față, cu unde stau.
+          // (raportat cu captură). Spus pe față, cu unde stau — și cu drum până la ele:
+          // textul singur era fundătură, cardul nu ducea nicăieri (raportat de Alin).
           <div className="lx-hero-text">
             <h1 className="lx-h1">{tr('lx.today.onlyAside', { count: today.aside.length })}</h1>
             <p className="lx-sub">{tr('lx.today.onlyAsideSub')}</p>
+            <button className="lx-btn primary" onClick={() => { setTab('days'); setGalleryView('aside'); }}>
+              {tr('lx.days.view.aside')} ›
+            </button>
           </div>
         ) : today && today.photos.length > 0 ? (
           <div className="lx-hero-text">
