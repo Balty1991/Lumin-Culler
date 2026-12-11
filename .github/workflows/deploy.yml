@@ -30,7 +30,7 @@ jobs:
       - name: Bundle ML models
         run: |
           mkdir -p public/models
-          for m in blazeface facemesh iris emotion faceres centernet; do
+          for m in blazeface facemesh iris emotion centernet; do
             cp node_modules/@vladmandic/human/models/$m.json public/models/
             cp node_modules/@vladmandic/human/models/$m.bin public/models/
           done
