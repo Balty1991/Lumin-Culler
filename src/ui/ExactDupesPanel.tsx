@@ -64,7 +64,7 @@ export function ExactDupesPanel() {
       const items: DuplicateCandidate[] = records
         .filter(r => live.has(r.id))
         .map(r => ({
-          id: r.id, dHash: r.dHash, sizeBytes: r.sizeBytes, fileName: r.fileName,
+          id: r.id, dHash: r.dHash, sizeBytes: r.sizeBytes, sha256: r.sha256, fileName: r.fileName,
           capturedAt: r.capturedAt, importedAt: r.importedAt, status: r.status
         }));
       setSets(findExactDuplicates(items));

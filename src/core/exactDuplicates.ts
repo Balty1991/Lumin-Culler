@@ -21,6 +21,13 @@ import type { PhotoStatus } from './db';
  * (importate inainte ca acel camp sa existe) NU se potrivesc niciodata: mai
  * bine ratam o copie decat sa propunem stergerea a doua poze diferite.
  *
+ * Cand pozele au si amprenta SHA-256 a fisierului intreg (pusa la import pe
+ * suspectii de dimensiune, vezi core/importHashBackfill.ts), gruparea se
+ * imparte dupa ea: pozele cu amprenta se grupeaza DOAR cu amprenta identica,
+ * iar doua amprente diferite in acelasi grup dHash+dimensiune inseamna
+ * poze DIFERITE — dovedit, nu presupus — si nu mai sunt propuse impreuna.
+ * Pozele fara amprenta raman pe regula veche, intre ele.
+ *
  * CE FACE CU ELE: nimic, singur. Propune si atat. Stergerea automata a unei
  * "copii" e exact gestul care distruge increderea intr-o aplicatie de curatat
  * galerii — pentru ca in ziua in care greseste, a sters o amintire.
@@ -31,6 +38,8 @@ export interface DuplicateCandidate {
   dHash: string;
   /** Dimensiunea fisierului. Fara ea, poza nu intra in nicio pereche. */
   sizeBytes?: number;
+  /** Amprenta SHA-256 a fisierului intreg, daca a fost calculata la import. */
+  sha256?: string;
   fileName: string;
   /** Momentul capturii, daca se stie — decide care copie se pastreaza. */
   capturedAt?: number;
@@ -80,16 +89,29 @@ export function findExactDuplicates(items: DuplicateCandidate[]): DuplicateSet[]
   const sets: DuplicateSet[] = [];
   for (const [key, members] of buckets) {
     if (members.length < 2) continue;
-    const keeper = pickKeeper(members);
-    const duplicates = members
-      .filter(p => p.id !== keeper.id)
-      .sort((a, b) => a.fileName.localeCompare(b.fileName) || a.id.localeCompare(b.id));
-    sets.push({
-      key,
-      keepId: keeper.id,
-      duplicateIds: duplicates.map(p => p.id),
-      wastedBytes: (keeper.sizeBytes ?? 0) * duplicates.length
-    });
+    // Impartirea dupa SHA-256, cand exista: subgrupul cu amprenta identica
+    // (dovada deplina) si subgrupul fara amprenta (regula veche, doar intre
+    // ele). O poza cu amprenta nu se amesteca cu una fara: pana nu stim,
+    // nu afirmam.
+    const subGroups = new Map<string, DuplicateCandidate[]>();
+    for (const p of members) {
+      const subKey = p.sha256 ? `sha256:${p.sha256}` : key;
+      const list = subGroups.get(subKey);
+      if (list) list.push(p); else subGroups.set(subKey, [p]);
+    }
+    for (const [subKey, group] of subGroups) {
+      if (group.length < 2) continue;
+      const keeper = pickKeeper(group);
+      const duplicates = group
+        .filter(p => p.id !== keeper.id)
+        .sort((a, b) => a.fileName.localeCompare(b.fileName) || a.id.localeCompare(b.id));
+      sets.push({
+        key: subKey,
+        keepId: keeper.id,
+        duplicateIds: duplicates.map(p => p.id),
+        wastedBytes: (keeper.sizeBytes ?? 0) * duplicates.length
+      });
+    }
   }
   return sets.sort((a, b) => b.wastedBytes - a.wastedBytes || a.key.localeCompare(b.key));
 }
