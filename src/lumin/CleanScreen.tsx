@@ -42,6 +42,10 @@ export function CleanScreen() {
     const anyRejected = photos.some(p => !p.aside && p.status === 'rejected');
     return { series, rejected, count: ids.size, bytes, tidy, anyRejected };
   }, [photos]);
+  // O singură listă fără „deoparte”, cu identitate stabilă între randări: cele două carduri
+  // de dedesubt primesc ACELAȘI tablou (înainte, fiecare filtrare din JSX făcea un tablou
+  // nou la fiecare randare, iar memorările din carduri porneau de la zero de fiecare dată).
+  const visible = useMemo(() => photos.filter(p => !p.aside), [photos]);
 
   return (
     <div className="lx-screen lx-clean">
@@ -64,10 +68,10 @@ export function CleanScreen() {
 
       <WeeklyClean daily />
       <WeeklyClean />
-      <BurstTidy photos={photos.filter(p => !p.aside)} />
+      <BurstTidy photos={visible} />
       {/* Un singur card pentru serii (erau două, „79” și „85 în plus”, și nu se înțelegea
           diferența): BurstTidy arată fiecare serie cu ziua ei și alegi ce rămâne. */}
-      <CleanupCard photos={photos.filter(p => !p.aside)} />
+      <CleanupCard photos={visible} />
       <FolderClean />
       <Housekeeping />
       <VideoCleanup />

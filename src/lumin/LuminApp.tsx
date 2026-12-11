@@ -76,7 +76,9 @@ const ACCEPT = 'image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.
  * Bara de jos urmează treaba aplicației, de la stânga la dreapta: pozele de azi → toată
  * galeria → (asistentul, butonul din mijloc) → curățenia → creațiile (folosite mai rar, la
  * capăt). „AI-ul tău” și Setările nu sunt file: se deschid din rotița de sus (pe fiecare
- * ecran) și din cardul „AI-ul tău” de pe Azi. Harta completă: docs/HARTA_APLICATIEI.md.
+ * ecran) și din cardul „AI-ul tău” de pe Azi; din Setări, secțiunea „Scurtături” duce
+ * direct la AI-ul tău, Oameni, Momente, Hartă și Capturi (vederile Galeriei nu au file
+ * proprii, iar grila barei e fixă, pe 5 coloane). Harta: docs/HARTA_APLICATIEI.md.
  */
 const TABS: { id: LxTab; icon: string; label: string }[] = [
   { id: 'today', icon: 'today', label: 'lx.nav.today' },
@@ -456,14 +458,9 @@ export function LuminApp() {
     return () => { alive = false; };
   }, [booted, importDone, readingGallery]);
 
-  // După ce Azi e pe ecran, celelalte ecrane se pregătesc în liniște: prima atingere pe meniu nu mai așteaptă.
-  useEffect(() => {
-    if (!booted) return;
-    const timer = window.setTimeout(() => {
-      void import('./DaysScreen'); void import('./BrainScreen'); void import('./SettingsScreen'); void import('./SwipeSort');
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [booted]);
+  // (Pregătirea din timp a celorlalte ecrane e într-un singur loc: efectul de preîncărcare
+  // de mai sus, la 2,5 s după montare — DaysScreen, SettingsScreen și SwipeSort erau cerute
+  // și aici a doua oară, iar BrainScreen vine oricum cu AiPage, care-l importă direct.)
 
   // Butonul „înapoi” al telefonului: închide ce e deschis, apoi revine la Azi.
   useEffect(() => {

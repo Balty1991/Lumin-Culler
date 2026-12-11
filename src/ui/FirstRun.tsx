@@ -36,7 +36,9 @@ const STRICTNESS: CullingStrictness[] = ['lax', 'balanced', 'strict'];
 export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   const welcomeSeen = useStore(s => s.welcomeSeen);
   const dismissWelcome = useStore(s => s.dismissWelcome);
-  const photos = useStore(s => s.photos);
+  // Doar „biblioteca e goală?” contează aici: un selector boolean nu mai redesenează
+  // ecranul la fiecare lot de poze adăugat, ci doar când gol/plu se schimbă.
+  const libraryEmpty = useStore(s => s.photos.length === 0);
   const progress = useStore(s => s.progress);
   const locale = useStore(s => s.locale);
   const strictness = useStore(s => s.cullingStrictness);
@@ -47,7 +49,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   const [demo, setDemo] = useState(false);
   const [mode, setMode] = useState<SortMode>(readSortMode);
   const ref = useRef<HTMLDivElement>(null);
-  const open = !later && (!welcomeSeen || (photos.length === 0 && !progress));
+  const open = !later && (!welcomeSeen || (libraryEmpty && !progress));
   useModalFocusTrap(ref, open);
   if (!open) return null;
 

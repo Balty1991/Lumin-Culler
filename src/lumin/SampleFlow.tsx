@@ -160,6 +160,9 @@ export function SampleResultCard() {
   );
 }
 
+/** Lista goală, cu identitate stabilă: statisticile ecranului de lucru când e închis. */
+const NO_PHOTOS: PhotoView[] = [];
+
 /** Ecranul „Lucrez la galeria ta”: opțional, cu viteză maximă cât e deschis. */
 export function WorkModeOverlay() {
   const tr = useTr();
@@ -241,6 +244,9 @@ export function WorkModeOverlay() {
   if (open && !base.current) base.current = new Set(photos.map(p => p.id));
   if (!open && base.current) base.current = null;
   const live = useMemo(() => {
+    // Închis, ecranul nu calculează nimic: memoul rula filtre peste toată biblioteca la
+    // fiecare schimbare a pozelor, toată sesiunea, pentru un ecran aproape mereu închis.
+    if (!open) return { real: NO_PHOTOS, latest: undefined, faces: 0, series: 0, blurry: 0, blinks: 0, best: NO_PHOTOS };
     const fresh = base.current ? photos.filter(p => !base.current!.has(p.id)) : [];
     const real = fresh.filter(p => !p.aside);
     const kept = real.filter(p => p.status === 'selected');
