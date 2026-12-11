@@ -280,7 +280,7 @@ export const ro = {
   'moments.selectTop.other': 'Selectează cele {countDe} cadre propuse',
   'moments.openAll': 'Deschide tot momentul',
   'exactDupes.title': 'Copii identice',
-  'exactDupes.hint': 'Același fișier, salvat de mai multe ori — primit din nou pe WhatsApp, descărcat a doua oară, adus dintr-un backup. Aici nu e nimic de ales: una e de prisos prin definiție.',
+  'exactDupes.hint': 'Aceeași poză, salvată de mai multe ori — primită din nou pe WhatsApp, descărcată a doua oară, adusă dintr-un backup. Le recunoaștem după amprenta imaginii și mărimea exactă a fișierului. Aici nu e nimic de ales: una e de prisos.',
   'exactDupes.empty': 'Nicio copie identică. Pozele asemănătoare (rafale, cadre apropiate) sunt la „Duplicate găsite" — acolo alegerea chiar îți aparține.',
   'exactDupes.summary.one': '{countDe} copie în plus · {size} de eliberat',
   'exactDupes.summary.other': '{countDe} copii în plus · {size} de eliberat',
@@ -756,7 +756,7 @@ export const ro = {
   'guide.editing.p4': 'Ține apăsat pe „originalul" ca să vezi poza neatinsă. Nimic nu se scrie peste fișierul tău: editările stau separat și se aplică la export.',
 
   'guide.cleanup.title': 'Curățenia',
-  'guide.cleanup.p1': 'Chiar în timpul analizei îți spune cât spațiu ocupă copiile identice găsite. Din Meniu ai și „Copii identice" (același fișier, de mai multe ori) și filtrul de poze mișcate.',
+  'guide.cleanup.p1': 'Chiar în timpul analizei îți spune cât spațiu ocupă copiile identice găsite. Din Meniu ai și „Copii identice" (aceeași poză, de mai multe ori) și filtrul de poze mișcate.',
   'guide.cleanup.p2': 'Ștergerea de pe telefon trece prin dialogul sistemului Android și se verifică fișier cu fișier — vezi exact câte au dispărut cu adevărat, nu o estimare.',
   'guide.cleanup.p3': 'Pozele merg în Coșul sistemului, nu în neant. Tratează totuși ștergerea ca definitivă: multe aplicații de Galerie nu-și arată propriul coș, deci nu te baza pe recuperare.',
 
