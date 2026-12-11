@@ -2,6 +2,7 @@ import { usePacedPhotos } from './useLxPhotos';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { isBeginner } from './beginner';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
 import { RitualDone } from '../ui/RitualDone';
 import { recordDailyGuess } from '../core/tasteScore';
@@ -393,7 +394,7 @@ export function SwipeSort() {
             </div>
           )}
 
-          {comparing && <CompareView a={comparing[0]} b={comparing[1]} onPick={pickInCompare} onClose={() => setComparing(null)} />}
+          {comparing && <CompareView a={comparing[0]} b={comparing[1]} aiPick={seriesBest?.id ?? null} onPick={pickInCompare} onClose={() => setComparing(null)} />}
           {/* Lecția și „De ce?” într-un rând al lor, deasupra butoanelor: plutind, ieșeau din ecran
               sub butoane (raportat: „informația din spate nu se vede”). */}
           <div className="lx-sort-feedback">
@@ -436,27 +437,36 @@ export function SwipeSort() {
   );
 }
 
-/** Două cadre din aceeași serie, unul sub altul; atingi pe cel bun. */
-function CompareView({ a, b, onPick, onClose }: { a: string; b: string; onPick: (winner: string, loser: string) => void; onClose: () => void }) {
+/**
+ * Două cadre din aceeași serie, unul lângă altul pe tot ecranul; atingi pe cel bun.
+ * Prin portal direct în body: ecranul de sortare are strămoși cu transformări (teancul
+ * de cărți), iar un strămoș transformat rupe `position: fixed` — suprapunerea ieșea
+ * o foaie parțială, cu panourile strivite (raportat de Alin, 2026-12-11).
+ */
+function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; aiPick: string | null; onPick: (winner: string, loser: string) => void; onClose: () => void }) {
   const tr = useTr();
   const photos = usePacedPhotos();
   const pa = photos.find(p => p.id === a), pb = photos.find(p => p.id === b);
   if (!pa || !pb) return null;
-  return (
-    <div className="lx-compare" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
+  return createPortal(
+    <div className="lx lx-compare" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
       <header className="lx-sort-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <b>{tr('lx.sort.compareTitle')}</b>
         <span />
       </header>
-      {[[pa, pb], [pb, pa]].map(([w, l]) => (
-        <button key={w.id} className="lx-compare-pane" onClick={() => onPick(w.id, l.id)}>
-          <Thumb id={w.id} lqip={w.lqip} edits={w.edits} full className="lx-compare-img" />
-          <span className="lx-compare-pick">✓ {tr('lx.sort.compareThis')}</span>
-        </button>
-      ))}
+      <div className="lx-compare-panes">
+        {[[pa, pb], [pb, pa]].map(([w, l]) => (
+          <button key={w.id} className="lx-compare-pane" onClick={() => onPick(w.id, l.id)}>
+            <Thumb id={w.id} lqip={w.lqip} edits={w.edits} full className="lx-compare-img" />
+            {w.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
+            <span className="lx-compare-pick">✓ {tr('lx.sort.compareThis')}</span>
+          </button>
+        ))}
+      </div>
       <p className="lx-hint">{tr('lx.sort.compareHint')}</p>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
