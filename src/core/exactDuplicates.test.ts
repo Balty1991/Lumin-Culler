@@ -83,4 +83,42 @@ describe('findExactDuplicates', () => {
   it('rezumatul unei biblioteci curate e zero peste tot', () => {
     expect(summariseDuplicates([])).toEqual({ sets: 0, duplicates: 0, wastedBytes: 0 });
   });
+
+  describe('cu amprente SHA-256', () => {
+    it('aceeasi amprenta = copie, cu cheia pe amprenta', () => {
+      const sets = findExactDuplicates([p('a', { sha256: 'h1' }), p('b', { sha256: 'h1' })]);
+      expect(sets).toHaveLength(1);
+      expect(sets[0].key).toBe('sha256:h1');
+      expect(sets[0].duplicateIds).toEqual(['b']);
+    });
+
+    it('amprente DIFERITE sub acelasi dHash + dimensiune = poze diferite, dovedit — nu se propun', () => {
+      // exact cazul in care regula veche ar fi gresit: aceeasi amprenta
+      // perceptuala si aceeasi dimensiune, dar fisiere diferite
+      expect(findExactDuplicates([p('a', { sha256: 'h1' }), p('b', { sha256: 'h2' })])).toEqual([]);
+    });
+
+    it('o poza cu amprenta nu se amesteca cu una fara: necunoscutul nu se afirma', () => {
+      expect(findExactDuplicates([p('a', { sha256: 'h1' }), p('b')])).toEqual([]);
+    });
+
+    it('grup mixt: perechea cu amprenta si perechea fara formeaza seturi separate', () => {
+      const sets = findExactDuplicates([
+        p('a', { sha256: 'h1' }), p('b', { sha256: 'h1' }),
+        p('c'), p('d')
+      ]);
+      expect(sets).toHaveLength(2);
+      expect(sets.map(s => s.key).sort()).toEqual(['aaaa:1000', 'sha256:h1']);
+      expect(allDuplicateIds(sets).sort()).toEqual(['b', 'd']);
+    });
+
+    it('trei cu aceeasi amprenta si una cu alta: setul e doar din cele trei', () => {
+      const sets = findExactDuplicates([
+        p('a', { sha256: 'h1' }), p('b', { sha256: 'h1' }), p('c', { sha256: 'h1' }),
+        p('z', { sha256: 'h9' })
+      ]);
+      expect(sets).toHaveLength(1);
+      expect(sets[0].duplicateIds.sort()).toEqual(['b', 'c']);
+    });
+  });
 });

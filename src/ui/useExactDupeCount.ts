@@ -24,7 +24,7 @@ export function useExactDupeCount(menuOpen: boolean): number {
       const items: DuplicateCandidate[] = records
         .filter(r => live.has(r.id) && r.status !== 'rejected')
         .map(r => ({
-          id: r.id, dHash: r.dHash, sizeBytes: r.sizeBytes, fileName: r.fileName,
+          id: r.id, dHash: r.dHash, sizeBytes: r.sizeBytes, sha256: r.sha256, fileName: r.fileName,
           capturedAt: r.capturedAt, importedAt: r.importedAt, status: r.status
         }));
       setCount(summariseDuplicates(findExactDuplicates(items)).duplicates);

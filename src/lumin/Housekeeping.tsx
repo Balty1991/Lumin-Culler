@@ -53,8 +53,9 @@ export function Housekeeping() {
     let alive = true;
     void db.photos.toArray().then(rows => {
       const hash = new Map(rows.map(r => [r.id, r.dHash]));
+      const sha = new Map(rows.map(r => [r.id, r.sha256]));
       const candidates = photos.filter(p => p.mediaUri && hash.get(p.id)).map(p => ({
-        id: p.id, dHash: hash.get(p.id)!, sizeBytes: p.sizeBytes, fileName: p.fileName,
+        id: p.id, dHash: hash.get(p.id)!, sizeBytes: p.sizeBytes, sha256: sha.get(p.id), fileName: p.fileName,
         capturedAt: p.capturedAt, importedAt: p.importedAt, status: p.status
       }));
       const sets = findExactDuplicates(candidates);
