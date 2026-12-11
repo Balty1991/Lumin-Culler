@@ -28,6 +28,7 @@ import { deriveThresholds, FIXED_THRESHOLDS, type Thresholds, applyStrictness } 
 import { readCullingStrictness } from '../state/cullingStrictness';
 import { quickDuplicateScan, type QuickScanResult } from './quickDuplicateScan';
 import { hashBatchSuspects } from './importHashBackfill';
+import { recordAiActivity } from './aiJournal';
 import { decidePhotoStatus, hasNamedDefect } from './photoVerdict';
 export {
   TEXT_DOMINANT_THRESHOLD, GOOD_PEOPLE_MARGIN, hasNoRecognizableSubject,
@@ -1302,6 +1303,8 @@ export async function importFiles(
         : aside ? 'review'
         : decidePhotoStatus(prediction.score, analysis, thresholds);
       if (next !== current.status || aside !== current.aside) await db.photos.update(current.id, { status: next, ...(aside ? { aside } : {}) });
+      // Jurnalul AI: o re-hotărâre luată singură, după primul rezultat, se vede.
+      if (next !== current.status) void recordAiActivity({ kind: 'redecide', photoId: current.id, from: current.status, to: next });
       row.item.photo = { ...current, status: next, ...(aside ? { aside } : {}) };
       // remember, nu doar onPhoto: și gruparea trebuie să vadă analiza completă (fețe, persoane, amprente).
       remember(row.item);
@@ -1627,6 +1630,8 @@ export async function importFiles(
       }
       updates.push(next);
     }
+    // Jurnalul AI: seria a hotărât singură care cadru rămâne.
+    if (outcome?.changes.size) void recordAiActivity({ kind: 'series', photoId: g.bestId, count: g.memberIds.length, changed: outcome.changes.size });
   }
   const dbWrite = performance.now();
   if (updates.length) await db.photos.bulkPut(updates);
