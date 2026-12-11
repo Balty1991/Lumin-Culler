@@ -5112,3 +5112,16 @@ button:disabled,
   color: var(--text-dim);
 }
 
+
+/* Redesign v2 pe ecranul Pro: titlu mare și subțire, prețuri ca cifre mari,
+   butonul de cumpărare pastilă pastel (același limbaj ca .lx-btn.primary). */
+.premium-lead { font-size: 30px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.15; }
+.premium-plan { border-radius: 24px; }
+.premium-plan-price { font-size: 26px; font-weight: 300; letter-spacing: -0.02em; }
+.premium-plan.is-picked { border-color: rgb(255 122 192 / 0.65); box-shadow: 0 0 30px -6px rgb(255 122 192 / 0.35); }
+.btn-accent.big.premium-subscribe {
+  background: linear-gradient(92deg, #ffb1d9, #cdb2ff 50%, #a5e3ff);
+  color: #0a0616; border: none; border-radius: 999px;
+  box-shadow: 0 12px 32px -10px rgb(178 140 255 / 0.45);
+}
+.premium-buy { backdrop-filter: blur(18px); }
