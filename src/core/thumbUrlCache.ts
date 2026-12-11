@@ -48,14 +48,20 @@ export function getCachedThumbUrl(photoId: string): Promise<string | null> {
   if (existing) return Promise.resolve(existing);
   const pending = inflight.get(photoId);
   if (pending) return pending;
-  const p = loadThumbUrl(photoId).finally(() => { inflight.delete(photoId); });
+  // O citire pornita inainte de forget/clear poate intoarce bytes vechi (poza
+  // tocmai editata): `current` spune daca citirea asta mai e cea valabila.
+  const p: Promise<string | null> = Promise.resolve()
+    .then(() => loadThumbUrl(photoId, () => inflight.get(photoId) === p))
+    .finally(() => { if (inflight.get(photoId) === p) inflight.delete(photoId); });
   inflight.set(photoId, p);
   return p;
 }
 
-async function loadThumbUrl(photoId: string): Promise<string | null> {
+async function loadThumbUrl(photoId: string, current: () => boolean): Promise<string | null> {
   const rec = await db.thumbnails.get(photoId);
   if (!rec) return null;
+  // Uitata intre timp (forget/clear): bytes-ii cititi pot fi cei vechi, citim din nou.
+  if (!current()) return getCachedThumbUrl(photoId);
 
   // Dubla verificare: cat a durat citirea, un alt card (derulare rapida) ar fi
   // putut deja popula cache-ul pentru aceeasi poza.
@@ -87,6 +93,7 @@ async function loadThumbUrl(photoId: string): Promise<string | null> {
  * De aceea cine rescrie o miniatura trebuie sa cheme si asta.
  */
 export function forgetThumbUrl(photoId: string): void {
+  inflight.delete(photoId);
   const url = cache.get(photoId);
   if (!url) return;
   cache.delete(photoId);
@@ -99,6 +106,7 @@ export function forgetThumbUrl(photoId: string): void {
  * care nu mai exista.
  */
 export function clearThumbUrlCache(): void {
+  inflight.clear();
   for (const url of cache.values()) URL.revokeObjectURL(url);
   cache.clear();
 }

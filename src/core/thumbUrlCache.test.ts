@@ -89,4 +89,26 @@ describe('thumbUrlCache: cand imaginea din spate se schimba', () => {
     expect(() => forgetThumbUrl('nu-exista')).not.toThrow();
     expect(peekThumbUrl('nu-exista')).toBeNull();
   });
+
+  it('o poza uitata in timpul citirii nu ramane cu bytes vechi', async () => {
+    // Poza editata (forget) cat timp miniatura veche inca se citea: cine cere
+    // dupa forget trebuie sa primeasca miniatura noua, nu citirea veche.
+    const oldBlob = new Blob(['vechi']);
+    const newBlob = new Blob(['nou']);
+    let release!: () => void;
+    vi.mocked(db.thumbnails.get)
+      .mockImplementationOnce(() => new Promise(r => { release = () => r({ photoId: 'e', blob: oldBlob } as never); }) as never)
+      .mockResolvedValue({ photoId: 'e', blob: newBlob } as never);
+    const before = vi.mocked(URL.createObjectURL).mock.calls.length;
+    const early = getCachedThumbUrl('e');
+    await Promise.resolve();
+    forgetThumbUrl('e');
+    const late = getCachedThumbUrl('e');
+    release();
+    const [a, b] = await Promise.all([early, late]);
+    expect(a).toBe(b);
+    const blobs = vi.mocked(URL.createObjectURL).mock.calls.slice(before).map(c => c[0]);
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0]).toBe(newBlob); // toBe: doua Blob-uri diferite sunt "egale" la toEqual
+  });
 });

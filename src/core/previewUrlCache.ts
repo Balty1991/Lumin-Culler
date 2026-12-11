@@ -36,14 +36,20 @@ export function getCachedPreviewUrl(photoId: string): Promise<string | null> {
   }
   const pending = inflight.get(photoId);
   if (pending) return pending;
-  const p = loadPreviewUrl(photoId).finally(() => { inflight.delete(photoId); });
+  // O citire pornita inainte de forget/clear poate intoarce bytes vechi (poza
+  // tocmai editata): `current` spune daca citirea asta mai e cea valabila.
+  const p: Promise<string | null> = Promise.resolve()
+    .then(() => loadPreviewUrl(photoId, () => inflight.get(photoId) === p))
+    .finally(() => { if (inflight.get(photoId) === p) inflight.delete(photoId); });
   inflight.set(photoId, p);
   return p;
 }
 
-async function loadPreviewUrl(photoId: string): Promise<string | null> {
+async function loadPreviewUrl(photoId: string, current: () => boolean): Promise<string | null> {
   const rec = (await db.previews.get(photoId)) ?? (await db.thumbnails.get(photoId));
   if (!rec) return null;
+  // Uitata intre timp (forget/clear): bytes-ii cititi pot fi cei vechi, citim din nou.
+  if (!current()) return getCachedPreviewUrl(photoId);
 
   // dubla verificare: cat a durat citirea din Dexie de mai sus, un alt apel
   // concurent (ex. navigare rapida inainte-inapoi) ar fi putut deja popula cache-ul
@@ -69,6 +75,7 @@ async function loadPreviewUrl(photoId: string): Promise<string | null> {
  * bytes-ii de la momentul crearii, nu inregistrarea din baza de date.
  */
 export function forgetPreviewUrl(photoId: string): void {
+  inflight.delete(photoId);
   const url = cache.get(photoId);
   if (!url) return;
   cache.delete(photoId);
@@ -77,6 +84,7 @@ export function forgetPreviewUrl(photoId: string): void {
 
 /** Goleste tot cache-ul si revoca toate URL-urile — apelat la "Goleste sesiunea"/clear all (state/store.ts), ca sa nu ramana URL-uri orfane pentru o biblioteca deja stearsa. */
 export function clearPreviewUrlCache(): void {
+  inflight.clear();
   for (const url of cache.values()) URL.revokeObjectURL(url);
   cache.clear();
 }
