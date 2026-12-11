@@ -22,7 +22,7 @@ Criterii verificabile, nu impresii. Bifate = verificate în CI sau pe telefon.
 ## Se verifică în Play Console după lansare (2–3 săptămâni)
 
 - [ ] Căderi < 1,09% și ANR < 0,47% (pragurile Play; ținta noastră: sub 0,5% / 0,3%).
-- [ ] Retenție ziua 7 măsurată; conversie probă → plată măsurată.
+- [ ] Retenție ziua 7 măsurată; conversie probă → plată măsurată (sursele și metoda: `docs/MASURARE_ABONAMENTE.md`; de bifat după 3–4 săptămâni de cifre).
 
 Limita cunoscută a testului din CI: emulatorul fără placă video oprește randarea paginii după
 câteva ecrane (capturi negre, apoi cade); de aceea Galeria e la finalul turului.

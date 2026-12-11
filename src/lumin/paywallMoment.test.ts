@@ -26,3 +26,22 @@ describe('paywall contextual', () => {
     expect(purchaseEvent('weekly')).toBeNull();
   });
 });
+
+describe('pâlnia pe săptămâni (audit 11 dec.)', () => {
+  it('numără evenimentele pe săptămâna ISO și le pune în rezumat', async () => {
+    localStorage.clear();
+    const { logPaywall, readFunnel, funnelReport, isoWeek } = await import('./paywallMoment');
+    const t = new Date(2026, 11, 10, 12).getTime();
+    expect(isoWeek(t)).toBe('2026-W50');
+    expect(isoWeek(new Date(2026, 0, 1).getTime())).toBe('2026-W01');
+    logPaywall('paywall_shown', 'menu', t);
+    logPaywall('paywall_shown', 'menu', t);
+    logPaywall('trial_started', 'lumin_premium_yearly', t, 7);
+    logPaywall('purchase_yearly', 'lumin_premium_yearly', t);
+    const w = readFunnel();
+    expect(w).toEqual([{ week: '2026-W50', paywall_shown: 2, trial_started: 1, purchase_yearly: 1 }]);
+    const report = funnelReport('3.6.4');
+    expect(report).toContain('2026-W50,2,0,1,0,1,0,0,0');
+    expect(report).not.toMatch(/menu|lumin_premium/);
+  });
+});

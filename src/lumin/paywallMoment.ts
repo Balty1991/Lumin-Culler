@@ -7,11 +7,18 @@
  * Deschiderea din Setări nu trece pe aici: omul a cerut ecranul.
  *
  * Jurnalul stă pe telefon. Nu pleacă nicăieri. Se citește din Setări → Diagnostic.
+ *
+ * Pâlnia (audit 11 dec.): pe lângă jurnal, numărători pe săptămână (fără poze, fără nume, fără
+ * identificatori), ca proprietarul să afle afișări → probe → cumpărări pe plan. Pornirile de probă
+ * și cumpărările le dă exact și Play Console; afișările ofertei doar aplicația le știe. Omul le
+ * poate trimite, dacă vrea, din Setări (funnelReport); altfel nu pleacă nimic.
  */
 const DAY_KEY = 'cp.paywall.day';
 const LOG_KEY = 'cp.paywall.log';
 const CONTEXT_KEY = 'cp.paywall.context';
 const MAX_LOG = 40;
+const FUNNEL_KEY = 'cp.funnel.v1';
+const MAX_WEEKS = 26;
 
 export type PaywallEvent =
   | 'paywall_shown'
@@ -19,7 +26,9 @@ export type PaywallEvent =
   | 'trial_started'
   | 'purchase_monthly'
   | 'purchase_yearly'
-  | 'purchase_lifetime';
+  | 'purchase_lifetime'
+  | 'purchase_cancelled'
+  | 'restore_found';
 
 export interface PaywallLogEntry {
   at: number;
@@ -68,6 +77,46 @@ export function logPaywall(event: PaywallEvent, source: string, now = Date.now()
     const prev = readPaywallLog();
     localStorage.setItem(LOG_KEY, JSON.stringify([entry, ...prev].slice(0, MAX_LOG)));
   } catch { /* fără stocare */ }
+  countFunnel(event, now);
+}
+
+/** Săptămâna ISO („2026-W50”), aceeași pe care o folosește Play Console în rapoarte. */
+export function isoWeek(now: number): string {
+  const d = new Date(now);
+  const day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day + 3);
+  const firstThursday = new Date(d.getFullYear(), 0, 4);
+  const week = 1 + Math.round(((d.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
+  return `${d.getFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+export type FunnelWeek = { week: string } & Partial<Record<PaywallEvent, number>>;
+
+export function readFunnel(): FunnelWeek[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FUNNEL_KEY) ?? '{}') as Record<string, Partial<Record<PaywallEvent, number>>>;
+    return Object.entries(raw).map(([week, c]) => ({ week, ...c })).sort((a, b) => a.week.localeCompare(b.week));
+  } catch {
+    return [];
+  }
+}
+
+function countFunnel(event: PaywallEvent, now: number): void {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FUNNEL_KEY) ?? '{}') as Record<string, Partial<Record<PaywallEvent, number>>>;
+    const w = isoWeek(now);
+    raw[w] = { ...raw[w], [event]: (raw[w]?.[event] ?? 0) + 1 };
+    const keep = Object.keys(raw).sort().slice(-MAX_WEEKS);
+    localStorage.setItem(FUNNEL_KEY, JSON.stringify(Object.fromEntries(keep.map(k => [k, raw[k]]))));
+  } catch { /* fără stocare */ }
+}
+
+/** Rezumatul de trimis (opțional): doar numărători pe săptămână, nimic despre poze sau om. */
+export function funnelReport(version: string): string {
+  const cols: PaywallEvent[] = ['paywall_shown', 'paywall_dismissed', 'trial_started', 'purchase_monthly', 'purchase_yearly', 'purchase_lifetime', 'purchase_cancelled', 'restore_found'];
+  const lines = [`cherrypic-funnel v1 · ${version}`, ['week', ...cols].join(',')];
+  for (const w of readFunnel()) lines.push([w.week, ...cols.map(c => w[c] ?? 0)].join(','));
+  return lines.join('\n');
 }
 
 export function readPaywallLog(): PaywallLogEntry[] {

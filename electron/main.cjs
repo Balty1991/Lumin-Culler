@@ -12,7 +12,7 @@ function createWindow() {
     height: 900,
     minWidth: 1000,
     minHeight: 640,
-    title: 'Lumin Culler Pro',
+    title: 'Cherrypic',
     backgroundColor: '#17181b',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

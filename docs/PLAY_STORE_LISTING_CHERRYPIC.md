@@ -1,5 +1,8 @@
 # Fișa Play Store: Cherrypic
 
+> **Sursa unică** pentru fișa din Play și pentru declarațiile din Play Console (permisiuni, Data safety, produse).
+> Traducerile DE/ES/FR/IT ale aceleiași fișe: `PLAY_STORE_LISTING_LIMBI.md`. Fișele vechi (Lumin Culler, v3) sunt în `docs/arhiva/`, doar istoric.
+
 Lumin AI devine **Cherrypic**. Pe Play e o **actualizare** a aceleiași aplicații:
 - pachetul rămâne `com.luminculler.app`;
 - abonamentele, cheia de semnare și recenziile rămân;
@@ -7,8 +10,8 @@ Lumin AI devine **Cherrypic**. Pe Play e o **actualizare** a aceleiași aplicaț
 
 ## Imagini
 - Pictograma aplicației (512×512): `docs/play/icon-512.png`
-- Grafica prezentată (1024×500), tema black rose: `store/screenshots/feature-graphic-ro.png` și `feature-graphic-en.png` (fără „cele mai bune”: Play nu promovează fișele cu cuvinte de clasament)
-- Capturile (8 pe limbă, 1080×1920): `store/screenshots/ro/` și `en/` (interfața 3.5), cu poze generate de AI (fără oameni reali).
+- Grafica prezentată (1024×500), tema black rose: `store/screenshots-new/feature-graphic-ro.png` și `feature-graphic-en.png` (fără „cele mai bune”: Play nu promovează fișele cu cuvinte de clasament)
+- Capturile (8 pe limbă, 1080×1920): **`store/screenshots-pro/ro/` și `en/`** (setul unic, decembrie 2026; generate de `scripts/store-promo.py`), cu poze generate de AI (fără oameni reali). Seturile mai vechi sunt în `store/arhiva/`.
 
 ## Română (ro-RO), limba implicită
 
@@ -159,7 +162,7 @@ Cherrypic Pro: Autopilot (the AI decides your whole gallery, "Accept all", unlim
 - New in Studio: a collage maker with 7 layouts and “Month for grandparents”.
 - The editor shows each change sharply, in real time.
 
-## Verificare permisiuni (13 nov. 2026)
+## Verificare permisiuni (13 nov. 2026; recitit din manifest 11 dec. 2026: 11 în manifest + BILLING din biblioteca Play = 12)
 
 | Permisiune | De ce | De declarat în Play Console |
 |---|---|---|
@@ -178,7 +181,11 @@ photo cleaner, best photo picker, duplicate photos, similar photos, blurry photo
 
 ## Data safety (noiembrie 2026)
 Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele și editările rulează pe telefon, iar aplicația nu trimite poze sau identificatori nicăieri. În formularul Data safety:
-- **Does your app collect or share any of the required user data types? → No.** (Datele procesate doar pe dispozitiv nu se declară ca „colectate”.)
+- **Does your app collect or share any of the required user data types? → Yes, doar pentru hartă** (corectat 11 dec. 2026, auditul Ziggy). Ecranul „Locuri” (`src/lumin/PhotoMap.tsx`) încarcă hărțile de la OpenFreeMap (`tiles.openfreemap.org`) exact pentru zona în care sunt pozele, deci serverul lor primește adresa IP și zona privită. Răspuns recomandat:
+  - **Location → Approximate location: Collected**, nu „Shared”; procesat **efemer** (nu e păstrat de noi); **opțional** (doar când omul deschide harta); scop: **App functionality**.
+  - Coordonatele exacte ale pozelor **nu** pleacă: se cer doar plăcile hărții pentru zona afișată.
+  - Dacă vreți să nu declarați nimic, harta trebuie făcută fără plăci de pe internet (alt proiect).
+- Zone gri, de verificat la fiecare versiune: descărcarea modelelor AI (Hugging Face/CDN, doar fișiere, fără date despre om), backup-ul (fișier local ales de om, fără server). Niciuna nu trimite date despre utilizator.
 - Singurele descărcări sunt modelele AI (CLIP, căutare, descriere Florence-2, expresii FER+, selecție SlimSAM, gumă MI-GAN/LaMa, Portret, claritate, decupaj, mini-film RIFE, traducere OPUS-MT), toate de la Hugging Face; nu trimit date despre utilizator.
 - Rezultatele (descrieri, expresii, scoruri) rămân în baza de date locală: nu se declară nimic la „Data collected” sau „Data shared”.
 - „Is all of the user data collected by your app encrypted in transit?” → nu se aplică (nu se colectează). „Do you provide a way for users to request that their data is deleted?” → da: datele sunt doar pe telefon; dezinstalarea sau Setări → Șterge datele le elimină.
@@ -188,15 +195,15 @@ Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele și edităril
 ## Permisiunea pentru poze (READ_MEDIA_IMAGES)
 Din 2025, Play cere o declarație în Play Console că accesul permanent la poze e funcția de bază: aplicația e un manager de galerie și selector de poze (sortare zilnică, curățare, organizare). Atașează un video scurt: importul, ritualul de sortare, ștergerea în coș.
 
-## Ordinea capturilor (8)
-1. Alege ca tine: Păstrez sau Nu păstrez
-2. Curățenie: din fiecare serie, cea mai bună
-3. Ordine: bonuri și capturi, puse deoparte
-4. Azi: acum un an, în ziua asta
-5. Galerie 3D: călătorește prin anii tăi
-6. Familie: cu cine seamănă copilul?
-7. Studio: coperta lunii, din pozele tale
-8. Confidențialitate: nicio poză nu pleacă de pe telefon
+## Ordinea capturilor (8, setul `store/screenshots-pro/`)
+1. Doar pozele bune rămân
+2. Din 4 la fel, păstrez cea mai bună
+3. Învață gustul tău
+4. Îți spune de ce
+5. Capturile nu-ți mai încurcă galeria
+6. Anul tău 2026, într-un card
+7. Colaje și coperte gata de trimis
+8. 100% pe telefonul tău
 
 ## Prețuri și produse în Play Console (noiembrie 2026)
 - Abonamente (Generează bani cu Play → Produse → Abonamente):

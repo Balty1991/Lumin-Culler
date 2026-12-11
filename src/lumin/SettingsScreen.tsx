@@ -28,7 +28,7 @@ import { LicensesSheet } from './LicensesSheet';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
 import { autoBackupAvailable, autoBackupOn, lastAutoBackupAt, setAutoBackup } from './autoBackup';
 import { canMakePhoneAlbums, organizeKeptByMonth, organizeKeptByPeople, peopleAlbumsAuto, setPeopleAlbumsAuto, syncPeopleAlbums } from './phoneAlbums';
-import { readPaywallLog } from './paywallMoment';
+import { funnelReport, readFunnel, readPaywallLog } from './paywallMoment';
 
 const STRICTNESS: CullingStrictness[] = ['lax', 'balanced', 'strict'];
 const THEMES: Theme[] = ['dark', 'light', 'auto'];
@@ -212,6 +212,14 @@ export function SettingsScreen() {
           <span><b>💌 {tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
+        {/* Opțional, la alegerea omului: cifrele anonime ale ofertei (afișări, probe, cumpărări pe
+            săptămână), ca proprietarul să vadă ce merge. Nimic nu pleacă singur. */}
+        {readFunnel().length > 0 && (
+          <button className="lx-row button" onClick={() => void sendFunnel()}>
+            <span><b>📊 {tr('lx.funnel.title')}</b><small>{tr('lx.funnel.sub')}</small></span>
+            <span className="lx-chev" aria-hidden="true">›</span>
+          </button>
+        )}
         <button className="lx-row button" onClick={() => setLicOpen(true)}>
           <span><b>📜 {tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
@@ -245,6 +253,23 @@ function PaywallDiag() {
       )}
     </section>
   );
+}
+
+/** Cifrele anonime ale ofertei, prin foaia de trimitere (omul alege dacă și cui). */
+async function sendFunnel(): Promise<void> {
+  const text = funnelReport(`${__APP_VERSION__} · ${__BUILD_ID__}`);
+  const name = `cherrypic-oferta-${new Date().toISOString().slice(0, 10)}.csv`;
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const written = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+      await Share.share({ files: [written.uri], title: name, text: 'Cherrypic — cifre anonime ale ofertei' });
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+      a.download = name;
+      a.click();
+    }
+  } catch { /* închisă de om */ }
 }
 
 /** „Trimite un raport”: fișier text cu versiunea și ultimele erori, prin foaia de trimitere. */

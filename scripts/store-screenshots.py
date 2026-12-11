@@ -287,8 +287,9 @@ def grafica(limba):
     bg.paste(umbra, (40, 40), umbra)
     bg.paste(ic, (100, 100), ic)
     d = ImageDraw.Draw(bg)
-    ti, su = ('AI-ul care îți alege cele mai bune poze', 'Învață gustul tău · totul pe telefon') if limba == 'ro' \
-        else ('The AI that picks your best photos', 'Learns your taste · all on your phone')
+    # Fără „cele mai bune” / „best”: Play nu promovează fișele cu cuvinte de clasament.
+    ti, su = ('Doar pozele bune rămân. AI-ul alege ca tine.', 'Învață gustul tău · totul pe telefon') if limba == 'ro' \
+        else ('Only the good photos stay. The AI picks like you.', 'Learns your taste · all on your phone')
     x = 460
     d.text((x, 118), 'Cherrypic', font=ImageFont.truetype(bold, 92), fill=TEXT)
     y = 238

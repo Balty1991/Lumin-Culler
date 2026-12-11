@@ -29,7 +29,7 @@ const FREE_CLOUD_WRITES = FREE_DAILY.write;
  *                       -> "in curand", si nu se cere nimic.
  *
  * Starea 1 lipsea cu totul (bug gasit la audit): cine platise deschidea ecranul
- * si vedea in continuare "Aboneaza-te — 19,99 lei", fara nicio confirmare ca e
+ * si vedea in continuare "Aboneaza-te — <pret lunar>", fara nicio confirmare ca e
  * deja abonat. In cel mai bun caz il speria, in cel mai rau il trimitea intr-un
  * al doilea flux de cumparare, unde Play il oprea cu o eroare tehnica.
  *
@@ -183,8 +183,8 @@ export function PremiumPanel() {
         {!premium && waitingCount >= 5 && <p className="premium-personal">{tr('premium.personal', { count: waitingCount })}</p>}
         {!premium && junk.count >= 10 && <p className="premium-personal">{tr('premium.personalClean', { count: junk.count, size: formatBytes(junk.bytes, locale) })}</p>}
         {/* Randul de pret urmareste planul bifat, nu doar lunarul: altfel, cu
-            anualul ales, scria in continuare "19,99 lei pe luna" deasupra unui
-            buton care incaseaza 199,99 lei o data pe an. */}
+            anualul ales, scria in continuare "<pret lunar> pe luna" deasupra unui
+            buton care incaseaza <pret anual> o data pe an. */}
         {!premium && (picked ?? price) && (
           <p className="premium-price">
             {picked
@@ -249,7 +249,8 @@ export function PremiumPanel() {
                       const ev = purchaseEvent(picked?.id);
                       if (ev) logPaywall(ev, picked?.id ?? '');
                       await refreshEntitlement();
-                    } else if (outcome === 'unavailable') setFailed(true);
+                    } else if (outcome === 'cancelled') logPaywall('purchase_cancelled', picked?.id ?? '');
+                    else if (outcome === 'unavailable') setFailed(true);
                   })
                   .finally(() => setBusy(false));
               }}
@@ -418,7 +419,7 @@ export function PremiumPanel() {
               onClick={() => {
                 setBusy(true); setRestored(null);
                 void refreshEntitlement()
-                  .then(active => setRestored(active ? 'found' : 'none'))
+                  .then(active => { if (active) logPaywall('restore_found', 'restore'); setRestored(active ? 'found' : 'none'); })
                   .finally(() => setBusy(false));
               }}
             >

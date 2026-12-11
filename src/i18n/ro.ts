@@ -3099,6 +3099,8 @@ export const ro = {
   "lx.trialEnd.one": "Proba gratuită se termină mâine",
   "lx.trialEnd.sub": "După aceea începe abonamentul ales. Dacă nu vrei să continui, îl oprești din Google Play, oricând; ce ai sortat rămâne al tău.",
   "lx.trialEnd.manage": "Gestionează în Google Play",
+  "lx.funnel.title": "Trimite cifrele anonime ale ofertei",
+  "lx.funnel.sub": "Opțional: de câte ori ai văzut oferta Pro, pe săptămână. Fără poze, fără nume. Ne ajută să facem Cherrypic mai bun.",
   "lx.payIssue.title": "Abonamentul Pro s-a oprit",
   "lx.payIssue.sub": "Google Play n-a putut încasa plata. Actualizează metoda de plată și Pro pornește din nou. Pozele și alegerile tale sunt neatinse.",
   "lx.payIssue.fix": "Rezolvă în Google Play",

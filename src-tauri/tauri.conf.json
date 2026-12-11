@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Lumin Culler Pro",
+  "productName": "Cherrypic",
   "version": "2.0.0",
   "identifier": "com.luminculler.app",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Lumin Culler Pro",
+        "title": "Cherrypic",
         "width": 1400,
         "height": 900,
         "minWidth": 1000,

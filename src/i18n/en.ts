@@ -3013,6 +3013,8 @@ export const en: Record<TranslationKey, string> = {
   "lx.trialEnd.one": "Your free trial ends tomorrow",
   "lx.trialEnd.sub": "After that, the plan you chose begins. If you don’t want to continue, cancel in Google Play at any time; what you’ve sorted stays yours.",
   "lx.trialEnd.manage": "Manage in Google Play",
+  "lx.funnel.title": "Send anonymous offer numbers",
+  "lx.funnel.sub": "Optional: how often you saw the Pro offer, per week. No photos, no names. It helps us make Cherrypic better.",
   "lx.payIssue.title": "Your Pro subscription has paused",
   "lx.payIssue.sub": "Google Play couldn’t take the payment. Update your payment method and Pro comes back. Your photos and choices are untouched.",
   "lx.payIssue.fix": "Fix it in Google Play",

@@ -1,9 +1,9 @@
 {
-  "name": "lumin-culler-pro",
+  "name": "cherrypic",
   "version": "3.6.4",
   "private": true,
   "type": "module",
-  "description": "Sortare si alegere fotografii cu AI real (TensorFlow.js). Web-first, impachetabil in Tauri sau Electron (desktop) si Capacitor sau React Native (mobil).",
+  "description": "Cherrypic: AI-ul care alege pozele bune din galerie, totul pe telefon. Android prin Capacitor; web/PWA și desktop (Electron/Tauri) din aceeași bază.",
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "com.luminculler.app",
-    "productName": "Lumin Culler Pro",
+    "productName": "Cherrypic",
     "files": [
       "dist/**/*",
       "electron/**/*"
