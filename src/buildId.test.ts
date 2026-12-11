@@ -45,9 +45,12 @@ describe('eticheta build-ului', () => {
   it('versiunea afisata vine din package.json', () => {
     expect(config).toMatch(/__APP_VERSION__:\s*JSON\.stringify\(pkg\.version\)/);
 
-    const meniu = readFileSync(resolve(__dirname, 'ui/MenuDrawer.tsx'), 'utf8');
-    expect(meniu).toContain('const APP_VERSION = __APP_VERSION__;');
-    expect(meniu, 'versiune scrisa de mana in MenuDrawer').not.toMatch(/const APP_VERSION = '/);
+    // Ecranul viu care afișează versiunea e Setări (LuminApp). Înainte testul
+    // citea MenuDrawer, dar acela era în coaja moartă App.tsx — ștearsă la
+    // curățenia din 11 dec. 2026; verificarea rămâne, pe ecranul adevărat.
+    const setari = readFileSync(resolve(__dirname, 'lumin/SettingsScreen.tsx'), 'utf8');
+    expect(setari).toContain('__APP_VERSION__');
+    expect(setari, 'versiune scrisa de mana in Setari').not.toMatch(/Cherrypic · \d+\.\d+\.\d+/);
   });
 
   it('vite.config.ts prefera GITHUB_SHA, care in CI e sursa oficiala', () => {

@@ -4,7 +4,6 @@ import { ro } from '../i18n/ro';
 import { en } from '../i18n/en';
 
 const guide = readFileSync('src/ui/GuidePanel.tsx', 'utf8');
-const app = readFileSync('src/App.tsx', 'utf8');
 
 /** Sectiunile si numarul lor de paragrafe, citite chiar din componenta. */
 function sections(): { key: string; paragraphs: number }[] {
@@ -41,12 +40,7 @@ describe('manualul aplicatiei', () => {
     expect(written.filter(k => !declared.has(k))).toEqual([]);
   });
 
-  it('panoul e montat in AMBELE ramuri de randare ale aplicatiei', () => {
-    // Bug real: App.tsx are doua ramuri (ecranul de bun venit si aplicatia cu
-    // poze), fiecare cu propriul set de panouri. Montat intr-una singura,
-    // manualul se deschidea din meniu... si nu aparea nimic.
-    const montari = (app.match(/<GuidePanel \/>/g) ?? []).length;
-    const referinta = (app.match(/<MenuDrawer \/>/g) ?? []).length;
-    expect(montari).toBe(referinta);
-  });
+  // Testul „panoul e montat in ambele ramuri ale aplicatiei" a fost scos
+  // odata cu App.tsx (coaja moarta, stearsa la curatenia din 11 dec. 2026):
+  // compara montarile din acel fisier, care nu mai exista.
 });
