@@ -6432,7 +6432,12 @@ button:disabled,
   display: grid;
   gap: 8px;
   padding: 8px 0 10px;
-  background: var(--glass-bg);
+  /* Opac, nu sticlă: blocul stă lipit sus cât restul foii defilează sub el.
+     Cu --glass-bg (translucid, fără backdrop-filter) textul din spate trecea
+     prin planuri și buton și totul se suprapunea ilizibil (raportat de Alin,
+     2026-12-11). Umbra separă blocul de conținutul care trece pe sub el. */
+  background: var(--bg);
+  box-shadow: 0 14px 24px -14px rgb(0 0 0 / 0.55);
 }
 /* Grila stă pe un div, nu pe fieldset: WebView-ul Android suprapune copiii
    unui fieldset cu display:grid (cardurile de plan, unul peste altul). */

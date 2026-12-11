@@ -2,7 +2,8 @@ import { useContext, useEffect, useState } from 'react';
 import { PaneActive } from './useLxPhotos';
 import { db, type KnownPerson } from '../core/db';
 import type { FaceCluster } from '../core/faceClustering';
-import { clusterFaces, MODEL as SFACE, type FaceRef } from './faceIdentity';
+import { MODEL as SFACE, SAME_PERSON, type FaceRef } from './faceIdentity';
+import { clusterFacesAsync } from '../core/faceClusterPool';
 
 export interface PersonFace {
   name: string;
@@ -70,7 +71,7 @@ let shared: { key: string; persons: readonly KnownPerson[]; promise: Promise<Peo
 function computePeopleFaces(persons: readonly KnownPerson[], refresh: number): Promise<PeopleFaces> {
   const key = `${refresh}`;
   if (shared && shared.key === key && shared.persons === persons) return shared.promise;
-  const promise = db.analyses.toArray().then(analyses => {
+  const promise = db.analyses.toArray().then(async analyses => {
       const people: PersonFace[] = [];
     for (const person of persons) {
       const photoIds: string[] = [];
@@ -95,7 +96,7 @@ function computePeopleFaces(persons: readonly KnownPerson[], refresh: number): P
       // cele grupate nu mai apar și ca fețe de ales cu mâna
       return { photoId: a.photoId, faces: faces.map(f => (isSface(f) ? { ...f, personId: '__grouped' } : f)) };
     });
-    const groups = clusterFaces(sface);
+    const groups = await clusterFacesAsync(sface, SAME_PERSON);
     const unknown: FaceCluster[] = groups.filter(g => g.length >= 2).slice(0, 12).map(g => ({
       members: g.map(f => ({ photoId: f.photoId, fileName: '', faceIndex: f.faceIndex, box: f.box, embedding: f.embedding }))
     }));
