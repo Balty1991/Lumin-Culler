@@ -38,6 +38,9 @@ export function AiJournal() {
     return () => { live = false; };
   }, []);
   const statusName = (s?: string) => (s ? tr(`lx.activity.status.${s}`) : '');
+  // Rezumatul de deasupra listei: jurnalul nu e doar o arhivă, e dovada că
+  // AI-ul chiar lucrează. Cifra e din rândurile încărcate, fără rotunjiri.
+  const weekCount = rows ? rows.filter(r => r.at > Date.now() - 7 * 86_400_000).length : 0;
   const when = (at: number) => new Date(at).toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
   });
@@ -45,6 +48,7 @@ export function AiJournal() {
     <section className="lx-section lx-journal">
       <div className="lx-section-head"><h2>{tr('lx.activity.title')}</h2></div>
       <p className="lx-journal-sub">{tr('lx.activity.sub')}</p>
+      {weekCount > 0 && <p className="lx-journal-sub">{tr('lx.activity.summary', { count: weekCount })}</p>}
       {rows !== null && rows.length === 0 && <p className="lx-journal-empty">{tr('lx.activity.empty')}</p>}
       {rows !== null && rows.length > 0 && (
         <div className="lx-journal-list">

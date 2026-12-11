@@ -324,6 +324,14 @@ export function PremiumPanel() {
             <i aria-hidden="true"><Icon name="film" size={18} /></i>
             <span><b>{tr('premium.cp.film.title')}</b><span>{tr('premium.cp.film.sub')}</span></span>
           </div>
+          {/* Stilurile avansate lipseau din panou, desi poarta lor exista si
+              motivul 'styles' era mapat in highlightedPerk: cine le cerea nu
+              gasea functia pe ecranul de vanzare, iar marcarea cadea in gol.
+              Cheile premium.cp.styles.* existau deja in ambele limbi. */}
+          <div className={highlightedPerk === 'styles' ? 'premium-perk is-wanted' : 'premium-perk'}>
+            <i aria-hidden="true"><Icon name="pen" size={18} /></i>
+            <span><b>{tr('premium.cp.styles.title')}</b><span>{tr('premium.cp.styles.sub')}</span></span>
+          </div>
           <div className="premium-perk">
             <i aria-hidden="true"><Icon name="copy" size={18} /></i>
             <span><b>{tr('premium.cp.album.title')}</b><span>{tr('premium.cp.album.sub')}</span></span>
