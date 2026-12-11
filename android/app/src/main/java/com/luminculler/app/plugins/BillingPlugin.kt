@@ -512,6 +512,9 @@ class BillingPlugin : Plugin() {
      * Cele două moduri NU se setează în ambele locuri: Play întoarce DEVELOPER_ERROR.
      * Atenție la constante: `ReplacementMode` din cele două API-uri au valori întregi diferite,
      * deci modul se ia din clasa produsului, nu din cea a fluxului.
+     * Și tot atenție: parametrii de produs NU au câmp pentru token — în biblioteca 9.0.0,
+     * constructorul lor știe doar produsul vechi și modul (verificat în bibliotecă, nu în
+     * documentație: o variantă cu setOldPurchaseToken acolo nu compilează).
      */
     private fun launchSubscription(call: PluginCall, wanted: String, replacing: Purchase?) {
         run {
@@ -535,7 +538,6 @@ class BillingPlugin : Plugin() {
                         BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.DEFERRED
                     productParams.setSubscriptionProductReplacementParams(
                         BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.newBuilder()
-                            .setOldPurchaseToken(replacing.purchaseToken)
                             .setOldProductId(replacing.products.firstOrNull { it in productIds } ?: replacing.products.first())
                             .setReplacementMode(mode)
                             .build()
