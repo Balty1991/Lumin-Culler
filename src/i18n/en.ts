@@ -272,7 +272,7 @@ export const en: Record<TranslationKey, string> = {
   'moments.selectTop.other': 'Select the {count} proposed frames',
   'moments.openAll': 'Open the whole moment',
   'exactDupes.title': 'Identical copies',
-  'exactDupes.hint': 'The same file saved more than once — resent on WhatsApp, downloaded twice, restored from a backup. There is nothing to choose here: one of them is redundant by definition.',
+  'exactDupes.hint': 'The same photo saved more than once — resent on WhatsApp, downloaded twice, restored from a backup. We recognise them by the image fingerprint and the exact file size. There is nothing to choose here: one of them is redundant.',
   'exactDupes.empty': 'No identical copies. Look-alike photos (bursts, near-identical frames) live under "Duplicates found" — there the choice really is yours.',
   'exactDupes.summary.one': '{count} extra copy · {size} to reclaim',
   'exactDupes.summary.other': '{count} extra copies · {size} to reclaim',
@@ -726,7 +726,7 @@ export const en: Record<TranslationKey, string> = {
   'guide.editing.p4': 'Hold "the original" to see the untouched photo. Nothing is written over your file: edits are kept separately and applied on export.',
 
   'guide.cleanup.title': 'Cleaning up',
-  'guide.cleanup.p1': 'Even during the analysis it tells you how much space the identical copies it found take up. From the Menu you also get "Identical copies" (the same file, several times) and the blurry-photo filter.',
+  'guide.cleanup.p1': 'Even during the analysis it tells you how much space the identical copies it found take up. From the Menu you also get "Identical copies" (the same photo, several times) and the blurry-photo filter.',
   'guide.cleanup.p2': 'Deleting from the phone goes through the Android system dialog and is verified file by file — you see exactly how many really disappeared, not an estimate.',
   'guide.cleanup.p3': 'The photos go to the system Trash, not into nothing. Still treat deletion as final: many Gallery apps do not show their own trash, so do not count on recovery.',
 
