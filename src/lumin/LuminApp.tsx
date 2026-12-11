@@ -77,8 +77,10 @@ const ACCEPT = 'image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.
  * galeria → (asistentul, butonul din mijloc) → curățenia → creațiile (folosite mai rar, la
  * capăt). „AI-ul tău” și Setările nu sunt file: se deschid din rotița de sus (pe fiecare
  * ecran) și din cardul „AI-ul tău” de pe Azi; din Setări, secțiunea „Scurtături” duce
- * direct la AI-ul tău, Oameni, Momente, Hartă și Capturi (vederile Galeriei nu au file
- * proprii, iar grila barei e fixă, pe 5 coloane). Harta: docs/HARTA_APLICATIEI.md.
+ * direct la AI-ul tău, Oameni, Momente, Hartă și Capturi. Redesign v2 (11 dec.):
+ * bara are buton propriu „Oameni” (vederea people a Galeriei) și foaia „Mai mult”
+ * (Curățenie, Creații, AI-ul tău, Setări) — filele clean/brain rămân ecrane pline.
+ * Harta: docs/HARTA_APLICATIEI.md.
  */
 const TABS: { id: LxTab; icon: string; label: string }[] = [
   { id: 'today', icon: 'today', label: 'lx.nav.today' },
@@ -184,6 +186,9 @@ function TabIcon({ name }: { name: string }) {
   // Mătură, nu coș de gunoi (cerut: coșul dădea impresia că pozele sunt deja șterse; aici decizi tu).
   if (name === 'clean') return <svg {...common}><path d="M20.5 3.5l-6.5 6.5M10.5 8.5l5 5M10.5 8.5C8 9.2 5.2 11 3 13.5l7.5 7.5c2.5-2.2 4.3-5 5-7.5M5.6 16.1l3-2.6M7.9 18.4l2.6-3" /></svg>;
   if (name === 'studio') return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
+  if (name === 'people') return <svg {...common}><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s5 1.5 5.6 4.5" /><circle cx="17" cy="9" r="2.6" /><path d="M16.2 14.7c2.2.2 3.8 1.6 4.3 4.3" /></svg>;
+  if (name === 'more') return <svg {...common} fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>;
+  if (name === 'ai') return <svg {...common}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg>;
   return <GearIcon />;
 }
 
@@ -218,6 +223,9 @@ export function LuminApp() {
   const [booted, setBooted] = useState(false);
   // Taburile deja deschise și locul din pagină al fiecăruia (fiecare tab își păstrează derularea).
   const [askOpen, setAskOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const galleryView = useLx(s => s.galleryView);
+  const setGalleryView = useLx(s => s.setGalleryView);
   const [visited, setVisited] = useState<ReadonlySet<LxTab>>(() => new Set([tab]));
   // Codul filelor și al ecranelor deschise des se aduce din timp, într-un moment liber,
   // ca prima atingere să nu mai aștepte descărcarea și citirea lui.
@@ -567,7 +575,7 @@ export function LuminApp() {
         <div className="lx-dock-scrim" aria-hidden="true" />
         <nav className="lx-dock" aria-label={tr('lx.nav.label')} hidden={!booted}>
           {tabs.slice(0, 2).map(x => (
-            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); }} aria-current={tab === x.id ? 'page' : undefined}>
+            <button key={x.id} className={(x.id === 'days' ? (tab === 'days' && galleryView !== 'people') : tab === x.id) ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); if (x.id === 'days' && galleryView === 'people') setGalleryView('wall'); }} aria-current={tab === x.id ? 'page' : undefined}>
               <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
             </button>
           ))}
@@ -576,12 +584,28 @@ export function LuminApp() {
             <span><Icon name="sparkle" size={26} /></span>
             <small className="lx-dock-add-label">{tr('lx.nav.ask')}</small>
           </button>
-          {tabs.slice(2).map(x => (
-            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); }} aria-current={tab === x.id ? 'page' : undefined}>
-              <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
-            </button>
-          ))}
+          {/* Redesign v2: în dreapta globului stau Oamenii (vederea „people" a Galeriei,
+              cu buton propriu) și „Mai mult" — foaia cu Curățenie, Creații, AI-ul tău
+              și Setări. Filele clean/brain rămân ecrane pline, doar că nu mai sunt
+              butoane de bară. */}
+          <button className={tab === 'days' && galleryView === 'people' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('days'); setGalleryView('people'); }} aria-current={tab === 'days' && galleryView === 'people' ? 'page' : undefined}>
+            <TabIcon name="people" /><span>{tr('lx.nav.people')}</span>
+          </button>
+          <button className={moreOpen ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog">
+            <TabIcon name="more" /><span>{tr('lx.nav.more')}</span>
+          </button>
         </nav>
+
+        {moreOpen && (
+          <div className="lx-more-backdrop" onClick={() => setMoreOpen(false)}>
+            <div className="lx-more-panel" role="dialog" aria-label={tr('lx.nav.more')} onClick={e => e.stopPropagation()}>
+              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('clean'); }}><TabIcon name="clean" /><span>{tr('lx.nav.clean')}</span></button>
+              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('brain'); }}><TabIcon name="studio" /><span>{tr('lx.nav.brain')}</span></button>
+              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('ai'); }}><TabIcon name="ai" /><span>{tr('lx.nav.ai')}</span></button>
+              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('settings'); }}><TabIcon name="settings" /><span>{tr('lx.nav.settings')}</span></button>
+            </div>
+          </div>
+        )}
 
         {askOpen && <Suspense fallback={null}><Assistant onClose={() => setAskOpen(false)} /></Suspense>}
         {/* Rotița Setărilor: sus-dreapta pe fiecare ecran principal (în Galerie stă în rândul căutării, vezi DaysScreen). */}
