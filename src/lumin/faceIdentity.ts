@@ -3,6 +3,7 @@ import { db } from '../core/db';
 import { waitForUserIdle } from '../core/userIdle';
 import { useStore } from '../state/store';
 import { coverable } from './coverable';
+import { clusterByMeanSimilarity } from '../core/sfaceClustering';
 
 /**
  * lumin/faceIdentity.ts
@@ -73,21 +74,11 @@ export interface FaceRef { photoId: string; faceIndex: number; box: [number, num
 
 /** Grupare simplă: fiecare față intră în grupul cu media cea mai apropiată, peste prag. */
 export function clusterFaces(faces: readonly FaceRef[], threshold = SAME_PERSON): FaceRef[][] {
-  const groups: { members: FaceRef[]; sum: number[] }[] = [];
-  for (const f of faces) {
-    let best: { g: (typeof groups)[number]; s: number } | null = null;
-    for (const g of groups) {
-      const s = cosine(f.embedding, g.sum);
-      if (s >= threshold && (!best || s > best.s)) best = { g, s };
-    }
-    if (best) {
-      best.g.members.push(f);
-      for (let i = 0; i < f.embedding.length; i++) best.g.sum[i] += f.embedding[i];
-    } else {
-      groups.push({ members: [f], sum: [...f.embedding] });
-    }
-  }
-  return groups.map(g => g.members).sort((a, b) => b.length - a.length);
+  // Algoritmul trăiește în core/sfaceClustering.ts (funcție pură, fără
+  // Capacitor/bază de date), ca același calcul să poată rula și în workerul
+  // de grupare (core/faceClusterPool.ts) — aici rămâne doar delegarea, cu
+  // pragul implicit al modulului.
+  return clusterByMeanSimilarity(faces, threshold);
 }
 
 /** Toate fețele cu amprentă SFace, cu sau fără nume. */
@@ -327,48 +318,6 @@ export async function autoNameFaces(): Promise<number> {
     total += faces.length;
   }
   return total;
-}
-
-/**
- * „Nu e Ami” pe câteva fețe: celelalte fețe numite de aplicație (nu de om) care seamănă
- * clar mai mult cu cele respinse decât cu fețele lui Ami numite de om pleacă odată cu ele
- * (raportat 11 dec.: o altă fetiță blondă, de 11 ori în albumul lui Ami, aleasă una câte una).
- * Funcție pură; întoarce pozițiile candidaților de scos.
- */
-export function alsoRejected(
-  rejected: readonly (readonly number[])[],
-  keepRefs: readonly (readonly number[])[],
-  candidates: readonly (readonly number[])[],
-  margin = 0.05
-): number[] {
-  if (!rejected.length) return [];
-  const best = (e: readonly number[], set: readonly (readonly number[])[]) =>
-    set.reduce((m, x) => Math.max(m, cosine(e as number[], x as number[])), -1);
-  const out: number[] = [];
-  candidates.forEach((c, i) => {
-    const r = best(c, rejected);
-    const k = keepRefs.length ? best(c, keepRefs) : -1;
-    // Fără repere numite de om, doar asemănarea clară cu cele respinse.
-    if (keepRefs.length ? r >= SAME_PERSON && r > k + margin : r >= AUTO_NAME) out.push(i);
-  });
-  return out;
-}
-
-/** Pozele de scos în plus când omul spune „Nu e {name}” pe `rejectedPhotoIds`. */
-export async function photosLikeRejected(personName: string, rejectedPhotoIds: readonly string[]): Promise<string[]> {
-  const person = useStore.getState().persons.find(p => p.name.trim().toLowerCase() === personName.trim().toLowerCase());
-  if (!person) return [];
-  const picked = new Set(rejectedPhotoIds);
-  const rejected: number[][] = [], keep: number[][] = [], cand: { photoId: string; e: number[] }[] = [];
-  await db.analyses.each(a => {
-    for (const f of (a.faces as Face[] | undefined ?? [])) {
-      if (f.personId !== person.id || f.embeddingModel !== MODEL || !f.embedding?.length) continue;
-      if (picked.has(a.photoId)) rejected.push(f.embedding);
-      else if (f.autoNamed || f.similarity !== undefined) cand.push({ photoId: a.photoId, e: f.embedding });
-      else if (f.aligned !== false) keep.push(f.embedding);
-    }
-  });
-  return [...new Set(alsoRejected(rejected, keep, cand.map(c => c.e)).map(i => cand[i].photoId))];
 }
 
 /** Peste atât (cosinus) față de poza aleasă de om, fața rămâne în album la curățare. */
