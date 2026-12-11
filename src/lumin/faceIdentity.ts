@@ -16,7 +16,7 @@ import { coverable } from './coverable';
  * (`embeddingModel: 'sface2'`), ca să nu se amestece cu amprentele altui model.
  */
 interface FaceEmbedApi {
-  embedFaces(options: { uri: string; boxes: [number, number, number, number][] }): Promise<{ embeddings: number[][] }>;
+  embedFaces(options: { uri: string; boxes: [number, number, number, number][] }): Promise<{ embeddings: number[][]; aligned?: boolean[] }>;
 }
 const FaceEmbed = registerPlugin<FaceEmbedApi>('FaceEmbed');
 
@@ -55,7 +55,8 @@ function asidePhotoIds(): Set<string> {
 }
 const DAY_MS = 86_400_000;
 
-type Face = { box: [number, number, number, number]; isBlinking?: boolean; personId: string | null; personName?: string | null; embedding?: number[]; embeddingModel?: string; notPersonIds?: string[]; autoNamed?: boolean; similarity?: number };
+/** `aligned`: amprenta făcută pe fața îndreptată (false = decupaj simplu, punctele feței negăsite). */
+type Face = { aligned?: boolean; box: [number, number, number, number]; isBlinking?: boolean; personId: string | null; personName?: string | null; embedding?: number[]; embeddingModel?: string; notPersonIds?: string[]; autoNamed?: boolean; similarity?: number };
 
 export function canEmbedFaces(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('FaceEmbed');
@@ -68,7 +69,7 @@ export function cosine(a: readonly number[], b: readonly number[]): number {
   return na && nb ? dot / Math.sqrt(na * nb) : 0;
 }
 
-export interface FaceRef { photoId: string; faceIndex: number; box: [number, number, number, number]; embedding: number[]; notPersonIds?: string[]; /** Ochi închiși la analiză: amprentă nesigură, fără nume automat. */ blinking?: boolean }
+export interface FaceRef { photoId: string; faceIndex: number; box: [number, number, number, number]; embedding: number[]; notPersonIds?: string[]; /** Ochi închiși la analiză: amprentă nesigură, fără nume automat. */ blinking?: boolean; /** Fața n-a putut fi îndreptată: fără nume automat (o poate numi omul). */ unaligned?: boolean }
 
 /** Grupare simplă: fiecare față intră în grupul cu media cea mai apropiată, peste prag. */
 export function clusterFaces(faces: readonly FaceRef[], threshold = SAME_PERSON): FaceRef[][] {
@@ -111,13 +112,14 @@ export async function readSfaceFaces(): Promise<{ named: Map<string, number[][]>
       if (f.personId) {
         // Reper devine doar fața numită de om. Cele recunoscute de aplicație (autoNamed, sau cu
         // scor de potrivire de la import) nu: altfel o greșeală le atrage pe următoarele.
-        if (f.autoNamed || f.similarity !== undefined) return;
+        // Nici amprentele nealiniate (fața neîndreptată): nu se compară cu cele aliniate (audit P1-3).
+        if (f.autoNamed || f.similarity !== undefined || f.aligned === false) return;
         const list = named.get(f.personId) ?? [];
         list.push(f.embedding);
         named.set(f.personId, list);
         namedPhotos.push({ personId: f.personId, photoId: a.photoId });
       } else {
-        unnamed.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding, notPersonIds: f.notPersonIds, blinking: !!f.isBlinking });
+        unnamed.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding, notPersonIds: f.notPersonIds, blinking: !!f.isBlinking, unaligned: f.aligned === false });
       }
     });
   });
@@ -161,7 +163,7 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
           // din nou (autoNameFaces) cu amprenta nouă. Numele puse de om rămân.
           const appNamed = !!f.personId && (f.autoNamed || f.similarity !== undefined);
           faces[k] = {
-            ...f, embedding: e?.length ? e : undefined, embeddingModel: MODEL,
+            ...f, embedding: e?.length ? e : undefined, embeddingModel: MODEL, aligned: r.aligned?.[j] !== false,
             ...(appNamed ? { personId: null, personName: null, autoNamed: undefined, similarity: undefined } : {})
           };
           if (appNamed) cleared++;
@@ -309,7 +311,7 @@ export async function autoNameFaces(): Promise<number> {
     if (aside.has(f.photoId)) continue;
     // Fețe cu ochii închiși sau foarte mici (sub ~0,4% din cadru): amprenta e nesigură,
     // deci nu primesc nume automat; omul le poate numi, iar gruparea le folosește în continuare.
-    if (f.blinking || f.box[2] * f.box[3] < AUTO_NAME_MIN_AREA) continue;
+    if (f.blinking || f.unaligned || f.box[2] * f.box[3] < AUTO_NAME_MIN_AREA) continue;
     const [best, second] = scoreFace(f, centroids);
     if (!best || (second && best.s - second.s < AUTO_MARGIN)) continue;
     const day = dayOf.get(f.photoId);

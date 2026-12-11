@@ -32,7 +32,17 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      # `npm ci`: exact arborele din package-lock.json, ca release-ul (audit 11 dec. 2026, P2).
+      - run: npm ci --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
+
+  # Scanarea de secrete (audit 11 dec. 2026, P2): depozitul e public, deci o cheie scăpată în cod
+  # ar fi vizibilă oricui. gitleaks citește fișierele de acum (nu tot istoricul) și pică la orice cheie.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 dir /repo --no-banner --redact

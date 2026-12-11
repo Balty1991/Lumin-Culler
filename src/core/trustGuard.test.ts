@@ -52,4 +52,7 @@ describe('respingerea singură a unei poze fără față găsită', () => {
     for (const tag of ['child', 'Person', 'baby'])
       expect(decidePhotoStatus(5, { ...base, sceneTags: [tag] } as never)).not.toBe('rejected');
   });
+  it('fără amprentă și fără CLIP nu respinge pe motiv de dublură (audit P1-3)', () => {
+    expect(safeToDropForDuplicate({ id: 'a', faceCount: 0 }, { id: 'b', faceCount: 0 })).toBe(false);
+  });
 });

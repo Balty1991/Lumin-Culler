@@ -5,7 +5,8 @@ import type { PhotoView } from '../state/store';
 const now = new Date(2026, 10, 11, 12).getTime();
 const day = 86_400_000;
 const base = { importedAt: 0, personNames: [], faceCount: 0, aiScore: 50, status: 'review', mediaUri: 'u', sizeBytes: 1_000_000 } as unknown as PhotoView;
-const p = (id: string, extra: Partial<PhotoView>): PhotoView => ({ ...base, id, capturedAt: now - day, ...extra } as PhotoView);
+// Seriile reale au amprenta pozei (dHash): fără ea nu se scoate nimic ca dublură.
+const p = (id: string, extra: Partial<PhotoView>): PhotoView => ({ ...base, id, dHash: '00000000000000ff', capturedAt: now - day, ...extra } as PhotoView);
 
 describe('curățenia săptămânii', () => {
   it('adună cadrele în plus din serii și cele de la „Nu azi”, din ultimele șapte zile', () => {

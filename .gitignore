@@ -14,6 +14,9 @@ release/
 android/app/keystore.properties
 *.jks
 *.keystore
+# Excepție voită: cheia STANDARD de debug (parola „android”, alias androiddebugkey, vezi
+# android/app/build.gradle → signingConfigs.luminDebug), aceeași pe toate build-urile de test ca să se
+# instaleze ca actualizare. Nu semnează nimic din Play; cheia de release nu e niciodată în depozit.
 !android/app/lumin-debug.keystore
 
 # libraw-wasm rebuild vendorizat (vendor/libraw-wasm-patched/README.md) — dist/ de aici

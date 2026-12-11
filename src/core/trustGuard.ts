@@ -49,9 +49,14 @@ export function hashDistance(a: string, b: string): number {
 
 /**
  * Are voie motorul să respingă `loser` pentru că `kept` rămâne în locul ei?
- * Fără amprente (date vechi) se judecă doar după oameni.
+ * Cere o dovadă că e chiar aceeași imagine (amprenta pozei sau CLIP). Fără niciuna, decizia
+ * cădea doar pe numărul de fețe, iar o față nedetectată conta drept „fără oameni”
+ * (audit 11 dec. 2026, P1-3): atunci cadrul nu se respinge automat, rămâne „de decis”.
  */
 export function safeToDropForDuplicate(loser: GuardPhoto, kept: GuardPhoto): boolean {
+  const hashes = !!loser.hash && !!kept.hash;
+  const clip = !!loser.clipEmbedding?.length && kept.clipEmbedding?.length === loser.clipEmbedding.length;
+  if (!hashes && !clip) return false;
   if ((loser.faceCount ?? 0) > (kept.faceCount ?? 0)) return false;
   const keptPersons = new Set(kept.persons ?? []);
   if ((loser.persons ?? []).some(n => !keptPersons.has(n))) return false;

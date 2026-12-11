@@ -159,6 +159,15 @@ class FaceEmbedPlugin : Plugin() {
         // Punctele, în pixelii decupajului mare.
         val src = FloatArray(10)
         points.forEachIndexed { i, (x, y) -> src[2 * i] = x / k; src[2 * i + 1] = y / k }
+        // Într-o poză de grup, decupajul larg poate prinde fața vecinului: nasul găsit trebuie să fie
+        // în cutia cerută (cu o margine mică), altfel nu e fața noastră și cădem pe calea nealiniată.
+        val bx0 = box[0] * w - left; val by0 = box[1] * h - top
+        val bw = box[2] * w; val bh = box[3] * h
+        val noseX = src[4]; val noseY = src[5]
+        if (noseX < bx0 - bw * 0.1 || noseX > bx0 + bw * 1.1 || noseY < by0 - bh * 0.1 || noseY > by0 + bh * 1.1) {
+            if (region !== photo) region.recycle()
+            return null
+        }
         // Asemănarea care duce punctele găsite cel mai aproape de șablon (cele mai mici pătrate).
         var sx = 0f; var sy = 0f; var dx = 0f; var dy = 0f
         for (i in 0 until 5) { sx += src[2 * i]; sy += src[2 * i + 1]; dx += TEMPLATE[2 * i]; dy += TEMPLATE[2 * i + 1] }
@@ -183,9 +192,14 @@ class FaceEmbedPlugin : Plugin() {
         return out
     }
 
-    private fun embed(photo: Bitmap, box: DoubleArray): FloatArray? {
+    /** Amprenta și dacă a fost făcută pe fața îndreptată (true) sau pe decupajul simplu (false). */
+    private fun embed(photo: Bitmap, box: DoubleArray): Pair<FloatArray?, Boolean> {
         val aligned = runCatching { alignedFace(photo, box) }.getOrNull()
-        if (aligned != null) return embedFace(aligned)
+        if (aligned != null) return embedFace(aligned) to true
+        return embedPlain(photo, box) to false
+    }
+
+    private fun embedPlain(photo: Bitmap, box: DoubleArray): FloatArray? {
         val w = photo.width.toDouble()
         val h = photo.height.toDouble()
         val cx = (box[0] + box[2] / 2) * w
@@ -246,19 +260,22 @@ class FaceEmbedPlugin : Plugin() {
             val maxSide = need.coerceIn(DECODE_MAX_SIDE, DECODE_SMALL_FACE_MAX_SIDE)
             val photo = decode(Uri.parse(uri), maxSide) ?: run { call.reject("Poza nu s-a putut citi"); return@ruleaza }
             val result = JSArray()
+            val alignedFlags = JSArray()
             try {
                 for (i in 0 until boxes.length()) {
                     val b = boxes.getJSONArray(i)
                     val box = DoubleArray(4) { b.getDouble(it) }
-                    val vec = runCatching { embed(photo, box) }.getOrNull()
+                    val (vec, aligned) = runCatching { embed(photo, box) }.getOrElse { null to false }
                     val arr = JSArray()
                     vec?.forEach { arr.put(it.toDouble()) }
                     result.put(arr)
+                    alignedFlags.put(aligned)
                 }
             } finally {
                 photo.recycle()
             }
-            call.resolve(JSObject().put("embeddings", result))
+            // `aligned`: proveniența fiecărei amprente; cele nealiniate nu devin repere de numire.
+            call.resolve(JSObject().put("embeddings", result).put("aligned", alignedFlags))
         }
     }
 }
