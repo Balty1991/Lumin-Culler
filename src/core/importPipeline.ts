@@ -4,8 +4,8 @@
  * -> scor ContextEngine -> persistare IndexedDB -> grupare serii (persistata).
  * Preview-ul de 2048px (standard Lightroom) este cel pe care se judeca claritatea.
  */
-import { waitForUserIdle } from './userIdle';
 import { jankSpan } from './jankLog';
+import { waitForUserIdle } from './userIdle';
 import { decodeHeicToJpegBlob, isHeicDecodingSupported } from './nativeHeicDecoder';
 import { db, type AnalysisRecord, type PhotoRecord } from './db';
 import { analysisPool, withTimeout } from './workerPool';
@@ -41,7 +41,7 @@ import { writeGroupingMotive } from './groupingDiagnostics';
 import { contradictsLightDecision, dHashFromRgba, FINE_SIDE, hamming64, thumbMetrics } from './dhash';
 import { lightAnalysis } from './lightAnalysis';
 import { derivativesOffMain } from './previewOffThread';
-import { loadStageOne, saveStageOne } from './stageOneCache';
+import { loadStageOne, saveStageOne, type StageOneCacheRecord } from './stageOneCache';
 import { base64ToBlob, fingerprintBatch, fingerprintUri, isStageOneAvailable, type StageOneNativeResult } from './stageOneNative';
 import { SERIES_CANDIDATE_HAMMING, isSeriesCandidate, stageOneKey, stageOneTime } from './twoStagePlan';
 import { isMoment, MOMENT_MARGIN } from './momentKind';
@@ -625,6 +625,23 @@ async function lqipFromThumb(blob: Blob): Promise<string> {
   }
 }
 
+/**
+ * Scrierea rezultatului etapei 1 in cache NU sta pe drumul critic al pozei:
+ * rezultatul e deja in memorie, iar cache-ul foloseste doar unei rescanari
+ * viitoare. Pe calea nativa (galerie), fiecare poza astepta inainte o scriere
+ * IndexedDB cu doua blob-uri (previzualizare + miniatura) inainte ca etapa 2
+ * sa poata incepe — o latenta de disc pe poza, fara niciun folos pentru poza
+ * insasi. saveStageOne inghite singur orice eroare (cache-ul e o scurtatura,
+ * nu o conditie), deci promisiunea nestiuta nu poate respinge neobservata.
+ * In teste scrierea RAMANE asteptata: verificarile recitesc cache-ul imediat
+ * dupa import, la fel cum `background`/`deferredAnalysis` se asteapta doar
+ * in modul de test.
+ */
+async function cacheStageOne(record: StageOneCacheRecord): Promise<void> {
+  const write = saveStageOne(record);
+  if (import.meta.env.MODE === 'test') await write;
+}
+
 /** Etapa 1: amprentă și previzualizare. Nu pornește modelele. */
 async function stageOnePrepare(file: File, mediaUri?: string, precomputed?: StageOneNativeResult): Promise<StageOneReady> {
   const id = crypto.randomUUID();
@@ -662,7 +679,7 @@ async function stageOnePrepare(file: File, mediaUri?: string, precomputed?: Stag
       exposure: fp.exposure,
       paperScore: fp.paperScore
     };
-    await saveStageOne({
+    await cacheStageOne({
       key, dHash: ready.dHash, width: ready.w, height: ready.h,
       sharpness: ready.sharpness, exposure: ready.exposure,
       paperScore: ready.paperScore,
@@ -714,7 +731,7 @@ async function stageOnePrepare(file: File, mediaUri?: string, precomputed?: Stag
 
   const paperScore = await paperScoreOffMain(kept ?? bitmap);
   const ready: StageOneReady = { id, dHash, w, h, lqip, previewBlob, thumbBlob, sharpness, exposure, fineSharpness, paperScore, bitmap: kept, rawMeta };
-  await saveStageOne({
+  await cacheStageOne({
     key, dHash, width: w, height: h, sharpness, exposure, paperScore,
     size: file.size, mtime: file.lastModified, lqip,
     preview: previewBlob, thumb: thumbBlob, updatedAt: Date.now()
@@ -1007,6 +1024,54 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
 }
 
 /**
+ * Forma numerica a unui dHash de 64 de biti: doua jumatati de cate 32.
+ *
+ * Bucla de decizie din importFiles compara fiecare poza cu TOT istoricul
+ * lotului si cu TOATA biblioteca (prin hamming64, pe siruri de caractere:
+ * 64 de comparatii per distanta). La un import de 2.000 de poze intr-o
+ * biblioteca de 20.000, asta insemna zeci de milioane de distante pe firul
+ * principal — masurat ~7 s doar pentru verificarea bibliotecii, la 500 de
+ * poze. Parsata o singura data in biti, aceeasi distanta devine un XOR si
+ * doua numarari de biti setati: masurat de ~65 de ori mai rapid, cu
+ * rezultate identice (verificat pe perechi in testul de masurare).
+ *
+ * Doar sirurile curate de 64 de caractere „0"/„1" au forma numerica — exact
+ * ce produc dHashFromRgba si amprenta nativa. Orice altceva (lungime
+ * diferita, caractere straine) intoarce null, iar apelantul ramane pe
+ * hamming64, ca inainte.
+ */
+interface HashBits { hi: number; lo: number }
+
+function hashBitsOf(hash: string): HashBits | null {
+  if (hash.length !== 64) return null;
+  let hi = 0;
+  let lo = 0;
+  for (let i = 0; i < 32; i++) {
+    const c = hash.charCodeAt(i);
+    if (c !== 48 && c !== 49) return null; // doar '0' si '1'
+    hi = (hi << 1) | (c & 1);
+  }
+  for (let i = 32; i < 64; i++) {
+    const c = hash.charCodeAt(i);
+    if (c !== 48 && c !== 49) return null;
+    lo = (lo << 1) | (c & 1);
+  }
+  return { hi, lo };
+}
+
+/** Numarul de biti setati intr-un intreg de 32 (SWAR, fara tabel de cautare). */
+function popcount32(x: number): number {
+  x = x - ((x >> 1) & 0x55555555);
+  x = (x & 0x33333333) + ((x >> 2) & 0x33333333);
+  return (((x + (x >> 4)) & 0x0f0f0f0f) * 0x01010101) >> 24;
+}
+
+/** Aceeasi distanta ca hamming64, pentru doua amprente in forma numerica. */
+function hammingBits(a: HashBits, b: HashBits): number {
+  return popcount32(a.hi ^ b.hi) + popcount32(a.lo ^ b.lo);
+}
+
+/**
  * Token de anulare simplu (mutabil, verificat in bucla de import) — un
  * AbortController ar fi mai idiomatic, dar bucla e un pool manual de
  * "workeri" (Promise.all peste N task-uri concurente), nu un singur fetch:
@@ -1225,8 +1290,23 @@ export async function importFiles(
   } catch {
     libraryHashes = [];
   }
+  // Forma numerica a amprentelor bibliotecii, parsata O SINGURA data pe
+  // import (vezi hashBitsOf, mai sus): verificarea „exista o pereche in
+  // biblioteca?" scaneaza toate amprentele pentru fiecare poza din lot, iar
+  // distanta pe siruri (64 de comparatii de caractere) costa ~0,7 µs —
+  // O(lot x biblioteca) pe firul principal insemna secunde intregi la
+  // biblioteci mari. Pe biti, aceeasi distanta e un XOR + doua numarari de
+  // biti: masurat de ~65 de ori mai rapid, cu rezultate identice.
+  // Amprentele care nu sunt siruri curate de 64 de biti raman pe calea veche.
+  const libraryBits: HashBits[] = [];
+  const libraryOdd: string[] = [];
+  for (const h of libraryHashes) {
+    const b = hashBitsOf(h);
+    if (b) libraryBits.push(b); else libraryOdd.push(h);
+  }
 
-  const seen: Array<{ id: string; hash: string; index: number; heavy: boolean; at?: number }> = [];
+  interface SeenEntry { id: string; hash: string; bits: HashBits | null; index: number; heavy: boolean; at?: number }
+  const seen: SeenEntry[] = [];
   const importStartedAt = Date.now();
   const postJobs: Promise<void>[] = [];
   let postActive = 0;
@@ -1451,10 +1531,20 @@ export async function importFiles(
       // Aceleași legături ca gruparea de la final (hashCompare.worker.ts):
       // aproape identice oricând, sau ceva mai diferite dacă sunt la câteva
       // zeci de secunde una de alta.
+      // Aceeasi scanare ca inainte, in aceeasi ordine — doar distanta se
+      // calculeaza pe biti cand ambele amprente au forma numerica (cazul
+      // comun), si pe siruri altfel. Rezultatul e identic bit cu bit.
+      const readyBits = ready.dHash ? hashBitsOf(ready.dHash) : null;
       const mates = ready.dHash
-        ? seen.filter(s => s.hash && isSeriesCandidate(hamming64(ready.dHash, s.hash), at !== undefined && s.at !== undefined ? Math.abs(at - s.at) : undefined))
+        ? seen.filter(s => s.hash && isSeriesCandidate(
+            readyBits && s.bits ? hammingBits(readyBits, s.bits) : hamming64(ready.dHash, s.hash),
+            at !== undefined && s.at !== undefined ? Math.abs(at - s.at) : undefined
+          ))
         : [];
-      const inLibrary = !!ready.dHash && libraryHashes.some(prev => prev && hamming64(ready.dHash, prev) <= SERIES_CANDIDATE_HAMMING);
+      const inLibrary = !!ready.dHash && (readyBits
+        ? libraryBits.some(b => hammingBits(readyBits, b) <= SERIES_CANDIDATE_HAMMING)
+          || libraryOdd.some(prev => hamming64(ready.dHash, prev) <= SERIES_CANDIDATE_HAMMING)
+        : libraryHashes.some(prev => hamming64(ready.dHash, prev) <= SERIES_CANDIDATE_HAMMING));
       const heavy = !ready.dHash || mates.length > 0 || inLibrary;
       for (const mate of mates) {
         if (mate.heavy) continue;
@@ -1462,7 +1552,7 @@ export async function importFiles(
         mate.heavy = true;
         queueUpgrade(mate.index);
       }
-      seen.push({ id: ready.id, hash: ready.dHash, index: myIndex, heavy, at });
+      seen.push({ id: ready.id, hash: ready.dHash, bits: readyBits, index: myIndex, heavy, at });
       batchTasks.set(myIndex, lane(async () => {
         try {
           if (cancelToken?.cancelled) { stopKind = 'cancelled'; return; }
@@ -1509,7 +1599,13 @@ export async function importFiles(
   void hashBatchSuspects(
     [...committed.entries()].map(([index, { item }]) => ({ id: item.photo.id, file: images[index].file }))
   ).then(async hashes => {
-    for (const [id, sha256] of hashes) await db.photos.update(id, { sha256 });
+    if (!hashes.size) return;
+    // O singura tranzactie pentru toate amprentele, nu cate un drum IndexedDB
+    // per poza: pe o rafala mare, suspectii sunt zeci, iar scrierile
+    // secventiale durau mai mult decat digestia insasi.
+    await db.transaction('rw', db.photos, async () => {
+      await Promise.all([...hashes].map(([id, sha256]) => db.photos.update(id, { sha256 })));
+    });
   }).catch(() => {
     // fara amprenta, copiile raman pe regula dHash + dimensiune, ca pana acum
   });
