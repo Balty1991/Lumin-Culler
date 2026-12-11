@@ -55,16 +55,17 @@ export type LeanFaceMode = 'recognition' | 'enrollment';
 
 /**
  * faceres (modelul din spatele lui `description`) e antrenat pe VGGFace2, sub
- * licență non-comercială: greutățile lui intră DOAR în APK-ul de test, unde
- * workflow-ul de debug setează VITE_FACERES=1 odată cu VITE_TEST_IDENTITY.
- * În rest — PWA-ul public și orice build de release — fișierele nu se copiază,
- * deci `description` rămâne oprit: altfel Human.js ar cere la fiecare analiză
- * un model care nu există în pachet. Pe web, înrolarea și recunoașterea
- * persoanelor prin Human.js nu mai au embedding; detecția, mesh-ul, emoția și
- * obiectele nu sunt afectate. Decizia proprietarului, 11 dec. 2026.
+ * licență non-comercială: greutățile lui intră DOAR în APK-ul de test, semnat
+ * de VITE_TEST_IDENTITY=1 (aceeași variabilă care pornește identitatea de test
+ * în faceEngine.ts). În rest — PWA-ul public și orice build de release —
+ * fișierele nu se copiază, deci `description` rămâne oprit: altfel Human.js ar
+ * cere la fiecare analiză un model care nu există în pachet. Pe web, înrolarea
+ * și recunoașterea persoanelor prin Human.js nu mai au embedding; detecția,
+ * mesh-ul, emoția și obiectele nu sunt afectate. Decizia proprietarului,
+ * 11 dec. 2026.
  */
 const FACERES_AVAILABLE =
-  (import.meta.env as { VITE_FACERES?: string }).VITE_FACERES === '1';
+  (import.meta.env as { VITE_TEST_IDENTITY?: string }).VITE_TEST_IDENTITY === '1';
 
 const HUMAN_CONFIG: Partial<Config> = {
   // Models served locally from /public/models (copied from @vladmandic/human/models)
