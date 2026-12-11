@@ -97,6 +97,6 @@ export function Thumb({ id, lqip, full = false, sharp = true, className, alt = '
   // pixelate (raportat cu video: „poze neclarificate” la derulare în timpul citirii).
   const tiny = !src && !!lqip;
   return shown
-    ? <img ref={setNode} className={tiny ? `${className ?? ''} lx-lqip`.trim() : className} src={shown} alt={alt} draggable={false} data-photo-id={full ? undefined : id} />
+    ? <img ref={setNode} className={tiny ? `${className ?? ''} lx-lqip`.trim() : className} src={shown} alt={alt} draggable={false} decoding="async" data-photo-id={full ? undefined : id} />
     : <span ref={setNode} className={className ? `${className} lx-thumb-empty` : 'lx-thumb-empty'} aria-hidden="true" data-photo-id={full ? undefined : id} />;
 }

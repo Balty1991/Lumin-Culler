@@ -23,15 +23,25 @@ const cache = new Map<string, string>();
  * cu fallback la miniatura (poze fara preview, importate cu o versiune mai
  * veche a aplicatiei). Null daca poza n-are nici preview, nici miniatura.
  */
-export async function getCachedPreviewUrl(photoId: string): Promise<string | null> {
+/** Citiri în zbor, pe poză: aceeași previzualizare cerută din două locuri deodată face o singură citire. */
+const inflight = new Map<string, Promise<string | null>>();
+
+export function getCachedPreviewUrl(photoId: string): Promise<string | null> {
   const existing = cache.get(photoId);
   if (existing) {
     // "atinge" intrarea — o mutam la finalul Map-ului (cea mai recent folosita), ca eviction-ul sa nu o aleaga prea curand
     cache.delete(photoId);
     cache.set(photoId, existing);
-    return existing;
+    return Promise.resolve(existing);
   }
+  const pending = inflight.get(photoId);
+  if (pending) return pending;
+  const p = loadPreviewUrl(photoId).finally(() => { inflight.delete(photoId); });
+  inflight.set(photoId, p);
+  return p;
+}
 
+async function loadPreviewUrl(photoId: string): Promise<string | null> {
   const rec = (await db.previews.get(photoId)) ?? (await db.thumbnails.get(photoId));
   if (!rec) return null;
 

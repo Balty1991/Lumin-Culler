@@ -40,10 +40,20 @@ export function peekThumbUrl(photoId: string): string | null {
   return existing;
 }
 
-export async function getCachedThumbUrl(photoId: string): Promise<string | null> {
-  const existing = peekThumbUrl(photoId);
-  if (existing) return existing;
+/** Citiri în zbor, pe poză: aceeași miniatură cerută de mai multe dale deodată face o singură citire. */
+const inflight = new Map<string, Promise<string | null>>();
 
+export function getCachedThumbUrl(photoId: string): Promise<string | null> {
+  const existing = peekThumbUrl(photoId);
+  if (existing) return Promise.resolve(existing);
+  const pending = inflight.get(photoId);
+  if (pending) return pending;
+  const p = loadThumbUrl(photoId).finally(() => { inflight.delete(photoId); });
+  inflight.set(photoId, p);
+  return p;
+}
+
+async function loadThumbUrl(photoId: string): Promise<string | null> {
   const rec = await db.thumbnails.get(photoId);
   if (!rec) return null;
 
