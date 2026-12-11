@@ -1255,6 +1255,9 @@ export async function importFiles(
   const committed = new Map<number, { item: ImportedPhoto; persisted: Promise<void> }>();
   const upgrading = new Set<number>();
   const upgrades: Promise<void>[] = [];
+  /** Pozele singure (fără serie și fără semn de întrebare): analiza completă
+      nu le e refuzată, doar amânată după import — vezi trecerea de la final. */
+  const deferredSingletons: number[] = [];
   const upgradeIndex = async (myIndex: number) => {
     const row = committed.get(myIndex);
     const image = images[myIndex];
@@ -1468,6 +1471,7 @@ export async function importFiles(
           );
           committed.set(myIndex, { item, persisted });
           if (heavy || needsCheck) queueUpgrade(myIndex);
+          else deferredSingletons.push(myIndex);
           persistedWrites.push(persisted.then(() => {
             remember(item);
             schedulePost(item, file, mediaUri);
@@ -1674,5 +1678,27 @@ export async function importFiles(
     },
     scanPhases: { stage1Ms, stage2Ms, prepMs, dbMs }
   });
+  // Analiza completă și pentru pozele SINGURE (T4, 11 dec. 2026). Seriile o
+  // primesc înainte de grupare, fiindcă verdictul seriei citește fețele și
+  // persoanele; o poză singură nu are serie, deci analiza ei grea nu ține
+  // importul pe loc — merge după, în fundal, una câte una. Verdictul se
+  // reface cu aceeași funcție ca la serii (upgradeIndex), care nu atinge ce
+  // a hotărât omul. Dacă gruparea a prins totuși poza într-o serie (pragul
+  // ei de legătură e mai larg decât cel de candidat), nu o mai atingem:
+  // regula seriei a hotărât deja, iar o re-hotărâre după scor ar putea lăsa
+  // două cadre păstrate în aceeași serie (bugul de QA povestit la upgradeIndex).
+  const deferredAnalysis = (async () => {
+    for (const i of deferredSingletons) {
+      if (cancelToken?.cancelled) return;
+      if (upgrading.has(i)) continue;
+      const row = committed.get(i);
+      if (!row) continue;
+      // Gruparea de mai sus e rezultatul final: cine a prins un grup iese aici.
+      if (groups.has(row.item.photo.id)) continue;
+      await upgradeIndex(i);
+    }
+  })();
+  if (import.meta.env.MODE === 'test') await deferredAnalysis;
+  else void deferredAnalysis.catch(() => {});
   return groups;
 }
