@@ -7,7 +7,7 @@
  */
 import { setBlurTolerance } from './qualityJudge';
 
-const KEY = 'cherrypic.defectTolerance.v1';
+const KEY = 'cherrypic.defectTolerance.v1'; // gitleaks:allow — nume de cheie localStorage, nu un secret
 /** Câte salvări trebuie înainte să se miște ceva: o întâmplare nu e un gust. */
 const MIN_RESCUES = 4;
 export const MAX_TOLERANCE = 0.25;
