@@ -240,7 +240,7 @@ async function rescueMisrejected(): Promise<number> {
   return back.length;
 }
 
-const DEEP_SKIP_KEY = 'cherrypic.deepSkip.v1';
+const DEEP_SKIP_KEY = 'cherrypic.deepSkip.v1'; // gitleaks:allow — nume de cheie localStorage, nu un secret
 function readDeepSkip(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(DEEP_SKIP_KEY) ?? '[]') as string[]); } catch { return new Set(); }
 }

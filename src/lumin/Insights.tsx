@@ -312,7 +312,7 @@ function Duel({ pairs, onClose }: { pairs: [PhotoView, PhotoView][]; onClose: ()
 
 /* ───────────── „Ce ai uitat” ───────────── */
 
-const SEEN_KEY = 'lx.forgotten.v1';
+const SEEN_KEY = 'lx.forgotten.v1'; // gitleaks:allow — nume de cheie localStorage, nu un secret
 /** Ținute minte: săptămâna curentă (aceleași 3 toată săptămâna) și ce s-a arătat deja. */
 function readForgotten(): { week: number; ids: string[]; seen: string[] } {
   try { return { week: -1, ids: [], seen: [], ...(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as object) }; } catch { return { week: -1, ids: [], seen: [] }; }

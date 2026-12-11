@@ -8,7 +8,7 @@ import { db } from '../core/db';
 import { aestheticOf } from '../core/clip/clipEngine';
 import { useStore } from '../state/store';
 
-export const AESTHETIC_MIG_KEY = 'cp.mig.aesthetic1113';
+export const AESTHETIC_MIG_KEY = 'cp.mig.aesthetic1113'; // gitleaks:allow — nume de cheie localStorage, nu un secret
 
 export async function migrateAesthetic(): Promise<number> {
   const rows = await db.analyses.filter(a => Array.isArray(a.clipEmbedding) && a.clipEmbedding.length === 512).toArray();
