@@ -35,6 +35,7 @@ import { onThisDay } from './momentAlbums';
 import { StoryButton } from './Story';
 import { photoTime } from './days';
 import { LocalBadge } from './LocalBadge';
+import { CuratorHero } from './CuratorHero';
 
 /**
  * lumin/TodayScreen.tsx
@@ -211,6 +212,7 @@ export function TodayScreen() {
       )}
 
       <EnginesIntro />
+      {!busy && !showStories && <CuratorHero />}
       {!busy && !showStories && <DayPhotoHero />}
 
       {(!showStories || waitingInGallery > 0 || (today && today.photos.length > 0)) && <section className={busy || !heroShown ? 'lx-hero' : 'lx-hero compact'}>
