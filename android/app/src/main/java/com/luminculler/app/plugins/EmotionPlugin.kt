@@ -18,6 +18,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val FER_URL = "https://huggingface.co/onnxmodelzoo/emotion-ferplus-8/resolve/main/emotion-ferplus-8.onnx"
+/** Amprenta SHA-256 calculată din fișierul real de pe Hugging Face (11 dec. 2026). */
+private const val FER_SHA256 = "a2a2ba6a335a3b29c21acb6272f962bd3d47f84952aaffa03b60986e04efa61c"
 private const val FER_FILE = "emotion_ferplus8.onnx"
 private const val FER_SIDE = 64
 
@@ -41,7 +43,7 @@ class EmotionPlugin : Plugin() {
 
     private fun model(): File {
         val f = File(context.filesDir, FER_FILE)
-        ModelDownload.fetch(FER_URL, f, 30_000_000)
+        ModelDownload.fetch(FER_URL, f, 30_000_000, sha256 = FER_SHA256)
         return f
     }
 

@@ -4,6 +4,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Descărcarea motoarelor AI, una singură pentru toate plugin-urile.
@@ -14,16 +15,29 @@ import java.net.URL
  *  - se reia de unde a rămas (cererea HTTP „Range” pe fișierul `.part`);
  *  - până la 5 încercări, cu pauze tot mai lungi (2, 4, 8, 16, 30 s);
  *  - redirecționările Hugging Face → CDN urmate și între domenii.
+ *
+ * Integritate: apelantul poate fixa amprenta SHA-256 așteptată (calculată din
+ * fișierul real, la zi în cod). Cu amprentă, un fișier existent dar diferit
+ * nu e „gata” — se șterge și se descarcă din nou; iar descărcarea nouă se
+ * verifică înainte de a deveni modelul folosit. Mărimea singură (minBytes)
+ * dovedea doar că a sosit CEVA de mărimea potrivită, nu că e fișierul bun.
  */
 object ModelDownload {
-    fun fetch(url: String, dest: File, minBytes: Long, attempts: Int = 5, onProgress: ((Long, Long) -> Unit)? = null) {
-        if (dest.length() > minBytes) return
+    fun fetch(url: String, dest: File, minBytes: Long, attempts: Int = 5, sha256: String? = null, onProgress: ((Long, Long) -> Unit)? = null) {
+        if (dest.length() > minBytes) {
+            if (sha256 == null || sha256Of(dest) == sha256) return
+            dest.delete()
+        }
         val tmp = File(dest.parentFile, dest.name + ".part")
         var last: Exception? = null
         for (attempt in 0 until attempts) {
             try {
                 if (once(url, tmp, onProgress)) {
                     if (tmp.length() > minBytes) {
+                        if (sha256 != null && sha256Of(tmp) != sha256) {
+                            tmp.delete()
+                            throw IllegalStateException("amprenta modelului nu corespunde")
+                        }
                         dest.delete()
                         if (!tmp.renameTo(dest)) throw IllegalStateException("redenumire eșuată")
                         return
@@ -37,6 +51,19 @@ object ModelDownload {
             if (attempt < attempts - 1) Thread.sleep(minOf(30_000L, 2000L shl attempt))
         }
         throw last ?: IllegalStateException("descărcare eșuată")
+    }
+
+    private fun sha256Of(f: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { inp ->
+            val buf = ByteArray(1 shl 16)
+            while (true) {
+                val n = inp.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 
     /** `true` când fișierul `.part` e complet. */

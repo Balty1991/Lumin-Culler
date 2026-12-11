@@ -23,6 +23,10 @@ private const val CLIP_FILE = "clip_vit_b32_vision_q.onnx"
 /** OpenAI CLIP ViT-B/32 (MIT), exportat ONNX și cuantizat int8 de Xenova; ~89 MB. */
 private const val CLIP_URL = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/vision_model_quantized.onnx"
 private const val CLIP_MIN_BYTES = 80_000_000L
+/** Amprente SHA-256 calculate din fișierele reale de pe Hugging Face (11 dec. 2026). */
+private const val CLIP_SHA256 = "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299"
+private const val TEXT_SHA256 = "3bed77e83926519660b5c0833cb3321cfde952331edec4f7d501c7d384b8a8a7"
+private const val VOCAB_SHA256 = "fe0fda7c425b48c516fc8f160d594c8022a0808447475c1a7c6d6479763f310c"
 private const val SIDE = 224
 /** Textul: sentence-transformers clip-ViT-B-32-multilingual-v1 (Apache-2.0), aliniat cu CLIP ViT-B/32; ~135 MB int8. */
 private const val TEXT_FILE = "clip_multilingual_text_q.onnx"
@@ -92,8 +96,8 @@ class ClipPlugin : Plugin() {
         File(context.filesDir, TEXT_FILE).length() > TEXT_MIN_BYTES && File(context.filesDir, VOCAB_FILE).length() > 500_000
 
     /** Descarcă, cu progres către JS (evenimentul „progress”), ca omul să vadă că se întâmplă ceva. */
-    private fun download(url: String, dest: File, minBytes: Long, what: String = "text") {
-        ModelDownload.fetch(url, dest, minBytes) { loaded, total ->
+    private fun download(url: String, dest: File, minBytes: Long, what: String = "text", sha256: String? = null) {
+        ModelDownload.fetch(url, dest, minBytes, sha256 = sha256) { loaded, total ->
             val ev = JSObject()
             ev.put("what", what); ev.put("loaded", loaded.toDouble()); ev.put("total", total.toDouble())
             notifyListeners("progress", ev)
@@ -118,7 +122,7 @@ class ClipPlugin : Plugin() {
                 if (call.getBoolean("anyNetwork") != true && !unmetered(context)) {
                     out.put("ready", false); out.put("reason", "metered"); call.resolve(out); return@ruleaza
                 }
-                download(CLIP_URL, modelFile(), CLIP_MIN_BYTES, "vision")
+                download(CLIP_URL, modelFile(), CLIP_MIN_BYTES, "vision", CLIP_SHA256)
             }
             out.put("ready", ready())
             call.resolve(out)
@@ -168,9 +172,9 @@ class ClipPlugin : Plugin() {
                     out.put("ready", false); out.put("reason", "metered"); call.resolve(out); return@ruleaza
                 }
                 val v = File(context.filesDir, VOCAB_FILE)
-                if (v.length() <= 500_000) download("$TEXT_BASE/vocab.txt", v, 500_000)
+                if (v.length() <= 500_000) download("$TEXT_BASE/vocab.txt", v, 500_000, sha256 = VOCAB_SHA256)
                 val m = File(context.filesDir, TEXT_FILE)
-                if (m.length() <= TEXT_MIN_BYTES) download("$TEXT_BASE/onnx/model_qint8_arm64.onnx", m, TEXT_MIN_BYTES)
+                if (m.length() <= TEXT_MIN_BYTES) download("$TEXT_BASE/onnx/model_qint8_arm64.onnx", m, TEXT_MIN_BYTES, sha256 = TEXT_SHA256)
             }
             out.put("ready", textReady())
             call.resolve(out)

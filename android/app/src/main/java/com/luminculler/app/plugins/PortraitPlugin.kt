@@ -17,6 +17,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val DEPTH_URL = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx"
+/** Amprenta SHA-256 calculată din fișierul real de pe Hugging Face (11 dec. 2026). */
+private const val DEPTH_SHA256 = "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d"
 private const val DEPTH_FILE = "depth_anything_v2_small_q.onnx"
 private const val DEPTH_SIDE = 518
 
@@ -42,16 +44,16 @@ class PortraitPlugin : Plugin() {
         super.handleOnDestroy()
     }
 
-    private fun file(name: String, url: String, min: Long): File {
+    private fun file(name: String, url: String, min: Long, sha256: String? = null): File {
         val f = File(context.filesDir, name)
-        ModelDownload.fetch(url, f, min)
+        ModelDownload.fetch(url, f, min, sha256 = sha256)
         return f
     }
 
     private fun depthSession(): OrtSession {
         val e = env ?: OrtEnvironment.getEnvironment().also { env = it }
         val opts = OrtSession.SessionOptions().apply { setIntraOpNumThreads(4) }
-        return depth ?: e.createSession(file(DEPTH_FILE, DEPTH_URL, 20_000_000).absolutePath, opts).also { depth = it }
+        return depth ?: e.createSession(file(DEPTH_FILE, DEPTH_URL, 20_000_000, DEPTH_SHA256).absolutePath, opts).also { depth = it }
     }
 
     private fun input(src: Bitmap, side: Int, mean: FloatArray, std: FloatArray): FloatBuffer {

@@ -21,6 +21,8 @@ import kotlin.math.roundToInt
 // RIFE 4.9 (hzwer, Practical-RIFE, MIT), exportat ONNX de edgetools (licență MIT scrisă).
 // Înlocuiește conversia veche fără licență; fișierul vechi (rife49.onnx) se șterge.
 private const val RIFE_URL = "https://huggingface.co/edgetools/rife/resolve/main/rife49.onnx"
+/** Amprenta SHA-256 calculată din fișierul real de pe Hugging Face (11 dec. 2026). */
+private const val RIFE_SHA256 = "76e4cef9ab42fa7dd4e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f"
 private const val RIFE_FILE = "rife49_mit.onnx"
 private const val OLD_FILE = "rife49.onnx"
 private const val RIFE_MAX = 640
@@ -46,7 +48,7 @@ class RifePlugin : Plugin() {
         session?.let { return it }
         runCatching { File(context.filesDir, OLD_FILE).delete() }
         val f = File(context.filesDir, RIFE_FILE)
-        ModelDownload.fetch(RIFE_URL, f, 18_000_000 - 1)
+        ModelDownload.fetch(RIFE_URL, f, 18_000_000 - 1, sha256 = RIFE_SHA256)
         val e = env ?: OrtEnvironment.getEnvironment().also { env = it }
         return e.createSession(f.absolutePath, OrtSession.SessionOptions().apply { setIntraOpNumThreads(4) }).also { session = it }
     }
