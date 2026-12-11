@@ -98,11 +98,19 @@ class RifePlugin : Plugin() {
                             (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bl
                         }
                         val out = ByteArrayOutputStream()
-                        Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, out)
+                        val frame = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+                        frame.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                        frame.recycle()
                         frames.put(Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
                     }
                 } } }
             }
+            // Bitmap-urile sunt ale apelului ăstuia (decodate din base64 / create
+            // aici), nu ale cache-ului: se eliberează explicit, nu la mila GC-ului.
+            // La 7 cadre intermediare, altfel rămâneau în heap până la presiune.
+            if (sa !== ia) sa.recycle()
+            if (sb !== ib) sb.recycle()
+            ia.recycle(); ib.recycle()
             val o = JSObject(); o.put("frames", frames); o.put("width", w); o.put("height", h); call.resolve(o)
         }
     }
