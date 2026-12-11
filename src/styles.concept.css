@@ -65,21 +65,6 @@ body:before {
   gap:9px;
 }
 
-.brand-mark-wrap {
-  width:31px;
-  height:31px;
-}
-
-.brand-mark-ring {
-  display:none;
-}
-
-.brand-mark {
-  border-radius:9px;
-  box-shadow:0 0 14px -2px rgb(139 92 246 / .55);
-  background:linear-gradient(145deg,var(--atelier-violet),var(--atelier-teal));
-}
-
 .brand-text h1 {
   font-size:1.24rem;
   letter-spacing:-.055em;
@@ -95,10 +80,6 @@ body:before {
   display:none;
 }
 
-.top-actions {
-  gap:7px;
-}
-
 .top-actions .icon-btn {
   width:42px;
   height:42px;
@@ -107,407 +88,8 @@ body:before {
   border-radius:13px;
 }
 
-.top-actions .export-cta {
-  min-height:42px;
-  padding-inline:14px;
-  border-radius:13px;
-  box-shadow:none;
-  font-weight:720;
-}
-
-.atelier-home {
-  width:min(100%,760px);
-  margin:0 auto;
-  padding:9px 0 26px;
-  display:grid;
-  gap:14px;
-  animation:fadeUp .42s var(--ease) both;
-}
-
-.atelier-brief {
-  position:relative;
-  overflow:hidden;
-  isolation:isolate;
-  padding:22px;
-  border:1px solid var(--atelier-line);
-  border-radius:24px;
-  background:linear-gradient(132deg,#171d2d,#10131b 54%,#151324);
-  box-shadow:0 22px 64px -42px #000,inset 0 1px #ffffff0e;
-}
-
-.atelier-brief:after {
-  content:"";
-  position:absolute;
-  z-index:-1;
-  right:-74px;
-  bottom:-112px;
-  width:240px;
-  height:240px;
-  border-radius:50%;
-  background:radial-gradient(circle,rgb(125 101 255 / .34),transparent 66%);
-}
-
-.atelier-brief-topline,
-.atelier-brief-footer {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-}
-
-.atelier-kicker,
-.atelier-primary-copy small,
-.atelier-index-feature small {
-  color:var(--atelier-teal);
-  font-family:var(--mono);
-  font-size:.65rem;
-  font-weight:800;
-  letter-spacing:.14em;
-}
-
-.atelier-session-count {
-  color:var(--atelier-muted);
-  font-size:.75rem;
-}
-
-.atelier-brief-main {
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap:16px;
-  padding:30px 0 22px;
-}
-
-.atelier-greeting {
-  margin-bottom:7px;
-  color:var(--atelier-muted);
-  font-size:.8rem;
-}
-
-.atelier-brief h2 {
-  max-width:320px;
-  font-family:var(--font-display);
-  font-size:clamp(1.72rem,8vw,2.35rem);
-  line-height:.96;
-  letter-spacing:-.06em;
-}
-
-.atelier-brief-subtitle {
-  max-width:290px;
-  margin-top:9px;
-  color:#bdc5d4;
-  font-size:.88rem;
-}
-
-.atelier-progress-number {
-  display:flex;
-  align-items:baseline;
-  flex-shrink:0;
-  color:var(--atelier-ink);
-  font-family:var(--font-display);
-  line-height:.8;
-  letter-spacing:-.08em;
-}
-
-.atelier-progress-number b {
-  font-size:clamp(3.75rem,17vw,5.7rem);
-  font-weight:720;
-}
-
-.atelier-progress-number span {
-  color:var(--atelier-teal);
-  font-size:1.25rem;
-  font-weight:800;
-}
-
-.atelier-progress-track {
-  width:100%;
-  height:4px;
-  overflow:hidden;
-  border-radius:999px;
-  background:#ffffff1c;
-}
-
-.atelier-progress-track span {
-  display:block;
-  height:100%;
-  border-radius:inherit;
-  background:linear-gradient(90deg,var(--atelier-teal),var(--atelier-violet));
-  box-shadow:0 0 16px #22d3ee73;
-}
-
-.atelier-brief-footer {
-  padding-top:13px;
-  color:var(--atelier-muted);
-  font-size:.7rem;
-}
-
-.atelier-primary-action {
-  display:grid;
-  grid-template-columns:46px minmax(0,1fr) auto;
-  align-items:center;
-  gap:13px;
-  min-height:76px;
-  padding:11px 16px 11px 11px;
-  text-align:left;
-  border:1px solid rgb(101 224 203 / .24);
-  border-radius:18px;
-  background:#121a1c;
-  box-shadow:inset 0 1px #ffffff09;
-  transition:transform var(--duration-fast) var(--ease),background var(--duration-fast) var(--ease),border-color var(--duration-fast) var(--ease);
-}
-
-.atelier-primary-action:hover,
-.atelier-primary-action:focus-visible {
-  transform:translateY(-2px);
-  border-color:#22d3ee99;
-  background:#162123;
-}
-
-.atelier-primary-mark {
-  display:grid;
-  place-items:center;
-  width:46px;
-  height:46px;
-  border-radius:14px;
-  color:#061010;
-  background:var(--atelier-teal);
-}
-
-.atelier-primary-mark svg {
-  width:22px;
-  height:22px;
-}
-
-.atelier-primary-copy {
-  display:grid;
-  gap:4px;
-}
-
-.atelier-primary-copy b {
-  font-size:1.05rem;
-}
-
-.atelier-primary-count {
-  display:grid;
-  place-items:center;
-  min-width:32px;
-  height:32px;
-  border:1px solid rgb(101 224 203 / .24);
-  border-radius:50%;
-  color:var(--atelier-teal);
-  font-weight:800;
-}
-
-.atelier-ledger {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  border-top:1px solid var(--atelier-line);
-  border-bottom:1px solid var(--atelier-line);
-}
-
-.atelier-ledger-item {
-  min-width:0;
-  padding:14px 10px;
-  display:grid;
-  gap:5px;
-  border-right:1px solid var(--atelier-line);
-}
-
-.atelier-ledger-item:last-child {
-  border-right:none;
-}
-
-.atelier-ledger-item span {
-  overflow:hidden;
-  color:var(--atelier-muted);
-  font-size:.68rem;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.atelier-ledger-item strong {
-  color:var(--atelier-ink);
-  font-family:var(--font-display);
-  font-size:1.35rem;
-  letter-spacing:-.05em;
-}
-
 .atelier-ledger-muted strong {
   color:#d18083;
-}
-
-.atelier-ledger-streak {
-  display:none;
-}
-
-.atelier-maintenance {
-  border:1px solid var(--atelier-line);
-  border-radius:18px;
-  overflow:hidden;
-  background:var(--atelier-panel);
-}
-
-.atelier-maintenance-row {
-  width:100%;
-  min-height:70px;
-  padding:12px 14px;
-  display:grid;
-  grid-template-columns:34px minmax(0,1fr) auto;
-  align-items:center;
-  gap:12px;
-  text-align:left;
-  border-bottom:1px solid var(--atelier-line);
-}
-
-.atelier-maintenance-row:last-child {
-  border-bottom:none;
-}
-
-.atelier-maintenance-row:hover {
-  background:#ffffff07;
-}
-
-.atelier-maintenance-icon {
-  display:grid;
-  place-items:center;
-  width:32px;
-  height:32px;
-  border-radius:10px;
-  color:var(--atelier-teal);
-  background:#22d3ee1f;
-}
-
-.atelier-maintenance-row span:nth-child(2) {
-  display:grid;
-  gap:2px;
-  min-width:0;
-}
-
-.atelier-maintenance-row small {
-  color:var(--atelier-muted);
-  font-size:.66rem;
-}
-
-.atelier-maintenance-row b {
-  overflow:hidden;
-  font-size:.83rem;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.atelier-maintenance-arrow,
-.atelier-maintenance-meta {
-  color:var(--atelier-teal);
-  font-family:var(--mono);
-  font-size:.76rem;
-}
-
-.atelier-maintenance-danger .atelier-maintenance-icon {
-  color:var(--atelier-coral);
-  background:#ff766f1a;
-}
-
-.atelier-maintenance-danger .atelier-maintenance-meta {
-  color:#ff9c96;
-}
-
-.atelier-index {
-  display:grid;
-  gap:8px;
-}
-
-.atelier-index-feature {
-  width:100%;
-  display:grid;
-  grid-template-columns:38px minmax(0,1fr) auto;
-  align-items:center;
-  gap:11px;
-  padding:13px 2px;
-  text-align:left;
-  border-bottom:1px solid var(--atelier-line);
-}
-
-.atelier-index-feature:hover {
-  color:var(--atelier-teal);
-}
-
-.atelier-index-icon {
-  display:grid;
-  place-items:center;
-  width:34px;
-  height:34px;
-  border-radius:50%;
-  color:#101218;
-  background:var(--atelier-violet);
-}
-
-.atelier-index-icon svg {
-  width:17px;
-  height:17px;
-}
-
-.atelier-index-feature span:nth-child(2) {
-  display:grid;
-  gap:3px;
-}
-
-.atelier-index-feature b {
-  font-size:.92rem;
-}
-
-.atelier-index-feature small {
-  color:var(--atelier-muted);
-  font-size:.6rem;
-}
-
-.atelier-index-row {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
-}
-
-.atelier-index-row button {
-  min-height:64px;
-  padding:10px;
-  display:flex;
-  align-items:center;
-  gap:9px;
-  border:1px solid var(--atelier-line);
-  border-radius:14px;
-  text-align:left;
-  background:var(--atelier-panel);
-}
-
-.atelier-index-row button:hover {
-  border-color:var(--atelier-line-strong);
-}
-
-.atelier-index-row svg {
-  width:20px;
-  color:var(--atelier-teal);
-}
-
-.atelier-index-row span {
-  display:grid;
-  min-width:0;
-}
-
-.atelier-index-row b {
-  font-family:var(--font-display);
-  font-size:1.1rem;
-}
-
-.atelier-index-row small {
-  overflow:hidden;
-  color:var(--atelier-muted);
-  font-size:.63rem;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.app-collapsible {
-  margin-top:2px;
 }
 
 .filters {
@@ -531,12 +113,6 @@ body:before {
   color:#07110f;
   background:var(--atelier-teal);
   box-shadow:none;
-}
-
-.filters-advanced {
-  margin-top:9px;
-  padding-top:9px;
-  border-top-color:var(--atelier-line);
 }
 
 .card {
@@ -652,35 +228,9 @@ body:before {
   box-shadow:-26px 0 70px #00000080;
 }
 
-.drawer-head {
-  padding:0 0 14px;
-  font-family:var(--font-display);
-  font-size:1.68rem;
-  letter-spacing:-.055em;
-}
-
 .drawer-head .icon-btn {
   border:1px solid var(--atelier-line);
   border-radius:13px;
-}
-
-.drawer-pro-card {
-  width:100%;
-  min-height:76px;
-  padding:12px;
-  display:grid;
-  grid-template-columns:42px minmax(0,1fr) auto;
-  gap:11px;
-  align-items:center;
-  text-align:left;
-  border:1px solid rgb(139 92 246 / .38);
-  border-radius:17px;
-  background:linear-gradient(135deg,#3d2f7291,#161425f0);
-  box-shadow:0 0 22px -14px rgb(139 92 246 / .8);
-}
-
-.drawer-pro-card:hover {
-  border-color:#8b5cf6c2;
 }
 
 .drawer-pro-card.is-active {
@@ -688,191 +238,26 @@ body:before {
   background:linear-gradient(135deg,#18454173,#12191ef0);
 }
 
-.drawer-pro-icon {
-  display:grid;
-  place-items:center;
-  width:40px;
-  height:40px;
-  border-radius:12px;
-  color:#0d0b14;
-  background:var(--atelier-violet);
-}
-
 .drawer-pro-card.is-active .drawer-pro-icon {
   background:var(--atelier-teal);
-}
-
-.drawer-pro-icon svg {
-  width:19px;
-  height:19px;
-}
-
-.drawer-pro-copy {
-  display:grid;
-  gap:4px;
-  min-width:0;
-}
-
-.drawer-pro-copy small {
-  color:#c4b5fd;
-  font-family:var(--mono);
-  font-size:.61rem;
-  font-weight:800;
-  letter-spacing:.12em;
 }
 
 .drawer-pro-card.is-active .drawer-pro-copy small {
   color:var(--atelier-teal);
 }
 
-.drawer-pro-copy b {
-  overflow:hidden;
-  font-size:.78rem;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.drawer-pro-action {
-  color:var(--atelier-teal);
-  font-family:var(--mono);
-  font-size:.65rem;
-  font-weight:800;
-}
-
 .drawer-pro-card.is-active .drawer-pro-action {
   color:var(--atelier-teal);
-}
-
-.drawer-quick-row {
-  margin:14px 0 11px;
-  gap:9px;
-}
-
-.drawer-quick-btn {
-  min-height:82px;
-  border:1px solid var(--atelier-line);
-  border-radius:15px;
-  background:var(--atelier-panel-raised);
-  box-shadow:none;
-}
-
-.drawer-quick-btn svg {
-  color:var(--atelier-teal);
-}
-
-.drawer-group {
-  border-bottom:1px solid var(--atelier-line);
-  padding:1px 0;
-}
-
-.drawer-group+.drawer-group {
-  margin-top:0;
-}
-
-.drawer-group-head {
-  min-height:56px;
-  padding:0 3px;
-  border-radius:0;
-}
-
-.drawer-group-head:hover {
-  background:transparent;
-  color:var(--atelier-teal);
-}
-
-.drawer-group-head .drawer-section-label,
-.drawer-section-label {
-  color:#c0c7d6;
-  font-family:var(--mono);
-  font-size:.72rem;
-  font-weight:800;
-  letter-spacing:.12em;
-}
-
-.drawer-group-chevron {
-  color:var(--atelier-muted);
-}
-
-/* Sectiunile pliate din meniu lasau 12px de gol sub ele — masurat in Chromium:
-   fiecare .drawer-group iesea 78px inalt, desi capul lui are 63px.
-   Cauza: trucul de pliere e `grid-template-rows: 0fr`, care duce INALTIMEA
-   randului la zero, dar padding-ul copilului nu se supune lui — ramane
-   desenat si iese din randul de 0px. Cu patru sectiuni pliate inseamna 48px
-   de nimic, si linia despartitoare impinsa departe de eticheta ei, de unde si
-   senzatia de randuri prea rarite.
-
-   Padding-ul apare deci doar cand sectiunea e deschisa, si se face in acelasi
-   sfert de secunda ca randul, ca sa nu sara continutul la deschidere. */
-.drawer-group-body-inner {
-  gap:5px;
-  padding:0;
-  transition:padding .25s var(--ease);
 }
 .drawer-group-body[data-open="true"] .drawer-group-body-inner {
   padding:1px 0 11px;
 }
 
-.drawer-item {
-  min-height:50px;
-  padding:7px 8px;
-  border-radius:12px;
-}
-
-.drawer-item:hover {
-  background:#ffffff0b;
-}
-
-.drawer-item-icon {
-  width:32px;
-  height:32px;
-  border-radius:10px;
-  color:var(--atelier-teal);
-  background:#22d3ee17;
-}
-
-.drawer-about {
-  margin:20px 1px 0;
-  padding:14px 2px 0;
-  border-top:1px solid var(--atelier-line);
-  color:var(--atelier-muted);
-}
-/* Doua linii la 14px una de alta, chiar sub ultima sectiune: .drawer-group are
-   deja border-bottom, iar nota de aici isi adauga inca un border-top peste el.
-   Cand chiar exista o sectiune inaintea ei, linia ei proprie e de prisos.
-   Regula ramane pentru cazul in care nota ajunge prima (grupul [DEV] e
-   conditionat). */
-.drawer-group + .drawer-about {
-  border-top:none;
-  margin-top:10px;
-  padding-top:4px;
-}
-
 @media (min-width: 720px) {
-  .atelier-home {
-    width:min(100%,920px);
-    grid-template-columns:1.16fr .84fr;
-    align-items:start;
-  }
   .atelier-brief,
   .atelier-home>.session-outcome,
   .atelier-primary-action {
     grid-column:1 / -1;
-  }
-  .atelier-ledger {
-    grid-column:1;
-  }
-  .atelier-maintenance,
-  .atelier-index {
-    grid-column:2;
-  }
-  .atelier-index {
-    align-self:start;
-  }
-  .atelier-ledger {
-    grid-template-columns:repeat(4,minmax(0,1fr));
-  }
-  .atelier-ledger-streak {
-    display:grid;
   }
 }
 
@@ -891,15 +276,6 @@ body:before {
 
 :root[data-theme=light] body:before {
   background:radial-gradient(65% 40% at 100% 0%,rgb(111 86 255 / .1),transparent 72%);
-}
-
-:root[data-theme=light] .atelier-brief {
-  background:linear-gradient(132deg,#edf1ff,#fff);
-}
-
-:root[data-theme=light] .atelier-brief-subtitle,
-:root[data-theme=light] .atelier-brief-footer {
-  color:#586174;
 }
 
 :root[data-theme=light] .atelier-primary-action,
@@ -933,105 +309,12 @@ body:before {
   padding:0 12px calc(102px + var(--safe-bottom));
 }
 
-.desk-topbar {
-  position:sticky;
-  top:0;
-  z-index:20;
-  min-height:62px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:calc(10px + var(--safe-top)) 2px 8px;
-  background:linear-gradient(180deg,#07080bfa 68%,#07080b00);
-  backdrop-filter:blur(18px);
-}
-
-.desk-brand {
-  display:inline-flex;
-  align-items:center;
-  min-width:0;
-  gap:8px;
-  color:var(--desk-ink);
-  font-family:var(--font-display);
-  font-size:1.1rem;
-  font-weight:800;
-  letter-spacing:-.065em;
-}
-
-.desk-brand>span:last-child span {
-  color:#9b83ff;
-}
-
-.desk-brand-mark {
-  display:grid;
-  flex:0 0 auto;
-  place-items:center;
-  width:31px;
-  height:31px;
-  border-radius:9px;
-  color:#090a0c;
-  background:linear-gradient(145deg,#74e7d3,#9176ff);
-}
-
-.desk-brand-mark svg {
-  width:18px;
-  height:18px;
-}
-
-.desk-top-actions {
-  display:flex;
-  align-items:center;
-  gap:7px;
-}
-
-.desk-top-actions>button,
-.desk-icon-action,
-.desk-export {
-  display:grid;
-  place-items:center;
-  width:38px;
-  height:38px;
-  padding:0;
-  border:1px solid var(--desk-line);
-  border-radius:12px;
-  color:#e8ebf4;
-  background:#ffffff06;
-}
-
 .desk-top-actions>button:hover,
 .desk-icon-action:hover,
 .desk-export.is-ready {
   border-color:#22d3ee73;
   color:var(--desk-aqua);
   background:#22d3ee17;
-}
-
-.desk-top-actions svg,
-.desk-icon-action svg,
-.desk-export svg {
-  width:20px;
-  height:20px;
-}
-
-.desk-export {
-  position:relative;
-}
-
-.desk-export b {
-  position:absolute;
-  top:-5px;
-  right:-5px;
-  display:grid;
-  place-items:center;
-  min-width:17px;
-  height:17px;
-  padding:0 4px;
-  border:2px solid var(--desk-bg);
-  border-radius:99px;
-  color:#07100f;
-  background:var(--desk-aqua);
-  font:800 .62rem var(--mono);
 }
 
 .review-desk {
@@ -1271,45 +554,6 @@ body:before {
   white-space:nowrap;
 }
 
-.review-desk-pulse {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  padding:12px 4px;
-  border-bottom:1px solid var(--desk-line);
-}
-
-.review-desk-pulse-main {
-  display:flex;
-  align-items:center;
-  gap:9px;
-  color:#edf0f8;
-  font-size:.82rem;
-  font-weight:650;
-}
-
-.review-desk-pulse-dot {
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:var(--desk-aqua);
-  box-shadow:0 0 0 5px #22d3ee1a;
-}
-
-.review-desk-pulse-stats {
-  display:flex;
-  gap:9px;
-  color:var(--desk-muted);
-  font-size:.68rem;
-  white-space:nowrap;
-}
-
-.review-desk-pulse-stats b {
-  color:var(--desk-ink);
-  font:800 .84rem var(--font-display);
-}
-
 .review-desk-library button {
   width:100%;
   display:grid;
@@ -1343,10 +587,6 @@ body:before {
   font:800 .72rem var(--mono);
 }
 
-.home-view-all-cta {
-  display:none;
-}
-
 .app:has(.grid),
 .app:has(.virtual-grid-scroll) {
   padding-inline:7px;
@@ -1371,10 +611,6 @@ body:before {
 .filters .chip.active {
   color:#06100e;
   background:var(--desk-aqua);
-}
-
-.filters-advanced {
-  display:none;
 }
 
 .grid {
@@ -1643,42 +879,6 @@ body:before {
   border-left-color:#ffffff14;
 }
 
-.drawer-head {
-  padding-bottom:23px;
-  font-size:2rem;
-}
-
-.drawer-pro-card {
-  min-height:84px;
-  border-radius:20px;
-  box-shadow:0 18px 42px -30px #000;
-}
-
-.drawer-quick-row {
-  gap:10px;
-  margin:16px 0;
-}
-
-.drawer-quick-btn {
-  min-height:92px;
-  border:0;
-  border-radius:18px;
-  background:#17191f;
-}
-
-.drawer-group {
-  border-bottom-color:#ffffff13;
-}
-
-.drawer-group-head {
-  min-height:63px;
-}
-
-.drawer-group-head .drawer-section-label {
-  font-size:.69rem;
-  letter-spacing:.16em;
-}
-
 @media (min-width: 720px) {
   .review-desk {
     width:min(100%,940px);
@@ -1692,13 +892,6 @@ body:before {
   .review-desk-stage {
     min-height:580px;
   }
-  .review-desk-pulse {
-    grid-column:1;
-    align-self:stretch;
-    flex-direction:column;
-    align-items:flex-start;
-    justify-content:center;
-  }
   .review-desk-library {
     grid-column:2;
     align-self:stretch;
@@ -1708,28 +901,12 @@ body:before {
 }
 
 @media (max-width: 390px) {
-  .desk-brand {
-    font-size:.98rem;
-  }
-  .desk-top-actions {
-    gap:4px;
-  }
-  .desk-top-actions>button,
-  .desk-icon-action,
-  .desk-export {
-    width:35px;
-    height:35px;
-  }
   .review-desk-stage {
     min-height:405px;
     padding:21px;
   }
   .review-desk-content h2 {
     font-size:2.18rem;
-  }
-  .review-desk-pulse {
-    align-items:flex-start;
-    flex-direction:column;
   }
 }
 
@@ -1774,42 +951,6 @@ body:before {
   .grid .card.st-review .review-badge {
     display:grid;
   }
-}
-
-.drawer-session-control {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin:-4px 0 16px;
-  padding:10px 3px 12px;
-  border-bottom:1px solid rgb(255 255 255 / .075);
-}
-
-.drawer-session-control>span {
-  color:var(--desk-muted);
-  font:800 .6rem var(--mono);
-  letter-spacing:.12em;
-}
-
-.drawer-session-control button {
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  padding:7px 0;
-  color:#c9ceda;
-  font-size:.72rem;
-  font-weight:750;
-}
-
-.drawer-session-control button svg {
-  width:15px;
-  height:15px;
-  color:#ff8a8e;
-}
-
-.drawer-session-control button:hover {
-  color:#ff9da1;
 }
 
 .tiktok-sort {
@@ -2110,12 +1251,7 @@ body:before {
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.tiktok-caption-why { color:#e8fff9; font-weight:750; flex:0 1 auto; }
 .tiktok-caption-line .tiktok-caption-meta { color:#f1f4fa8f; flex:1 1 auto; }
-
-.tiktok-caption-sub {
-  color:#f1f4fac7;
-}
 
 /* Card de scor pe toata latimea (mockup "Lumin Culler Pro") — traieste in
    fluxul normal al .tiktok-caption, sub filmstrip, NU plutind peste poza:
@@ -2387,25 +1523,6 @@ body:before {
   background:rgb(255 255 255 / .08);
 }
 
-.filters-advanced.contact-sheet-filter-sheet {
-  position:fixed;
-  z-index:46;
-  left:10px;
-  right:10px;
-  bottom:calc(82px + var(--safe-bottom));
-  display:flex!important;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:8px;
-  margin:0;
-  padding:44px 12px 12px;
-  border:1px solid rgb(255 255 255 / .13);
-  border-radius:22px;
-  background:#14161df7;
-  box-shadow:0 24px 60px -22px #000;
-  backdrop-filter:blur(24px);
-}
-
 .contact-sheet-filter-sheet .search-field {
   flex:1 0 100%;
   min-width:0;
@@ -2413,24 +1530,6 @@ body:before {
 
 .contact-sheet-filter-sheet .date-field {
   flex:1 1 130px;
-}
-
-.contact-sheet-filter-close {
-  position:absolute;
-  top:9px;
-  right:10px;
-  display:grid;
-  place-items:center;
-  width:30px;
-  height:30px;
-  border:1px solid var(--desk-line);
-  border-radius:10px;
-  color:#e8ebf4;
-}
-
-.contact-sheet-filter-close svg {
-  width:16px;
-  height:16px;
 }
 
 .review-desk-head {
@@ -2741,21 +1840,6 @@ body:before {
   color:var(--desk-aqua);
 }
 
-.analysis-studio-cancel {
-  margin-top:3px;
-  padding:9px 13px;
-  border:1px solid rgb(255 255 255 / .16);
-  border-radius:99px;
-  color:#d5dae4;
-  font-size:.73rem;
-  font-weight:750;
-}
-
-.analysis-studio-cancel:hover {
-  border-color:#ff8b90;
-  color:#ffb2b5;
-}
-
 @keyframes studioSpin {
   to {
     transform:rotate(360deg);
@@ -2770,18 +1854,6 @@ body:before {
   }
 }
 
-.export-dest-primary {
-  position:relative;
-  min-height:100px;
-  border-color:#22d3ee61;
-  background:linear-gradient(135deg,#194e496b,#14171feb);
-}
-
-.export-dest-primary:hover {
-  border-color:var(--desk-aqua);
-  background:linear-gradient(135deg,#1c60587a,#181b25f5);
-}
-
 .export-dest-primary .export-dest-icon {
   color:#06100e;
   background:var(--desk-aqua);
@@ -2793,12 +1865,6 @@ body:before {
   color:var(--desk-aqua);
   font:800 .57rem var(--mono);
   letter-spacing:.13em;
-}
-
-.export-dest-arrow {
-  margin-left:auto;
-  color:var(--desk-aqua);
-  font:800 1.15rem var(--mono);
 }
 
 .review-desk-rejected-action {
@@ -2837,108 +1903,6 @@ body:before {
   background:#22d3ee1a;
 }
 
-.tiktok-inspector-trigger {
-  align-self:flex-start;
-  margin-top:9px;
-  padding:8px 11px;
-  border:1px solid rgb(255 255 255 / .2);
-  border-radius:999px;
-  color:#e7ecf5;
-  background:#05070c8c;
-  font-size:.7rem;
-  font-weight:780;
-  backdrop-filter:blur(14px);
-}
-
-.tiktok-inspector-trigger:hover {
-  border-color:var(--desk-aqua);
-  color:var(--desk-aqua);
-}
-
-.tiktok-inspector {
-  position:absolute;
-  z-index:15;
-  inset:10dvh 0 0;
-  display:grid;
-  grid-template-rows:auto minmax(0,1fr);
-  overflow:hidden;
-  border:1px solid rgb(255 255 255 / .14);
-  border-radius:26px 26px 0 0;
-  background:linear-gradient(160deg,#191d26fb,#090b10fe);
-  box-shadow:0 -22px 55px #0000008c;
-  animation:inspectorRise .24s var(--ease);
-}
-
-.tiktok-inspector:before {
-  content:"";
-  width:38px;
-  height:4px;
-  margin:9px auto -1px;
-  border-radius:99px;
-  background:#ffffff3d;
-}
-
-.tiktok-inspector-head {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:17px 18px 12px;
-  border-bottom:1px solid rgb(255 255 255 / .08);
-}
-
-.tiktok-inspector-head>div:first-child {
-  min-width:0;
-  display:grid;
-  gap:3px;
-}
-
-.tiktok-inspector-head span {
-  color:var(--desk-aqua);
-  font:800 .58rem var(--mono);
-  letter-spacing:.15em;
-}
-
-.tiktok-inspector-head b {
-  overflow:hidden;
-  max-width:52vw;
-  color:#f7f8fb;
-  font-size:.82rem;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.tiktok-inspector-head>div:last-child {
-  display:flex;
-  align-items:center;
-  gap:7px;
-}
-
-.tiktok-inspector-edit {
-  padding:8px 11px;
-  border:1px solid rgb(103 228 207 / .46);
-  border-radius:9px;
-  color:#04110e;
-  background:var(--desk-aqua);
-  font-size:.7rem;
-  font-weight:850;
-}
-
-.tiktok-inspector-close {
-  display:grid;
-  width:36px;
-  height:36px;
-  place-items:center;
-  border:1px solid rgb(255 255 255 / .15);
-  border-radius:10px;
-  color:#fff;
-}
-
-.tiktok-inspector-close svg {
-  width:17px;
-  height:17px;
-}
-
 .tiktok-inspector .detail-tabs {
   margin:10px 13px 0;
 }
@@ -2956,94 +1920,6 @@ body:before {
   }
 }
 
-.workspace-sort-redirect {
-  position:absolute;
-  z-index:3;
-  left:50%;
-  bottom:16px;
-  transform:translate(-50%);
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  padding:11px 14px;
-  border:1px solid rgb(103 228 207 / .56);
-  border-radius:999px;
-  color:#04110e;
-  background:var(--desk-aqua);
-  box-shadow:0 10px 28px #00000059;
-  font-size:.72rem;
-  font-weight:850;
-  white-space:nowrap;
-}
-
-.workspace-sort-redirect:hover {
-  filter:brightness(1.08);
-}
-
-.detail-sort-redirect {
-  padding:7px 10px;
-  border:1px solid rgb(103 228 207 / .58);
-  border-radius:8px;
-  color:#04110e;
-  background:var(--desk-aqua);
-  font-size:.66rem;
-  font-weight:850;
-}
-
-.metrics-verdict {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  padding:17px;
-  border:1px solid rgb(255 255 255 / .1);
-  border-radius:18px;
-  background:linear-gradient(135deg,#ffffff13,#ffffff06);
-}
-
-.metrics-verdict-keep {
-  border-color:#57e6ab47;
-  background:linear-gradient(135deg,#1c694b47,#141a1db8);
-}
-
-.metrics-verdict-reject {
-  border-color:#ff667747;
-  background:linear-gradient(135deg,#7222354d,#1c1418b8);
-}
-
-.metrics-verdict-review {
-  border-color:#f7c24b4d;
-  background:linear-gradient(135deg,#664c1a4d,#1c1912b8);
-}
-
-.metrics-verdict-copy {
-  min-width:0;
-  display:grid;
-  gap:5px;
-}
-
-.metrics-kicker,
-.metrics-section-head {
-  color:var(--desk-muted);
-  font:800 .58rem var(--mono);
-  letter-spacing:.13em;
-}
-
-.metrics-verdict h3 {
-  margin:0;
-  color:#fff;
-  font-family:var(--font-display);
-  font-size:1.5rem;
-  letter-spacing:-.04em;
-}
-
-.metrics-verdict p {
-  margin:0;
-  color:#bac2cf;
-  font-size:.73rem;
-  line-height:1.45;
-}
-
 .metrics-verdict .score-ring {
   flex:0 0 auto;
   width:68px;
@@ -3052,20 +1928,6 @@ body:before {
 
 .metrics-verdict .score-ring-inner {
   font-size:1.05rem;
-}
-
-.metrics-factor-pills {
-  display:flex;
-  flex-wrap:wrap;
-  gap:5px;
-  margin-top:3px;
-}
-
-.metrics-factor-pills span {
-  padding:4px 6px;
-  border-radius:6px;
-  font-size:.61rem;
-  font-weight:740;
 }
 
 .metrics-factor-pills .positive {
@@ -3078,37 +1940,6 @@ body:before {
   background:#ff66771f;
 }
 
-.metrics-edit-cta {
-  width:100%;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin:10px 0 15px;
-  padding:13px 14px;
-  border:1px solid rgb(103 228 207 / .42);
-  border-radius:13px;
-  color:#dffff9;
-  background:linear-gradient(120deg,#226f6357,#1f184666);
-  font-size:.78rem;
-  font-weight:820;
-}
-
-.metrics-edit-cta:hover {
-  border-color:var(--desk-aqua);
-  background:linear-gradient(120deg,#2886766b,#31236980);
-}
-
-.metrics-section-head {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin:0 2px 8px;
-}
-
-.metrics-section-head span:last-child {
-  color:var(--desk-aqua);
-}
-
 .metrics-stat-grid .stat-tile {
   min-height:80px;
   border-radius:14px;
@@ -3118,107 +1949,6 @@ body:before {
 .metrics-stat-grid .stat-value {
   font-family:var(--font-display);
   font-size:1.35rem;
-}
-
-.edit-studio-controls {
-  display:grid;
-  gap:11px;
-  width:min(100%,calc(44vh * var(--photo-aspect, 1)));
-  margin-inline:auto;
-}
-
-.edit-ai-recipe {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:13px;
-  align-items:center;
-  padding:14px;
-  border:1px solid rgb(103 228 207 / .32);
-  border-radius:16px;
-  background:linear-gradient(135deg,#1a605542,#2c1e5c47);
-}
-
-.edit-ai-recipe>div {
-  min-width:0;
-  display:grid;
-  gap:4px;
-}
-
-.edit-ai-kicker {
-  color:var(--desk-aqua);
-  font:800 .58rem var(--mono);
-  letter-spacing:.13em;
-}
-
-.edit-ai-recipe b {
-  color:#f8fbff;
-  font-size:.84rem;
-}
-
-.edit-ai-recipe p {
-  margin:0;
-  color:#b7c3cf;
-  font-size:.68rem;
-  line-height:1.45;
-}
-
-.edit-ai-apply {
-  padding:10px 11px;
-  border-radius:10px;
-  color:#05120f;
-  background:var(--desk-aqua);
-  font-size:.68rem;
-  font-weight:850;
-  white-space:nowrap;
-}
-
-.edit-ai-apply:disabled {
-  opacity:.46;
-}
-
-.edit-sliders {
-  display:grid;
-  gap:8px;
-}
-
-.edit-tool-group {
-  overflow:hidden;
-  border:1px solid rgb(255 255 255 / .09);
-  border-radius:14px;
-  background:#ffffff06;
-}
-
-.edit-tool-group summary {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:13px 14px;
-  color:#eff3fa;
-  cursor:pointer;
-  font-size:.78rem;
-  font-weight:780;
-  list-style:none;
-}
-
-.edit-tool-group summary::-webkit-details-marker {
-  display:none;
-}
-
-.edit-tool-group summary span:last-child {
-  color:var(--desk-aqua);
-  font-size:1rem;
-  transition:transform .18s var(--ease);
-}
-
-.edit-tool-group[open] summary span:last-child {
-  transform:rotate(180deg);
-}
-
-.edit-tool-group-body {
-  display:grid;
-  gap:10px;
-  padding:0 14px 14px;
-  border-top:1px solid rgb(255 255 255 / .07);
 }
 
 .edit-tool-group-body .edit-slider-row {
@@ -3257,104 +1987,10 @@ body:before {
    O SINGURA variabila pentru marime (--empty-badge-size), citita si de
    litere (calc, nu un al doilea clamp separat) — plafonul de 230px de
    dinainte se activa pe telefoane mai late (peste ~400px), tinand cercul la
-   doar ~45-50% din latime in loc de 60%; un plafon in sine tot ramane necesar
-   (altfel creste nelimitat pe tableta/desktop), dar mult mai sus (320px), ca
-   sa nu se activeze pe niciun telefon normal. */
-.empty-badge {
-  /* min(56vw, 27svh) — pe telefon ingust si inalt, latimea decide; pe unul
-     mai lat si mai scund, inaltimea disponibila devine limita reala.
-     Redus de la 52vw/24svh la 56vw/27svh: scroll-ul raportat s-a dovedit sa
-     fie ALTE doua bug-uri reale (o @media(max-width:420px) uitata care marea
-     cardurile la loc, si o regula .empty duplicata care anula plafonul de
-     inaltime) - nu marimea medalionului in sine. Cu alea reparate, cardul
-     poate creste la loc spre raportul cerut initial (60%) fara sa scroleze,
-     si umple mai bine cutia (cerinta directa: "trebuie mai compact" — mai
-     putin spatiu gol, nu un medalion si mai mic). */
-  --empty-badge-size:clamp(150px,min(56vw,27svh),290px);
-  position:relative;
-  width:var(--empty-badge-size);
-  height:var(--empty-badge-size);
-  border-radius:50%;
-  margin-bottom:16px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  /* PLIN cu degrade, cu semnul intunecat deasupra — exact iconita aplicatiei.
-     Era un cerc inchis cu doar rama in degrade, ceea ce mergea cat timp
-     inauntru stateau literele "LC". Cu semnul aplicatiei inauntru, versiunea
-     asta face ca lucrul pe care il APESI pe ecranul de start si lucrul care se
-     DESCHIDE sa fie aceeasi imagine — care era tot rostul schimbarii. */
-  border:none;
-  background:var(--accent-gradient);
-  box-shadow:0 16px 40px -17px rgb(var(--accent-rgb) / .76),inset 0 1px #ffffff26;
-}
-
-/* Marca din medalion: DIAFRAGMA, acelasi semn ca iconita aplicatiei si ca bara
-   de sus. Erau literele "LC", si aplicatia avea astfel doua marci — pe ecranul
-   de start al telefonului diafragma, inauntru "LC". Recunoasterea se face din
-   repetitie, iar repetitia era rupta exact la prima deschidere.
-
-   Marimea vine tot din --empty-badge-size (calc), nu dintr-un clamp separat —
-   aceeasi proportie semn/cerc la orice latime, exact ca la litere.
-
-   Gradientul: literele il primeau prin `background-clip: text`, care nu
-   functioneaza pe conturul unui SVG. Aici semnul e desenat cu `stroke:
-   currentColor`, iar culoarea vine dintr-un gradient aplicat ca masca — acelasi
-   degrade turcoaz-violet, aceeasi stralucire, doar alta tehnica. */
-/* Doar CULOAREA. Marimea si grosimea stau pe `.empty-badge svg` de mai sus —
-   acolo unde regula mai specifica le-ar fi suprascris oricum. */
-.empty-badge-mark {
-  /* Intunecat pe degrade, ca in .brand-mark si ca in iconita din launcher —
-     acelasi contrast, deci acelasi semn recunoscut, nu o varianta a lui. */
-  color:#06070a;
-}
-
-/* Titlul-marca, direct sub medalion — inlocuieste eticheta "STUDIO LOCAL"
-   + titlul functional de dinainte cu numele produsului, ca in mockup. */
-.empty-brand-title {
-  font-family:var(--font-display);
-  font-weight:800;
-  font-size:clamp(1.9rem,7vw,2.5rem);
-  letter-spacing:-.03em;
-  line-height:1.05;
-  margin:0 0 4px;
-  background:var(--accent-gradient);
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent;
-}
+   doar ~45-50% din latime in loc de 60%;
 /* Text mare (peste pragul WCAG de 24px/3:1) — pe tema luminoasa, acelasi
    gradient tinde sa cada sub prag (vezi nota din .brand-text h1 span mai jos
-   in fisier); o culoare plina, deja validata pentru contrast, il inlocuieste. */
-:root[data-theme="light"] .empty-brand-title {
-  background:none; -webkit-background-clip:unset; background-clip:unset; color:var(--accent-text);
-}
-
-.empty-existing-session {
-  margin-top:2px;
-  padding:6px 4px;
-  font-size:.86rem;
-  font-weight:700;
-  background:var(--accent-gradient);
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent;
-}
-:root[data-theme="light"] .empty-existing-session {
-  background:none; -webkit-background-clip:unset; background-clip:unset; color:var(--accent-text);
-}
-
-/* Halou difuz in jurul medalionului — un singur glow moale, nu un al doilea
-   inel cu contur propriu (asta parea "inel dublu" langa marginea badge-ului). */
-.empty-badge:before {
-  content:"";
-  position:absolute;
-  inset:calc(var(--empty-badge-size) * -.13);
-  border-radius:50%;
-  background:radial-gradient(circle,rgb(var(--accent-rgb) / .22),transparent 68%);
-  filter:blur(9px);
-  z-index:-1;
-}
+   in fisier);
 
 /* Semnul din medalion — MARIT si INGROSAT, cerut direct dupa ce s-a vazut pe
    telefon: cercul e mare, iar diafragma dinauntru se pierdea in el.
@@ -3370,22 +2006,7 @@ body:before {
 
    Grosimea: conturul e desenat pe o cutie de 24px si intins la ~270px, adica
    de vreo 11 ori — la stroke-width 2 ar ramane un fir de par. Ridicata la 2.6
-   spitele aproape se atingeau si semnul citea ca o anvelopa; 2.2 pastreaza
-   golurile deschise si sta cel mai aproape de proportiile din iconita
-   aplicatiei, care e reperul. Verificat pe captura, nu presupus. */
-.empty-badge svg {
-  width:calc(var(--empty-badge-size) * .58);
-  height:calc(var(--empty-badge-size) * .58);
-  stroke-width:2.2;
-}
-
-.empty-tagline {
-  margin:0;
-  color:color-mix(in srgb,var(--accent) 72%,var(--text-faint));
-  font-size:.61rem;
-  font-weight:800;
-  letter-spacing:.14em;
-}
+   spitele aproape se atingeau si semnul citea ca o anvelopa;
 
 .empty-tagline .live-dot {
   width:6px;
@@ -3399,22 +2020,6 @@ body:before {
   font-size:clamp(2rem,6.5vw,2.65rem);
   line-height:1.04;
   letter-spacing:-.055em;
-}
-
-.empty-lead {
-  max-width:34ch;
-  margin:2px 0 4px;
-  color:var(--text-dim);
-  font-size:.88rem;
-  line-height:1.56;
-}
-
-.empty-cta-row {
-  width:min(100%,310px);
-  display:grid;
-  grid-template-columns:1fr;
-  gap:8px;
-  margin-top:4px;
 }
 
 .empty .btn-accent.big {
@@ -3434,27 +2039,6 @@ body:before {
   font-size:.74rem;
 }
 
-.empty-control-note {
-  width:min(100%,340px);
-  display:flex;
-  align-items:flex-start;
-  gap:8px;
-  margin-top:13px;
-  padding:0 8px;
-  color:var(--text-faint);
-  text-align:left;
-  font-size:.68rem;
-  line-height:1.45;
-}
-
-.empty-control-note svg {
-  flex:0 0 auto;
-  width:14px;
-  height:14px;
-  margin-top:2px;
-  color:#6de0af;
-}
-
 .empty .photos-access-notice {
   width:min(100%,380px);
   margin-top:7px;
@@ -3466,18 +2050,8 @@ body:before {
     align-content:start;
     padding-top:17px;
   }
-  .empty-badge {
-    --empty-badge-size:clamp(120px,50vw,200px);
-    margin-bottom:14px;
-  }
   .empty h2 {
     font-size:1.85rem;
-  }
-  .empty-lead {
-    font-size:.79rem;
-  }
-  .empty-control-note {
-    margin-top:7px;
   }
 }
 
@@ -3520,50 +2094,6 @@ body:before {
   margin: 10px 0 2px;
 }
 
-/* Card orizontal (icon + text), nu vertical (kicker deasupra) — layout-ul din
-   mockup: fiecare rand e o dovada distincta, cititoare de la stanga la
-   dreapta, nu trei pastile stivuite. */
-.lc-home-proof-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 8px 14px;
-  border: 1px solid rgb(var(--accent-2-rgb) / .28);
-  border-radius: 16px;
-  background: rgb(255 255 255 / .03);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
-  text-align: left;
-}
-
-.lc-home-proof-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid rgb(var(--accent-rgb) / .4);
-  background: rgb(var(--accent-rgb) / .12);
-  color: var(--accent-2);
-}
-.lc-home-proof-icon svg { width: 18px; height: 18px; }
-/* Al doilea card alterneaza spre cyan, ca in mockup (violet/cyan/violet). */
-.lc-home-proof-item:nth-child(2) .lc-home-proof-icon { color: var(--accent); border-color: rgb(var(--accent-2-rgb) / .4); background: rgb(var(--accent-2-rgb) / .12); }
-
-.lc-home-proof-copy { display: grid; gap: 2px; min-width: 0; }
-.lc-home-proof-copy strong { color: #f4fbff; font-size: .86rem; font-weight: 800; }
-.lc-home-proof-copy span { color: var(--text-dim); font-size: .74rem; line-height: 1.3; }
-
-.lc-home-proof-note {
-  max-width: 420px;
-  margin: 4px 0 0;
-  color: #b7c7d5;
-  font-size: .69rem;
-  line-height: 1.42;
-}
-
 .tiktok-sort .tiktok-caption {
   padding-bottom: 6px;
   background: none;
@@ -3582,17 +2112,6 @@ body:before {
   min-width: 0;
   min-height: 0;
   border-width: 2px;
-}
-
-.tiktok-rail-label {
-  display: block;
-  max-width: 92px;
-  overflow: visible;
-  color: #f5f9ff;
-  font-size: .66rem;
-  font-weight: 800;
-  letter-spacing: .02em;
-  text-shadow: 0 1px 8px #000;
 }
 
 /* Metrici: închidere explicită, accesibilă, în aceeași ierarhie cu titlul. */
@@ -3645,9 +2164,7 @@ body:before {
   /* min-height:67px era un rest de dinainte de compactarea cardurilor (mai
      mare decat regula de baza, 58px) - pe EXACT plaja de telefoane inguste
      unde conteaza cel mai mult sa incapa fara scroll, o marea la loc. */
-  .empty .lc-home-proof { gap: 6px; }
-  .lc-home-proof-item { min-height: 50px; padding: 8px 12px; }
-  .lc-home-proof-item strong { font-size: .62rem; }}
+  .empty .lc-home-proof { gap: 6px; }}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }}
@@ -3677,9 +2194,6 @@ body:before {
 
 .filters .chip.active .chip-count { color: var(--text) !important; background: rgb(240 244 255 / .12) !important; }
 .filters .chip.active .chip-icon { color: var(--text) !important; }
-
-/* Preview v3: acțiunea „Toate fotografiile” este o navigare în biblioteca completă. */
-.home-view-all-cta { min-height: 52px; border: 2px solid #c9fff4 !important; box-shadow: 0 0 0 2px rgba(103,228,207,.18), 0 12px 28px rgba(0,0,0,.28); }
 
 /* Preview v3: cele doua decizii (Pastrez/Resping) raman late si in safe-area
    pe telefon — DOUA coloane egale, nu cinci: Album/Candidat/Anuleaza s-au
@@ -3738,28 +2252,6 @@ body:before {
   --lc-preview-line: rgba(15, 118, 110, .34);
 }
 
-:root[data-theme="light"] .lc-home-proof-item {
-  border-color: rgba(15,118,110,.22);
-  background: linear-gradient(145deg, rgba(20,184,166,.12), rgba(99,102,241,.10));
-}
-
-:root[data-theme="light"] .lc-home-proof-item strong,
-:root[data-theme="light"] .lc-home-proof-note { color: #25313a; }
-
-:root[data-theme="light"] .drawer-quick-btn {
-  color: #14151a !important;
-  background-image: linear-gradient(#eef0f3, #eef0f3), var(--accent-gradient) !important;
-  border-color: #c3c7d0 !important;
-}
-
-:root[data-theme="light"] .drawer-quick-btn svg,
-:root[data-theme="light"] .drawer-group-head,
-:root[data-theme="light"] .drawer-item,
-:root[data-theme="light"] .drawer-section-label { color: #14151a; }
-
-:root[data-theme="light"] .drawer-group-chevron,
-:root[data-theme="light"] .drawer-item-icon { color: #53565f; }
-
 :root[data-theme="light"] .home-sort-cta,
 :root[data-theme="light"] .home-recap-card,
 :root[data-theme="light"] .home-mini-chip { color: #14151a; background: #eef0f3; border-color: #c3c7d0; }
@@ -3773,8 +2265,6 @@ body:before {
 :root[data-theme="light"] .home-mini-lbl { color: #53565f; }
 
 :root[data-theme="light"] .review-desk-continue { color: #06100e !important; }
-
-:root[data-theme="light"] .tiktok-rail-label { color: #ffffff !important; text-shadow: 0 1px 5px #000 !important; }
 
 :root[data-theme="light"] .tiktok-sort .tiktok-caption-why { color: #ffffff; }
 
@@ -3794,9 +2284,6 @@ body:before {
   border-left-color: #dde0e6 !important;
 }
 
-:root[data-theme="light"] .drawer-head,
-:root[data-theme="light"] .drawer-head > span { color: #14151a !important; }
-
 :root[data-theme="light"] .trained-profile,
 :root[data-theme="light"] .drawer-pro-card {
   color: #14151a !important;
@@ -3811,11 +2298,7 @@ body:before {
 :root[data-theme="light"] .drawer-pro-copy b,
 :root[data-theme="light"] .drawer-pro-copy small { color: #14151a !important; }
 
-:root[data-theme="light"] .drawer-pro-action { color: #0f514b !important; border-color: #0f766e !important; background: #d9f4ef !important; }
-
 :root[data-theme="light"] .trained-profile-warn { color: #8a5200 !important; }
-
-:root[data-theme="light"] .drawer-about { color: #53565f !important; }
 
 
 
@@ -3829,8 +2312,6 @@ body:before {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 .drawer-pro-card.is-active .drawer-pro-copy em { color: var(--accent); }
-.drawer-pro-check { display: grid; place-items: center; color: var(--accent); }
-.drawer-pro-check svg { width: 22px; height: 22px; }
 
 /* Bara de decizie are acum doar doua celule (Pastrez/Resping, ambele 1fr) —
    nu mai e nevoie sa le fortam la aceeasi latime explicita ca in trecut
@@ -3898,24 +2379,8 @@ body:before {
 :root[data-theme="light"] .analysis-studio-find b { color: var(--text); }
 :root[data-theme="light"] .analysis-studio-find span { color: var(--text-dim); }
 :root[data-theme="light"] .analysis-studio-steps { color: var(--text-faint); }
-:root[data-theme="light"] .analysis-studio-cancel {
-  border-color: var(--line-strong);
-  color: var(--text-dim);
-}
 :root[data-theme="light"] .analysis-studio-glow { opacity: .45; }
-
-/* Cele trei carduri de valoare de pe ecranul gol: degradeul inchis devine o
-   tenta deschisa a acelorasi doua accente, iar textul urmeaza tema. */
-:root[data-theme="light"] .lc-home-proof-item {
-  border-color: rgb(var(--accent-rgb) / .3);
-  background: linear-gradient(145deg, rgb(var(--accent-rgb) / .12), rgb(var(--accent-2-rgb) / .1));
-}
-:root[data-theme="light"] .lc-home-proof-item strong { color: var(--text); }
-:root[data-theme="light"] .lc-home-proof-note { color: var(--text-dim); }
 :root[data-theme="light"] .empty .empty-cta-secondary { border-color: var(--line-strong); }
-:root[data-theme="light"] .empty-badge {
-  background-image: linear-gradient(145deg, var(--surface), var(--surface-2)), var(--accent-gradient);
-}
 
 
 /* Bara fara procent cunoscut (incarcarea modelelor): se plimba singura, ca sa
@@ -3931,18 +2396,6 @@ body:before {
 .analysis-studio-elapsed { margin: 2px 0 0; color: var(--desk-muted); font-size: .72rem; }
 @media (prefers-reduced-motion: reduce) {
   .analysis-studio-progress.is-indeterminate span { animation: none; width: 100%; }
-}
-
-
-/* Textul cardului Premium avea white-space: nowrap si se taia cu "…" chiar si
-   in romana (verificat in browser, ambele teme). Doua randuri incap in
-   inaltimea cardului si lasa loc si limbilor mai lungi. */
-.drawer-pro-copy b {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
-  line-height: 1.25;
 }
 
 /* ── Antetul Review Desk: doua defecte mostenite din stratarea din referinta ──
@@ -4081,14 +2534,8 @@ body:before {
 /* Fundalul lor (#ffffff06) e practic invizibil pe tema luminoasa. */
 :root[data-theme="light"] .top-actions .icon-btn { background: var(--surface-2); border-color: var(--line); }
 
-/* Zona de atingere ajunge la 44x44 fara ca butonul sa creasca vizual: pe un
-   toast plutitor, un buton desenat mai mare ar inghesui textul. */
-.toast-close { position: relative; }
-.toast-close::after { content: ''; position: absolute; inset: -6px; }
-
 /* Actiuni-text care ramaneau sub prag pe inaltime. */
 .review-desk-reset { min-height: 44px; }
-.export-cta { min-height: 44px; }
 
 /* Jumatatea violeta a logo-ului: stratul de concept inlocuieste gradientul cu
    #a18bff fix, care pe fundal deschis da 2,51:1 la 19,8px bold — sub minimul
@@ -4117,23 +2564,6 @@ body:before {
   font-weight: 800;
 }
 .ghost.export-cta .export-cta-count { background: rgb(var(--accent-rgb) / .22); color: var(--accent-text); }
-@media (max-width: 520px) {
-  .export-cta-label { display: none; }
-  .top-actions .export-cta {
-    width: 44px;
-    min-width: 44px;
-    padding: 0;
-    justify-content: center;
-    position: relative;
-  }
-  .top-actions .export-cta .export-cta-count {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    margin: 0;
-    border: 2px solid var(--bg);
-  }
-}
 
 
 /* ── Panoul Premium demonstreaza, nu enumera ──
@@ -4148,7 +2578,6 @@ body:before {
   gap: 12px;
   padding: 10px 0;
 }
-.premium-perk-demo + .premium-perk-demo { border-top: 1px solid var(--line); }
 .premium-proof { width: 128px; height: auto; display: block; }
 
 /* Vocabular comun tuturor miniaturilor: aceleasi grosimi si aceiasi tokeni,
@@ -4169,9 +2598,6 @@ body:before {
 .premium-proof .pp-accent-text { fill: var(--accent-text); }
 
 @media (max-width: 380px) {
-  /* Pe ecrane foarte inguste textul ar ramane pe doua cuvinte pe rand: miniatura
-     trece dedesubt, pe toata latimea, unde are si mai mult loc sa se citeasca. */
-  .premium-perk-demo { grid-template-columns: minmax(0, 1fr); }
   .premium-proof { width: 100%; max-width: 260px; }
 }
 
@@ -4350,41 +2776,7 @@ body:before {
   .grid .card-top-left { display: flex; }
   .grid .card-strip { display: flex; }
 }
-
-/* (2) Numarul de pe butonul de export tot nu se citea. Nu era doar taiat:
-   pastila avea 18px inaltime, text de 10,9px si fundal rgb(0 0 0 / .22)
-   peste un antet aproape negru — un disc intunecat cu o cifra in el, exact
-   ce se vede in captura. Si eticheta era ascunsa cu totul sub 520px, deci
-   butonul nu spunea nici ce face.
-   Numarul intra inapoi in buton, ca text propriu-zis: fara pozitionare
-   absoluta nu mai are ce sa taie, si mosteneste contrastul butonului.
-   Costa ~20px latime, care incap in antetul de un rand (masurat: randul de
-   actiuni are 219px disponibili si folosea 197px). */
-.export-cta-short { display: none; }
 @media (max-width: 520px) {
-  .top-actions .export-cta {
-    width: auto;
-    min-width: 44px;
-    padding-inline: 12px;
-    gap: 6px;
-  }
-  /* Cuvantul "Export" pleaca si el: sageata in jos plus cifra spun destul, mai
-     ales ca e singurul buton colorat din rand. Cei ~60px eliberati sunt exact
-     cei care fac loc numelui aplicatiei, mai jos. Textul complet ramane in
-     aria-label, deci cititoarele de ecran anunta in continuare "Exporta poze (N)". */
-  .export-cta-short { display: none; }
-  .top-actions .export-cta .export-cta-count {
-    position: static;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    min-width: 0;
-    height: auto;
-    font-size: .84rem;
-    font-weight: 800;
-    color: inherit;
-  }
   .export-cta .inline-icon { margin-right: 0; }
 
   /* Randul de actiuni nu incape langa NUMELE SCRIS al aplicatiei.
@@ -4513,18 +2905,6 @@ input[type="range"] { height: 44px; }
 /* Numarul de poze respinse era alb-albastrui (244,247,251) pe cardul deschis —
    1,01:1, adica invizibil. Doar perechea "selectate" avea culoare proprie. */
 :root[data-theme="light"] .review-desk-session-stat b { color: var(--text); }
-
-/* Etichetele barei de decizie erau albe cu umbra, scrise pentru vremea cand
-   pluteau peste poza. De cand se vad sub butoane, stau pe bara alba a temei
-   luminoase: alb pe alb, 1,09:1. */
-:root[data-theme="light"] .tiktok-rail-label {
-  color: #14151a !important;
-  text-shadow: none !important;
-}
-
-/* Numarul de cadru sta pe pastila lui intunecata in ambele teme, dar culoarea
-   textului se inversase odata cu tema: gri inchis pe gri inchis, 1,11:1. */
-.frame-no { color: #e8eaf0; }
 
 /* Indiciul de zoom si supratitlul de pe Review Desk stau amandoua peste o
    scena care ramane intunecata in ambele teme — deci si culoarea lor trebuie
@@ -4984,12 +3364,6 @@ input[type="search"] { min-height: 44px; }
       luminoasa, deci il aducem la un gri deschis, ca celelalte panouri. */
 :root[data-theme="light"] .edit-scrim { background: rgb(226 228 234 / .86); }
 
-/* 2. "Auto" e scris cu accentul (turcoaz) pe fundal deschis: 1,86:1, cel mai
-      slab contrast din toata aplicatia. Butonul ramane recunoscibil dupa
-      bordura si fundalul lui, dar textul trece pe o nuanta care se citeste. */
-:root[data-theme="light"] .edit-auto-btn { color: #0f766e; border-color: #0f766e59; }
-:root[data-theme="light"] .edit-auto-btn:not(:disabled):hover { border-color: #0f766e; }
-
 /* ── Sortarea rapida: contorul si inchiderea, peste o poza ──
    Raportat direct de utilizator, cu zona incercuita: "1/77" e alb la 70% pus
    direct pe fotografie. Peste un cadru intunecat se citea; peste unul deschis
@@ -5068,44 +3442,13 @@ input[type="search"] { min-height: 44px; }
       de "de verificat" pe fundalul lui la 18%: 4:1, sub pragul de 4,5.
       Aceeasi culoare, dusa mai in intuneric doar cat sa treaca. */
 :root[data-theme="light"] .rescue-fix-tag { color: #6b5200; }
-
-/* ── Copii identice ──
-   Copia pastrata trebuie sa se distinga instant de cele care pleaca: e verde si
-   marcata, restul sunt sterse ca ton. Fara asta, un rand de sase miniaturi
-   identice nu spune nimic despre ce se intampla la apasarea butonului. */
-.dupe-summary { margin: 4px 0 10px; }
-.dupe-summary b { font-size: .95rem; color: var(--text); }
 .dupe-set h3 { margin-bottom: 2px; }
-.dupe-strip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 8px 0 10px; }
-.dupe-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.dupe-cell em {
-  display: inline-flex; align-items: center; gap: 3px;
-  font-style: normal; font-size: .6rem; font-weight: 700;
-  color: var(--pick-text, var(--pick));
-}
-.dupe-thumb { width: 54px; height: 54px; border-radius: 9px; object-fit: cover; opacity: .55; }
 .dupe-thumb.keep {
   opacity: 1;
   outline: 2px solid var(--pick);
   outline-offset: 1px;
 }
 .dupe-thumb.empty { display: block; background: var(--surface-2); }
-.dupe-more { color: var(--text-dim); font-size: .7rem; align-self: center; }
-.dupe-apply { width: 100%; min-height: 48px; margin-top: 6px; }
-
-/* X-ul de pe notificare avea 32x32 desenati. Trece de pragul AA de 24px
-   (WCAG 2.5.8), deci fusese lasat asa — dar pe telefon, cu degetul, 32 e
-   fitil, si e singurul mod de a inchide o notificare inainte de cele 10
-   secunde. Zona de atingere creste la 44 fara ca butonul sa creasca: patratul
-   desenat ramane 32, doar suprafata care raspunde e mai mare. */
-.toast-close { position: relative; }
-.toast-close::after {
-  content: '';
-  position: absolute;
-  top: 50%; left: 50%;
-  width: 44px; height: 44px;
-  transform: translate(-50%, -50%);
-}
 
 /* Butonul de export video din prezentare, cat timp inregistreaza: arata
    procentul si e in acelasi timp butonul de oprire. Un buton separat de anulare
@@ -5169,38 +3512,12 @@ input[type="search"] { min-height: 44px; }
   background: linear-gradient(135deg, #4a3885a8, #17142ff2 62%);
   box-shadow: 0 14px 30px -22px rgb(156 124 255 / .8), inset 0 1px 0 rgb(255 255 255 / .07);
 }
-.drawer-pro-card::after {
-  content: "";
-  position: absolute;
-  inset: -40% -10% auto auto;
-  width: 160px;
-  height: 160px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(180 150 255 / .28), transparent 68%);
-  pointer-events: none;
-}
 .drawer-pro-card.is-active {
   background: linear-gradient(135deg, #17494487, #12191ef2 62%);
   box-shadow: 0 14px 30px -22px rgb(101 224 203 / .7), inset 0 1px 0 rgb(255 255 255 / .07);
 }
 .drawer-pro-card.is-active::after {
   background: radial-gradient(circle, rgb(101 224 203 / .22), transparent 68%);
-}
-.drawer-pro-copy b {
-  font-size: .84rem;
-  font-weight: 750;
-  letter-spacing: -.01em;
-}
-/* Eticheta de deasupra e scrisa cu <em>, nu cu <small> — regula veche de mai
-   sus (.drawer-pro-copy small) nu prindea nimic, deci eticheta ramanea pe
-   stilul de baza. */
-.drawer-pro-copy em {
-  color: #bbaeff;
-  font-family: var(--mono);
-  font-size: .61rem;
-  font-style: normal;
-  font-weight: 800;
-  letter-spacing: .12em;
 }
 .drawer-pro-card.is-active .drawer-pro-copy em { color: var(--atelier-teal); }
 
@@ -5239,45 +3556,6 @@ input[type="search"] { min-height: 44px; }
 :root[data-theme="light"] .metric-fold-body .detail-exif-row + .detail-exif-row { border-top-color: rgb(10 20 30 / .07); }
 .metric-fold-body .detail-exif-row dt { flex: 0 0 auto; }
 .metric-fold-body .detail-exif-row dd { font-weight: 650; }
-
-
-/* ═══════════════════════════════════════════════════════════════════════
-   EDIT STUDIO — coaja refacuta dupa testarea pe telefon
-   ("editorul foto e grav, nu se vede nimic, nu ai cum sa lucrezi asa cu el")
-
-   Ce manca ecranul inainte, masurat: antet cu titlu (70px) + rand de actiuni
-   (60px) + randul de unelte rupt pe DOUA randuri fiindca grila era pe cinci
-   coloane pentru sase unelte (110px) = 240px de crom, plus o poza plafonata
-   rigid la 44vh. Din ce ramanea, sliderele incepeau sub marginea ecranului.
-
-   Acum: o bara subtire sus (56px, inchide · titlu · Auto · Reseteaza), poza
-   ia tot ce ramane pana la plafonul ei, si controalele stau JOS, unde ajunge
-   degetul — mai intai panoul uneltei active, apoi randul celor sase unelte.
-   ═══════════════════════════════════════════════════════════════════════ */
-
-.edit-topbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-}
-.edit-topbar-title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  font-size: .92rem;
-  font-weight: 750;
-  letter-spacing: -.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.edit-topbar-actions {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .edit-topbar-actions .small-btn {
   min-height: 44px;
   display: inline-flex;
@@ -5285,17 +3563,6 @@ input[type="search"] { min-height: 44px; }
   justify-content: center;
   gap: 6px;
   padding: 0 13px;
-}
-.edit-topbar .edit-auto-btn {
-  border-color: rgb(var(--accent-rgb) / .5);
-  background: rgb(var(--accent-rgb) / .14);
-  color: var(--text);
-  font-weight: 750;
-}
-.edit-topbar-reset:disabled { opacity: .4; }
-
-.edit-wide-actions {
-  display: grid;
 }
 .edit-wide-actions .small-btn {
   min-height: 44px;
@@ -5313,105 +3580,10 @@ input[type="search"] { min-height: 44px; }
      deci ele trebuie scazute explicit — restul aplicatiei o face deja peste tot
      (vezi env(safe-area-inset-*) in styles.css). */
   .edit-scrim { padding: 0; }
-  .edit-modal {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: none;
-    height: 100dvh;
-    max-height: 100dvh;
-    padding: var(--safe-top) 0 var(--safe-bottom);
-    gap: 0;
-    border: none;
-    border-radius: 0;
-    overflow: hidden;
-  }
-  .edit-modal > .edit-topbar {
-    flex: 0 0 auto;
-    padding: 0 6px;
-    border-bottom: 1px solid var(--line);
-  }
 
   /* Trei zone, ca in Lightroom/Snapseed/Photoshop mobil: bara de sus, scena cu
      fotografia, doc-ul de jos. Doar doc-ul are voie sa scroleze pe dinauntru;
-     nimic nu poate impinge altceva afara din ecran. */
-  .edit-body {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    gap: 0;
-    padding: 0;
-    overflow: hidden;
-  }
-
-  .edit-stage-area {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-    display: grid;
-    /* DOUA randuri, explicit: poza ia ce ramane, butonul "tine apasat" isi ia
-       intai inaltimea lui. Cu randuri automate, poza (pana la 44dvh) umplea
-       toata scena si butonul cadea sub marginea de jos, unde `overflow: hidden`
-       de mai jos il taia complet — raportat de utilizator: "la editor nu se
-       vede comparare inainte, dupa". Randul al doilea ramane de 0px cat timp
-       butonul nu se randeaza, deci nu strica nimic pe o poza neatinsa. */
-    grid-template-rows: minmax(0, 1fr) auto;
-    place-items: center;
-    padding: 10px 12px;
-    /* Lupa (zoom cu doua degete) mareste invelisul pozei peste marginile scenei
-       — fara asta, imaginea marita ar da peste bara de sus si peste doc. */
-    overflow: hidden;
-  }
-
-  .edit-canvas-wrap {
-    max-width: 100%;
-    /* Mai mica decat inainte, la cererea directa a utilizatorului ("probabil
-       trebuie poza lasata mai mica"): asa incap sub ea doua-trei randuri de
-       slidere fara sa scrolezi, ca in Lightroom mobil. Ramane un PLAFON —
-       cutia isi pastreaza raportul fotografiei, de care depind manerele de
-       decupare si punctele de retus. */
-    /* `min(...)`, nu doar 44dvh: randul din grid poate fi mai mic decat atat
-       (ecran scurt, tastatura deschisa), si atunci poza trebuie sa incapa in
-       randul EI, nu sa dea peste butonul de dedesubt. `min-height: 0` anuleaza
-       cei 260px din regula de baza, care altfel ar forta exact acea revarsare. */
-    max-height: min(44dvh, 100%);
-    min-height: 0;
-    box-shadow: 0 10px 18px -12px rgb(0 0 0 / 0.6);
-  }
-
-  .edit-dock {
-    flex: 0 0 auto;
-    /* Masurat in browser: doc-ul avea 516px pe un ecran de 412, si cinci slidere
-       erau taiate de marginea din dreapta — exact ce se vede in captura
-       utilizatorului, unde bara de Contrast iese din ecran.
-       `min-width: 0` NU e de ajuns aici: latimea doc-ului nu vine din micsorare
-       (pe axa principala, verticala, e flex:0 0 auto), ci din INTINDERE pe axa
-       transversala. Iar intr-un container flex pe coloana, inaltimea liniei pe
-       axa transversala e maximul dintre latimea containerului si latimea de
-       continut a elementelor — deci un continut mai lat umfla linia si, cu ea,
-       toti fratii intinsi. Singurul lucru care opreste asta e o latime data
-       explicit. */
-    width: 100%;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 46dvh;
-    padding: 10px 12px 8px;
-    border-top: 1px solid var(--line);
-    background: var(--surface);
-  }
-  /* Controalele scroleaza in doc; randul de unelte NU — el e ancora si ramane
-     mereu pe ecran, exact ca bara de unelte din aplicatiile de referinta. */
-  .edit-dock > .edit-sliders,
-  .edit-dock > .edit-crop-panel,
-  .edit-dock > .edit-tool-panel {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+  /* Controalele scroleaza in doc;
   .edit-dock > .histogram,
   .edit-dock > .edit-presets,
   .edit-dock > .edit-wide-actions,
@@ -5425,64 +3597,12 @@ input[type="search"] { min-height: 44px; }
   .edit-tool-panel,
   .edit-crop-panel { min-width: 0; }
   .edit-slider-row input[type="range"] { min-width: 0; width: 100%; }
-
-  /* O SINGURA coloana de slidere, ca in Lightroom mobil si Snapseed. Doua
-     coloane pe un telefon dau bare de ~180px, pe care degetul nu poate regla
-     fin nimic — cerinta directa a utilizatorului: "sliderele mai accesibile".
-     Doc-ul scroleaza pe dinauntru, deci nu se pierde nimic. */
-  .edit-sliders,
-  .edit-slider-group { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
-  .edit-dock > .edit-presets { margin: 0; }
-  .edit-dock > .edit-tools { margin-bottom: 0; }
-  /* Latimea controalelor nu se mai leaga de latimea pozei: pe un cadru portret
-     ingust, sliderele ajungeau la jumatate de ecran degeaba. */
-  .edit-sliders,
-  .edit-crop-panel,
-  .edit-tool-panel { max-width: none; }
-
-  /* Sase unelte pe un rand ingust: textul mai mic, dar tinta ramane 44px. */
-  .edit-tool { font-size: .66rem; padding: 0 2px; }
 }
 
 
 /* ── Panoul "Mai multe filtre": trei grupe cu nume, nu o gramada de pastile ──
    Utilizatorul l-a respins explicit ("nu imi plac cum se vad, cum sunt
-   grupate"). Corpul devine o coloana de grupe; pastilele se aseaza in randuri
-   doar in interiorul grupei lor. */
-.more-filters-menu-body {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 14px;
-}
-.more-filters-group {
-  display: grid;
-  gap: 7px;
-}
-.more-filters-group-head {
-  color: var(--text-faint);
-  font-size: .6rem;
-  font-weight: 800;
-  letter-spacing: .13em;
-}
-.more-filters-group-body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.more-filters-divider { flex-basis: auto; margin: 4px 0 0; }
-.more-filters-danger { align-self: start; }
-
-/* Eticheta filtrului activ din randul principal. Restul pastilelor raman doar
-   iconita plus numarul, ca randul sa nu ceara scroll orizontal. */
-.chip-label {
-  max-width: 11ch;
-  overflow: hidden;
-  font-size: .74rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+   grupate"). Corpul devine o coloana de grupe;
 
 
 /* ── Bara de filtre a bibliotecii ──
@@ -5499,69 +3619,10 @@ input[type="search"] { min-height: 44px; }
   gap: 6px;
 }
 
-.filters-status {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  /* Marginea din dreapta a grupului nu se lipeste de linia despartitoare cand
-     continutul chiar se trage lateral. */
-  scroll-padding-right: 8px;
-}
-.filters-status::-webkit-scrollbar { display: none; }
-.filters-status > * { flex: 0 0 auto; }
-
-.filters-actions {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-left: 7px;
-  margin-left: 1px;
-  border-left: 1px solid var(--line);
-}
-:root[data-theme="light"] .filters-actions { border-left-color: rgb(10 20 30 / .14); }
-
 /* Zona de stari e o singura suprafata: pastilele din ea nu mai au fiecare
    propriul chenar, ci se disting prin fundal — tiparul de control segmentat. */
 .filters-status .chip { box-shadow: none; }
-
-
-/* ── Bara de unelte a editorului: iconita deasupra numelui ──
-   Tiparul din Lightroom mobil si Snapseed. Sase cuvinte mici, unul langa altul,
-   fara niciun semn vizual, se citeau ca o lista de linkuri. */
-.edit-tool {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 52px;
-}
-.edit-tool-icon {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-}
-.edit-tool-icon svg { width: 100%; height: 100%; }
-.edit-tool-label {
-  max-width: 100%;
-  overflow: hidden;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .edit-tool.active .edit-tool-icon { color: var(--accent-text, var(--accent)); }
-
-
-/* Fotografia din editor cat timp e marita: fara tranzitie (ar ramane in urma
-   degetelor) si fara text selectabil. */
-.edit-canvas-wrap { touch-action: none; }
 
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -5629,60 +3690,8 @@ input[type="search"] { min-height: 44px; }
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-
-/* ── Randul de filtru ── */
-.filter-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.filter-row {
-  width: 100%;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 13px;
-  color: var(--text);
-  background: none;
-  font-size: .92rem;
-  font-weight: 600;
-  text-align: left;
-}
-.filter-row:disabled { opacity: .4; }
 .filter-row.active { background: rgb(var(--accent-rgb) / .16); }
-.filter-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.filter-row-icon {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  color: var(--text-dim);
-}
-.filter-row-icon svg { width: 100%; height: 100%; }
 .filter-row.active .filter-row-icon { color: var(--accent-text, var(--accent)); }
-.filter-row-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.filter-row-count {
-  flex: 0 0 auto;
-  color: var(--text-faint);
-  font-size: .82rem;
-  font-variant-numeric: tabular-nums;
-}
-.filter-row-check {
-  flex: 0 0 auto;
-  width: 17px;
-  height: 17px;
-  color: var(--accent-text, var(--accent));
-}
 
 /* Butonul care deschide foaia isi spune numele: un "..." singur in coltul din
    dreapta nu spunea nimanui ce e acolo. */
@@ -5692,87 +3701,15 @@ input[type="search"] { min-height: 44px; }
 
 /* ── Bara de filtre, forma a treia ──
    Pe bara raman doar starile plus o singura usa spre restul. Numele se scrie pe
-   starea aleasa; celelalte raman iconita si numar, deci randul incape intreg si
-   nu mai scroleaza — inainte zona care scrola taia pastila activa prin mijlocul
-   cuvantului. */
-.filters-status { overflow: visible; }
+   starea aleasa;
 .filters-status .chip { flex: 0 0 auto; }
-
-/* Randul cautarii tine acum doua lucruri: campul, si usa spre restul filtrelor.
-   "Filtre" statea pe randul de stari si ii manca ~70px — exact cat lipsea ca
-   numele starii alese sa incapa intreg (raportat cu trei capturi: "Selec...",
-   "Respi...", "De ve...", toate taiate la aceeasi latime, adica pastila activa
-   era stransa de flex, nu de vreun plafon).
-   Campul de cautare avea oricum toata latimea si jumatate din ea goala. Acum
-   cele doua randuri isi impart altfel spatiul: starile primesc tot randul lor,
-   iar usa spre filtre sta langa cautare, unde era loc. */
-.library-search {
-  margin: 0 5px 10px;
-  padding: 5px;
-  border-radius: 14px;
-  background: #14161df0;
-  box-shadow: 0 10px 30px -22px #000;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-:root[data-theme="light"] .library-search { background: var(--surface); box-shadow: none; border: 1px solid var(--line); }
 .library-search .search-field { flex: 1 1 auto; min-width: 0; width: auto; min-height: 46px; margin: 0; }
-/* In randul de stari avea o linie despartitoare la stanga; aici nu mai desparte
-   nimic — e al doilea element dintr-un rand de doua. */
-.library-search .filters-actions { border-left: none; padding-left: 0; margin-left: 0; }
+/* In randul de stari avea o linie despartitoare la stanga;
 .library-search .filters-actions .chip { min-height: 46px; }
-
-/* ── Reglaje in foaia de filtre ──
-   Rating, sortare si interval de date au coborat din bara in foaie: acolo au
-   loc sa aiba fiecare o eticheta deasupra, in loc sa fie sapte cutii inghesuite
-   pe un rand din care doua ies din ecran. */
-.filter-field {
-  display: grid;
-  gap: 5px;
-  padding: 6px 2px;
-}
-.filter-field-label {
-  color: var(--text-faint);
-  font-size: .68rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-}
-.filter-field select,
-.filter-field input[type="date"] {
-  width: 100%;
-  min-height: 46px;
-}
-.filter-field-pair {
-  display: flex;
-  gap: 8px;
-}
-.filter-field-pair select { flex: 1 1 auto; min-width: 0; }
 .filter-field-pair .sort-dir { flex: 0 0 auto; min-width: 52px; justify-content: center; }
-
-.filter-reset-btn {
-  width: 100%;
-  min-height: 48px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  color: var(--text-dim);
-  background: none;
-  font-size: .88rem;
-  font-weight: 700;
-}
-
-
-/* Randul de stari nu scroleaza si nu taie: daca eticheta starii alese chiar nu
-   incape (limbi mai lungi, ecrane foarte inguste), se scurteaza cu "..." — o
-   taiere curata, nu o pastila retezata la jumatatea cuvantului. */
-.filters-status { overflow: hidden; }
 .filters-status .chip.active { flex: 0 1 auto; min-width: 0; }
 /* Fara plafon fix aici. `.chip-label` are unul de 11ch in regula de baza, pus
-   pe vremea cand randul tinea si "Filtre"; ramane bun pentru orice alta bara,
-   dar in randul de stari taia "De verificat" chiar si cand era loc. Ellipsisul
-   se pastreaza — doar ca acum se declanseaza din lipsa reala de spatiu, prin
-   flex, nu dintr-o cifra scrisa cu mana. */
-.filters-status .chip-label { max-width: none; margin-left: 2px; }
+   pe vremea cand randul tinea si "Filtre";
 /* Iconita si numele nu se ating: pastilele compacte au gap 0 in tema, iar acolo
    unde apare si un nume el are nevoie de aer. */
 .filters-status .chip.chip-compact.active { gap: 6px; padding-right: 10px; }
@@ -5853,17 +3790,6 @@ input[type="search"] { min-height: 44px; }
   border: 1px solid var(--border);
   color: var(--text);
 }
-.ai-degraded-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  /* overflow:hidden ar anula min-size-ul automat al unui element flex si ar
-     strivi textul — vezi aceeasi capcana documentata la .metric-fold. */
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.ai-degraded-text strong { font-size: .95rem; }
-.ai-degraded-text span { font-size: .82rem; color: var(--text-dim); line-height: 1.45; }
 .notice.ai-degraded .ghost { flex: 0 0 auto; min-height: 44px; align-self: center; }
 
 @media (max-width: 520px) {
@@ -5990,16 +3916,6 @@ input[type="search"] { min-height: 44px; }
   touch-action: manipulation;
 }
 .edit-hold-btn.on { background: rgb(var(--accent-rgb) / .85); color: #06100e; }
-
-/* Ce foloseste bokeh-ul ca sa separe omul de fundal, spus sub slider.
-   Cand raspunsul e "nimic", tonul trece pe avertisment: sliderul chiar nu are
-   ce face pe poza aceea, si e mai bine spus decat lasat sa para stricat. */
-.edit-bokeh-note {
-  margin: 2px 0 0;
-  font-size: .72rem;
-  line-height: 1.35;
-  color: var(--text-dim);
-}
 .edit-bokeh-note.warn { color: var(--warn, #e0a33e); }
 
 
@@ -6097,10 +4013,6 @@ body::after {
 @keyframes riseIn {
   from { opacity: 0; transform: translate3d(0, 9px, 0); }
   to   { opacity: 1; transform: none; }
-}
-.rise-in {
-  animation: riseIn .42s cubic-bezier(.22,.9,.3,1) both;
-  animation-delay: calc(min(var(--i, 0), 10) * 26ms);
 }
 
 /* ── Randurile din meniu ──
@@ -6286,43 +4198,6 @@ button:disabled,
   display: inline-flex;
   flex: 0 0 auto;
 }
-.edit-preset-mine {
-  padding-right: 26px;
-  border-color: rgb(var(--accent-rgb) / .35);
-}
-.edit-preset-mine::before {
-  content: "";
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--atelier-teal);
-  vertical-align: middle;
-}
-/* Stergerea sta PESTE pastila, la dreapta. Tinta ei e mica pe ecran, dar zona
-   de atingere e de 28px si nu se suprapune peste jumatatea din stanga, unde
-   cade degetul cand omul vrea sa aplice stilul, nu sa-l stearga. */
-.edit-preset-del {
-  position: absolute;
-  top: 50%;
-  right: 2px;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 28px;
-  border-radius: 8px;
-  color: var(--text-faint);
-  background: transparent;
-}
-.edit-preset-del svg { width: 13px; height: 13px; }
-.edit-preset-del:hover { color: var(--atelier-coral); background: rgb(255 118 111 / .12); }
-.edit-preset-save {
-  border-style: dashed;
-  color: var(--text-dim);
-}
 
 /* ── Curba de calibrare din Perspective ──
    Doua bare per banda de scor: cat prezice motorul si cat s-a intamplat. Cand
@@ -6361,24 +4236,6 @@ button:disabled,
 .calibration-legend { display: flex; align-items: center; gap: 6px; margin: 0; }
 .calibration-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .calibration-legend i + * { margin-right: 8px; }
-
-/* Valoarea curenta a unui rand de meniu, la dreapta — aceeasi asezare ca la
-   selectorul de gen de deasupra, ca cele doua randuri sa se citeasca drept ce
-   sunt: aceeasi setare, vazuta din doua unghiuri. */
-.drawer-item-value {
-  margin-left: auto;
-  max-width: 46%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: .74rem;
-  color: var(--text-dim);
-}
-/* Blocul cu pastile, cand e deschis: fara iconita proprie si aliniat sub randul
-   care l-a deschis, nu ca inca o intrare de sine statatoare. */
-.drawer-item-block { grid-template-columns: 1fr; padding-left: 40px; }
-.drawer-item-block > .drawer-item-note,
-.drawer-item-block > .drawer-genre-opts { grid-column: 1; }
 
 
 /* ── Antetul editorului, cu patru actiuni ──
@@ -6553,52 +4410,12 @@ button:disabled,
   line-height: 1.5;
   color: var(--text-dim);
 }
-
-/* ── Cât de exigent să fie AI-ul (Meniu → Curățare AI) ──
-   Trei trepte, toate pe ecran deodata. Nu un <select> si nu un slider: cu doar
-   trei valori, o lista ascunsa ar cere doua atingeri ca sa afli macar ce
-   optiuni exista, iar un slider ar sugera o scara continua care nu exista.
-   Asa se vede dintr-o privire si unde esti, si intre ce alegi. */
-.drawer-strictness {
-  display: grid;
-  gap: 8px;
-  margin: 4px 0 10px;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.drawer-strictness-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-.drawer-strictness-pill {
-  display: grid;
-  gap: 2px;
-  padding: 9px 6px;
-  border-radius: 12px;
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px transparent;
-  color: var(--text-dim);
-  text-align: center;
-  transition: background .16s var(--ease), box-shadow .16s var(--ease), color .16s var(--ease);
-}
-.drawer-strictness-pill b { font-size: .76rem; font-weight: 700; color: var(--text); }
-/* Subtitlul e cel care face alegerea de la sine inteleasa ("pastreaza mai
-   multe" / "doar ce e clar bun") — de-aia ramane lizibil, nu decorativ. */
-.drawer-strictness-pill span { font-size: .6rem; line-height: 1.25; }
 .drawer-strictness-pill.is-on {
   background: rgb(var(--accent-rgb) / .13);
   box-shadow: inset 0 0 0 1.5px rgb(var(--accent-rgb) / .55);
   color: var(--accent-text);
 }
 .drawer-strictness-pill.is-on b { color: var(--accent-text); }
-.drawer-strictness-pill:active { transform: scale(.97); }
-.drawer-strictness-hint { margin: 0; font-size: .66rem; line-height: 1.45; color: var(--text-faint); }
-@media (prefers-reduced-motion: reduce) {
-  .drawer-strictness-pill { transition: none; }
-}
 
 /* ── "Cât de exigent e AI-ul", pe ecranul principal ──
    Trei coloane care se compara pe verticala: acelasi rand de nume, acelasi rand
@@ -6804,11 +4621,6 @@ button:disabled,
   padding-inline: 10px;
 }
 
-/* Randul cu versiunea, ultimul din Ajutor. Discret — nu e o functie, e o
-   informatie de care ai nevoie o data, cand raportezi ceva. */
-.drawer-version { color: var(--text-faint); font-size: .72rem; }
-.drawer-version .drawer-item-icon { opacity: .7; }
-
 /* Dovada cumulata din capul ecranului Premium (ui/LifetimeProof.tsx).
    Aceeasi gramatica vizuala ca blocul de timp din cardul de sesiune — caseta
    in culoarea "pastrat", cifra mare, baza mica dedesubt — fiindca spun acelasi
@@ -6919,13 +4731,6 @@ button:disabled,
   text-align: right;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.clip-result-hero {
-  display: block;
-  margin: 2px 0 12px;
-  font-size: clamp(1rem, 5vw, 1.2rem);
-  font-weight: 800;
-  color: var(--pick-text, var(--pick));
 }
 .clip-toggle {
   display: flex;
@@ -7101,13 +4906,6 @@ button:disabled,
 .fab {
   border: 1px solid var(--edge-strong);
 }
-
-/* ── Antetul ───────────────────────────────────────────────────────────────
-   Marca isi pastreaza culoarea, si e singura exceptie deliberata de la regula
-   "spectralul e al motorului": un logo E identitate, nu semnal. Nimeni nu
-   citeste sigla ca pe o masuratoare. Ce pleaca e haloul violet din jurul ei —
-   acela nu era identitate, era zgomot in coltul de sus al fiecarui ecran. */
-.brand-mark { box-shadow: none; }
 /* Insigna PRO ramane pe accent, cu culoarea ei. O stinsesem pe gri odata cu
    restul cromei, dar ea nu e croma: e o eticheta de produs, singura de pe
    ecran, si tine de identitate — la fel ca sigla de langa ea. Raportat de
@@ -7210,16 +5008,6 @@ button:disabled,
   letter-spacing: var(--track-micro);
 }
 .analysis-studio-steps span.active { color: var(--engine-ink); }
-
-/* ── Exportul ──────────────────────────────────────────────────────────────
-   Randurile de destinatie devin lespezi cu muchie, ca restul suprafetelor.
-   Iconita isi pastreaza accentul: acolo culoarea chiar deosebeste destinatiile
-   una de alta, deci face o treaba, nu decoreaza. */
-.export-dest-row {
-  background: var(--veil);
-  border: 1px solid var(--edge);
-}
-.export-dest-row:hover { border-color: var(--edge-strong); transform: none; }
 .export-dest-text span,
 .export-dest-count { color: var(--text-dim); }
 /* Plafonul lunar: ramane marcat, dar cu muchie, nu cu o tenta pe toata
