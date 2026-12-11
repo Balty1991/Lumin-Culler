@@ -2939,3 +2939,13 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 @media (max-width: 520px) { .lx-hero.compact > .lx-orb, .lx-hero.compact > :first-child:not(.lx-hero-text) { display: none; } }
 .lx-today .lx-decide-actions { flex-wrap: wrap; }
 .lx-today .lx-decide-actions .lx-btn { flex: 1 1 auto; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* Jurnalul de activitate al AI-ului (pagina „AI-ul tău"): faptele, una sub
+   alta, cu miniatura pozei; atingerea deschide poza. */
+.lx-journal-sub { color: var(--lx-dim); font-size: 13px; margin: 2px 0 10px; }
+.lx-journal-empty { color: var(--lx-dim); font-size: 14px; padding: 10px 0; }
+.lx-journal-list { display: grid; gap: 8px; }
+.lx-journal-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--lx-line); background: var(--lx-card); color: inherit; cursor: pointer; }
+.lx-journal-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: var(--lx-line); }
+.lx-journal-text { display: grid; gap: 2px; font-size: 14px; }
+.lx-journal-when { color: var(--lx-dim); font-size: 12px; }
