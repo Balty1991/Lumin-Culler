@@ -53,6 +53,19 @@ const EXPERIMENTAL_WEBGL_F16_TEXTURES = false;
  */
 export type LeanFaceMode = 'recognition' | 'enrollment';
 
+/**
+ * faceres (modelul din spatele lui `description`) e antrenat pe VGGFace2, sub
+ * licență non-comercială: greutățile lui intră DOAR în APK-ul de test, unde
+ * workflow-ul de debug setează VITE_FACERES=1 odată cu VITE_TEST_IDENTITY.
+ * În rest — PWA-ul public și orice build de release — fișierele nu se copiază,
+ * deci `description` rămâne oprit: altfel Human.js ar cere la fiecare analiză
+ * un model care nu există în pachet. Pe web, înrolarea și recunoașterea
+ * persoanelor prin Human.js nu mai au embedding; detecția, mesh-ul, emoția și
+ * obiectele nu sunt afectate. Decizia proprietarului, 11 dec. 2026.
+ */
+const FACERES_AVAILABLE =
+  (import.meta.env as { VITE_FACERES?: string }).VITE_FACERES === '1';
+
 const HUMAN_CONFIG: Partial<Config> = {
   // Models served locally from /public/models (copied from @vladmandic/human/models)
   // so the app works offline and on GitHub Pages without third-party CDNs.
@@ -68,7 +81,7 @@ const HUMAN_CONFIG: Partial<Config> = {
     mesh: { enabled: true },
     iris: { enabled: true },
     emotion: { enabled: true, minConfidence: 0.2 },
-    description: { enabled: true }   // produces the 1024-dim recognition embedding
+    description: { enabled: FACERES_AVAILABLE }   // produces the 1024-dim recognition embedding
   },
   body: { enabled: false },
   hand: { enabled: false },
