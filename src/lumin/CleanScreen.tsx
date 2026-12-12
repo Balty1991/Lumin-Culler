@@ -23,6 +23,9 @@ import { TrustReport } from './TrustReport';
  * poate elibera acum (poze în plus din serii + cele puse la „Nu azi”), apoi
  * uneltele care existau deja, adunate: serii, coș, capturi vechi, video.
  * Nimic nu se șterge de aici fără confirmarea omului; totul trece prin coșul galeriei.
+ * Redesign C+D (etapa 0): totalul e placa mare de accent, Housekeeping și
+ * Pozele neclare sunt plăci imediat sub ea, restul uneltelor rămân listă mai
+ * jos. Doar ordinea și prezentarea s-au schimbat.
  */
 export function CleanScreen() {
   const tr = useTr();
@@ -48,25 +51,45 @@ export function CleanScreen() {
   // nou la fiecare randare, iar memorările din carduri porneau de la zero de fiecare dată).
   const visible = useMemo(() => photos.filter(p => !p.aside), [photos]);
 
+  // Pastila plăcii mari: ecranul nu are o acțiune unică „începe curățenia"
+  // (totalul de sus adună poze din mai multe unelte, fiecare cu confirmarea
+  // ei), deci butonul derulează la prima unealtă — nu șterge nimic singur.
+  const scrollToTools = () => {
+    document.getElementById('rc-clean-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="lx-screen lx-clean">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.clean.title')}</h1></header>
       <PageIntro textKey="lx.page.clean.sub" />
-      {(sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && <section className="lx-clean-hero">
-        {sum.count > 0 && <span className="lx-eyebrow">{tr('lx.clean.heroEyebrow')}</span>}
-        {sum.count > 0 ? (
-          <>
-            <b>{sum.bytes > 0 ? formatBytes(sum.bytes, locale) : tr('lx.clean.heroCount', { count: sum.count })}</b>
-            <span>{tr('lx.clean.heroSub', { count: sum.count })}</span>
-          </>
-        ) : (
-          <>
-            <b>{tr('lx.clean.heroClean')}</b>
-            <span>{tr('lx.clean.heroCleanSub')}</span>
-          </>
-        )}
-      </section>}
+      {/* Redesign C+D, etapa 0 (P4): totalul eliberabil e placa mare de accent
+          (.rc-tile.span.accent), cu aceleași cifre și texte ca vechiul hero.
+          Pastila apare doar când e ceva de curățat și derulează la unelte. */}
+      {(sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && (
+        <div className="rc-tiles">
+          <div className="rc-tile span accent">
+            {sum.count > 0 ? (
+              <>
+                <span className="rc-lab">{tr('lx.clean.heroEyebrow')}</span>
+                <span className="rc-num">{sum.bytes > 0 ? formatBytes(sum.bytes, locale) : tr('lx.clean.heroCount', { count: sum.count })}</span>
+                <span className="rc-sub">{tr('lx.clean.heroSub', { count: sum.count })}</span>
+                <button type="button" className="rc-pill" onClick={scrollToTools}>{tr('lx.clean.start')}</button>
+              </>
+            ) : (
+              <>
+                <span className="rc-num">{tr('lx.clean.heroClean')}</span>
+                <span className="rc-sub">{tr('lx.clean.heroCleanSub')}</span>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
+      {/* Plăcile uneltelor (Housekeeping + Poze neclare) stau imediat sub placa
+          mare; restul uneltelor rămân sub ele, ca listă, în ordinea de azi. */}
+      <Housekeeping />
+      {/* Pozele neclare, unealtă separată (val 4): prag conservator, propune — nu șterge singură. */}
+      <BlurryClean />
       <WeeklyClean daily />
       <WeeklyClean />
       <BurstTidy photos={visible} />
@@ -74,9 +97,6 @@ export function CleanScreen() {
           diferența): BurstTidy arată fiecare serie cu ziua ei și alegi ce rămâne. */}
       <CleanupCard photos={visible} />
       <FolderClean />
-      <Housekeeping />
-      {/* Pozele neclare, unealtă separată (val 4): prag conservator, propune — nu șterge singură. */}
-      <BlurryClean />
       <VideoCleanup />
       <RecentlyTrashed />
       <FreedCard />

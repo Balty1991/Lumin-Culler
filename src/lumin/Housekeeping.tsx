@@ -17,11 +17,15 @@ import { monthStart } from './coverage';
  * lumin/Housekeeping.tsx
  * Curățenia pe care o face Lumi pentru tine:
  * - lunară: ce a rămas la „Nu azi” în lunile trecute, cu spațiul pe care îl eliberezi;
- * - rânduri separate, fiecare cu acțiunea lui: duplicatele DOVEDITE identice
+ * - acțiuni separate, fiecare cu locul ei: duplicatele DOVEDITE identice
  *   (SHA-256) se scot dintr-o atingere; copiile fără dovadă și cele apropiate
  *   au rândul lor de revizuire (le privești, nu se scot în masă); capturile de
- *   ecran mai vechi de 30 de zile au rândul lor. Nimic din ce ai păstrat nu
+ *   ecran mai vechi de 30 de zile au acțiunea lor. Nimic din ce ai păstrat nu
  *   intră aici.
+ * Redesign C+D (etapa 0): Duplicatele și Capturile se afișează ca plăci
+ * (.rc-tile, placa întreagă e butonul); luna trecută și „De verificat" rămân
+ * rânduri-listă sub plăci. Doar prezentarea s-a schimbat — mulțimile,
+ * acțiunile și poarta de certitudine sunt aceleași.
  * Totul trece prin confirmarea Android și ajunge în coșul galeriei.
  */
 const DAY = 86_400_000;
@@ -128,8 +132,32 @@ export function Housekeeping() {
   };
 
   return (
-    <section className="lx-section lx-housekeeping">
+    <section className="lx-section lx-housekeeping" id="rc-clean-tools">
       <div className="lx-section-head"><h2>{tr('lx.clean.title')}</h2></div>
+      {/* Redesign C+D, etapa 0 (P4): Duplicatele și Capturile sunt PLĂCI
+          (.rc-tiles) — placa întreagă e butonul și face exact ce făcea butonul
+          rândului: același cleanRow, aceeași poartă Premium, același coș prin
+          dialogul Android. Cifra mare e spațiul eliberabil al categoriei,
+          subtextul e fraza de număr a vechiului rând. „De verificat" și luna
+          trecută rămân rânduri-listă, sub plăci. */}
+      {(dupeRow.length > 0 || shotRow.length > 0) && (
+        <div className="rc-tiles">
+          {dupeRow.length > 0 && (
+            <button type="button" className="rc-tile" disabled={busy} onClick={() => cleanRow(dupeRow)}>
+              <span className="rc-num">{formatBytes(bytes(dupePhotos), locale)}</span>
+              <span className="rc-lab">{tr('lx.clean.dupes.title')}</span>
+              <span className="rc-sub">{tr('lx.clean.dupes', { count: dupes.length })}</span>
+            </button>
+          )}
+          {shotRow.length > 0 && (
+            <button type="button" className="rc-tile" disabled={busy} onClick={() => cleanRow(shotRow)}>
+              <span className="rc-num">{formatBytes(bytes(shotPhotos), locale)}</span>
+              <span className="rc-lab">{tr('lx.clean.shots.title')}</span>
+              <span className="rc-sub">{tr('lx.clean.shots', { count: shotRow.length })}</span>
+            </button>
+          )}
+        </div>
+      )}
       {month && month.list.length >= 3 && (
         <div className="lx-card lx-clean-row">
           <div>
@@ -139,15 +167,6 @@ export function Housekeeping() {
           <button className="lx-btn primary small" disabled={busy} onClick={() => void run(() => deleteRejectedPhotos(month.list.map(p => p.id)))}>{tr('lx.clean.go')}</button>
         </div>
       )}
-      {dupeRow.length > 0 && (
-        <div className="lx-card lx-clean-row">
-          <div>
-            <b>{tr('lx.clean.dupes.title')}</b>
-            <span>{tr('lx.clean.dupes', { count: dupes.length })} · {formatBytes(bytes(dupePhotos), locale)}</span>
-          </div>
-          <button className="lx-btn ghost small" disabled={busy} onClick={() => cleanRow(dupeRow)}>{tr('lx.clean.go')}</button>
-        </div>
-      )}
       {reviewRow.length > 0 && (
         <div className="lx-card lx-clean-row">
           <div>
@@ -155,15 +174,6 @@ export function Housekeeping() {
             <span>{tr('lx.clean.reviewSub')}</span>
           </div>
           <button className="lx-btn ghost small" onClick={() => useLx.getState().openViewer(reviewRow, 0)}>{tr('lx.clean.reviewGo')}</button>
-        </div>
-      )}
-      {shotRow.length > 0 && (
-        <div className="lx-card lx-clean-row">
-          <div>
-            <b>{tr('lx.clean.shots.title')}</b>
-            <span>{tr('lx.clean.shots', { count: shotRow.length })} · {formatBytes(bytes(shotPhotos), locale)}</span>
-          </div>
-          <button className="lx-btn ghost small" disabled={busy} onClick={() => cleanRow(shotRow)}>{tr('lx.clean.go')}</button>
         </div>
       )}
       <BulkCleanButton />

@@ -39,13 +39,17 @@ export function BlurryClean() {
 
   return (
     <section className="lx-section">
-      <div className="lx-section-head"><h2>{tr('lx.blurry.title')}</h2></div>
-      <div className="lx-card lx-clean-row">
-        <div>
-          <b>{tr('lx.blurry.count', { count: proposals.length })}</b>
-          <span>{tr('lx.blurry.detail', { size: formatBytes(size, locale) })}</span>
-        </div>
-        <button className="lx-btn ghost small" disabled={busy} onClick={() => void go()}>{tr('lx.clean.go')}</button>
+      {/* Redesign C+D, etapa 0 (P4): unealta e o PLACĂ (.rc-tile) — placa
+          întreagă e butonul și face exact ce făcea butonul rândului: același
+          go(), aceeași poartă Premium, același coș prin dialogul Android.
+          Cifra mare e numărul de propuneri; explicația rândului rămâne
+          subtextul plăcii. Titlul rândului a devenit eticheta plăcii. */}
+      <div className="rc-tiles">
+        <button type="button" className="rc-tile" disabled={busy} onClick={() => void go()}>
+          <span className="rc-num">{proposals.length}</span>
+          <span className="rc-lab">{tr('lx.blurry.title')}</span>
+          <span className="rc-sub">{tr('lx.blurry.detail', { size: formatBytes(size, locale) })}</span>
+        </button>
       </div>
       <p className="lx-hint">{tr('lx.clean.safe')}</p>
     </section>

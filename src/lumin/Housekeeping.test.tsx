@@ -7,7 +7,7 @@ import { Housekeeping, splitJunkRows } from './Housekeeping';
 import { useLx } from './lxStore';
 
 /**
- * Housekeeping după compunerea B2+B3 (integrare val 4): rândurile sunt
+ * Housekeeping după compunerea B2+B3 (integrare val 4): acțiunile sunt
  * separate și poarta de certitudine se aplică peste ele.
  * - „Duplicate exacte”: DOAR grupurile dovedite identice (SHA-256 egal) —
  *   acțiunea lor trimite la coș doar copiile identice.
@@ -17,6 +17,9 @@ import { useLx } from './lxStore';
  * O poză care e și copie, și captură apare într-un singur loc (copiile au
  * întâietate). Titlurile sunt textele reale din dicționar (cheile au intrat
  * la integrare).
+ * Redesign C+D (etapa 0, P4): Duplicatele și Capturile sunt PLĂCI (.rc-tile,
+ * placa întreagă e butonul) — testele de mai jos apasă placa, nu un buton din
+ * rând; mulțimile trimise la coș sunt aceleași. „De verificat" rămâne rând.
  */
 const data = vi.hoisted(() => ({ photos: [] as PhotoView[] }));
 
@@ -95,25 +98,26 @@ async function setup() {
 }
 
 const rowOf = (title: string) => screen.getByText(title).closest('.lx-clean-row') as HTMLElement;
+const tileOf = (title: string) => screen.getByText(title).closest('.rc-tile') as HTMLElement;
 const idsOf = (call: number) => new Set(trashPhotos.mock.calls[call][0] as string[]);
 
 beforeEach(() => { trashPhotos.mockClear(); });
 
-describe('Housekeeping — rânduri separate + poarta de certitudine', () => {
-  it('arată rândurile, fiecare cu numărul și mărimea categoriei lui', async () => {
+describe('Housekeeping — plăci separate + poarta de certitudine', () => {
+  it('arată plăcile, fiecare cu numărul și mărimea categoriei lui', async () => {
     await setup();
-    const dupRow = rowOf('Duplicate exacte');
-    expect(dupRow.textContent).toContain('3 copii identice');
-    expect(dupRow.textContent).not.toContain('WhatsApp');
-    expect(dupRow.textContent).toContain('14 MB');
-    const shotRow = rowOf('Capturi de ecran vechi');
-    expect(shotRow.textContent).toContain('3 capturi de ecran mai vechi de 30 de zile');
-    expect(shotRow.textContent).toContain('9 MB');
+    const dupTile = tileOf('Duplicate exacte');
+    expect(dupTile.textContent).toContain('3 copii identice');
+    expect(dupTile.textContent).not.toContain('WhatsApp');
+    expect(dupTile.textContent).toContain('14 MB');
+    const shotTile = tileOf('Capturi de ecran vechi');
+    expect(shotTile.textContent).toContain('3 capturi de ecran mai vechi de 30 de zile');
+    expect(shotTile.textContent).toContain('9 MB');
   });
 
-  it('acțiunea de pe Duplicate atinge DOAR copiile dovedite identice', async () => {
+  it('placa Duplicate atinge DOAR copiile dovedite identice', async () => {
     await setup();
-    fireEvent.click(within(rowOf('Duplicate exacte')).getByRole('button', { name: 'Curăță' }));
+    fireEvent.click(tileOf('Duplicate exacte'));
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(1));
     expect(idsOf(0)).toEqual(new Set(['dupCopy1', 'dupCopy2', 'ovCopy']));
   });
@@ -127,18 +131,18 @@ describe('Housekeeping — rânduri separate + poarta de certitudine', () => {
     expect(trashPhotos).not.toHaveBeenCalled();
   });
 
-  it('acțiunea de pe Capturi atinge DOAR capturile care nu sunt copii', async () => {
+  it('placa Capturi atinge DOAR capturile care nu sunt copii', async () => {
     await setup();
-    fireEvent.click(within(rowOf('Capturi de ecran vechi')).getByRole('button', { name: 'Curăță' }));
+    fireEvent.click(tileOf('Capturi de ecran vechi'));
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(1));
     expect(idsOf(0)).toEqual(new Set(['shotA', 'shotB', 'ovKeep']));
   });
 
   it('acțiunile de coș sunt disjuncte; copia WhatsApp nu e în niciuna', async () => {
     await setup();
-    fireEvent.click(within(rowOf('Duplicate exacte')).getByRole('button', { name: 'Curăță' }));
+    fireEvent.click(tileOf('Duplicate exacte'));
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(1));
-    fireEvent.click(within(rowOf('Capturi de ecran vechi')).getByRole('button', { name: 'Curăță' }));
+    fireEvent.click(tileOf('Capturi de ecran vechi'));
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(2));
     const a = idsOf(0), b = idsOf(1);
     expect([...a].filter(id => b.has(id))).toEqual([]);
