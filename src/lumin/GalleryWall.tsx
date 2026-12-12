@@ -225,7 +225,7 @@ function WallEmpty({ query, filter, hasPhotos, searching }: { query: string; fil
     // secundă — exact secunda în care căutătorul renunță.
     if (searching) {
       return (
-        <div className="lx-empty-card lx-wall-empty">
+        <div className="lx-empty-card lx-wall-empty" role="status">
           <b>{tr('lx.search.looking', { query })}</b>
           <p>{tr('lx.search.lookingSub')}</p>
         </div>
@@ -716,7 +716,7 @@ const Tile = memo(function Tile({ p, index, span, delay, sharp, reveal, onOpen }
       onClick={e => { if (selecting) { haptic('tick'); useSelection.getState().toggle(p.id); } else onOpen.current(index, e.currentTarget); }}>
       <Thumb id={p.id} lqip={p.lqip} edits={p.edits} sharp={sharp} />
       {selecting && <span className={`lx-tile-check${picked ? ' on' : ''}`} aria-hidden="true">{picked ? '✓' : ''}</span>}
-      {p.status === 'selected' && <span className="lx-tile-star">★</span>}
+      {p.status === 'selected' && <span className="lx-tile-star" aria-hidden="true">★</span>}
       {p.status === 'rejected' && <span className="lx-tile-dot" title={tr('lx.wall.state.notToday')} />}
     </button>
   );

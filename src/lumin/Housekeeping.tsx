@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLxPhotos } from './useLxPhotos';
 import { db } from '../core/db';
-import { findExactDuplicates } from '../core/exactDuplicates';
+import { findExactDuplicates, identicalDuplicateSets } from '../core/exactDuplicates';
 import { findNearCopies } from '../core/nearCopies';
 import { formatBytes } from '../core/freedSpace';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
+import { useLx } from './lxStore';
 import { BulkCleanButton } from './BulkClean';
 import { photoTime } from './days';
 import { monthLabel } from './format';
@@ -16,12 +17,36 @@ import { monthStart } from './coverage';
  * lumin/Housekeeping.tsx
  * Curățenia pe care o face Lumi pentru tine:
  * - lunară: ce a rămas la „Nu azi” în lunile trecute, cu spațiul pe care îl eliberezi;
- * - „gunoi sigur”: capturi de ecran mai vechi de 30 de zile și copii identice
- *   ale aceleiași poze (păstrăm una). Nimic din ce ai păstrat nu intră aici.
+ * - rânduri separate, fiecare cu acțiunea lui: duplicatele DOVEDITE identice
+ *   (SHA-256) se scot dintr-o atingere; copiile fără dovadă și cele apropiate
+ *   au rândul lor de revizuire (le privești, nu se scot în masă); capturile de
+ *   ecran mai vechi de 30 de zile au rândul lor. Nimic din ce ai păstrat nu
+ *   intră aici.
  * Totul trece prin confirmarea Android și ajunge în coșul galeriei.
  */
 const DAY = 86_400_000;
 const bytes = (list: readonly PhotoView[]) => list.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
+
+/**
+ * Împărțirea pozelor de scos pe cele două rânduri, din aceleași mulțimi pe care
+ * le calcula rândul unic de dinainte (capturi vechi, copii identice, copii din
+ * mesaje) — nu se recalculează nimic altfel, doar se separă.
+ *
+ * REGULA DE APARTENENȚĂ: o poză apare într-un SINGUR rând. Copiile au
+ * întâietate: o captură care e și copia altei poze stă la Duplicate, nu la
+ * Capturi — rândul Capturi rămâne doar cu capturile care nu sunt copii ale
+ * nimănui. Uniunea celor două rânduri e exact mulțimea veche a „gunoiului
+ * sigur”, deci cele două acțiuni împreună scot aceleași poze ca înainte.
+ */
+export function splitJunkRows(
+  oldShotIds: readonly string[],
+  dupeIds: readonly string[],
+  chatCopyIds: readonly string[]
+): { dupeRow: string[]; shotRow: string[] } {
+  const dupeRow = [...new Set([...dupeIds, ...chatCopyIds])];
+  const inDupes = new Set(dupeRow);
+  return { dupeRow, shotRow: oldShotIds.filter(id => !inDupes.has(id)) };
+}
 
 export function Housekeeping() {
   const tr = useTr();
@@ -30,7 +55,9 @@ export function Housekeeping() {
   const deleteRejectedPhotos = useStore(s => s.deleteRejectedPhotos);
   const trashPhotos = useStore(s => s.trashPhotos);
   const [dupes, setDupes] = useState<string[]>([]);
-  const [chatCopies, setChatCopies] = useState<string[]>([]);
+  // Rândul de revizuire (val 4, regula B3): copii fără dovadă SHA-256 + copii
+  // apropiate — se privesc una câte una, nu se scot dintr-o atingere.
+  const [reviewIds, setReviewIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   // Lunile trecute: cea mai recentă lună încheiată cu poze la „Nu azi”.
@@ -59,24 +86,46 @@ export function Housekeeping() {
         capturedAt: p.capturedAt, importedAt: p.importedAt, status: p.status
       }));
       const sets = findExactDuplicates(candidates);
-      // Aceeași poză, recomprimată de WhatsApp & co. — rămâne originalul mare.
-      if (alive) setChatCopies(findNearCopies(candidates).flatMap(s => s.copyIds));
       const byId = new Map(photos.map(p => [p.id, p]));
       // Un grup care are o poză păstrată poate fi chiar albumul făcut de Lumi în
       // galerie (copii identice ale pozelor păstrate) — acela nu e gunoi.
-      const safe = sets.filter(s => ![s.keepId, ...s.duplicateIds].some(id => byId.get(id)?.status === 'selected'));
-      if (alive) setDupes(safe.flatMap(s => s.duplicateIds));
+      const noKept = (s: (typeof sets)[number]) => ![s.keepId, ...s.duplicateIds].some(id => byId.get(id)?.status === 'selected');
+      // REGULA B3: dintr-o atingere se scot DOAR grupurile dovedite identice
+      // (SHA-256 egal pe toți membrii). Restul grupurilor + copiile apropiate
+      // (aceeași poză recomprimată de WhatsApp & co.) merg la revizuire.
+      const identical = identicalDuplicateSets(sets, candidates).filter(noKept);
+      if (alive) setDupes(identical.flatMap(s => s.duplicateIds));
+      const rest = sets.filter(s => !identical.includes(s) && noKept(s)).flatMap(s => s.duplicateIds);
+      const near = findNearCopies(candidates).flatMap(s => s.copyIds);
+      if (alive) setReviewIds([...new Set([...rest, ...near])]);
     }).catch(() => {});
     return () => { alive = false; };
   }, [photos]);
 
   if (!isNativeMediaLibraryAvailable()) return null;
-  const junk = [...new Set([...oldShots.map(p => p.id), ...dupes, ...chatCopies])];
-  const junkPhotos = photos.filter(p => junk.includes(p.id));
+  const dupeRow = dupes;
+  const reviewRow = reviewIds.filter(id => !dupeRow.includes(id));
+  const { shotRow } = splitJunkRows(oldShots.map(p => p.id), dupes, reviewRow);
+  const dupePhotos = photos.filter(p => dupeRow.includes(p.id));
+  const shotPhotos = photos.filter(p => shotRow.includes(p.id));
   // Nimic de propus acum: rămâne curățenia pe criterii, la cerere.
-  if ((!month || month.list.length < 3) && !junk.length) return <section className="lx-section"><BulkCleanButton /></section>;
+  if ((!month || month.list.length < 3) && !dupeRow.length && !shotRow.length && !reviewRow.length) return <section className="lx-section"><BulkCleanButton /></section>;
 
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
+
+  // Aceeași acțiune ca pe vechiul rând unic, acum pe rândul apăsat: poarta
+  // Premium, mutarea în coș prin trashPhotos (cu confirmarea Android înăuntru)
+  // și socoteala curățeniei gratuite a lunii.
+  const cleanRow = (ids: string[]) => {
+    if (useStore.getState().gatePremium('cleanup')) return;
+    void run(async () => {
+      let used = false;
+      try {
+        const r = await trashPhotos(ids);
+        used = !r.cancelled && r.deleted > 0;
+      } finally { settleFreeCleanup(used); }
+    });
+  };
 
   return (
     <section className="lx-section lx-housekeeping">
@@ -90,22 +139,31 @@ export function Housekeeping() {
           <button className="lx-btn primary small" disabled={busy} onClick={() => void run(() => deleteRejectedPhotos(month.list.map(p => p.id)))}>{tr('lx.clean.go')}</button>
         </div>
       )}
-      {junk.length > 0 && (
+      {dupeRow.length > 0 && (
         <div className="lx-card lx-clean-row">
           <div>
-            <b>{tr('lx.clean.junk', { count: junk.length })}</b>
-            <span>{[oldShots.length ? tr('lx.clean.shots', { count: oldShots.length }) : '', dupes.length ? tr('lx.clean.dupes', { count: dupes.length }) : '', chatCopies.length ? tr('lx.clean.chatCopies', { count: chatCopies.length }) : ''].filter(Boolean).join(' · ')} · {formatBytes(bytes(junkPhotos), locale)}</span>
+            <b>{tr('lx.clean.dupes.title')}</b>
+            <span>{tr('lx.clean.dupes', { count: dupes.length })} · {formatBytes(bytes(dupePhotos), locale)}</span>
           </div>
-          <button className="lx-btn ghost small" disabled={busy} onClick={() => {
-            if (useStore.getState().gatePremium('cleanup')) return;
-            void run(async () => {
-              let used = false;
-              try {
-                const r = await trashPhotos(junk);
-                used = !r.cancelled && r.deleted > 0;
-              } finally { settleFreeCleanup(used); }
-            });
-          }}>{tr('lx.clean.go')}</button>
+          <button className="lx-btn ghost small" disabled={busy} onClick={() => cleanRow(dupeRow)}>{tr('lx.clean.go')}</button>
+        </div>
+      )}
+      {reviewRow.length > 0 && (
+        <div className="lx-card lx-clean-row">
+          <div>
+            <b>{tr('lx.clean.review', { count: reviewRow.length })}</b>
+            <span>{tr('lx.clean.reviewSub')}</span>
+          </div>
+          <button className="lx-btn ghost small" onClick={() => useLx.getState().openViewer(reviewRow, 0)}>{tr('lx.clean.reviewGo')}</button>
+        </div>
+      )}
+      {shotRow.length > 0 && (
+        <div className="lx-card lx-clean-row">
+          <div>
+            <b>{tr('lx.clean.shots.title')}</b>
+            <span>{tr('lx.clean.shots', { count: shotRow.length })} · {formatBytes(bytes(shotPhotos), locale)}</span>
+          </div>
+          <button className="lx-btn ghost small" disabled={busy} onClick={() => cleanRow(shotRow)}>{tr('lx.clean.go')}</button>
         </div>
       )}
       <BulkCleanButton />
