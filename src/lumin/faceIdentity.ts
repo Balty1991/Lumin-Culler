@@ -406,7 +406,13 @@ export async function unsureFaces(personName: string, limit = 20): Promise<Unsur
   const key = personName.trim().toLowerCase();
   await db.analyses.each(a => {
     a.faces.forEach((f, faceIndex) => {
-      const auto = (f as { autoNamed?: boolean }).autoNamed;
+      // „Numită de aplicație” are două forme, iar verificarea trebuie să le vadă pe amândouă:
+      // autoNameFaces pune `autoNamed`, dar potrivirea de la import/analiză
+      // (backgroundIdentity, nativeAnalysis) pune doar `similarity`, fără `autoNamed`.
+      // readSfaceFaces folosește deja definiția largă când exclude fețele din repere;
+      // cu doar `autoNamed`, „E X?” nu vedea exact fețele numite în tăcere la import —
+      // cele care ajung greșit în album fără să le poată verifica nimeni.
+      const auto = (f as { autoNamed?: boolean }).autoNamed === true || typeof f.similarity === 'number';
       if (!auto || (f.personName ?? '').trim().toLowerCase() !== key) return;
       out.push({ photoId: a.photoId, faceIndex, box: f.box, similarity: typeof f.similarity === 'number' ? f.similarity : 1 });
     });
@@ -422,6 +428,28 @@ export async function confirmFace(photoId: string, faceIndex: number): Promise<v
     if (!a || !f) return;
     delete f.autoNamed;
     delete f.similarity;
+    await db.analyses.put(a);
+  });
+}
+
+/**
+ * „Nu, nu e el/ea” spus unei fețe ÎNCĂ fără nume (sugestia „E tot X?”): respingerea
+ * se scrie pe față (`notPersonIds`), în baza de date, ca să o respecte și
+ * recunoașterea automată (scoreFace sare persoanele respinse), nu doar ecranul
+ * care a întrebat. Doar amintită local, respingerea era contrazisă mai târziu:
+ * când persoana căpăta repere noi, scorul feței putea trece pragul și
+ * autoNameFaces punea exact numele spus „nu”. Rezolvarea după nume, ca la
+ * unsureFaces/correctPersonFaces. O față deja numită nu se atinge aici —
+ * denumirea ei trece prin correctPersonFaces.
+ */
+export async function markNotPerson(photoId: string, faceIndex: number, personName: string): Promise<void> {
+  const person = useStore.getState().persons?.find(p => p.name.trim().toLowerCase() === personName.trim().toLowerCase());
+  if (!person) return;
+  await db.transaction('rw', db.analyses, async () => {
+    const a = await db.analyses.get(photoId);
+    const f = a?.faces[faceIndex] as ({ personId?: string | null; notPersonIds?: string[] } | undefined);
+    if (!a || !f || f.personId) return;
+    f.notPersonIds = [...new Set([...(f.notPersonIds ?? []), person.id])];
     await db.analyses.put(a);
   });
 }
