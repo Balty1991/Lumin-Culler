@@ -138,24 +138,55 @@ try {
     rpage = await wv.page(); await sleep(3000);
     await rdismiss();
   });
-  await rstep('azi-rezerva', async () => { await rnav('Today'); await sleep(3000); await rshot('azi-rezerva'); });
-  await rstep('sortare', async () => {
-    await rpage.mouse.wheel(0, 600); await sleep(1200);
-    await rpage.getByRole('button', { name: 'You decide', exact: true }).first().click({ timeout: 8000 });
-    await sleep(3500); await rshot('sortare');
-    const keep = rpage.getByRole('button', { name: 'Keep', exact: true });
-    for (let i = 0; i < 3; i++) { await keep.last().click({ timeout: 6000 }); await sleep(2200); }
+  // Răbdare: analiza celor 42 de poze ține firul principal ocupat minute întregi
+  // pe emulator; pașii obișnuiți ai turului expiră la 8 s exact din motivul ăsta.
+  // Așteptăm până pagina răspunde de două ori la rând, apoi folosim clicuri
+  // forțate cu timeout mare și reîncercări. Capturile simple întâi, sortarea la
+  // urmă (cea mai grea interacțiune).
+  const responsive = async () => {
+    try {
+      return await Promise.race([
+        rpage.evaluate(() => document.readyState),
+        sleep(6000).then(() => null),
+      ]) !== null;
+    } catch { return false; }
+  };
+  await rstep('asteapta-pagina', async () => {
+    let ok = 0;
+    for (let i = 0; i < 30 && ok < 2; i++) { ok = (await responsive()) ? ok + 1 : 0; if (ok < 2) await sleep(8000); }
+    console.log(`Turul: pagina răspunde pentru capturile redesign (încercări folosite).`);
+  });
+  const rnav2 = async label => {
+    for (let i = 0; i < 2; i++) {
+      try { await rdismiss(); await rpage.getByRole('button', { name: label, exact: true }).last().click({ timeout: 30_000, force: true }); return; }
+      catch (e) { if (i === 1) throw e; await sleep(6000); }
+    }
+  };
+  const rshot2 = async name => {
+    for (let i = 0; i < 2; i++) {
+      try { writeFileSync(`${RDIR}/${name}.png`, await rpage.screenshot({ timeout: 30_000 })); return; }
+      catch (e) { if (i === 1) warn(`redesign ${name}: ${e.message.split('\n')[0]}`); await sleep(5000); }
+    }
+  };
+  await rstep('azi-rezerva', async () => { await rnav2('Today'); await sleep(4000); await rshot2('azi-rezerva'); });
+  await rstep('curatenie', async () => { await rnav2('Clean up'); await sleep(4000); await rshot2('curatenie'); });
+  await rstep('galerie', async () => { await rnav2('Gallery'); await sleep(4000); await rshot2('galerie'); });
+  await rstep('creatii', async () => { await rnav2('Create'); await sleep(4000); await rshot2('creatii'); });
+  await rstep('setari', async () => {
+    await rpage.getByRole('button', { name: 'Settings', exact: true }).first().click({ timeout: 30_000, force: true });
+    await sleep(4000); await rshot2('setari');
     await device.shell('input keyevent 4'); await sleep(2000);
   });
-  await rstep('azi-erou', async () => { await rnav('Today'); await sleep(3000); await rshot('azi-erou'); });
-  await rstep('galerie', async () => { await rnav('Gallery'); await sleep(3000); await rshot('galerie'); });
-  await rstep('curatenie', async () => { await rnav('Clean up'); await sleep(3000); await rshot('curatenie'); });
-  await rstep('creatii', async () => { await rnav('Create'); await sleep(3000); await rshot('creatii'); });
-  await rstep('setari', async () => {
-    await rpage.getByRole('button', { name: 'Settings', exact: true }).first().click({ timeout: 8000 });
-    await sleep(3000); await rshot('setari');
-    await device.shell('input keyevent 4'); await sleep(1500);
+  await rstep('sortare', async () => {
+    await rnav2('Today'); await sleep(3000);
+    await rpage.mouse.wheel(0, 600); await sleep(1500);
+    await rpage.getByRole('button', { name: 'You decide', exact: true }).first().click({ timeout: 30_000, force: true });
+    await sleep(4000); await rshot2('sortare');
+    const keep = rpage.getByRole('button', { name: 'Keep', exact: true });
+    for (let i = 0; i < 3; i++) { await keep.last().click({ timeout: 30_000, force: true }); await sleep(3000); }
+    await device.shell('input keyevent 4'); await sleep(2500);
   });
+  await rstep('azi-erou', async () => { await rnav2('Today'); await sleep(4000); await rshot2('azi-erou'); });
   console.log('Turul: capturile pentru redesign sunt în redesign/.');
 } catch (e) { warn(`redesign: ${e.message.split('\n')[0]}`); }
 
