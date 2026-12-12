@@ -2437,6 +2437,7 @@ export const ro = {
   "lx.shadow.dupDetail.one": "1 copie în plus · {size} s-ar elibera",
   "lx.shadow.shotDetail": "{count} capturi de peste 90 de zile, încă nedecise",
   "lx.shadow.shotDetail.one": "1 captură de peste 90 de zile, încă nedecisă",
+  "lx.shadow.see": "Vezi pozele",
   "lx.shadow.agree": "De acord",
   "lx.shadow.disagree": "Nu sunt de acord",
   "lx.shadow.empty": "Nicio propunere acum. Revin când găsesc duplicate exacte sau capturi vechi.",

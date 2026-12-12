@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeShadowProposals, emptyShadowState, recordShadowVerdict, shadowProgress,
+  computeShadowProposals, emptyShadowState, pruneShadowProposals, recordShadowVerdict, shadowProgress,
   type ShadowPhotoInput
 } from './shadowMode';
 
@@ -52,6 +52,30 @@ describe('computeShadowProposals — capturi vechi', () => {
     const s = computeShadowProposals(emptyShadowState(), photos, NOW);
     const shot = s.proposals.find(p => p.category === 'oldScreenshots');
     expect(shot?.photoIds).toEqual(['s1', 's2']);
+  });
+});
+
+describe('capturi vechi — loturi fără repetare', () => {
+  it('o captură care trece de 90 de zile vine singură, nu cu lotul deja arătat (răspuns sau nu)', () => {
+    const shot = (id: string, age: number) => photo(id, { aside: 'screenshot', dHash: `x${id}`, capturedAt: NOW - age * DAY });
+    let s = computeShadowProposals(emptyShadowState(), [shot('s1', 100), shot('s2', 89)], NOW);
+    const first = s.proposals.find(p => p.category === 'oldScreenshots')!;
+    expect(first.photoIds).toEqual(['s1']);
+    s = recordShadowVerdict(s, first.id, false, NOW);
+    // a doua zi, s2 a trecut de 90 de zile: lotul nou are doar s2
+    s = computeShadowProposals(s, [shot('s1', 101), shot('s2', 91)], NOW + 2 * DAY);
+    const lots = s.proposals.filter(p => p.category === 'oldScreenshots');
+    expect(lots.map(l => l.photoIds)).toEqual([['s2']]);
+  });
+});
+
+describe('pruneShadowProposals', () => {
+  it('scoate fără verdict propunerile cu poze șterse între timp', () => {
+    let s = computeShadowProposals(emptyShadowState(), [photo('a'), photo('b')], NOW);
+    expect(pruneShadowProposals(s, new Set(['a', 'b'])).proposals).toHaveLength(1);
+    s = pruneShadowProposals(s, new Set(['a']));
+    expect(s.proposals).toHaveLength(0);
+    expect(s.stats.exactDuplicates.agreed + s.stats.exactDuplicates.disagreed).toBe(0);
   });
 });
 

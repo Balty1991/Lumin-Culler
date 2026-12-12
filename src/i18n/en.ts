@@ -2351,6 +2351,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.shadow.dupDetail.one": "1 extra copy · {size} would be freed",
   "lx.shadow.shotDetail": "{count} screenshots over 90 days old, still undecided",
   "lx.shadow.shotDetail.one": "1 screenshot over 90 days old, still undecided",
+  "lx.shadow.see": "See the photos",
   "lx.shadow.agree": "Agree",
   "lx.shadow.disagree": "I disagree",
   "lx.shadow.empty": "No proposals right now. I'll be back when I find exact duplicates or old screenshots.",

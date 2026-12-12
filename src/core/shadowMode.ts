@@ -111,8 +111,14 @@ export function computeShadowProposals(state: ShadowState, photos: readonly Shad
   }
 
   // 2) Capturi de ecran vechi (≥90 de zile), încă nedecise: o singură propunere-lot.
+  // Doar capturile care n-au fost deja într-un lot arătat: altfel, când o captură
+  // nouă trece de 90 de zile, lotul vechi (poate refuzat) revenea întreg cu una în
+  // plus — omul răspundea de mai multe ori la aceleași poze, iar deciziile repetate
+  // umflau numărătoarea spre pragul de autonomie.
+  const shotsShown = new Set<string>();
+  for (const k of seen) if (k.startsWith('oldScreenshots:')) for (const id of k.slice('oldScreenshots:'.length).split(',')) shotsShown.add(id);
   const oldShots = photos.filter(p =>
-    p.aside === 'screenshot' && p.status === 'pending'
+    p.aside === 'screenshot' && p.status === 'pending' && !shotsShown.has(p.id)
     && (p.capturedAt ?? p.importedAt) < now - SCREENSHOT_AGE_MS);
   if (oldShots.length) {
     const ids = oldShots.map(p => p.id).sort();
@@ -133,6 +139,16 @@ export function computeShadowProposals(state: ShadowState, photos: readonly Shad
     seenKeys: [...seen].slice(-MAX_SEEN),
     lastRunAt: now
   };
+}
+
+/**
+ * Scoate propunerile ale căror poze nu mai sunt toate în bibliotecă (șterse între
+ * timp, din aplicație sau din galerie): un verdict pe ele n-ar mai măsura nimic.
+ * Fără verdict — nu intră în statistică.
+ */
+export function pruneShadowProposals(state: ShadowState, existing: ReadonlySet<string>): ShadowState {
+  const proposals = state.proposals.filter(p => p.photoIds.every(id => existing.has(id)) && (!p.keeperId || existing.has(p.keeperId)));
+  return proposals.length === state.proposals.length ? state : { ...state, proposals };
 }
 
 /** Înregistrează verdictul omului: propunerea dispare, statistica categoriei crește. */
