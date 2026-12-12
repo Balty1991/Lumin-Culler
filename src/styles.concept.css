@@ -5140,3 +5140,38 @@ button:disabled,
    închis pe lumină; gradientul rămâne doar pe globul asistentului. */
 .btn-accent.big.premium-subscribe { background: #f4f4f6; color: #0b0b10; box-shadow: 0 10px 26px -12px rgb(0 0 0 / .6); }
 :root[data-theme="light"] .btn-accent.big.premium-subscribe { background: #141419; color: #f7f7fa; }
+
+/* Val 3 (12 dec. 2026): titlul Pro nu mai e text cu gradient pastel — text plat.
+   Bara de utilizare premium și cardurile Pro din sertar: violet plat / suprafață. */
+.premium-lead { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--text); }
+:root[data-theme="light"] .premium-lead { background: none; color: var(--text); }
+.premium-usage-bar > span { background: #a78bfa; }
+.drawer-pro-card { background: var(--surface); }
+.drawer-pro-card.is-active { background: var(--surface); border-color: rgb(167 139 250 / 0.45); }
+.drawer-pro-card.is-active .drawer-pro-icon { background: #26262f; }
+.drawer-pro-card.is-active::after { background: none; }
+.session-outcome-hero > b { background: none; -webkit-background-clip: initial; background-clip: initial; color: #a78bfa; -webkit-text-fill-color: #a78bfa; }
+
+/* ═══ Integrare val 3 (12 dec.) — Premium calm (val3-09) ═══ */
+.premium-plans-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.premium-plan { background: #15151C; border: 1px solid rgb(255 255 255 / .06); border-radius: 20px; box-shadow: none; padding: 16px; }
+.premium-plan.is-picked { background: #15151C; border-color: #A78BFA; box-shadow: inset 0 0 0 1px #A78BFA; }
+.premium-plan-body { display: grid; gap: 2px; }
+.premium-plan-body > b { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #8E8E9A; }
+.premium-plan-price { font-size: 26px; font-weight: 300; letter-spacing: -0.02em; color: #F4F4F6; }
+.premium-plan-permonth { color: #A7A7B3; font-size: 12.5px; }
+.premium-plan-trial { color: #A7A7B3; font-size: 12.5px; font-weight: 550; }
+.premium-plan-save { background: rgb(167 139 250 / .14); color: #CDB2FF; font-family: inherit; }
+.premium-plan-check { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 7px; background: #A78BFA; color: #0B0B10; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+:root[data-theme="light"] .premium-plan { background: #FFFFFF; border-color: rgb(20 20 25 / .08); }
+:root[data-theme="light"] .premium-plan-price { color: #141419; }
+:root[data-theme="light"] .premium-plan.is-picked { border-color: #7C5CD6; box-shadow: inset 0 0 0 1px #7C5CD6; }
+.premium-group-head { color: #8E8E9A; font-family: inherit; letter-spacing: .14em; }
+.premium-free { background: #15151C; border: 1px solid rgb(255 255 255 / .06); border-radius: 20px; }
+.premium-free .premium-group-head { color: #8E8E9A; margin-top: 12px; }
+.premium-buy { background: #0B0B10; backdrop-filter: none; }
+.premium-terms { color: #A7A7B3; font-size: 12.5px; text-align: center; }
+.premium-soon { color: #A7A7B3; font-size: 14.5px; }
+.premium-soon.is-error { background: #15151C; border: 1px solid rgb(255 255 255 / .06); border-radius: 14px; padding: 12px 16px; color: #F0B4B4; }
+.premium-usage { background: #15151C; border: 1px solid rgb(255 255 255 / .06); border-radius: 20px; }
+.premium-usage-bar > span { background: #A78BFA; }
