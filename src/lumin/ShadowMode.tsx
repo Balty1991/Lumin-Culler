@@ -64,11 +64,12 @@ export function ShadowMode() {
   return (
     <section className="lx-card lx-shadow-card">
       <span className="lx-eyebrow">{tr('lx.shadow.eyebrow')}</span>
-      <h2 className="lx-auto-title">{tr('lx.shadow.title')}</h2>
+      <h2 className="lx-card-title">{tr('lx.shadow.title')}</h2>
       <p className="lx-sub">{tr('lx.shadow.sub')}</p>
 
       {state.proposals.map(p => (
         <div key={p.id} className="lx-shadow-prop">
+          <span className="lx-eyebrow">{tr('lx.shadow.propEyebrow')}</span>
           <div className="lx-shadow-prop-text">
             <b>{tr(`lx.shadow.cat.${p.category}`)}</b>
             <span>
@@ -77,9 +78,9 @@ export function ShadowMode() {
                 : tr(p.photoIds.length === 1 ? 'lx.shadow.shotDetail.one' : 'lx.shadow.shotDetail', { count: p.photoIds.length })}
             </span>
           </div>
-          <div className="lx-shadow-prop-actions">
-            {/* Verdictul se dă văzând pozele: la duplicate, întâi copia care rămâne. */}
-            <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds)}>{tr('lx.shadow.see')}</button>
+          {/* Verdictul se dă văzând pozele: la duplicate, întâi copia care rămâne. */}
+          <button className="lx-btn ghost small lx-shadow-see" onClick={() => useLx.getState().openViewer(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds)}>{tr('lx.shadow.see')}</button>
+          <div className="lx-shadow-actions">
             <button className="lx-btn primary" onClick={() => verdict(p.id, true)}>{tr('lx.shadow.agree')}</button>
             <button className="lx-btn ghost" onClick={() => verdict(p.id, false)}>{tr('lx.shadow.disagree')}</button>
           </div>
@@ -94,12 +95,19 @@ export function ShadowMode() {
         const prog = shadowProgress(state.stats[cat], now);
         if (!prog.decisions) return null;
         return (
-          <p key={cat} className="lx-sub lx-shadow-progress">
-            {prog.agreement !== null
-              ? tr('lx.shadow.progress', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions, agreement: prog.agreement })
-              : tr('lx.shadow.progressNoPct', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions })}
-            {prog.ready ? ` ${tr('lx.shadow.ready')}` : ''}
-          </p>
+          <div key={cat} className="lx-shadow-progress">
+            <p className="lx-sub">
+              {prog.agreement !== null
+                ? tr('lx.shadow.progress', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions, agreement: prog.agreement })
+                : tr('lx.shadow.progressNoPct', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions })}
+              {prog.ready ? ` ${tr('lx.shadow.ready')}` : ''}
+            </p>
+            {prog.agreement !== null && (
+              <div className="lx-violet-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.agreement}>
+                <i style={{ width: `${prog.agreement}%` }} />
+              </div>
+            )}
+          </div>
         );
       })}
     </section>

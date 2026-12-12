@@ -56,7 +56,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
 
   return (
     <section className="lx-card lx-weekly">
-      <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}{premiumLocked && <b className="lx-pro">PRO</b>}</span>
+      <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}{premiumLocked && <b className="lx-pro-calm">PRO</b>}</span>
       <b>{tr(!daily && reports.split ? 'lx.weekly.titleBefore' : `${k}.title`, { count: report.photos.length })}</b>
       <span>{[
         report.extras > 0 ? tr('lx.weekly.extras', { count: report.extras }) : '',

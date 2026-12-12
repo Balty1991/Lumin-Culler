@@ -6,6 +6,7 @@ import { findVideoCleanup, listGalleryVideos, saveBestVideoFrame, videoBytes, vi
 import { useStore } from '../state/store';
 import { setLastTrash } from '../state/lastTrash';
 import { useTr } from './context';
+import { Icon, type IconName } from './icons';
 
 /**
  * lumin/VideoCleanup.tsx
@@ -20,6 +21,8 @@ import { useTr } from './context';
 const ASKED_KEY = 'lumin-videos-granted';
 type Group = 'duplicates' | 'accidental' | 'big';
 const GROUPS: Group[] = ['duplicates', 'accidental', 'big'];
+/** Pictograma fiecărui grup, în cipul din stânga rândului (schița aprobată: rânduri cu pictogramă, fără emoji în titluri). */
+const GROUP_ICONS: Record<Group, IconName> = { duplicates: 'copy', accidental: 'clock', big: 'film' };
 
 const duration = (ms: number) => {
   const s = Math.round(ms / 1000);
@@ -57,9 +60,10 @@ export function VideoCleanup() {
 
   return (
     <section className="lx-section lx-housekeeping">
-      <div className="lx-section-head"><h2>🎬 {tr('lx.videos.title')}</h2></div>
+      <div className="lx-section-head"><h2>{tr('lx.videos.title')}</h2></div>
       {!videos ? (
         <div className="lx-card lx-clean-row">
+          <span className="lx-row-icon"><Icon name="film" size={18} /></span>
           <div>
             <b>{tr('lx.videos.intro')}</b>
             <span>{tr(denied ? 'lx.videos.denied' : 'lx.videos.introSub')}</span>
@@ -71,6 +75,7 @@ export function VideoCleanup() {
           <p className="lx-hint">{tr('lx.videos.total', { count: videos.length, size: formatBytes(videoBytes(videos), locale) })}</p>
           {found && GROUPS.map(g => found[g].length > 0 && (
             <div key={g} className="lx-card lx-clean-row">
+              <span className="lx-row-icon"><Icon name={GROUP_ICONS[g]} size={18} /></span>
               <div>
                 <b>{tr(`lx.videos.${g}`, { count: found[g].length })}</b>
                 <span>{formatBytes(videoBytes(found[g]), locale)} · {tr(`lx.videos.${g}Sub`)}</span>
@@ -81,8 +86,9 @@ export function VideoCleanup() {
           {found && GROUPS.every(g => !found[g].length) && <p className="lx-hint">{tr('lx.videos.clean')}</p>}
           {videos.length > 0 && (
             <div className="lx-card lx-clean-row">
+              <span className="lx-row-icon"><Icon name="square" size={18} /></span>
               <div>
-                <b>📸 {tr('lx.videos.frame')}</b>
+                <b>{tr('lx.videos.frame')}</b>
                 <span>{tr('lx.videos.frameSub')}</span>
               </div>
               <button className="lx-btn ghost small" onClick={() => setFraming(true)}>{tr('lx.videos.frameGo')}</button>
@@ -118,7 +124,7 @@ function FrameSheet({ list, onClose }: { list: GalleryVideo[]; onClose: () => vo
   return createPortal(
     <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
-        <h2>📸 {tr('lx.videos.frame')}</h2>
+        <h2>{tr('lx.videos.frame')}</h2>
         <p className="lx-hint">{tr('lx.videos.framePick')}</p>
         <div className="lx-video-grid">
           {list.map(v => (
@@ -179,7 +185,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
           <button className="lx-btn danger" disabled={!chosen.length || busy} onClick={() => void remove()}>
-            🗑 {tr('lx.videos.delete', { count: chosen.length, size: formatBytes(videoBytes(chosen), locale) })}
+            <Icon name="trash" size={16} /> {tr('lx.videos.delete', { count: chosen.length, size: formatBytes(videoBytes(chosen), locale) })}
           </button>
         </div>
       </div>
