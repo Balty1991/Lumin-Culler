@@ -73,6 +73,45 @@ describe('culori', () => {
   });
 });
 
+describe('căutătorul: acte, nume de fișier, greșeli de tastare', () => {
+  const doc = { fileName: 'IMG.jpg', importedAt: 0, personNames: [] as string[], faceCount: 0 };
+  it('„buletin” găsește actul, deși în poză scrie „carte de identitate”', () => {
+    const photos = [
+      { ...doc, id: 'ci', aside: 'document' as const, ocrText: 'CARTE DE IDENTITATE Seria RX Nume Popescu' },
+      { ...doc, id: 'hartie', sceneTags: ['Paper', 'Document'] },
+      { ...doc, id: 'plaja', sceneTags: ['Beach'] }
+    ];
+    expect(searchPhotos(photos, 'buletin').map(p => p.id)).toEqual(expect.arrayContaining(['ci', 'hartie']));
+    expect(searchPhotos(photos, 'buletin').map(p => p.id)).not.toContain('plaja');
+    expect(searchPhotos(photos, 'pașaport').map(p => p.id)).toEqual(expect.arrayContaining(['ci', 'hartie']));
+  });
+
+  it('caută și în numele fișierului, ca motorul vechi', () => {
+    const photos = [
+      { ...doc, id: 'wa', fileName: 'WhatsApp Image 2023-07-01.jpg', sceneTags: [] as string[] },
+      { ...doc, id: 'alt', fileName: 'IMG_4021.jpg', sceneTags: [] as string[] }
+    ];
+    expect(searchPhotos(photos, 'whatsapp').map(p => p.id)).toEqual(['wa']);
+  });
+
+  it('o greșeală de tastare nu mai dă zero rezultate', () => {
+    const photos = [
+      { ...doc, id: 'nunta', sceneTags: ['Wedding', 'Bride'] },
+      { ...doc, id: 'plaja', sceneTags: ['Beach'] }
+    ];
+    expect(searchPhotos(photos, 'nunat').map(p => p.id)).toEqual(['nunta']);
+    expect(searchPhotos(photos, 'timisoara').map(p => p.id)).toEqual([]);
+  });
+
+  it('cuvânt + an: doar pozele din anul acela', () => {
+    const photos = [
+      { ...doc, id: 'a23', sceneTags: ['Beach', 'Sea'], capturedAt: new Date(2023, 6, 15).getTime() },
+      { ...doc, id: 'a24', sceneTags: ['Beach'], capturedAt: new Date(2024, 6, 15).getTime() }
+    ];
+    expect(searchPhotos(photos, 'plajă 2023').map(p => p.id)).toEqual(['a23']);
+  });
+});
+
 describe('isLabelQuery', () => {
   it('recunoaște căutările de obiecte cunoscute', () => {
     expect(isLabelQuery('tort')).toBe(true);
