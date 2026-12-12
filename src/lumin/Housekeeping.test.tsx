@@ -12,14 +12,17 @@ import { useLx } from './lxStore';
  * - „Duplicate exacte”: DOAR grupurile dovedite identice (SHA-256 egal) —
  *   acțiunea lor trimite la coș doar copiile identice.
  * - „De verificat”: copiile fără dovadă + copiile apropiate (WhatsApp) —
- *   butonul deschide vizualizatorul, nu trimite nimic la coș.
+ *   placa deschide vizualizatorul, nu trimite nimic la coș.
  * - „Capturi de ecran vechi”: capturile care nu sunt copii ale nimănui.
  * O poză care e și copie, și captură apare într-un singur loc (copiile au
  * întâietate). Titlurile sunt textele reale din dicționar (cheile au intrat
  * la integrare).
  * Redesign C+D (etapa 0, P4): Duplicatele și Capturile sunt PLĂCI (.rc-tile,
- * placa întreagă e butonul) — testele de mai jos apasă placa, nu un buton din
- * rând; mulțimile trimise la coș sunt aceleași. „De verificat" rămâne rând.
+ * placa întreagă e butonul); mulțimile trimise la coș sunt aceleași.
+ * Etapa 0b: placa NU mai trimite direct la coș — deschide foaia de
+ * previzualizare a categoriei, iar butonul „Mută în coș" din foaie e
+ * singurul care apelează trashPhotos, cu exact aceleași mulțimi.
+ * „De verificat" a devenit și el placă (înainte era rând).
  */
 const data = vi.hoisted(() => ({ photos: [] as PhotoView[] }));
 
@@ -97,9 +100,13 @@ async function setup() {
   await screen.findByText('Capturi de ecran vechi');
 }
 
-const rowOf = (title: string) => screen.getByText(title).closest('.lx-clean-row') as HTMLElement;
 const tileOf = (title: string) => screen.getByText(title).closest('.rc-tile') as HTMLElement;
+/** Placa „De verificat" se găsește după subtext (eticheta ei e o cheie nouă,
+ * cerută în raportul etapei 0b — până intră în dicționar, tr() întoarce cheia). */
+const reviewTile = () => screen.getByText(/fără amprentă completă/).closest('.rc-tile') as HTMLElement;
 const idsOf = (call: number) => new Set(trashPhotos.mock.calls[call][0] as string[]);
+/** Butonul „Mută în coș" din foaia de previzualizare deschisă. */
+const trashButton = () => within(screen.getByRole('dialog')).getByRole('button', { name: /în coș/ });
 
 beforeEach(() => { trashPhotos.mockClear(); });
 
@@ -113,27 +120,48 @@ describe('Housekeeping — plăci separate + poarta de certitudine', () => {
     const shotTile = tileOf('Capturi de ecran vechi');
     expect(shotTile.textContent).toContain('3 capturi de ecran mai vechi de 30 de zile');
     expect(shotTile.textContent).toContain('9 MB');
+    // A treia placă: „De verificat", cu numărul copiei WhatsApp.
+    expect(reviewTile().textContent).toContain('1');
+    expect(reviewTile().textContent).toContain('aproape identice');
   });
 
-  it('placa Duplicate atinge DOAR copiile dovedite identice', async () => {
+  it('placa Duplicate deschide previzualizarea; abia „Mută în coș" din foaie atinge DOAR copiile dovedite identice', async () => {
     await setup();
     fireEvent.click(tileOf('Duplicate exacte'));
+    const dialog = await screen.findByRole('dialog');
+    expect(trashPhotos).not.toHaveBeenCalled();
+    expect(dialog.textContent).toContain('3 poze');
+    expect(dialog.textContent).toContain('14 MB');
+    fireEvent.click(trashButton());
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(1));
     expect(idsOf(0)).toEqual(new Set(['dupCopy1', 'dupCopy2', 'ovCopy']));
   });
 
-  it('copia WhatsApp e la revizuire: butonul deschide vizualizatorul, nu coșul', async () => {
+  it('închiderea previzualizării (Renunț) nu trimite nimic la coș', async () => {
     await setup();
-    const reviewRow = rowOf('De verificat: o poză');
-    expect(reviewRow.textContent).toContain('aproape identice');
-    fireEvent.click(within(reviewRow).getByRole('button', { name: 'Verifică' }));
-    await waitFor(() => expect(useLx.getState().viewer?.ids).toEqual(['chatCopy']));
+    fireEvent.click(tileOf('Duplicate exacte'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Renunț' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(trashPhotos).not.toHaveBeenCalled();
   });
 
-  it('placa Capturi atinge DOAR capturile care nu sunt copii', async () => {
+  it('copia WhatsApp e la „De verificat": placa deschide vizualizatorul, nu coșul', async () => {
+    await setup();
+    fireEvent.click(reviewTile());
+    await waitFor(() => expect(useLx.getState().viewer?.ids).toEqual(['chatCopy']));
+    expect(trashPhotos).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('placa Capturi deschide previzualizarea; „Mută în coș" atinge DOAR capturile care nu sunt copii', async () => {
     await setup();
     fireEvent.click(tileOf('Capturi de ecran vechi'));
+    const dialog = await screen.findByRole('dialog');
+    expect(trashPhotos).not.toHaveBeenCalled();
+    expect(dialog.textContent).toContain('3 poze');
+    expect(dialog.textContent).toContain('9 MB');
+    fireEvent.click(trashButton());
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(1));
     expect(idsOf(0)).toEqual(new Set(['shotA', 'shotB', 'ovKeep']));
   });
@@ -141,8 +169,12 @@ describe('Housekeeping — plăci separate + poarta de certitudine', () => {
   it('acțiunile de coș sunt disjuncte; copia WhatsApp nu e în niciuna', async () => {
     await setup();
     fireEvent.click(tileOf('Duplicate exacte'));
+    await screen.findByRole('dialog');
+    fireEvent.click(trashButton());
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(1));
     fireEvent.click(tileOf('Capturi de ecran vechi'));
+    await screen.findByRole('dialog');
+    fireEvent.click(trashButton());
     await waitFor(() => expect(trashPhotos).toHaveBeenCalledTimes(2));
     const a = idsOf(0), b = idsOf(1);
     expect([...a].filter(id => b.has(id))).toEqual([]);

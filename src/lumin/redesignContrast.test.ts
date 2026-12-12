@@ -11,10 +11,15 @@ const css = readFileSync(resolve(root, 'src/lumin/redesign-c.css'), 'utf8');
 const mainTsx = readFileSync(resolve(root, 'src/main.tsx'), 'utf8');
 
 function blockVars(selector: RegExp): Record<string, string> {
-  const m = css.match(selector);
-  if (!m) throw new Error(`blocul ${selector} lipsește din redesign-c.css`);
+  // Toate blocurile cu selectorul dat, îmbinate în ordinea din fișier —
+  // etapa 0b adaugă blocuri .rc noi (variabilele vechi, neutralizate),
+  // iar în CSS câștigă ultima declarație, ca aici.
+  const blocks = [...css.matchAll(new RegExp(selector.source, 'gm'))];
+  if (!blocks.length) throw new Error(`blocul ${selector} lipsește din redesign-c.css`);
   const out: Record<string, string> = {};
-  for (const v of m[1].matchAll(/(--rc-[a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[v[1]] = v[2];
+  for (const m of blocks) {
+    for (const v of m[1].matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[v[1]] = v[2];
+  }
   return out;
 }
 
@@ -45,6 +50,13 @@ const PAIRS: Array<[string, string, string]> = [
   ['text închis pe cireașă', '--rc-accent-ink', '--rc-accent'],
   ['text secundar pe cireașă', '--rc-accent-dim', '--rc-accent'],
   ['sclipirea globului pe glob', '--rc-orb-ink', '--rc-orb-bg'],
+  // Etapa 0b: variabilele sistemului vechi, neutralizate pe .rc — textul
+  // randat prin ele (carduri, butoane secundare, insigne PRO) stă pe
+  // --surface/--bg, deci perechile astea sunt contrastul lor real.
+  ['text (sistem vechi) pe card', '--text', '--surface'],
+  ['text (sistem vechi) pe fundal', '--text', '--bg'],
+  ['text secundar (sistem vechi) pe card', '--text-dim', '--surface'],
+  ['text secundar (sistem vechi) pe fundal', '--text-dim', '--bg'],
 ];
 
 describe('redesign C+D — contrast ≥ 4,5:1', () => {
@@ -58,16 +70,44 @@ describe('redesign C+D — contrast ≥ 4,5:1', () => {
     }
   }
 
-  it('cireașa ca umplere numerică pe suprafața închisă trece și ca text mare', () => {
-    // Pe tema închisă, cifrele plăcilor pot fi cireașă pe #121212 (≥ 4,5).
-    // Pe luminos NU: acolo cireașa e doar umplere, cu text închis pe ea.
-    expect(ratio(dark['--rc-accent'], dark['--rc-surface'])).toBeGreaterThanOrEqual(4.5);
+  it('cireașa nu e niciodată text pe suprafață deschisă (doar umplere)', () => {
+    // Pe luminos, cireașa pe #f2f2f4 ar fi sub 4,5:1 — de aceea e doar
+    // umplere (placa mare, progres), cu textul închis verificat în perechi.
     expect(ratio(light['--rc-accent'], light['--rc-surface'])).toBeLessThan(4.5);
   });
 
-  it('un singur gradient în tot fișierul: cel negru de peste poze (.rc-shade)', () => {
-    expect(css.match(/linear-gradient/g)).toHaveLength(1);
-    expect(css).toMatch(/\.rc-shade \{[^}]*linear-gradient/);
+  // Regulile din fișier, fără comentarii: verificările structurale de mai
+  // jos judecă regulile reale, nu vorbele din jur.
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map(m => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
+
+  it('niciun degrade în afara regulilor permise, numite explicit', () => {
+    // Permise: .rc-shade (negrul peste poze, pentru lizibilitate) și
+    // inelele de progres (forma lor e un degrade conic, cu cireașa).
+    const allowed = ['.rc-shade', '.rc :is(.lx-story-ring, .lx-twin-ring)'];
+    const offenders = rules
+      .filter(r => r.body.includes('gradient(') && !allowed.includes(r.selector))
+      .map(r => r.selector);
+    expect(offenders).toEqual([]);
+    // Și cel permis peste poze chiar există.
+    expect(rules.some(r => r.selector === '.rc-shade' && r.body.includes('linear-gradient'))).toBe(true);
+  });
+
+  it('cireașa (--rc-accent) e umplere doar pe placa mare și pe progres', () => {
+    // Regulile care au voie să folosească cireașa, numite explicit:
+    // placa mare din Curățenie, barele de progres vechi și noi, inelele.
+    const allowed = [
+      '.rc-tile.accent',
+      '.rc-progress.acc > i',
+      ':root .rc .lx-progress i',
+      '.rc .lx-studio-bar i',
+      '.rc :is(.lx-story-ring, .lx-twin-ring)',
+    ];
+    const offenders = rules
+      .filter(r => r.body.includes('var(--rc-accent)') && !allowed.includes(r.selector))
+      .map(r => r.selector);
+    expect(offenders).toEqual([]);
   });
 
   it('importul redesign-c.css e ultimul din lanțul global (după palettes.css)', () => {

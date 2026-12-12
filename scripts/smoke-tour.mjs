@@ -84,6 +84,65 @@ await step('poza', async () => { await page.locator('.lx-wall-wrap img').first()
 await step('poza-detalii', scroll);
 await page.keyboard.press('Escape').catch(() => {});
 await device.shell('input keyevent 4').catch(() => {}); await sleep(2000);
+
+// ── Capturile pentru redesign (etapa 0b, cerute la predare): galerie populată
+// cu pozele din docs/design/referinta, importate la fel ca în testul de pornire,
+// apoi o sortare scurtă (3 păstrate) ca Azi să aibă poza zilei. Totul e opțional:
+// orice pas picat e doar avertisment, capturile reușite rămân în smoke-out/redesign.
+try {
+  const RDIR = `${process.argv[2] || 'smoke-out'}/redesign`;
+  mkdirSync(RDIR, { recursive: true });
+  const rshot = async name => { try { writeFileSync(`${RDIR}/${name}.png`, await page.screenshot({ timeout: 20_000 })); } catch (e) { warn(`redesign ${name}: ${e.message.split('\n')[0]}`); } };
+  const rstep = async (name, fn) => { try { await fn(); } catch (e) { warn(`redesign ${name}: ${e.message.split('\n')[0]}`); } };
+  const adbRun = (...args) => new Promise(res => { const p = spawn('adb', args, { stdio: 'ignore' }); p.on('close', () => res()); p.on('error', () => res()); });
+  const importCount = async () => (await device.shell('logcat -d').catch(() => Buffer.from(''))).toString().split('Cherrypic: shared import done').length - 1;
+
+  // Pozele de referință: data-URI-urile din photos.js devin fișiere, apoi
+  // „Trimite către Cherrypic” una câte una, ca în smoke-start.sh.
+  await rstep('import-referinta', async () => {
+    const src = readFileSync('docs/design/referinta/photos.js', 'utf8');
+    const uris = JSON.parse(src.replace(/^const P=/, '').replace(/;\s*$/, ''));
+    const tmp = '/tmp/ref-photos'; mkdirSync(tmp, { recursive: true });
+    uris.forEach((d, i) => writeFileSync(`${tmp}/ref-${String(i + 1).padStart(2, '0')}.jpg`, Buffer.from(d.split(',')[1], 'base64')));
+    await device.shell('mkdir -p /sdcard/Pictures/smoke');
+    for (let i = 1; i <= uris.length; i++) await adbRun('push', `${tmp}/ref-${String(i).padStart(2, '0')}.jpg`, '/sdcard/Pictures/smoke/');
+    await device.shell('content call --method scan_volume --uri content://media --arg external_primary').catch(() => {});
+    await sleep(4000);
+    const q = (await device.shell('content query --uri content://media/external/images/media --projection _id:_display_name').catch(() => Buffer.from(''))).toString();
+    const ids = [...q.matchAll(/_id=(\d+)[^\n]*_display_name=ref-\d+\.jpg/g)].map(m => m[1]);
+    console.log(`Turul: poze de referință în MediaStore: ${ids.length}`);
+    let base = await importCount();
+    for (const id of ids) {
+      await device.shell(`am start -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "content://media/external/images/media/${id}" -n ${PKG}/.MainActivity`).catch(() => {});
+      for (let i = 0; i < 12 && (await importCount()) <= base; i++) await sleep(5000);
+      base = await importCount();
+    }
+    // Analiza continuă după import; îi dăm timp să se așeze înainte de capturi.
+    await sleep(30000);
+    await dismiss();
+  });
+
+  await rstep('azi-rezerva', async () => { await nav('Today'); await sleep(3000); await rshot('azi-rezerva'); });
+  await rstep('sortare', async () => {
+    await page.mouse.wheel(0, 600); await sleep(1200);
+    await page.getByRole('button', { name: 'You decide', exact: true }).first().click({ timeout: 8000 });
+    await sleep(3500); await rshot('sortare');
+    const keep = page.getByRole('button', { name: 'Keep', exact: true });
+    for (let i = 0; i < 3; i++) { await keep.last().click({ timeout: 6000 }); await sleep(2200); }
+    await device.shell('input keyevent 4'); await sleep(2000);
+  });
+  await rstep('azi-erou', async () => { await nav('Today'); await sleep(3000); await rshot('azi-erou'); });
+  await rstep('galerie', async () => { await nav('Gallery'); await sleep(3000); await rshot('galerie'); });
+  await rstep('curatenie', async () => { await nav('Clean up'); await sleep(3000); await rshot('curatenie'); });
+  await rstep('creatii', async () => { await nav('Create'); await sleep(3000); await rshot('creatii'); });
+  await rstep('setari', async () => {
+    await page.getByRole('button', { name: 'Settings', exact: true }).first().click({ timeout: 8000 });
+    await sleep(3000); await rshot('setari');
+    await device.shell('input keyevent 4'); await sleep(1500);
+  });
+  console.log('Turul: capturile pentru redesign sunt în redesign/.');
+} catch (e) { warn(`redesign: ${e.message.split('\n')[0]}`); }
+
 const log = await device.shell('logcat -d').catch(() => Buffer.from('(emulatorul nu mai răspunde)'));
 writeFileSync(`${OUT}/logcat.txt`, log);
 const txt = log.toString();

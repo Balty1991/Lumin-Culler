@@ -9,6 +9,7 @@ import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
 import { useLx } from './lxStore';
 import { BulkCleanButton } from './BulkClean';
+import { CleanPreviewSheet } from './CleanPreviewSheet';
 import { photoTime } from './days';
 import { monthLabel } from './format';
 import { monthStart } from './coverage';
@@ -23,9 +24,14 @@ import { monthStart } from './coverage';
  *   ecran mai vechi de 30 de zile au acțiunea lor. Nimic din ce ai păstrat nu
  *   intră aici.
  * Redesign C+D (etapa 0): Duplicatele și Capturile se afișează ca plăci
- * (.rc-tile, placa întreagă e butonul); luna trecută și „De verificat" rămân
- * rânduri-listă sub plăci. Doar prezentarea s-a schimbat — mulțimile,
- * acțiunile și poarta de certitudine sunt aceleași.
+ * (.rc-tile, placa întreagă e butonul); luna trecută rămâne rând-listă sub
+ * plăci. Doar prezentarea s-a schimbat — mulțimile, acțiunile și poarta de
+ * certitudine sunt aceleași.
+ * Etapa 0b: plăcile care șterg (Duplicate, Capturi) NU mai trimit direct la
+ * coș — deschid întâi foaia de previzualizare (CleanPreviewSheet) cu pozele
+ * categoriei, iar butonul „Mută în coș" din foaie cheamă același cleanRow.
+ * „De verificat" a devenit și el placă (a treia în grilă), cu același
+ * comportament ca rândul vechi: deschide vizualizatorul, nu șterge.
  * Totul trece prin confirmarea Android și ajunge în coșul galeriei.
  */
 const DAY = 86_400_000;
@@ -63,6 +69,8 @@ export function Housekeeping() {
   // apropiate — se privesc una câte una, nu se scot dintr-o atingere.
   const [reviewIds, setReviewIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // Etapa 0b: care categorie e deschisă în foaia de previzualizare (sau niciuna).
+  const [preview, setPreview] = useState<'dupes' | 'shots' | null>(null);
 
   // Lunile trecute: cea mai recentă lună încheiată cu poze la „Nu azi”.
   const month = useMemo(() => {
@@ -117,9 +125,10 @@ export function Housekeeping() {
 
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
 
-  // Aceeași acțiune ca pe vechiul rând unic, acum pe rândul apăsat: poarta
-  // Premium, mutarea în coș prin trashPhotos (cu confirmarea Android înăuntru)
-  // și socoteala curățeniei gratuite a lunii.
+  // Aceeași acțiune ca pe vechiul rând unic — o cheamă acum butonul „Mută în
+  // coș" din foaia de previzualizare a categoriei (etapa 0b): poarta Premium,
+  // mutarea în coș prin trashPhotos (cu confirmarea Android înăuntru) și
+  // socoteala curățeniei gratuite a lunii.
   const cleanRow = (ids: string[]) => {
     if (useStore.getState().gatePremium('cleanup')) return;
     void run(async () => {
@@ -135,28 +144,56 @@ export function Housekeeping() {
     <section className="lx-section lx-housekeeping" id="rc-clean-tools">
       <div className="lx-section-head"><h2>{tr('lx.clean.title')}</h2></div>
       {/* Redesign C+D, etapa 0 (P4): Duplicatele și Capturile sunt PLĂCI
-          (.rc-tiles) — placa întreagă e butonul și face exact ce făcea butonul
-          rândului: același cleanRow, aceeași poartă Premium, același coș prin
-          dialogul Android. Cifra mare e spațiul eliberabil al categoriei,
-          subtextul e fraza de număr a vechiului rând. „De verificat" și luna
-          trecută rămân rânduri-listă, sub plăci. */}
-      {(dupeRow.length > 0 || shotRow.length > 0) && (
+          (.rc-tiles), cifra mare e spațiul eliberabil al categoriei,
+          subtextul e fraza de număr a vechiului rând.
+          Etapa 0b: placa NU mai șterge direct — deschide foaia de
+          previzualizare a categoriei (CleanPreviewSheet, mai jos), iar
+          butonul „Mută în coș" din foaie cheamă același cleanRow (aceeași
+          poartă Premium, același coș prin dialogul Android). A treia placă
+          e „De verificat": deschide vizualizatorul, ca rândul vechi, pe
+          care îl înlocuiește. Luna trecută rămâne rând-listă, sub plăci. */}
+      {(dupeRow.length > 0 || shotRow.length > 0 || reviewRow.length > 0) && (
         <div className="rc-tiles">
           {dupeRow.length > 0 && (
-            <button type="button" className="rc-tile" disabled={busy} onClick={() => cleanRow(dupeRow)}>
+            <button type="button" className="rc-tile" disabled={busy} onClick={() => setPreview('dupes')}>
               <span className="rc-num">{formatBytes(bytes(dupePhotos), locale)}</span>
               <span className="rc-lab">{tr('lx.clean.dupes.title')}</span>
               <span className="rc-sub">{tr('lx.clean.dupes', { count: dupes.length })}</span>
             </button>
           )}
           {shotRow.length > 0 && (
-            <button type="button" className="rc-tile" disabled={busy} onClick={() => cleanRow(shotRow)}>
+            <button type="button" className="rc-tile" disabled={busy} onClick={() => setPreview('shots')}>
               <span className="rc-num">{formatBytes(bytes(shotPhotos), locale)}</span>
               <span className="rc-lab">{tr('lx.clean.shots.title')}</span>
               <span className="rc-sub">{tr('lx.clean.shots', { count: shotRow.length })}</span>
             </button>
           )}
+          {reviewRow.length > 0 && (
+            <button type="button" className="rc-tile" onClick={() => useLx.getState().openViewer(reviewRow, 0)}>
+              <span className="rc-num">{reviewRow.length}</span>
+              <span className="rc-lab">{tr('lx.clean.review.title')}</span>
+              <span className="rc-sub">{tr('lx.clean.reviewSub')}</span>
+            </button>
+          )}
         </div>
+      )}
+      {preview === 'dupes' && (
+        <CleanPreviewSheet
+          title={tr('lx.clean.dupes.title')}
+          list={dupePhotos}
+          busy={busy}
+          onClose={() => setPreview(null)}
+          onTrash={() => { setPreview(null); cleanRow(dupeRow); }}
+        />
+      )}
+      {preview === 'shots' && (
+        <CleanPreviewSheet
+          title={tr('lx.clean.shots.title')}
+          list={shotPhotos}
+          busy={busy}
+          onClose={() => setPreview(null)}
+          onTrash={() => { setPreview(null); cleanRow(shotRow); }}
+        />
       )}
       {month && month.list.length >= 3 && (
         <div className="lx-card lx-clean-row">
@@ -167,15 +204,8 @@ export function Housekeeping() {
           <button className="lx-btn primary small" disabled={busy} onClick={() => void run(() => deleteRejectedPhotos(month.list.map(p => p.id)))}>{tr('lx.clean.go')}</button>
         </div>
       )}
-      {reviewRow.length > 0 && (
-        <div className="lx-card lx-clean-row">
-          <div>
-            <b>{tr('lx.clean.review', { count: reviewRow.length })}</b>
-            <span>{tr('lx.clean.reviewSub')}</span>
-          </div>
-          <button className="lx-btn ghost small" onClick={() => useLx.getState().openViewer(reviewRow, 0)}>{tr('lx.clean.reviewGo')}</button>
-        </div>
-      )}
+      {/* „De verificat" nu mai e rând aici: a devenit a treia placă din grila
+          de mai sus (etapa 0b), cu aceeași acțiune (vizualizatorul). */}
       <BulkCleanButton />
       <p className="lx-hint">{tr('lx.clean.safe')}</p>
     </section>

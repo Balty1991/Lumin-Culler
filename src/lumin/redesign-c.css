@@ -234,3 +234,415 @@
 .rc .lx-sort .rc-shade > * { pointer-events: auto; }
 .rc-topbar-title { display: flex; align-items: center; gap: 8px; }
 .rc-count { color: #fff; opacity: .75; font-weight: 500; font-size: 13px; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   ETAPA 0b (Q1) — STINGEREA SISTEMULUI VECHI, GLOBAL.
+   Verdictul de pe telefon la etapa 0: „arată ca înainte, cu 3 bucăți noi
+   lipite" — stratul nou acoperea doar ecranele refăcute, iar variabilele și
+   regulile vechi (paleta „cherry" din palettes.css, „Cherrypic Glass" din
+   design/system.css, lumin.css) pictau tot restul. Blocul ăsta stinge
+   vechiul sistem în tot scopul .rc, pe toate ecranele, în două mișcări:
+   (1) variabilele vechi se redefinesc pe .rc cu valorile noului sistem —
+       tot ce era pictat prin ele (fundaluri, suprafețe, accente, sticlă,
+       globul AI, gradientul de marcă) devine plat și neutru dintr-o dată;
+   (2) regulile cu valori scrise direct (hex-uri, umbre, blur) primesc
+       suprascrieri punctuale, fiecare cu comentariul regulii stinse.
+   Nicio regulă veche nu e editată; totul stă în fișierul ăsta.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── (1) Variabilele vechi, pe tema închisă ───────────────────────────────
+   Stinge: definițiile din palettes.css (:root[data-palette="cherry"] și
+   varianta „black rose") și din design/system.css
+   (html:root[data-palette="cherry"]…), care puneau --bg violet-noapte,
+   --accent #ff4f7f/#ff5482, --accent-2 violet, --brand-grad roz→violet→cyan
+   și sticla translucidă. Fiind declarate pe .rc (strămoșul tuturor
+   ecranelor), valorile de aici le umbresc pe cele de pe :root pentru tot
+   ce e înăuntru, indiferent de specificitatea regulilor vechi. */
+.rc {
+  --rc-line: rgb(255 255 255 / .09);
+  --rc-btn2-line: #2a2a2a;
+  --bg: #000000;
+  --surface: #121212;
+  --surface-2: #121212;
+  --surface-3: #1c1c1c;
+  --line: rgb(255 255 255 / .09);
+  --line-strong: rgb(255 255 255 / .18);
+  --text: #ffffff;
+  --text-dim: #9a9a9a;
+  --text-faint: #9a9a9a;
+  --accent: #ffffff;
+  --accent-2: #ffffff;
+  --accent-rgb: 255 255 255;
+  --accent-2-rgb: 255 255 255;
+  --accent-text: #ffffff;
+  --accent-2-text: #ffffff;
+  --on-accent: #000000;
+  --on-grad: #000000;
+  --accent-gradient: #ffffff;
+  --brand-grad: #ffffff;
+  --glass-bg: #121212;
+  --glass-border: rgb(255 255 255 / .09);
+  --lx-glass: #121212;
+  --lx-line: rgb(255 255 255 / .09);
+  --lx-r: 20px;
+  --radius-lg: 20px;
+  --elev-1: none;
+  --elev-2: none;
+  --glow: 0 0 0 1px rgb(255 255 255 / .25);
+  --orb-hi: #ffffff;
+  --orb-1: #ffffff;
+  --orb-2: #ffffff;
+  --orb-3: #ffffff;
+  --grid-line: rgb(255 255 255 / .02);
+  --atelier-canvas: #000000;
+  --atelier-panel: #121212;
+  --atelier-panel-raised: #1c1c1c;
+  --atelier-line: rgb(255 255 255 / .09);
+  --atelier-line-strong: rgb(255 255 255 / .18);
+  --atelier-ink: #ffffff;
+  --atelier-muted: #9a9a9a;
+  --atelier-teal: #ffffff;
+  --atelier-violet: #ffffff;
+}
+/* Aceeași stingere, în oglindă, pe tema luminoasă: stinge blocurile
+   :root[data-theme="light"]… din palettes.css și design/system.css
+   (fundal roz-hârtie #fbf6f8, accent #d6194d, gradient la fel). */
+:root[data-theme="light"] .rc {
+  --rc-line: rgb(17 17 17 / .1);
+  --rc-btn2-line: #d9d9de;
+  --bg: #ffffff;
+  --surface: #f2f2f4;
+  --surface-2: #f2f2f4;
+  --surface-3: #e6e6ea;
+  --line: rgb(17 17 17 / .1);
+  --line-strong: rgb(17 17 17 / .2);
+  --text: #111111;
+  --text-dim: #666666;
+  --text-faint: #666666;
+  --accent: #111111;
+  --accent-2: #111111;
+  --accent-rgb: 17 17 17;
+  --accent-2-rgb: 17 17 17;
+  --accent-text: #111111;
+  --accent-2-text: #111111;
+  --on-accent: #ffffff;
+  --on-grad: #ffffff;
+  --accent-gradient: #111111;
+  --brand-grad: #111111;
+  --glass-bg: #f2f2f4;
+  --glass-border: rgb(17 17 17 / .1);
+  --lx-glass: #f2f2f4;
+  --lx-line: rgb(17 17 17 / .1);
+  --elev-1: none;
+  --elev-2: none;
+  --glow: 0 0 0 1px rgb(17 17 17 / .3);
+  --orb-hi: #111111;
+  --orb-1: #111111;
+  --orb-2: #111111;
+  --orb-3: #111111;
+  --grid-line: rgb(17 17 17 / .03);
+  --atelier-canvas: #ffffff;
+  --atelier-panel: #f2f2f4;
+  --atelier-panel-raised: #e6e6ea;
+  --atelier-line: rgb(17 17 17 / .1);
+  --atelier-line-strong: rgb(17 17 17 / .2);
+  --atelier-ink: #111111;
+  --atelier-muted: #666666;
+  --atelier-teal: #111111;
+  --atelier-violet: #111111;
+}
+
+/* ── (2a) Fundalul aplicației ─────────────────────────────────────────────
+   Stinge: fundalul cu pete radiale colorate de pe .lx — lumin.css (.lx,
+   două radial-uri cu accent), palettes.css (blocul „black rose",
+   specificitate (0,4,0)) și design/system.css (html:root… .lx, (0,3,2),
+   plus varianta luminoasă). Selector cu (0,4,1): câștigă peste toate. */
+html:root[data-palette] .lx.rc { background: var(--rc-bg); }
+/* Foaia de detaliu (PremiumPanel, confirmări): stinge radial-ul de accent
+   din .lx .detail-inner (lumin.css) — fundal plat de suprafață. */
+.rc .detail-inner { background: var(--rc-surface); }
+/* Voalul foilor nu mai estompează fundalul: .lx .detail avea blur(10px)
+   (lumin.css) — sistemul nou e fără sticlă/blur. */
+.rc .detail { backdrop-filter: none; }
+/* Ecranul „filmul se face": voal cu blur (lumin.css .lx-story-busy) →
+   negru aproape opac, fără blur. */
+.rc .lx-story-busy { background: rgb(0 0 0 / .88); backdrop-filter: none; }
+
+/* ── (2b) Cardurile: suprafață plată, fără sticlă, fără umbre ────────────
+   Stinge: .lx-card din lumin.css (fundal --lx-glass translucid +
+   backdrop-filter blur(18px)), regula comună de „sticlă" din
+   design/system.css (.lx-card, .lx-row, .lx-dayrow, .lx-daycard,
+   .v3-panel, .premium-perk, .premium-plan: --glass-bg + --elev-1) și
+   reflexul de sticlă de pe carduri din palettes.css (vezi regula separată
+   de mai jos, cu specificitate mai mare). Razele: 20px peste tot. */
+.rc :is(.lx-card, .lx-row, .lx-dayrow, .lx-daycard, .lx-month, .lx-series,
+    .lx-face, .lx-auto-opt, .lx-pro-card, .lx-burst-tidy, .lx-engines-intro,
+    .lx-feed-item, .lx-capsule-card, .lx-firsts-item, .lx-auto-result,
+    .premium-perk, .premium-plan, .v3-panel, .lx-empty-card, .lx-search,
+    .lx-density, .lx-pickbar, .lx-busy-pill, .lx-freed-burst) {
+  background: var(--rc-surface);
+  border-color: var(--rc-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 20px;
+}
+/* Reflexul „foaie de sticlă" din palettes.css stă la (0,4,0) peste
+   background-image și box-shadow pentru .lx-card/.lx-burst-tidy/
+   .lx-engines-intro (doar întunecat + cherry): îl sting cu (0,4,1). */
+html:root[data-palette] .rc :is(.lx-card, .lx-burst-tidy, .lx-engines-intro) {
+  background-image: none;
+  box-shadow: none;
+}
+/* Cardul „eliberat" (design/system.css .lx-freed-burst) își păstra o pată
+   radială verde în fundalul compus — regula de carduri de mai sus îl face
+   plat; aici îi sting și animația de „poc" a umbrei, dacă umbrele revin. */
+/* Titlurile și textele din carduri (cerința 0b, Azi): titlu alb 15px
+   semibold, text secundar gri — .lx-card b era 15px fără greutate fixă,
+   iar span-ul era --text-dim (acum griul nou, prin variabile). */
+.rc .lx-card b { font-size: 15px; font-weight: 600; color: var(--rc-ink); }
+.rc .lx-card > div > span { color: var(--rc-dim); }
+/* Toast-ul: stinge blur-ul și color-mix-ul din lumin.css (.lx-toast). */
+.rc .lx-toast {
+  background: var(--rc-raised);
+  border-color: var(--rc-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* Scheletele de încărcare: stinge sclipirea trecătoare din
+   design/system.css (.lx-skeleton) și lumin.css (.lx-shimmer) —
+   suprafață plată, fără animație de undă. */
+.rc .lx-skeleton { background: var(--rc-raised); animation: none; }
+.rc .lx-shimmer { background-image: none; background-color: var(--rc-raised); animation: none; }
+/* Punctul de lângă note (AI-ul tău) strălucea roz prin --lx-grad și
+   box-shadow cu accent: acum e punct alb/gri, fără strălucire. */
+.rc .lx-notes li::before { box-shadow: none; }
+/* Globul AI mare (Azi, Asistent): miezul devine disc plat prin variabilele
+   --orb-*; aici îi sting doar haloul colorat (lumin.css .lx-orb-core). */
+.rc .lx-orb-core { box-shadow: none; }
+
+/* ── (2c) Butoanele ───────────────────────────────────────────────────────
+   Principalul = pastilă plină (albă pe închis, neagră pe luminos).
+   Stinge: .lx-btn.primary (lumin.css: fundal --lx-grad), .lx .btn-accent
+   (lumin.css + styles.css: --accent-gradient), .v3-cta (styles.v3.css) și
+   rescrierile lor din design/system.css — inclusiv varianta luminoasă cu
+   gradient scris direct (specificitate (0,5,1)) și „strălucirea" --glow /
+   --cherry-sheen din palettes.css. Selector (0,6,1) prin .rc dublat:
+   câștigă peste toate, pe ambele teme. */
+html:root[data-palette] .rc.rc :is(.lx-btn.primary, .btn-accent, .v3-cta, .lx-back-pill) {
+  background: var(--rc-pill-bg);
+  color: var(--rc-pill-ink);
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  text-shadow: none;
+}
+/* Pastilă ca formă, pentru toate butoanele .lx-btn (lumin.css le dădea
+   rază 16px, iar .small 12px). */
+.rc .lx-btn { border-radius: 999px; }
+/* Secundarul = contur gri, text plin, fundal transparent. Stinge
+   .lx-btn.ghost (chenar --line-strong, moștenit) și orice fundal rămas pe
+   variantele neprincipale. Variantele de pericol (danger-ghost,
+   danger-soft) își păstrează roșul semantic — nu sunt accent de marcă. */
+.rc .lx-btn:not(.primary):not(.danger-ghost):not(.danger-soft) {
+  background: transparent;
+  border-color: var(--rc-btn2-line);
+  color: var(--rc-ink);
+  box-shadow: none;
+}
+/* În carduri, niciun buton nu e „principalul ecranului" (cerința 0b):
+   primarele din carduri și rânduri devin secundare. (0,7,1) bate regula
+   principalului de mai sus, doar în interiorul cardurilor. */
+html:root[data-palette] .rc.rc :is(.lx-card, .lx-row, .lx-dayrow, .lx-daycard, .lx-month) .lx-btn.primary {
+  background: transparent;
+  color: var(--rc-ink);
+  border: 1px solid var(--rc-btn2-line);
+  box-shadow: none;
+}
+/* Insigna de pe coperta lunii din Galerie (.lx-hero-badge, lumin.css:
+   fundal --lx-grad, text închis scris direct) → pastila principală. */
+.rc .lx-hero-badge { background: var(--rc-pill-bg); color: var(--rc-pill-ink); }
+/* Butoane mici cu text scris închis peste gradientul vechi (lumin.css):
+   șina de timp, insigna de pe coperta lunii, bifa de față — textul ia
+   culoarea pastilei, ca fundalul lor (acum plat, prin variabile). */
+.rc :is(.lx-rail-thumb, .lx-rail-bubble, .lx-face-check) { color: var(--rc-pill-ink); }
+
+/* ── (2d) Segmente, chip-uri, comutatoare: starea activă ─────────────────
+   Stinge: .lx-seg button.on și .lx-wall-seg button.on (lumin.css: fundal
+   --lx-grad, text #06070a) și rescrierea lor din palettes.css (text
+   --on-grad + luciu). Activul = pastilă plină ca butonul principal. */
+:root .rc :is(.lx-seg, .lx-wall-seg) { background: var(--rc-surface); border-color: var(--rc-line); border-radius: 999px; }
+:root .rc :is(.lx-seg, .lx-wall-seg) button { border-radius: 999px; }
+:root .rc :is(.lx-seg, .lx-wall-seg) button.on {
+  background: var(--rc-pill-bg);
+  color: var(--rc-pill-ink);
+  box-shadow: none;
+}
+/* Chip-urile de filtru (Galerie, căutare, puse deoparte): baza devine
+   suprafață plată (stinge --lx-glass din .lx-chip-btn, lumin.css), iar
+   .on devine pastilă plină — stinge .lx-chip-btn.on (gradient) și
+   rescrierea din palettes.css (text --on-grad + luciu, (0,4,0)/(0,4,1)
+   pe cifra din chip). */
+.rc .lx-chip-btn { background: var(--rc-surface); border-color: var(--rc-line); color: var(--rc-dim); box-shadow: none; }
+:root .rc .lx-chip-btn.on {
+  background: var(--rc-pill-bg);
+  color: var(--rc-pill-ink);
+  border-color: transparent;
+  box-shadow: none;
+}
+:root .rc .lx-chip-btn.on b { color: inherit; opacity: .75; }
+/* Chip-ul „magic" (lumin.css .lx-chip-btn.magic: fundal --lx-grad cu text
+   alb scris direct — pe gradientul aplatizat ar fi alb pe alb). */
+.rc .lx-chip-btn.magic { background: var(--rc-pill-bg); color: var(--rc-pill-ink); border-color: transparent; }
+/* Opțiunea de automatizare selectată (lumin.css .lx-auto-opt.on:
+   gradient de accent peste sticlă) → suprafață ridicată, chenar neutru. */
+.rc .lx-auto-opt.on { background: var(--rc-raised); border-color: var(--rc-line); }
+/* Comutatorul pornit (lumin.css .lx-switch.on: fundal --accent): pistă
+   plină ca pastila, buton în culoarea opusă — vizibil pe ambele teme. */
+.rc .lx-switch.on { background: var(--rc-pill-bg); }
+.rc .lx-switch.on i { background: var(--rc-pill-ink); }
+/* Pastila violet (lumin.css .lx-pill.violet: text și chenar de accent-2)
+   → neutră. Variantele warm/ok sunt semantice (așteaptă/păstrez), rămân. */
+.rc .lx-pill.violet { color: var(--rc-ink); border-color: var(--rc-line); background: transparent; }
+
+/* ── (2e) Insignele PRO: contur, fără umplere ─────────────────────────────
+   Stinge: .lx-pro și .lx-pro-badge (lumin.css: fundal --lx-grad),
+   .lx .premium-chip (lumin.css, același gradient), .brand-pro-badge
+   (styles.css: imagine de fundal în degrade + chenar de accent) și
+   rescrierea comună din palettes.css (text --on-grad + luciu, (0,4,0)).
+   Rezultat: contur în culoarea textului, text plin, formă de pastilă. */
+html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pro-badge) {
+  background: none;
+  background-image: none;
+  color: var(--rc-ink);
+  border: 1px solid var(--rc-ink);
+  border-radius: 999px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+/* ── (2f) Textele în degrade (background-clip: text) ──────────────────────
+   Stinge, cu tiparul pe care aplicația însăși îl folosește la stingerea
+   lor pe luminos (styles.concept.css, .session-outcome-hero): fundal
+   scos, decuparea anulată, culoare plină. Țintele din lumin.css:
+   .lx-h1 em (cuvântul subliniat din titluri — familia „N-am ales
+   niciuna"), .lx-brain-score b (cifra mare din „AI-ul tău"),
+   .lx-wall-head span (luna din Galerie), .lx-vote-crown (coroana din
+   vot), .lx-tunnel-year span (anul uriaș din Tunel — avea și o umbră
+   roz prin filter, stinsă aici), plus .fr-brand din styles.v3.css
+   (numele din prima deschidere, degrade tricolor scris direct).
+   Restul textelor în degrade din foile vechi merg prin variabila
+   --accent-gradient, aplatizată la (1): .fr-title em, .tiktok-brand b,
+   .session-outcome-hero > b devin text plin fără reguli separate. */
+.rc :is(.lx-h1 em, .lx-brain-score b, .lx-wall-head span, .lx-vote-crown, .lx-tunnel-year span, .fr-brand) {
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  color: var(--rc-ink);
+  filter: none;
+}
+
+/* ── (2g) Progresul: umplere cireașă, urmă gri ────────────────────────────
+   Cireașa rămâne accent DOAR aici și pe placa mare din Curățenie
+   (regula .rc-tile.accent, etapa 0). Stinge: .lx-progress i din
+   lumin.css (fundal --lx-grad) și rescrierea din palettes.css (imagine
+   de fundal cu sclipire animată peste gradient, (0,3,1)) — egalitate de
+   specificitate, fișierul ăsta e ultimul. Bara din Studio
+   (.lx-studio-bar i, lumin.css: degrade roz→violet scris direct) la fel. */
+:root .rc .lx-progress i { background: var(--rc-accent); animation: none; }
+.rc .lx-studio-bar i { background: var(--rc-accent); }
+/* Inelele de progres (filmul din Creații, „copia ta" din AI) sunt singurele
+   reguli noi cu degrade conic: e forma lor de progres, cu aceeași
+   cireașă. Sting conic-ul vechi din lumin.css (.lx-story-ring,
+   .lx-twin-ring: var(--accent) → ar fi alb prin variabile). */
+.rc :is(.lx-story-ring, .lx-twin-ring) {
+  background: conic-gradient(var(--rc-accent) calc(var(--p) * 1%), color-mix(in srgb, var(--rc-ink) 14%, transparent) 0);
+}
+.rc .lx-story-ring b { background: var(--rc-bg); }
+
+/* ── (2h) Galeria: grilă la 2px, fără rame (doar vizual; structura
+   completă e etapa 1) ────────────────────────────────────────────────────
+   Stinge: .lx-wall din lumin.css (coloane cu spațiu de 10px) și .lx-tile
+   (rază 18px, umbră mare, spațiu de 10px sub fiecare dală), respectiv
+   varianta .lx-bento (gol de 6px prin --gap, raze 10–20px după densitate
+   și luciul ::after peste fiecare poză). Rezultat: 2px între poze, rază 0. */
+.rc .lx-wall { column-gap: 2px; }
+.rc .lx-wall .lx-tile { margin-bottom: 2px; border-radius: 0; box-shadow: none; }
+.rc .lx-bento { gap: 2px; }
+.rc .lx-bento .lx-tile { border-radius: 0; box-shadow: none; }
+.rc .lx-bento .lx-tile::after { background: none; }
+/* Grila zilei deschise (.lx-grid / .lx-grid-cell, lumin.css: gol 6px,
+   rază 12px) — același tratament. */
+.rc .lx-grid { gap: 2px; }
+.rc .lx-grid-cell { border-radius: 0; }
+/* Inelul curcubeu al dalei selectate (.lx-tile.selected::before,
+   lumin.css: conic cu accent + orb) → inel plin în culoarea textului,
+   prin același truc de mască; umbra colorată a selecției dispare. */
+.rc .lx-tile.selected::before { background: var(--rc-ink); }
+.rc .lx-tile.selected { box-shadow: none; }
+/* Luciul care trecea peste coperta lunii (.lx-hero-tile::after,
+   lumin.css: bandă albă animată) — stins, poza rămâne poză. */
+.rc .lx-hero-tile::after { background: none; animation: none; }
+
+/* ── (2i) Studio, Tunel, Capsule, Premiere: petele scrise direct ─────────
+   Dalele din Creații (lumin.css .lx-studio-tile: fundal în degrade alb
+   stins + pată radială de culoare în ::after, glif pe degrade de
+   categorie) → plăci plate; gliful = suprafață ridicată, semn plin. */
+.rc .lx-studio-tile { background: var(--rc-surface); border-color: var(--rc-line); }
+.rc .lx-studio-tile::after { background: none; }
+.rc .lx-studio-glyph { background: var(--rc-raised); color: var(--rc-ink); box-shadow: none; }
+.rc .lx-studio-glyph b { color: var(--rc-ink); }
+.rc .lx-studio-dots i { background: var(--rc-dim); }
+.rc .lx-studio-hero { background: var(--rc-raised); color: var(--rc-ink); box-shadow: none; }
+.rc .lx-studio-cat h3 { color: var(--rc-dim); }
+.rc .lx-studio-people canvas, .rc .lx-studio-people .lx-face-img { box-shadow: 0 0 0 2px var(--rc-line); }
+/* Tunelul: butoanele de persoană (lumin.css .lx-tunnel-people button.on:
+   degrade roz scris direct, cu strălucire) → pastila principală la
+   selectat, chenar neutru în rest. */
+.rc .lx-tunnel-people button { border-color: var(--rc-line); }
+.rc .lx-tunnel-people button.on {
+  background: var(--rc-pill-bg);
+  color: var(--rc-pill-ink);
+  border-color: transparent;
+  box-shadow: none;
+}
+.rc .lx-tunnel-people button.on small { color: inherit; opacity: .7; }
+/* Capsula timpului: globul roz radial (lumin.css .lx-capsule-orb) → disc
+   plat ridicat, fără halou; miniatura de capsulă își pierde rozul. */
+.rc .lx-capsule-orb { background: var(--rc-raised); color: var(--rc-ink); box-shadow: none; }
+.rc .lx-capsule-mini { background: var(--rc-raised); color: var(--rc-ink); }
+/* Premierele: linia și punctul roz aprins (lumin.css .lx-firsts::before,
+   .lx-firsts-dot: #ff4f7f cu strălucire) → linie gri, punct secundar. */
+.rc .lx-firsts::before { background: var(--rc-btn2-line); }
+.rc .lx-firsts-dot { background: var(--rc-dim); box-shadow: none; }
+/* Declanșatorul de la „Refă poza" (lumin.css .lx-rephoto-shutter span:
+   cerc în degrade roz) → cerc plin ca pastila. */
+.rc .lx-rephoto-shutter span { background: var(--rc-pill-bg); }
+/* Pictograma stărilor goale (lumin.css .lx-empty-icon: radial de accent)
+   → disc plat ridicat. */
+.rc .lx-empty-icon { background: var(--rc-raised); }
+/* Linia de comparație din editor (design/system.css .lx-enhance-line i:
+   gradient de marcă + halou cyan) — haloul dispare; linia e albă prin
+   variabila aplatizată. */
+.rc .lx-enhance-line i { box-shadow: 0 2px 12px rgb(0 0 0 / .4); }
+/* Punctul-legenda „bucurie" dintr-un joc din Studio (lumin.css
+   .lx-joy-key.joy: roz aprins cu strălucire) → gri secundar, fără
+   strălucire: cireașa rămâne doar pe placă și pe progres (regula 0b). */
+.rc .lx-joy-key.joy { background: var(--rc-dim); box-shadow: none; }
+
+/* ── Ce NU se stinge din CSS, intenționat ─────────────────────────────────
+   · Umbrele negre de peste poze (.lx-album-shade, .lx-hero-shade,
+     .lx-card-photo::after, estompările spre fundal ale antetelor lipicioase):
+     familia gradientului permis — negru peste fotografii, pentru lizibilitate.
+   · Măștile de estompare la derulare (mask-image): nu sunt culoare, sunt
+     tăieturi; dispariția lor ar schimba comportamentul benzilor.
+   · Sliderele-spectru din editor (temperatura/nuanț/saturație): scale de
+     culoare funcționale, arată intervalul pe care îl reglezi.
+   · Punctele de paletă din Setări (.lx-palette-dot.*): previzualizarea
+     paletelor însele — culoarea e conținutul, nu decorul.
+   · Culorile semantice: --pick (păstrez), --reject (nu păstrez),
+     --review (așteaptă) și derivatele lor (ștampile, puncte, insigne de
+     stare) — semnal de decizie, nu accent de marcă.
+   · Vizualizatorul și comparația: rădăcinile lor (.lx.lx-viewer,
+     .lx.lx-compare) sunt portalate în body, ÎN AFARA scopului .rc —
+     nu le pot ajunge de aici (vezi raportul Q1). */
