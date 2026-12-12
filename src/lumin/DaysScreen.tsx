@@ -40,7 +40,6 @@ import type { PhotoView } from '../state/store';
 import { intlTag, plural } from '../i18n';
 import { reasonsFor, rejectWhyKey } from './reasons';
 import { beautyScore } from './beauty';
-import { SettingsGear } from './PageHead';
 import { hiddenPeople, setPersonHidden } from './hiddenPeople';
 import { usePaged } from './usePaged';
 
@@ -103,23 +102,22 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
   return (
     <div className="lx-screen">
-      {/* Același antet pe toate filele (raportat la testul ca utilizator: pe „Poze” titlul și
-          „Adaugă poze” dispăreau, iar antetul sărea la schimbarea filei): rândul care spune ce e
-          ecranul, apoi butoanele; pe „Poze” ele stau lângă căutare. */}
-      {view !== 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
+      {/* Același antet ca pe perete, pe toate filele (redesign v4, unificare):
+          titlu mare + două iconițe (căutare, adăugare) — aceleași clase ca în
+          GalleryWall. Textul introductiv, rândul fals de căutare, butonul
+          „Sortează tot" și rotița au plecat din antet: căutarea-iconiță duce la
+          perete (ca vechiul rând fals), „Sortează tot" stă în meniul „⋯" al
+          filelor, iar Setările trăiesc doar în „Mai mult". */}
       {view !== 'wall' && (
-        <div className="lx-search-row lx-gal-actions">
-          {/* Același rând ca pe „Poze”: căutarea în stânga (golul negru arăta neterminat, raportat cu video).
-              Atingerea duce la „Poze” și deschide tastatura. */}
-          <button className="lx-search lx-search-fake" onClick={() => {
-            useLx.getState().setGalleryView('wall');
-            window.setTimeout(() => document.querySelector<HTMLInputElement>('.lx-search input')?.focus(), 120);
-          }}>
-            <span aria-hidden="true">⌕</span><span>{tr('lx.search.placeholder')}</span>
-          </button>
-          <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
-          {Capacitor.isNativePlatform() && <SortAllButton small />}
-          <SettingsGear />
+        <div className="lx-gal-head">
+          <h1 className="lx-h1">{tr('lx.nav.days')}</h1>
+          <div className="lx-gal-head-actions">
+            <button className="lx-icon-btn" onClick={() => {
+              useLx.getState().setGalleryView('wall');
+              window.setTimeout(() => document.querySelector<HTMLInputElement>('.lx-search input')?.focus(), 120);
+            }} aria-label={tr('lx.search.placeholder')}>⌕</button>
+            <button className="lx-icon-btn" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
+          </div>
         </div>
       )}
 
@@ -179,11 +177,12 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
           </button>
         ))}
         <button role="tab" aria-selected={inMore} aria-expanded={more} aria-label={inMore ? undefined : tr('lx.days.moreViews')} className={inMore ? 'on' : ''} onClick={() => setMore(m => !m)}>
-          {inMore ? tr(`lx.days.view.${view}`) : '⋯'}
+          {inMore ? tr(`lx.days.view.${view}`) : '•••'}
         </button>
       </div>
       {more && (
         <div className="lx-gal-more wide" role="menu">
+          <div className="lx-gal-more-title">{tr('lx.gallery.menuTitle')}</div>
           {MORE_VIEWS.map(v => (
             <button key={v} role="menuitem" className={view === v ? 'on lx-gal-more-item' : 'lx-gal-more-item'} onClick={() => { setMore(false); setView(v); }}>
               <span>{tr(`lx.days.view.${v}`)}</span>
@@ -198,7 +197,9 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
               <small>{tr('lx.gallery.menu3dSub')}</small>
             </button>
           )}
-          {view === 'wall' && Capacitor.isNativePlatform() && (
+          {/* „Sortează tot" e global (citește tot telefonul): stă în meniu pe
+              toate filele, nu doar pe perete — din antet a plecat peste tot. */}
+          {Capacitor.isNativePlatform() && (
             <div className="lx-gal-more-item lx-gal-more-sortall">
               <SortAllButton small />
             </div>
