@@ -3135,3 +3135,14 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
   display: block; height: 100%; border-radius: 99px;
   background: linear-gradient(90deg, #ffb1d9, #cdb2ff, #a5e3ff);
 }
+
+/* ── Mod umbră (F2.2): propuneri + verdicte, în pagina AI ─────────────────── */
+.lx-shadow-prop {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; border-top: 1px solid var(--line);
+}
+.lx-shadow-prop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lx-shadow-prop-text b { font-size: 15px; font-weight: 600; }
+.lx-shadow-prop-text span { font-size: 13px; color: var(--muted); }
+.lx-shadow-prop-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.lx-shadow-progress { margin-top: 10px; }
