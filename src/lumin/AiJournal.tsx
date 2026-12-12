@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
-import { db, type AiJournalRecord } from '../core/db';
-import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity } from '../core/aiJournal';
+import { Fragment, useEffect, useState } from 'react';
+import { db } from '../core/db';
+import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity, undoAiAutoEntry, type AiJournalEntry } from '../core/aiJournal';
+import { seriesPhotoIds } from '../core/journalSeries';
+import { formatRelativeTime } from '../core/relativeTime';
+import { baseLocale } from '../i18n';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { useLx } from './lxStore';
@@ -31,7 +34,10 @@ function JournalThumb({ photoId }: { photoId: string }) {
 export function AiJournal() {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const [rows, setRows] = useState<AiJournalRecord[] | null>(null);
+  const [rows, setRows] = useState<AiJournalEntry[] | null>(null);
+  // După o anulare, același efect recitește jurnalul (tick-ul îl redeclanșează):
+  // lista se reîmprospătează exact pe calea pe care s-a și încărcat.
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
     // Se citește tot jurnalul (plafonul lui), nu doar primele 100 de fapte:
@@ -39,15 +45,33 @@ export function AiJournal() {
     // lista de mai jos arată doar cele mai noi rânduri.
     void recentAiActivity(AI_WEEK_FETCH).then(r => { if (live) setRows(r); });
     return () => { live = false; };
-  }, []);
+  }, [tick]);
+  // Anularea unei decizii autonome: pozele revin la starea de dinainte, iar
+  // intrarea rămâne în jurnal, marcată ca anulată — dovada rămâne completă.
+  const onUndo = async (entry: AiJournalEntry) => {
+    if (entry.id == null) return;
+    if (await undoAiAutoEntry(entry.id)) setTick(t => t + 1);
+  };
   const statusName = (s?: string) => (s ? tr(`lx.activity.status.${s}`) : '');
   // Rezumatul de deasupra listei: jurnalul nu e doar o arhivă, e dovada că
   // AI-ul chiar lucrează. Cifra e din toate rândurile păstrate, fără rotunjiri.
   const weekCount = rows ? aiWeekSummary(rows).decisions : 0;
   const shown = rows ? rows.slice(0, 100) : null;
-  const when = (at: number) => new Date(at).toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB', {
-    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-  });
+  // Timp relativ („acum 2 ore", „ieri") — peste 7 zile, funcția întoarce data,
+  // în același format ca înainte (vezi core/relativeTime.ts).
+  const when = (at: number) => formatRelativeTime(at, Date.now(), baseLocale(locale));
+  // Un rând „series" deschide toată seria (păstratul primul, apoi cadrele
+  // retrogradate), nu doar poza păstrată — vezi core/journalSeries.ts.
+  const openRow = async (r: AiJournalEntry) => {
+    if (!r.photoId) return;
+    if (r.kind !== 'series') { useLx.getState().openViewer([r.photoId], 0); return; }
+    try {
+      const keeper = await db.photos.get(r.photoId);
+      const members = keeper?.groupId ? await db.photos.where('groupId').equals(keeper.groupId).toArray() : [];
+      const ids = seriesPhotoIds({ kind: 'series', photoId: r.photoId }, members);
+      useLx.getState().openViewer(ids.length ? ids : [r.photoId], 0);
+    } catch { useLx.getState().openViewer([r.photoId], 0); }
+  };
   return (
     <section className="lx-section lx-journal">
       <div className="lx-section-head"><h2>{tr('lx.activity.title')}</h2></div>
@@ -57,21 +81,33 @@ export function AiJournal() {
       {shown !== null && shown.length > 0 && (
         <div className="lx-journal-list">
           {shown.map(r => (
-            <button
-              key={r.id}
-              className="lx-journal-row"
-              onClick={() => { if (r.photoId) useLx.getState().openViewer([r.photoId], 0); }}
-            >
-              {r.photoId ? <JournalThumb photoId={r.photoId} /> : <span className="lx-journal-thumb empty" aria-hidden="true" />}
-              <span className="lx-journal-text">
-                <span>
-                  {r.kind === 'redecide'
-                    ? tr('lx.activity.redecide', { from: statusName(r.from), to: statusName(r.to) })
-                    : tr('lx.activity.series', { count: r.count ?? 0, changed: r.changed ?? 0 })}
+            <Fragment key={r.id}>
+              <button
+                className="lx-journal-row"
+                onClick={() => void openRow(r)}
+              >
+                {r.photoId ? <JournalThumb photoId={r.photoId} /> : <span className="lx-journal-thumb empty" aria-hidden="true" />}
+                <span className="lx-journal-text">
+                  <span>
+                    {r.kind === 'redecide'
+                      ? tr('lx.activity.redecide', { from: statusName(r.from), to: statusName(r.to) })
+                      : r.kind === 'autoOff'
+                        ? tr('lx.activity.autoOff')
+                        : r.kind === 'auto'
+                          ? ((r.count ?? r.autoUndo?.length ?? 0) === 1
+                            ? tr('lx.activity.auto.one')
+                            : tr('lx.activity.auto', { count: r.count ?? r.autoUndo?.length ?? 0 }))
+                          : tr('lx.activity.series', { count: r.count ?? 0, changed: r.changed ?? 0 })}
+                  </span>
+                  <span className="lx-journal-when">{when(r.at)}</span>
                 </span>
-                <span className="lx-journal-when">{when(r.at)}</span>
-              </span>
-            </button>
+              </button>
+              {r.kind === 'auto' && (r.undoneAt
+                ? <p className="lx-journal-sub">{tr('lx.activity.undone')}</p>
+                : r.autoUndo && r.autoUndo.length > 0 && (
+                  <button className="lx-btn ghost small" onClick={() => void onUndo(r)}>{tr('lx.activity.undo')}</button>
+                ))}
+            </Fragment>
           ))}
         </div>
       )}
