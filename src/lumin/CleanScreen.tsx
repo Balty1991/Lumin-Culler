@@ -6,6 +6,7 @@ import { formatBytes } from '../core/freedSpace';
 import { seriesExtras } from './LumiFeed';
 import { CleanupCard } from './Cleanup';
 import { Housekeeping } from './Housekeeping';
+import { BlurryClean } from './BlurryClean';
 import { VideoCleanup } from './VideoCleanup';
 import { FreedCard } from './TwinParts';
 import { WeeklyClean } from './WeeklyClean';
@@ -74,6 +75,8 @@ export function CleanScreen() {
       <CleanupCard photos={visible} />
       <FolderClean />
       <Housekeeping />
+      {/* Pozele neclare, unealtă separată (val 4): prag conservator, propune — nu șterge singură. */}
+      <BlurryClean />
       <VideoCleanup />
       <RecentlyTrashed />
       <FreedCard />

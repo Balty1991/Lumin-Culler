@@ -1,5 +1,6 @@
 import { useStore } from '../state/store';
-import { baseLocale, t } from '../i18n';
+import { baseLocale, intlTag, t } from '../i18n';
+import { photoTime } from './days';
 import { CollageButton } from './CollageSheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -97,7 +98,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       <>
         <div className="lx-ask-grid">
           {(list as typeof photos).slice(0, 9).map((p, i) => (
-            <button key={p.id} onClick={() => view(ids, i)}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
+            <button key={p.id} onClick={() => view(ids, i)} aria-label={`${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
           ))}
         </div>
         {list.length > 9 && <button className="lx-btn ghost small" onClick={() => view(ids)}>{tr('lx.ask.seeAll', { count: list.length })}</button>}
@@ -117,7 +118,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
             <p>{tr(r.approx ? 'lx.ask.foundApprox' : r.best ? 'lx.ask.foundBest' : 'lx.ask.found', { count: r.photos.length, query: r.query })}</p>
             <div className="lx-ask-grid">
               {r.photos.slice(0, 9).map((p, i) => (
-                <button key={p.id} onClick={() => view(ids, i)}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
+                <button key={p.id} onClick={() => view(ids, i)} aria-label={`${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
               ))}
             </div>
             {r.photos.length > 9 && <button className="lx-btn ghost small" onClick={() => view(ids)}>{tr('lx.ask.seeAll', { count: r.photos.length })}</button>}

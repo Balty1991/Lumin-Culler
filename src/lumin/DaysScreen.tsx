@@ -9,7 +9,7 @@ import { PhotoRange, useLxPhotos } from './useLxPhotos';
 import { rangeOf, WHEN, type When } from './galleryWhen';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store';
-import { groupDays, type Day } from './days';
+import { groupDays, photoTime, type Day } from './days';
 import { usePeopleFaces } from './faces';
 import { buildCoverage, useGalleryMonths } from './coverage';
 import { capitalizeFirst, dayLabel, daySummary, monthLabel } from './format';
@@ -539,7 +539,8 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
               </h3>
               <div className="lx-grid">
                 {best.map(p => (
-                  <button key={p.id} className={`lx-grid-cell ${p.status}`} onClick={() => useLx.getState().openViewer(ids, ids.indexOf(p.id))}>
+                  <button key={p.id} className={`lx-grid-cell ${p.status}`} onClick={() => useLx.getState().openViewer(ids, ids.indexOf(p.id))}
+                    aria-label={`${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}>
                     <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
                   </button>
                 ))}
@@ -555,9 +556,10 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
       <div className="lx-grid">
         {list.slice(0, gridShown).map(p => (
           <button key={p.id} className={`lx-grid-cell ${p.status}${editing ? ' picking' : ''}${picked.has(p.id) ? ' picked' : ''}`}
-            onClick={() => (editing ? toggle(p.id) : useLx.getState().openViewer(list.map(x => x.id), list.indexOf(p)))}>
+            onClick={() => (editing ? toggle(p.id) : useLx.getState().openViewer(list.map(x => x.id), list.indexOf(p)))}
+            aria-label={`${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}>
             <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
-            {editing && <span className="lx-face-check">{picked.has(p.id) ? '✓' : ''}</span>}
+            {editing && <span className="lx-face-check" aria-hidden="true">{picked.has(p.id) ? '✓' : ''}</span>}
           </button>
         ))}
       </div>
@@ -589,11 +591,13 @@ function whyLabel(p: PhotoView, tr: (k: string) => string): string {
 
 function PhotoGrid({ list, why }: { list: PhotoView[]; title: string; why?: boolean }) {
   const openViewer = useLx(s => s.openViewer);
+  const locale = useStore(s => s.locale);
   const tr = useTr();
   return (
     <div className="lx-grid">
       {list.map(p => (
-        <button key={p.id} className={`lx-grid-cell ${p.status}`} onClick={() => openViewer(list.map(x => x.id), list.indexOf(p))}>
+        <button key={p.id} className={`lx-grid-cell ${p.status}`} onClick={() => openViewer(list.map(x => x.id), list.indexOf(p))}
+          aria-label={why ? undefined : `${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}>
           <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
           {why && <span className={`lx-grid-why ${p.status}`}>{whyLabel(p, tr)}</span>}
         </button>
@@ -659,7 +663,7 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
           <p className="lx-hint">{tr('lx.day.seriesHint')}</p>
           <div className="lx-series-list">
             {day.series.map(s => (
-              <button key={s.id} className="lx-series" onClick={() => useLx.getState().openViewer(s.photos.map(p => p.id), s.photos.findIndex(p => p.id === s.best.id))}>
+              <button key={s.id} className="lx-series" onClick={() => useLx.getState().openViewer(s.photos.map(p => p.id), s.photos.findIndex(p => p.id === s.best.id))} aria-label={tr('lx.day.seriesOne', { count: s.photos.length })}>
                 {s.photos.slice(0, 6).map(p => (
                   <span key={p.id} className={p.id === s.best.id ? 'lx-series-frame best' : `lx-series-frame${p.status === 'rejected' ? ' out' : ''}`}>
                     <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
