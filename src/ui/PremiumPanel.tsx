@@ -15,6 +15,7 @@ import { logPaywall, purchaseEvent, readPaywallContext } from '../lumin/paywallM
 import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { Icon } from '../lumin/icons';
 import { scheduleTrialReminder } from '../lumin/trialReminder';
+import { Thumb } from '../lumin/Thumb';
 
 const FREE_CLOUD_WRITES = FREE_DAILY.write;
 
@@ -49,6 +50,17 @@ export function PremiumPanel() {
   const premium = useStore(s => s.premium);
   const premiumReason = useStore(s => s.premiumReason);
   const waitingCount = useStore(s => s.photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')).length);
+  // Redesign C: sus, o poză păstrată de omul ăsta (cu oameni, dacă are) — Pro vinde
+  // liniștea pentru pozele LUI, nu o listă de funcții. Fără păstrate, nu apare nimic.
+  const heroPhoto = useStore(s => {
+    let best: (typeof s.photos)[number] | null = null;
+    for (const p of s.photos) {
+      if (p.status !== 'selected' || p.aside) continue;
+      if (!best || Number((p.faceCount ?? 0) > 0) - Number((best.faceCount ?? 0) > 0) > 0
+        || (Number((p.faceCount ?? 0) > 0) === Number((best.faceCount ?? 0) > 0) && p.aiScore > best.aiScore)) best = p;
+    }
+    return best;
+  });
   // Ce ar curăța Pro pe galeria omului: serii, capturi vechi, pozele lăsate la „Nu azi”.
   const photos = useStore(s => s.photos);
   const junk = useMemo(() => {
@@ -167,6 +179,12 @@ export function PremiumPanel() {
           </button>
         </header>
 
+        {!premium && heroPhoto && (
+          <div className="rc-pro-hero" aria-hidden="true">
+            <Thumb id={heroPhoto.id} lqip={heroPhoto.lqip} edits={heroPhoto.edits} />
+            <span className="rc-pro-shade" />
+          </div>
+        )}
         <span className="premium-chip">
           <StarIcon className="inline-icon" aria-hidden="true" /> {tr(premium ? 'premium.chip.active' : 'premium.chip')}
         </span>

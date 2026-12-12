@@ -61,13 +61,15 @@ export function CleanScreen() {
   return (
     <div className="lx-screen lx-clean">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.clean.title')}</h1></header>
-      <PageIntro textKey="lx.page.clean.sub" />
+      {/* Redesign C: fraza de sub titlu stă doar cât galeria e curată (atunci ecranul e gol și ea explică ce face). */}
+      {sum.count === 0 && <PageIntro textKey="lx.page.clean.sub" />}
       {/* Redesign C+D, etapa 0 (P4): totalul eliberabil e placa mare de accent
           (.rc-tile.span.accent), cu aceleași cifre și texte ca vechiul hero.
           Pastila apare doar când e ceva de curățat și derulează la unelte. */}
       {(sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && (
         <div className="rc-tiles">
-          <div className="rc-tile span accent">
+          {/* Cireașa doar când e ceva de făcut; „Galeria e curată” e o placă liniștită. */}
+          <div className={sum.count > 0 ? 'rc-tile span accent' : 'rc-tile span rc-tile-calm'}>
             {sum.count > 0 ? (
               <>
                 <span className="rc-lab">{tr('lx.clean.heroEyebrow')}</span>
@@ -103,14 +105,14 @@ export function CleanScreen() {
       {/* Dovezile, lângă „Cum se șterge”: ce a făcut AI-ul și cum te-a protejat (trustReport.ts). */}
       <TrustReport />
       {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
-      <section className="lx-clean-how">
-        <b>{tr('lx.clean.how.title')}</b>
+      <details className="lx-clean-how rc-disclose">
+        <summary><b>{tr('lx.clean.how.title')}</b></summary>
         <ol>
           <li>{tr('lx.clean.how.step1')}</li>
           <li>{tr('lx.clean.how.step2')}</li>
           <li>{tr('lx.clean.how.step3')}</li>
         </ol>
-      </section>
+      </details>
     </div>
   );
 }

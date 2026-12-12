@@ -219,6 +219,13 @@ export function LuminApp() {
   // Taburile deja deschise și locul din pagină al fiecăruia (fiecare tab își păstrează derularea).
   const [askOpen, setAskOpen] = useState(false);
   const [visited, setVisited] = useState<ReadonlySet<LxTab>>(() => new Set([tab]));
+  // Redesign C: stilul nou trebuie să acopere și ferestrele montate în <body>, în afara
+  // rădăcinii aplicației (mini-film, foile de jos, dialogurile, vizualizatorul). Cu clasa
+  // doar pe rădăcină, ele rămâneau în stilul vechi (gradient cyan-violet pe „Fă filmul”).
+  useEffect(() => {
+    document.body.classList.add('rc');
+    return () => document.body.classList.remove('rc');
+  }, []);
   // Codul filelor și al ecranelor deschise des se aduce din timp, într-un moment liber,
   // ca prima atingere să nu mai aștepte descărcarea și citirea lui.
   useEffect(() => {

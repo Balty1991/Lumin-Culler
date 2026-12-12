@@ -34,8 +34,9 @@ export function TrustReport() {
   const r = useMemo(() => trustReport(photos, corrections, recoverable), [photos, corrections, recoverable]);
   if (!trustReportHasData(r)) return null;
   return (
-    <section className="lx-clean-how lx-trust">
-      <b>{tr('lx.trust.title')}</b>
+    // Redesign C: explicația se deschide la atingere (pe Curățenie erau două cărămizi de text).
+    <details className="lx-clean-how lx-trust rc-disclose">
+      <summary><b>{tr('lx.trust.title')}</b></summary>
       <ul>
         {r.shielded > 0 && <li><span aria-hidden="true">🛡</span>{tr('lx.trust.shielded', { count: r.shielded })}</li>}
         {r.asked > 0 && <li><span aria-hidden="true">🤔</span>{tr('lx.trust.asked', { count: r.asked })}</li>}
@@ -43,6 +44,6 @@ export function TrustReport() {
         {r.recoverable > 0 && <li><span aria-hidden="true">♻</span>{tr('lx.trust.recoverable', { count: r.recoverable })}</li>}
       </ul>
       <small>{tr('lx.trust.promise')}</small>
-    </section>
+    </details>
   );
 }
