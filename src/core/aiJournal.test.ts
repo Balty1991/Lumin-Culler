@@ -20,7 +20,7 @@ vi.mock('./db', () => ({
   }
 }));
 
-import { recordAiActivity, recentAiActivity } from './aiJournal';
+import { aiWeekSummary, recordAiActivity, recentAiActivity } from './aiJournal';
 
 beforeEach(() => { rows.length = 0; nextId = 1; });
 
@@ -40,5 +40,39 @@ describe('aiJournal', () => {
   it('respecta limita la citire', async () => {
     for (let i = 0; i < 5; i++) await recordAiActivity({ kind: 'series', count: i, changed: i });
     expect(await recentAiActivity(3)).toHaveLength(3);
+  });
+});
+
+describe('aiWeekSummary', () => {
+  const now = 1_700_000_000_000;
+  const day = 86_400_000;
+  const row = (p: Partial<AiJournalRecord>): AiJournalRecord => ({ at: now - day, kind: 'redecide', ...p });
+
+  it('la serii numara pozele cu starea schimbata (changed), nu toti membrii (count)', () => {
+    const s = aiWeekSummary([row({ kind: 'series', count: 14, changed: 3 })], now);
+    expect(s).toEqual({ decisions: 1, photos: 3, series: 1, redecided: 0 });
+  });
+
+  it('la re-hotarari numara cate o poza, iar seriile fara changed nu umfla cifra', () => {
+    const s = aiWeekSummary([
+      row({ kind: 'redecide' }),
+      row({ kind: 'redecide' }),
+      row({ kind: 'series', count: 9 })
+    ], now);
+    expect(s).toEqual({ decisions: 3, photos: 2, series: 1, redecided: 2 });
+  });
+
+  it('scoate din rezumat faptele mai vechi de 7 zile (granita e exclusiva)', () => {
+    const s = aiWeekSummary([
+      row({ at: now - 7 * day }),
+      row({ at: now - 7 * day - 1 }),
+      row({ at: now - 6 * day })
+    ], now);
+    expect(s.decisions).toBe(1);
+    expect(s.photos).toBe(1);
+  });
+
+  it('jurnal gol: zero peste tot', () => {
+    expect(aiWeekSummary([], now)).toEqual({ decisions: 0, photos: 0, series: 0, redecided: 0 });
   });
 });

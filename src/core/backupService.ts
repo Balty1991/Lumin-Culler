@@ -19,7 +19,8 @@
  * `settings` (v2) acopera preferintele de UI/organizare care traiesc in
  * localStorage (deci sunt izolate per-browser, spre deosebire de Dexie care
  * e cel putin per-profil): sortarea grilei, presetarile de culling, genul
- * activ etc. Fara ele, doi fotografi care lucreaza alternativ din Brave si
+ * activ etc. — plus, din valul „prudentul" (11 dec.), tema, paleta si
+ * strictețea triajului din aplicatia Lumin (vezi BackupSettings). Fara ele, doi fotografi care lucreaza alternativ din Brave si
  * Chrome (sau doua profiluri) vedeau ordini de sortare si praguri de
  * Auto-Cull diferite, desi modelul AI si persoanele erau restaurate corect —
  * acesta e motivul principal pentru care rezultatele de culling pareau sa
@@ -38,6 +39,10 @@ import { readStoredWatermarkText, writeWatermarkText } from '../state/watermarkT
 import { readStoredProjectName, writeProjectName } from '../state/projectName';
 import { readStoredRenameTemplate, writeStoredRenameTemplate } from './renameTemplate';
 import { type ProjectMetadata } from '../state/projectMetadata';
+import { readStoredTheme, applyTheme, type Theme } from '../state/theme';
+import { readStoredPalette, applyPalette, PALETTES, type Palette } from '../state/palette';
+import { readCullingStrictness, writeCullingStrictness, isCullingStrictness } from '../state/cullingStrictness';
+import { type CullingStrictness } from './scoreThresholds';
 
 const BACKUP_VERSION = 2;
 
@@ -66,6 +71,18 @@ export interface BackupSettings {
   projectName?: string;
   renameTemplate?: string;
   projectMetadata?: Record<string, ProjectMetadata>;
+  /**
+   * Setările aplicației Lumin înseși (temă, paletă de culori, strictețea
+   * triajului) — adăugate la valul de testare „prudentul" (11 dec.): trăiesc
+   * tot în localStorage, dar NU călătoresc cu copia de rezervă Android
+   * (regulile din res/xml/backup_rules.xml lasă să plece doar fișierul de
+   * backup), deci fără ele un telefon nou pornea cu valorile implicite, deși
+   * backup-ul raporta „setări restaurate". Absente pe backup-urile mai vechi:
+   * restaurarea le sare, ca pe restul câmpurilor opționale.
+   */
+  theme?: Theme;
+  palette?: Palette;
+  cullingStrictness?: CullingStrictness;
 }
 
 export interface BackupData {
@@ -115,7 +132,10 @@ function buildSettings(): BackupSettings {
     watermarkText: readStoredWatermarkText() || undefined,
     projectName: readStoredProjectName() || undefined,
     renameTemplate: readStoredRenameTemplate() || undefined,
-    projectMetadata: readProjectMetadataAll()
+    projectMetadata: readProjectMetadataAll(),
+    theme: readStoredTheme(),
+    palette: readStoredPalette(),
+    cullingStrictness: readCullingStrictness()
   };
 }
 
@@ -136,6 +156,19 @@ function applySettings(settings: BackupSettings): void {
   if (settings.projectName !== undefined) writeProjectName(settings.projectName);
   if (settings.renameTemplate !== undefined) writeStoredRenameTemplate(settings.renameTemplate);
   if (settings.projectMetadata) writeProjectMetadataAll(settings.projectMetadata);
+  // Setările Lumin se aplică prin funcțiile lor proprii (scriu cheia și
+  // aplică imediat, fără repornire), fiecare păzită separat: o valoare
+  // stricată dintr-un backup editat de om nu are voie să oprească restul
+  // restaurării — aceeași politică ca la înregistrările din baza de date.
+  if (settings.theme !== undefined && (['dark', 'light', 'auto'] as readonly string[]).includes(settings.theme)) {
+    try { applyTheme(settings.theme); } catch { /* tema se poate reaplica din Setări */ }
+  }
+  if (settings.palette !== undefined && (PALETTES as readonly string[]).includes(settings.palette)) {
+    try { applyPalette(settings.palette); } catch { /* paleta se poate reaplica din Setări */ }
+  }
+  if (settings.cullingStrictness !== undefined && isCullingStrictness(settings.cullingStrictness)) {
+    writeCullingStrictness(settings.cullingStrictness);
+  }
 }
 
 export function backupFileName(): string {

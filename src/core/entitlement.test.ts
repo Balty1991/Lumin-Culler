@@ -398,4 +398,25 @@ describe('refreshEntitlement retine ce a raspuns Play', () => {
     expect(mod.isPremium()).toBe(false);
     expect(localStorage.getItem('lumin-premium')).toBe('0');
   });
+
+  it('refreshEntitlementAnswer spune separat cand Play n-a raspuns deloc', async () => {
+    // Restaurarea din ecranul Premium are nevoie de distinctia asta: cu un
+    // simplu boolean, „n-am putut intreba" si „nu ai nimic" aratau identic,
+    // iar a doua propozitie, spusa la o cadere de retea, e falsa.
+    localStorage.setItem('lumin-premium', '1');
+    const mod = await loadWithPrice(
+      { answered: false, price: null },
+      { answered: false, active: false }
+    );
+    // active ramane starea din cache: tacerea lui Play nu e o concluzie.
+    expect(await mod.refreshEntitlementAnswer()).toEqual({ answered: false, active: true });
+  });
+
+  it('refreshEntitlementAnswer raporteaza un „nu ai nimic" explicit ca atare', async () => {
+    const mod = await loadWithPrice(
+      { answered: true, price: '19,99 RON' },
+      { answered: true, active: false }
+    );
+    expect(await mod.refreshEntitlementAnswer()).toEqual({ answered: true, active: false });
+  });
 });

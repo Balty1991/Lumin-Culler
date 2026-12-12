@@ -6,7 +6,10 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, type PhotoRecord } from './db';
-import { restoreBackup, type BackupData } from './backupService';
+import { buildBackup, restoreBackup, type BackupData } from './backupService';
+import { readStoredTheme } from '../state/theme';
+import { readStoredPalette } from '../state/palette';
+import { readCullingStrictness } from '../state/cullingStrictness';
 
 function makePhoto(overrides: Partial<PhotoRecord> & { id: string }): PhotoRecord {
   return {
@@ -209,5 +212,49 @@ describe('restoreBackup — inregistrari corupte in fisierul de backup', () => {
     expect((await db.photos.get('p2'))?.status).toBe('selected');
     expect(result.decisionsMatched).toBe(1);
     expect(result.decisionsSkipped).toBe(1);
+  });
+});
+
+describe('backup — setările Lumin (valul „prudentul")', () => {
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { localStorage.clear(); });
+
+  it('buildBackup include tema, paleta si strictețea alese de om', async () => {
+    localStorage.setItem('lumin-theme', 'light');
+    localStorage.setItem('lumin-palette', 'aurora');
+    localStorage.setItem('lumin-culling-strictness', 'strict');
+    const data = await buildBackup();
+    expect(data.settings?.theme).toBe('light');
+    expect(data.settings?.palette).toBe('aurora');
+    expect(data.settings?.cullingStrictness).toBe('strict');
+  });
+
+  it('restoreBackup le aplica: pe un „telefon nou" setările revin din copie', async () => {
+    const result = await restoreBackup(makeBackup({
+      settings: { theme: 'light', palette: 'aurora', cullingStrictness: 'lax' }
+    }));
+    expect(result.settingsRestored).toBe(true);
+    expect(readStoredTheme()).toBe('light');
+    expect(readStoredPalette()).toBe('aurora');
+    expect(readCullingStrictness()).toBe('lax');
+  });
+
+  it('valori stricate din fișier (editate de om) sunt ignorate, restul restaurării merge', async () => {
+    localStorage.setItem('lumin-theme', 'dark');
+    const result = await restoreBackup(makeBackup({
+      settings: { theme: 'neon', palette: 'curcubeu', cullingStrictness: 'extrem' } as unknown as BackupData['settings']
+    }));
+    expect(result.settingsRestored).toBe(true);
+    expect(readStoredTheme()).toBe('dark');
+    expect(readStoredPalette()).toBe('cherry');
+    expect(readCullingStrictness()).toBe('balanced');
+  });
+
+  it('un backup vechi, fără setările Lumin, nu le atinge pe cele curente', async () => {
+    localStorage.setItem('lumin-theme', 'light');
+    localStorage.setItem('lumin-culling-strictness', 'strict');
+    await restoreBackup(makeBackup({ settings: {} }));
+    expect(readStoredTheme()).toBe('light');
+    expect(readCullingStrictness()).toBe('strict');
   });
 });
