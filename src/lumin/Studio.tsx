@@ -22,6 +22,8 @@ import { photoTime } from './days';
 import { Recaps } from './Recaps';
 import { CollageCreator } from './CollageCreator';
 import { PageIntro } from './PageHead';
+import { Thumb } from './Thumb';
+import type { PhotoView } from '../state/store';
 
 /**
  * lumin/Studio.tsx
@@ -153,13 +155,15 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   );
 }
 
-function Tile({ tool, onOpen, compact }: { tool: Tool; onOpen: () => void; compact?: boolean }) {
+function Tile({ tool, onOpen, compact, cover }: { tool: Tool; onOpen: () => void; compact?: boolean; /** Redesign C: o poză reală din galerie ca fundal al dalei. */ cover?: PhotoView }) {
   const tr = useTr();
   const [info, setInfo] = useState(false);
   return (
     <>
       <div className={`lx-studio-tile-wrap${compact ? ' compact' : ''}`}>
-        <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}`} onClick={onOpen}>
+        <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}${cover ? ' rc-photo-tile' : ''}`} onClick={onOpen}>
+          {cover && <span className="rc-tile-cover" aria-hidden="true"><Thumb id={cover.id} lqip={cover.lqip} edits={cover.edits} /></span>}
+          {cover && <span className="rc-tile-shade" aria-hidden="true" />}
           <span className="lx-studio-glyph" aria-hidden="true">{tool.glyph}</span>
           <b>{tr(`lx.studio.t.${tool.id}`)}</b>
           {!compact && <small>{tr(`lx.studio.d.${tool.id}`)}</small>}
@@ -210,6 +214,15 @@ export function StudioTab() {
   const tr = useTr();
   const tools = useTools();
   const [open, setOpen] = useState<Tool | null>(null);
+  const photos = useLxPhotos();
+  // Redesign C: fiecare dală are ca fundal o poză păstrată (cele mai bune întâi, oamenii
+  // înaintea obiectelor), câte una diferită pe unealtă cât ajung; fără păstrate, dala
+  // rămâne cum era.
+  const covers = useMemo(() => photos
+    .filter(p => p.status === 'selected' && !p.aside)
+    .sort((a, b) => Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
+    .slice(0, 40), [photos]);
+  const coverFor = (id: string) => covers.length ? covers[tools.findIndex(t => t.id === id) % covers.length] : undefined;
   return (
     <div className="lx-screen lx-studio-page">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.studio.title')}</h1></header>
@@ -221,7 +234,7 @@ export function StudioTab() {
           <section key={c} className="lx-studio-cat">
             <h3>{tr(`lx.studio.cat.${c}`)}</h3>
             <div className="lx-studio-grid">
-              {list.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}
+              {list.map(t => <Tile key={t.id} tool={t} cover={coverFor(t.id)} onOpen={() => setOpen(t)} />)}
             </div>
           </section>
         );

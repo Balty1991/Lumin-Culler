@@ -101,33 +101,11 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
   return (
     <div className="lx-screen">
-      {/* Același antet pe toate filele (raportat la testul ca utilizator: pe „Poze” titlul și
-          „Adaugă poze” dispăreau, iar antetul sărea la schimbarea filei): rândul care spune ce e
-          ecranul, apoi butoanele; pe „Poze” ele stau lângă căutare. */}
-      {view !== 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
-      {view !== 'wall' && (
-        <div className="lx-search-row lx-gal-actions">
-          {/* Același rând ca pe „Poze”: căutarea în stânga (golul negru arăta neterminat, raportat cu video).
-              Atingerea duce la „Poze” și deschide tastatura. */}
-          <button className="lx-search lx-search-fake" onClick={() => {
-            useLx.getState().setGalleryView('wall');
-            window.setTimeout(() => document.querySelector<HTMLInputElement>('.lx-search input')?.focus(), 120);
-          }}>
-            <span aria-hidden="true">⌕</span><span>{tr('lx.search.placeholder')}</span>
-          </button>
-          <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
-          {Capacitor.isNativePlatform() && <SortAllButton small />}
-          <SettingsGear />
-        </div>
-      )}
-
-      {/* Pe perete: rândul care spune ce e ecranul, apoi căutarea; rotița stă în rândul căutării. */}
-      {view === 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
-      {view === 'wall' && <GalleryWall toolbar={<GalleryFilters when={when} setWhen={setWhen} />} actions={<>
-        <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
-        {Capacitor.isNativePlatform() && <SortAllButton small />}
-        <SettingsGear />
-      </>} />}
+      {/* Redesign C (etapa 1): un singur rând sus, pe toate filele — titlul, căutarea,
+          filtrele (doar pe „Poze”) și „⋯” (adaugă poze, sortează tot, Galeria 3D, setări).
+          Tot ce stătea înainte la vedere în 5 rânduri e în foaia „Filtre” sau în „⋯”. */}
+      <GalleryHead pick={pick} />
+      {view === 'wall' && <GalleryWall toolbar={<GalleryFilters when={when} setWhen={setWhen} />} periodControl={<WhenPill when={when} setWhen={setWhen} />} />}
       {view !== 'wall' && <GalleryFilters when={when} setWhen={setWhen} />}
       {view === 'moments' && <MomentsView />}
 
@@ -187,18 +165,55 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
           ))}
         </div>
       )}
-      {/* Filtrul pe dată, pentru toate filele Galeriei (cerut). */}
-      {/* O singură pastilă, nu un rând întreg: Galeria avea 5 rânduri de comenzi înainte de prima poză. */}
-      <div className="lx-gal-when-row">
-        <label className={when === 'any' ? 'lx-gal-when' : 'lx-gal-when on'}>
-          <span aria-hidden="true">📅</span>
-          <select value={when} onChange={e => setWhen(e.target.value as When)} aria-label={tr('lx.aside.when')}>
-            {WHEN.map(w => <option key={w} value={w}>{tr(`lx.aside.when.${w}`)}</option>)}
-          </select>
-        </label>
-        {/* Galeria 3D la vedere, lângă dată (raportat: în „⋯” era prea ascunsă). */}
-        {view === 'wall' && <button className="lx-gal-3d" onClick={() => window.dispatchEvent(new Event('cherrypic-open-3d'))}>✨ {tr('lx.tunnel.title')}</button>}
+      {/* Filtrul pe dată: pe „Poze” stă în foaia „Filtre”; pe celelalte file rămâne o pastilă.
+          Galeria 3D s-a mutat în „⋯” din antet. */}
+      {view !== 'wall' && <div className="lx-gal-when-row"><WhenPill when={when} setWhen={setWhen} /></div>}
+    </div>
+  );
+}
+
+/** Filtrul pe dată, ca pastilă (pe file) sau în foaia „Filtre” (pe perete). */
+function WhenPill({ when, setWhen }: { when: When; setWhen: (w: When) => void }) {
+  const tr = useTr();
+  return (
+    <label className={when === 'any' ? 'lx-gal-when' : 'lx-gal-when on'}>
+      <select value={when} onChange={e => setWhen(e.target.value as When)} aria-label={tr('lx.aside.when')}>
+        {WHEN.map(w => <option key={w} value={w}>{tr(`lx.aside.when.${w}`)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+const SEARCH_ICON = <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M20 20l-4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
+const FILTER_ICON = <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
+
+/** Antetul Galeriei (redesign C): titlu + căutare + filtre + „⋯”, pe un singur rând. */
+function GalleryHead({ pick }: { pick: () => void }) {
+  const tr = useTr();
+  const view = useLx(s => s.galleryView);
+  const setView = useLx(s => s.setGalleryView);
+  const [menu, setMenu] = useState(false);
+  // Căutarea și Galeria 3D trăiesc pe perete: de pe altă filă, întâi trecem pe „Poze”.
+  const onWall = (event: string) => {
+    if (view !== 'wall') setView('wall');
+    window.setTimeout(() => window.dispatchEvent(new Event(event)), view === 'wall' ? 0 : 120);
+  };
+  return (
+    <div className="rc-gal-head">
+      <h1 className="rc-gal-title">{tr('lx.nav.days')}</h1>
+      <div className="rc-gal-icons">
+        <button className="rc-icon" onClick={() => onWall('cherrypic-gal-search')} aria-label={tr('lx.search.placeholder')}>{SEARCH_ICON}</button>
+        {view === 'wall' && <button className="rc-icon" onClick={() => window.dispatchEvent(new Event('cherrypic-gal-filters'))} aria-label={tr('lx.gallery.filters')}>{FILTER_ICON}</button>}
+        <button className="rc-icon" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(m => !m)} aria-label={tr('lx.wall.more')}>⋯</button>
       </div>
+      {menu && (
+        <div className="lx-gal-more rc-gal-menu" role="menu">
+          <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); pick(); }}><span>{tr('lx.addPhotos')}</span></button>
+          {Capacitor.isNativePlatform() && <div className="rc-gal-menu-sort"><SortAllButton small /></div>}
+          <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); onWall('cherrypic-open-3d'); }}><span>{tr('lx.tunnel.title')}</span></button>
+          <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); useLx.getState().setTab('settings'); }}><span>{tr('lx.nav.settings')}</span></button>
+        </div>
+      )}
     </div>
   );
 }

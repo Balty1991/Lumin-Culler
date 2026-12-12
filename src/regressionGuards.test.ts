@@ -38,4 +38,10 @@ describe('reparații care trebuie să rămână legate', () => {
     expect(src('./i18n/ro.ts')).toContain("'premium.pending'");
     expect(src('./i18n/en.ts')).toContain("'premium.pending'");
   });
+  it('Galeria simplificată (redesign C) n-a pierdut nicio comandă: toate sunt în „Filtre” sau în „⋯”', () => {
+    const wall = src('./lumin/GalleryWall.tsx');
+    for (const k of ["'lx.wall.asideBtn'", "'lx.wall.density'", "'lx.wall.blurry'", "'lx.wall.blinks'", 'periodControl', "'cherrypic-gal-filters'", "'cherrypic-gal-search'"]) expect(wall).toContain(k);
+    const days = src('./lumin/DaysScreen.tsx');
+    for (const k of ["tr('lx.addPhotos')", '<SortAllButton small />', "'cherrypic-open-3d'", "setTab('settings')"]) expect(days).toContain(k);
+  });
 });
