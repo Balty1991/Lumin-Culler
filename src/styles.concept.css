@@ -5135,3 +5135,8 @@ button:disabled,
   background: linear-gradient(94deg, #c2438a, #7a4fd0 55%, #1f7fa8);
   -webkit-background-clip: text; background-clip: text;
 }
+
+/* Redesign v4: butonul de cumpărare urmează același limbaj — alb pe întuneric,
+   închis pe lumină; gradientul rămâne doar pe globul asistentului. */
+.btn-accent.big.premium-subscribe { background: #f4f4f6; color: #0b0b10; box-shadow: 0 10px 26px -12px rgb(0 0 0 / .6); }
+:root[data-theme="light"] .btn-accent.big.premium-subscribe { background: #141419; color: #f7f7fa; }
