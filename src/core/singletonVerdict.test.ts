@@ -100,4 +100,12 @@ describe('asideOf', () => {
   it('o poză cu oameni nu e document', () => {
     expect(asideOf({ fileName: 'IMG_3.jpg', paperScore: 0.8, faceCount: 1 })).toBeUndefined();
   });
+  it('o pagină sub nume de captură merge la Documente, nu la Capturi', () => {
+    // Act salvat ca Screenshot dintr-un vizualizator: suprafața e hârtie.
+    // Grupul capturilor e propus la ștergere în bloc după 30 de zile;
+    // documentele nu sunt.
+    expect(asideOf({ fileName: 'Screenshot_2026-01-01.png', paperScore: 0.9, faceCount: 0 })).toBe('document');
+    // O captură obișnuită (interfață, fără hârtie) rămâne captură.
+    expect(asideOf({ fileName: 'Screenshot_2026-01-02.png', paperScore: 0.1, faceCount: 0 })).toBe('screenshot');
+  });
 });

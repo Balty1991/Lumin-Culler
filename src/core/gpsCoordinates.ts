@@ -29,3 +29,16 @@ export function hasRealGps(latitude: number | undefined, longitude: number | und
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return false;
   return latitude !== 0 || longitude !== 0;
 }
+
+/**
+ * Câte poze nu au loc — cifra din mesajul hărții („{count} fără loc”).
+ * Capturile de ecran și documentele (aside) NU se numără: nimeni nu așteaptă
+ * un loc pentru o captură, iar formula veche (total − pe hartă) le includea,
+ * umflând cifra cu sute de capturi la o galerie obișnuită — omul citea
+ * „1.240 fără loc” și credea că și-a pierdut locurile pozelor adevărate.
+ */
+export function countWithoutGps<T extends { gpsLatitude?: number; gpsLongitude?: number; aside?: string }>(photos: readonly T[]): number {
+  let n = 0;
+  for (const p of photos) if (!p.aside && !hasRealGps(p.gpsLatitude, p.gpsLongitude)) n++;
+  return n;
+}

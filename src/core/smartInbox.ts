@@ -45,7 +45,7 @@ export interface InboxCandidate {
  * uzuale. Potrivire pe INCEPUTUL numelui, nu oriunde: o poza numita
  * "eu si screenshotul.jpg" nu e o captura de ecran.
  */
-const SCREENSHOT_PREFIXES = ['screenshot', 'screen_shot', 'screnshot', 'captura', 'capture_', 'scrn'];
+const SCREENSHOT_PREFIXES = ['screenshot', 'screen_shot', 'screen shot', 'screnshot', 'captura', 'capture_', 'capture ', 'scrn'];
 const SCREEN_RECORDING_PREFIXES = ['screenrecord', 'screen_record'];
 
 /** Peste atat din cadru acoperit de text, si fara nicio fata, e un document. */
@@ -161,7 +161,11 @@ function baseName(fileName: string): string {
 }
 
 function looksLikeScreenshotName(fileName: string): boolean {
-  const n = baseName(fileName);
+  // Fara diacritice: telefonul setat pe romana numeste captura „Captură de
+  // ecran", iar cel pe franceza „Capture d'écran" — fara plierea asta, numele
+  // cel mai sigur semnal se pierdea exact pe limbile astea. „capture " (cu
+  // spatiu) si „screen shot" acopera numele cu spatiu (franceza, macOS).
+  const n = baseName(fileName).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return [...SCREENSHOT_PREFIXES, ...SCREEN_RECORDING_PREFIXES].some(p => n.startsWith(p));
 }
 
@@ -185,7 +189,12 @@ export function classifyPhoto(p: InboxCandidate): InboxCategory {
   if (p.faceCount > 0) return 'personal';
 
   const text = p.textCoverage ?? 0;
-  if (text >= SCREENSHOT_TEXT_COVERAGE && screenLikeAspect(p.width, p.height)) return 'screenshot';
+  // Text mult + proportie de ecran NU inseamna captura daca etichetele spun
+  // „hartie": o factura fotografiata in portret (16:9) cu text peste tot
+  // bifa ambele conditii si ajungea „captura" — adica exact in grupul propus
+  // la curatenie in bloc. O pagina ramane pagina, oricum ar fi incadrata;
+  // ramura de document de mai jos o primeste.
+  if (text >= SCREENSHOT_TEXT_COVERAGE && screenLikeAspect(p.width, p.height) && !looksManufactured(p.sceneTags)) return 'screenshot';
 
   if (text >= DOCUMENT_TEXT_COVERAGE) {
     // Etichetele de obiect contrazic ipoteza de document: daca modelul a vazut
