@@ -93,10 +93,10 @@ export function SwipeSort() {
    * schimbase nimic (păstrezi o poză deja păstrată), se anula alegerea de la cardul de dinainte, iar
    * după o comparare rămânea pus câștigătorul (găsit la QA).
    */
-  const steps = useRef<{ index: number; before: { id: string; status: PhotoView['status']; aiDecided?: boolean }[] }[]>([]);
-  const remember = (index: number, ids: string[]) => {
+  const steps = useRef<{ index: number; counted?: boolean; hit?: boolean; before: { id: string; status: PhotoView['status']; aiDecided?: boolean }[] }[]>([]);
+  const remember = (index: number, ids: string[], meta?: { counted?: boolean; hit?: boolean }) => {
     const byIdNow = new Map(useStore.getState().photos.map(p => [p.id, p]));
-    steps.current.push({ index, before: ids.flatMap(id => { const p = byIdNow.get(id); return p ? [{ id, status: p.status, aiDecided: p.aiDecided }] : []; }) });
+    steps.current.push({ index, counted: meta?.counted, hit: meta?.hit, before: ids.flatMap(id => { const p = byIdNow.get(id); return p ? [{ id, status: p.status, aiDecided: p.aiDecided }] : []; }) });
   };
 
   // Ce credea AI-ul la deschidere: decizia ta de acum nu-i schimbă părerea de atunci.
@@ -105,7 +105,14 @@ export function SwipeSort() {
     if (!ids) return;
     const byId = new Map(useStore.getState().photos.map(p => [p.id, p]));
     setAiView(new Map(ids.map(id => {
-      const s = byId.get(id)?.status;
+      const p = byId.get(id);
+      // O poză hotărâtă deja de om (aiDecided === false) nu are un verdict al AI-ului de
+      // arătat: statusul ei e verdictul OMULUI. Îl prezentam drept „AI: aș păstra-o”, iar
+      // când omul își schimba propria alegere, număram o „corectură” a AI-ului și o lecție
+      // învățată din nimic (la redeschiderea unei sortări întrerupte, jumătate de pachet
+      // putea fi așa). Cinstit: „nu sunt sigur”, iar înclinația vine din scor, ca la orice
+      // poză nesigură.
+      const s = p?.aiDecided === false ? undefined : p?.status;
       return [id, s === 'selected' ? 'keep' : s === 'rejected' ? 'drop' : 'unsure'] as [string, Verdict];
     })));
     setIndex(0);
@@ -121,7 +128,8 @@ export function SwipeSort() {
   }, [ids]);
 
   const byId = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
-  const queue = useMemo(() => (ids ?? []).filter(id => byId.has(id)), [ids, byId]);
+  // Fără dubluri: aceeași poză de două ori în pachet ar fi judecată de două ori (și învățată de două ori).
+  const queue = useMemo(() => [...new Set((ids ?? []).filter(id => byId.has(id)))], [ids, byId]);
   const current = index < queue.length ? byId.get(queue[index]) : undefined;
   const next = index + 1 < queue.length ? byId.get(queue[index + 1]) : undefined;
   const shown = (peek && byId.get(peek)) || current;
@@ -195,7 +203,13 @@ export function SwipeSort() {
     haptic(keep ? 'confirm' : 'reject');
     if (!peek && index + 1 === queue.length) window.setTimeout(() => haptic('success'), 260);
     const ai = aiView.get(shown.id) ?? 'unsure';
-    remember(index, [shown.id]);
+    // Contoarele sesiunii (decizii + ghiciri) se notează pe pas, ca „Înapoi” să le refacă
+    // exact: fără asta, finalul spunea „am ales ca tine în X din Y” cu Y umflat de anulări,
+    // iar ghicirile de pe cadrele aduse din serie (peek) numărau fără decizie pereche —
+    // putea ieși X > Y. O privire din serie învață, dar nu e o decizie a pachetului.
+    const counted = !(peek && peek !== current?.id);
+    const aiKeepEarly = ai === 'unsure' ? shown.aiScore >= MIDPOINT : ai === 'keep';
+    remember(index, [shown.id], { counted, hit: counted && aiKeepEarly === keep });
     void setStatus(shown.id, keep ? 'selected' : 'rejected');
     recordPersonDecision(shown.personNames, keep);
     const corrected = (ai === 'keep' && !keep) || (ai === 'drop' && keep);
@@ -209,7 +223,7 @@ export function SwipeSort() {
     const generic = shown.aiScore - (shown.aiPersonalDelta ?? 0);
     recordDailyGuess({ personal: aiKeep, generic: generic >= MIDPOINT }, keep);
     recordTwinDecision(aiKeep, keep, { firm: ai !== 'unsure', people: (shown.faceCount ?? 0) > 0 });
-    if (aiKeep === keep) setGuessed(n => n + 1);
+    if (counted && aiKeep === keep) setGuessed(n => n + 1);
     if (peek && peek !== current?.id) { setPeek(null); return; }
     setDecisions(n => n + 1);
     // Corectură: poza rămâne până răspunzi la „De ce?” (sau treci mai departe).
@@ -241,7 +255,7 @@ export function SwipeSort() {
   /** Comparare: omul alege cadrul mai bun; acela rămâne, celălalt iese. Perechea se notează. */
   const pickInCompare = (winner: string, loser: string) => {
     haptic('success');
-    remember(index, [winner, loser]);
+    remember(index, [winner, loser], { counted: true });
     void setStatus(winner, 'selected');
     void setStatus(loser, 'rejected');
     recordPair(winner, loser);
@@ -259,6 +273,9 @@ export function SwipeSort() {
     });
   }
   const showFrame = (id: string) => {
+    // Cât întrebarea „De ce?” e deschisă, pachetul nu se mișcă: cadrul adus ar fi zburat
+    // la „Treci mai departe” în locul pozei corectate, iar cea curentă trecea nehotărâtă.
+    if (pendingRef.current !== null) return;
     const at = queue.indexOf(id);
     if (at >= 0) { setPeek(null); setIndex(at); resetCard(); return; }
     setPeek(id);
@@ -267,6 +284,12 @@ export function SwipeSort() {
     if (flying) return;
     const step = steps.current.pop();
     if (!step) { if (index > 0) setIndex(i => i - 1); return; }
+    // Pasul anulat își ia înapoi și numărătoarea, și întrebarea „De ce?” rămasă de la el:
+    // altfel motivul ales după anulare se nota pe o hotărâre care nu mai exista.
+    if (step.counted) setDecisions(n => Math.max(0, n - 1));
+    if (step.hit) setGuessed(n => Math.max(0, n - 1));
+    setAsk(null);
+    setPending(null);
     for (const b of step.before) doneIds.current.delete(b.id);
     void restoreDecisions(step.before);
     setPeek(null);
@@ -382,7 +405,7 @@ export function SwipeSort() {
           {series.length > 1 && (
             <div className="lx-sort-series" onPointerDown={e => e.stopPropagation()}>
               {compareMate && (
-                <button type="button" className="lx-compare-btn" onClick={() => setComparing([shown.id, compareMate.id])}>
+                <button type="button" className="lx-compare-btn" onClick={() => { if (pending === null) setComparing([shown.id, compareMate.id]); }}>
                   <Icon name="duel" size={16} /> {tr('lx.sort.compare')}
                 </button>
               )}

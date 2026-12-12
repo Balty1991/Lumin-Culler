@@ -392,10 +392,13 @@ function pickPair(pool: readonly PhotoView[], used: ReadonlySet<string>): [Photo
   const list = people.length >= 2 ? people : free;
   return list.length >= 2 ? [list[list.length - 2], list[list.length - 1]] : null;
 }
-function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () => void }) {
+export function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () => void }) {
   const tr = useTr();
   const [used, setUsed] = useState<Set<string>>(() => new Set());
   const [done, setDone] = useState(0);
+  /** Doar alegerile reale (nu „Amândouă”/„Niciuna”): mesajul de final număra și săririle
+   *  drept „am învățat din N alegeri”, deși nu se notase nicio pereche. */
+  const [picks, setPicks] = useState(0);
   // Perechea rămâne pe loc până alege omul (nu sare când vin poze noi).
   const [pair, setPair] = useState<[PhotoView, PhotoView] | null>(null);
   // Perechea apare doar cu ambele miniaturi gata: altfel se vedea întâi ștearsă (video 3 dec.).
@@ -416,7 +419,7 @@ function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () 
     const next = pickPair(pool, new Set([...used, pair[0].id, pair[1].id]));
     if (next) for (const p of next) { void getCachedThumbUrl(p.id).catch(() => null); void sharpUrl(p.id, TILE_SIZE, true); }
   }, [pair]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (done >= PAIRS_WANTED) return <p className="lx-work-pick-done">✓ {tr('lx.work.pickDone', { count: done })}</p>;
+  if (done >= PAIRS_WANTED) return <p className="lx-work-pick-done">✓ {picks > 0 ? tr('lx.work.pickDone', { count: picks }) : tr('lx.work.pickSkipped')}</p>;
   if (!pair || ready !== pair[0].id + pair[1].id) return null;
   const skip = () => {
     setUsed(u => new Set([...u, pair[0].id, pair[1].id]));
@@ -425,6 +428,7 @@ function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDone?: () 
   };
   const choose = (w: PhotoView, l: PhotoView) => {
     recordPair(w.id, l.id);
+    setPicks(p => p + 1);
     setUsed(u => new Set([...u, w.id, l.id]));
     setDone(d => d + 1);
     setPair(null);

@@ -18,6 +18,59 @@ beforeEach(() => {
   try { localStorage.clear(); } catch { /* */ }
 });
 
+describe('sortatorul zilnic: anulări, verdict AI, pachet curat', () => {
+  const wait = (ms: number) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
+
+  it('verdictul AI nu e, de fapt, verdictul omului: o poză hotărâtă de om se arată „nu sunt sigur”', async () => {
+    const setStatus = vi.fn(async () => undefined);
+    const mine = { ...photo('u', 60), status: 'selected', aiDecided: false, groupId: undefined } as unknown as PhotoView;
+    useStore.setState({ photos: [mine], setStatus, locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(['u']); });
+    render(<SwipeSort />);
+    expect(await screen.findByText(/nu sunt sigur/)).toBeTruthy();
+    expect(screen.queryByText(/aș păstra-o/)).toBeNull();
+  });
+
+  it('aceeași poză de două ori în listă intră o singură dată în pachet', async () => {
+    const setStatus = vi.fn(async () => undefined);
+    useStore.setState({ photos: [photo('a', 70), photo('b', 60)], setStatus, locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(['a', 'a', 'b']); });
+    render(<SwipeSort />);
+    expect(await screen.findByText('1 / 2')).toBeTruthy();
+  });
+
+  it('„Înapoi” închide întrebarea „De ce?” și reface hotărârea corectată', async () => {
+    const setStatus = vi.fn(async () => undefined);
+    const restoreDecisions = vi.fn(async () => undefined);
+    const aiPick = { ...photo('c', 80), status: 'selected', groupId: undefined } as unknown as PhotoView;
+    useStore.setState({ photos: [aiPick], setStatus, restoreDecisions, locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(['c']); });
+    const { container } = render(<SwipeSort />);
+    fireEvent.click(container.querySelector('.lx-round.drop') as HTMLElement);
+    expect(await screen.findByText('De ce?')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Anulează ultima'));
+    expect(restoreDecisions).toHaveBeenCalledWith([{ id: 'c', status: 'selected', aiDecided: true }]);
+    expect(screen.queryByText('De ce?')).toBeNull();
+  });
+
+  it('anulezi și reiei: finalul numără deciziile reale, nu încercările (6 din 6, nu 7 din 7)', async () => {
+    const setStatus = vi.fn(async () => undefined);
+    const restoreDecisions = vi.fn(async () => undefined);
+    const six = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(id => ({ ...photo(id, 90), groupId: undefined }) as unknown as PhotoView);
+    useStore.setState({ photos: six, setStatus, restoreDecisions, locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(six.map(p => p.id), 'Azi', true); });
+    const { container } = render(<SwipeSort />);
+    const keep = () => fireEvent.click(container.querySelector('.lx-round.keep') as HTMLElement);
+    for (let i = 0; i < 6; i++) { keep(); await wait(300); }
+    expect(await screen.findByText(/în 6 din 6 cazuri/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Anulează ultima'));
+    await wait(50);
+    keep(); await wait(300);
+    expect(await screen.findByText(/în 6 din 6 cazuri/)).toBeTruthy();
+    expect(screen.queryByText(/în 7 din 7 cazuri/)).toBeNull();
+  }, 20000);
+});
+
 describe('compararea a două cadre', () => {
   it('păstrează cadrul ales, scoate celălalt și notează perechea', async () => {
     const setStatus = vi.fn(async () => undefined);
