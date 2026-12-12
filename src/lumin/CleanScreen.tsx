@@ -47,18 +47,6 @@ export function CleanScreen() {
   // nou la fiecare randare, iar memorările din carduri porneau de la zero de fiecare dată).
   const visible = useMemo(() => photos.filter(p => !p.aside), [photos]);
 
-  // Redesign v4 (schița r3): primul ecran e cifra + lista calmă a uneltelor;
-  // fiecare rând derulează la unealta lui, care rămâne întreagă dedesubt.
-  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const INDEX: { id: string; label: string }[] = [
-    { id: 'clean-weekly', label: tr('lx.clean.nav.weekly') },
-    { id: 'clean-series', label: tr('lx.clean.nav.series') },
-    { id: 'clean-folders', label: tr('lx.clean.nav.folders') },
-    { id: 'clean-videos', label: tr('lx.clean.nav.videos') },
-    { id: 'clean-trash', label: tr('lx.clean.nav.trash') },
-    { id: 'clean-freed', label: tr('lx.clean.nav.freed') }
-  ];
-
   return (
     <div className="lx-screen lx-clean">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.clean.title')}</h1></header>
@@ -78,42 +66,19 @@ export function CleanScreen() {
         )}
       </section>}
 
-      <nav className="lx-clean-index" aria-label={tr('lx.clean.title')}>
-        {INDEX.map(r => (
-          <button key={r.id} className="lx-card lx-navrow" onClick={() => go(r.id)}>
-            <span>{r.label}</span><span className="lx-navrow-chev" aria-hidden="true">›</span>
-          </button>
-        ))}
-        {sum.count > 0 && (
-          <button className="lx-btn primary wide" onClick={() => go('clean-series')}>{tr('lx.clean.startBtn')}</button>
-        )}
-      </nav>
-
-      <div id="clean-weekly" className="lx-clean-anchor">
-        <WeeklyClean daily />
-        <WeeklyClean />
-      </div>
-      <div id="clean-series" className="lx-clean-anchor">
-        <BurstTidy photos={visible} />
-        {/* Un singur card pentru serii (erau două, „79” și „85 în plus”, și nu se înțelegea
-            diferența): BurstTidy arată fiecare serie cu ziua ei și alegi ce rămâne. */}
-        <CleanupCard photos={visible} />
-      </div>
-      <div id="clean-folders" className="lx-clean-anchor">
-        <FolderClean />
-        <Housekeeping />
-      </div>
-      <div id="clean-videos" className="lx-clean-anchor">
-        <VideoCleanup />
-      </div>
-      <div id="clean-trash" className="lx-clean-anchor">
-        <RecentlyTrashed />
-      </div>
-      <div id="clean-freed" className="lx-clean-anchor">
-        <FreedCard />
-        {/* Dovezile, lângă „Cum se șterge”: ce a făcut AI-ul și cum te-a protejat (trustReport.ts). */}
-        <TrustReport />
-      </div>
+      <WeeklyClean daily />
+      <WeeklyClean />
+      <BurstTidy photos={visible} />
+      {/* Un singur card pentru serii (erau două, „79” și „85 în plus”, și nu se înțelegea
+          diferența): BurstTidy arată fiecare serie cu ziua ei și alegi ce rămâne. */}
+      <CleanupCard photos={visible} />
+      <FolderClean />
+      <Housekeeping />
+      <VideoCleanup />
+      <RecentlyTrashed />
+      <FreedCard />
+      {/* Dovezile, lângă „Cum se șterge”: ce a făcut AI-ul și cum te-a protejat (trustReport.ts). */}
+      <TrustReport />
       {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
       <section className="lx-clean-how">
         <b>{tr('lx.clean.how.title')}</b>

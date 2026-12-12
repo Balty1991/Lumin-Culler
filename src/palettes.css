@@ -242,31 +242,3 @@
     }
   }
 }
-
-/* Redesign v4: starea activă a filelor e calmă pe orice paletă — suprafață
-   ridicată, nu culoarea de brand. */
-:root[data-palette] .lx-seg button.on,
-:root[data-palette] .lx-wall-seg button.on {
-  background: #26262f; color: #f4f4f6; border-color: transparent; box-shadow: none;
-}
-:root[data-theme="light"][data-palette] .lx-seg button.on,
-:root[data-theme="light"][data-palette] .lx-wall-seg button.on {
-  background: #e4e4ea; color: #141419;
-}
-
-/* Val 3 (12 dec. 2026): pe cherry, fundalul .lx devine calm (licărire violet
-   slabă), insignele pierd luciul „sheen", bara de progres pierde strălucirea,
-   iar --accent-gradient (folosit de FirstRun și de ecranele vechi) devine
-   violet plat — un singur accent peste tot. Aceiași selectori ca regulile
-   originale, mai târziu în fișier. */
-:root[data-palette="cherry"]:not([data-theme="light"]) .lx {
-  background: radial-gradient(700px 320px at 85% -80px, rgb(167 139 250 / 0.10), transparent 70%), var(--bg);
-}
-:root[data-palette="cherry"] .lx-pro,
-:root[data-palette="cherry"] .lx-pro-badge,
-:root[data-palette="cherry"] .lx .premium-chip { box-shadow: none; }
-:root[data-palette="cherry"] .lx-progress i { background-image: none; }
-:root[data-palette="cherry"] .lx-dock > button.on:not(.lx-dock-add) { background: #26262f; box-shadow: none; }
-:root[data-theme="light"][data-palette="cherry"] .lx-dock > button.on:not(.lx-dock-add) { background: #e4e4ea; }
-:root[data-palette] { --accent-gradient: linear-gradient(90deg, #a78bfa, #a78bfa); }
-:root[data-theme="light"][data-palette] { --accent-gradient: linear-gradient(90deg, #a78bfa, #a78bfa); }

@@ -107,13 +107,14 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
 
         {step === 0 && (
           <section className="fr-step fr-hero" key="intro">
-            {/* Semnul primei deschideri (redesign v4, sistemul „calm”): doar
-                sigla, pe o suprafață plată. Scena veche cu „poze” pastel,
-                soare strălucitor și sclipici era amestecul de design respins;
-                ce face aplicația se spune acum din titlu și din cei trei
-                pași scurți de sub el. */}
-            <div className="fr-hero-mark" aria-hidden="true">
+            {/* Scena: trei „poze”, cea din mijloc e aleasă (bifa), celelalte se retrag;
+                deasupra, sigla. Arată ce face aplicația înainte de orice cuvânt. */}
+            <div className="fr-stage" aria-hidden="true">
+              <div className="fr-card left"><i className="sun" /><i className="hill" /><b>✕</b></div>
+              <div className="fr-card right"><i className="sun" /><i className="hill" /><b>✕</b></div>
+              <div className="fr-card mid"><i className="sun" /><i className="hill" /><b className="ok">✓</b></div>
               <img className="fr-logo" src="icon-192.png" alt="" />
+              <span className="fr-spark s1">✦</span><span className="fr-spark s2">✦</span>
             </div>
             <span className="fr-brand">Cherrypic</span>
             <h1 className="fr-title">{tr('fr.hero.title')} <em>{tr('fr.hero.accent')}</em></h1>

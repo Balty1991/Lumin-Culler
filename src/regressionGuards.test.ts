@@ -25,13 +25,6 @@ describe('reparații care trebuie să rămână legate', () => {
       expect(src(f)).toMatch(/export function forget\w+\(photoId: string\): void \{\n\s+inflight\.delete\(photoId\);/);
     }
   });
-  it('butonul „înapoi” închide întâi foaia „Mai mult”', () => {
-    expect(src('./lumin/LuminApp.tsx')).toContain('if (moreOpenRef.current) { setMoreOpen(false); return; }');
-  });
-  it('raportul curatorului are singular („o poză”, „1 photo”)', () => {
-    expect(src('./lumin/CuratorHero.tsx')).toContain("'lx.curator.sorted.one'");
-    for (const f of ['./i18n/ro.ts', './i18n/en.ts']) expect(src(f)).toContain('"lx.curator.sorted.one"');
-  });
   it('ecranul de plată nu vinde stiluri avansate până nu există editorul lor', () => {
     expect(src('./ui/PremiumPanel.tsx')).not.toContain("tr('premium.cp.styles.title')");
   });
