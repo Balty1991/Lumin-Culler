@@ -41,7 +41,17 @@ describe('pâlnia pe săptămâni (audit 11 dec.)', () => {
     const w = readFunnel();
     expect(w).toEqual([{ week: '2026-W50', paywall_shown: 2, trial_started: 1, purchase_yearly: 1 }]);
     const report = funnelReport('3.6.4');
-    expect(report).toContain('2026-W50,2,0,1,0,1,0,0,0');
+    expect(report).toContain('2026-W50,0,0,0,2,0,1,0,1,0,0,0');
     expect(report).not.toMatch(/menu|lumin_premium/);
+  });
+
+  it('activările se numără o singură dată, în săptămâna lor', async () => {
+    localStorage.clear();
+    const { markActivation, readFunnel } = await import('./paywallMoment');
+    const t = new Date(2026, 11, 10, 12).getTime();
+    markActivation('first_import', t);
+    markActivation('first_import', t + 1000);
+    markActivation('first_sort', t);
+    expect(readFunnel()).toEqual([{ week: '2026-W50', first_import: 1, first_sort: 1 }]);
   });
 });

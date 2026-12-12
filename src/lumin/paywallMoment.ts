@@ -21,6 +21,9 @@ const FUNNEL_KEY = 'cp.funnel.v1';
 const MAX_WEEKS = 26;
 
 export type PaywallEvent =
+  | 'first_import'
+  | 'first_sort'
+  | 'first_cleanup'
   | 'paywall_shown'
   | 'paywall_dismissed'
   | 'trial_started'
@@ -111,9 +114,28 @@ function countFunnel(event: PaywallEvent, now: number): void {
   } catch { /* fără stocare */ }
 }
 
+export type ActivationEvent = 'first_import' | 'first_sort' | 'first_cleanup';
+
+/**
+ * Capul pâlniei (12 dec. 2026): primul import încheiat cu poze, prima decizie
+ * de sortare, prima curățenie dusă la capăt — fiecare o singură dată pe
+ * telefon, numărat în săptămâna în care s-a întâmplat. Fără ele, raportul
+ * începea la afișarea ofertei și nu se vedea unde se pierd oamenii.
+ */
+export function markActivation(event: ActivationEvent, now = Date.now()): void {
+  const flag = `cp.act.${event}`;
+  try {
+    if (localStorage.getItem(flag)) return;
+    localStorage.setItem(flag, '1');
+  } catch {
+    return;
+  }
+  countFunnel(event, now);
+}
+
 /** Rezumatul de trimis (opțional): doar numărători pe săptămână, nimic despre poze sau om. */
 export function funnelReport(version: string): string {
-  const cols: PaywallEvent[] = ['paywall_shown', 'paywall_dismissed', 'trial_started', 'purchase_monthly', 'purchase_yearly', 'purchase_lifetime', 'purchase_cancelled', 'restore_found'];
+  const cols: PaywallEvent[] = ['first_import', 'first_sort', 'first_cleanup', 'paywall_shown', 'paywall_dismissed', 'trial_started', 'purchase_monthly', 'purchase_yearly', 'purchase_lifetime', 'purchase_cancelled', 'restore_found'];
   const lines = [`cherrypic-funnel v1 · ${version}`, ['week', ...cols].join(',')];
   for (const w of readFunnel()) lines.push([w.week, ...cols.map(c => w[c] ?? 0)].join(','));
   return lines.join('\n');
