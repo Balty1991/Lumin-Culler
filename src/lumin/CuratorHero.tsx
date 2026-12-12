@@ -1,20 +1,30 @@
 import { useEffect, useState } from 'react';
 import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity } from '../core/aiJournal';
-import { plural } from '../i18n';
+import { readTwin } from './twin';
 import { useTr } from './context';
 import { useLx } from './lxStore';
 
 /**
  * lumin/CuratorHero.tsx
- * Raportul curatorului, pe Azi (redesign v2): cât a lucrat AI-ul în ultimele
- * 7 zile, din jurnalul real de activitate — nu cifre de prezentare. Fără
- * activitate recentă, nu se randează nimic: ecranul rămâne cel de azi.
+ * Raportul curatorului, pe Azi (redesign v2/v3): cât a lucrat AI-ul în
+ * ultimele 7 zile, din jurnalul real de activitate — nu cifre de prezentare.
+ * Inelul arată procentul REAL cu care hotărârile AI-ului au coincis cu ale
+ * tale (gemănul digital, aceeași măsurătoare ca pe pagina „AI-ul tău");
+ * fără destule hotărâri măsurate, inelul e doar cadru și în mijloc stă
+ * numărul de poze sortate. Fără activitate recentă nu se randează nimic.
  * Butonul duce pe pagina „AI-ul tău", unde fiecare faptă se poate verifica.
  */
+const RING_R = 30;
+const RING_C = 2 * Math.PI * RING_R;
+
 export function CuratorHero() {
   const tr = useTr();
   const setTab = useLx(s => s.setTab);
-  const [stats, setStats] = useState<{ photos: number; series: number; redecided: number } | null>(null);
+  const [data, setData] = useState<{
+    photos: number; series: number; redecided: number;
+    lastSeries: { count: number; kept: number } | null;
+  } | null>(null);
+  const [twin] = useState(() => { try { return readTwin(); } catch { return null; } });
   useEffect(() => {
     let live = true;
     void recentAiActivity(AI_WEEK_FETCH).then(rows => {
@@ -22,24 +32,52 @@ export function CuratorHero() {
       // Aceeași numărătoare ca rezumatul din jurnal (core/aiJournal):
       // la serii contează pozele cu starea schimbată, nu toți membrii.
       const s = aiWeekSummary(rows);
-      setStats({ photos: s.photos, series: s.series, redecided: s.redecided });
+      const last = [...rows].reverse().find(r => r.kind === 'series');
+      setData({
+        photos: s.photos, series: s.series, redecided: s.redecided,
+        lastSeries: last ? { count: last.count ?? 0, kept: Math.max(0, (last.count ?? 0) - (last.changed ?? 0)) } : null
+      });
     }).catch(() => undefined);
     return () => { live = false; };
   }, []);
-  if (!stats || stats.photos === 0) return null;
+  if (!data || data.photos === 0) return null;
+  const pct = twin?.percent ?? null;
+  const arc = pct ?? 100;
   return (
-    <section className="lx-card lx-curator">
-      <div className="lx-curator-top">
-        <span className="lx-curator-orb" aria-hidden="true" />
+    <section className="lx-card lx-curator-v3">
+      <div className="lx-hero3-top">
+        <div className={pct === null ? 'lx-ring dim' : 'lx-ring'} aria-hidden="true">
+          <svg viewBox="0 0 72 72">
+            <circle className="lx-ring-track" cx="36" cy="36" r={RING_R} />
+            <circle className="lx-ring-arc" cx="36" cy="36" r={RING_R}
+              strokeDasharray={RING_C} strokeDashoffset={RING_C * (1 - arc / 100)} />
+          </svg>
+          <span className="lx-ring-num">{pct !== null ? `${pct}%` : data.photos}</span>
+        </div>
         <div className="lx-curator-text">
-          <h2 className="lx-curator-title">{tr(plural(stats.photos, 'lx.curator.sorted.one', 'lx.curator.sorted'), { count: stats.photos })}</h2>
+          <span className="lx-eyebrow">{tr('lx.curator.eyebrow')}</span>
+          <h2 className="lx-curator-title">
+            {pct !== null ? tr('lx.curator.agree', { percent: pct }) : tr('lx.curator.sorted', { count: data.photos })}
+          </h2>
           <p className="lx-sub">{tr('lx.curator.sub')}</p>
         </div>
       </div>
-      <div className="lx-curator-pills">
-        {stats.series > 0 && <span className="lx-pill ok">{tr(plural(stats.series, 'lx.curator.series.one', 'lx.curator.series'), { count: stats.series })}</span>}
-        {stats.redecided > 0 && <span className="lx-pill">{tr(plural(stats.redecided, 'lx.curator.redecided.one', 'lx.curator.redecided'), { count: stats.redecided })}</span>}
-      </div>
+      {(data.lastSeries || data.redecided > 0) && (
+        <div className="lx-bento">
+          {data.lastSeries && (
+            <div className="lx-tile">
+              <span className="lx-tile-big">{data.lastSeries.count} → {data.lastSeries.kept}</span>
+              <span className="lx-tile-label">{tr('lx.hero.seriesTile')}</span>
+            </div>
+          )}
+          {data.redecided > 0 && (
+            <div className="lx-tile">
+              <span className="lx-tile-big">{data.redecided}</span>
+              <span className="lx-tile-label">{tr('lx.hero.redecidedTile')}</span>
+            </div>
+          )}
+        </div>
+      )}
       <button className="lx-btn primary" onClick={() => setTab('ai')}>{tr('lx.curator.see')}</button>
     </section>
   );

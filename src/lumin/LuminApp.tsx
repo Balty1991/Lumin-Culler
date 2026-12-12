@@ -78,13 +78,11 @@ const ACCEPT = 'image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.
  * capăt). „AI-ul tău” și Setările nu sunt file: se deschid din rotița de sus (pe fiecare
  * ecran) și din cardul „AI-ul tău” de pe Azi; din Setări, secțiunea „Scurtături” duce
  * direct la AI-ul tău, Oameni, Momente, Hartă și Capturi. Redesign v2 (11 dec.):
- * bara are buton propriu „Oameni” (vederea people a Galeriei) și foaia „Mai mult”
- * (Curățenie, Creații, AI-ul tău, Setări) — filele clean/brain rămân ecrane pline.
+ * bara a avut buton propriu „Oameni” și foaia „Mai mult”. Redesign v3 (12 dec.,
+ * Alin): Oamenii ies din bară (sunt în Galerie), locul lor îl ia „AI-ul tău” ca
+ * buton propriu; foaia „Mai mult” păstrează Curățenie, Creații, AI-ul tău, Setări.
  * Harta: docs/HARTA_APLICATIEI.md.
  */
-/** Ecranele care se deschid din foaia „Mai mult”: cât stai pe ele, butonul „Mai mult” e cel aprins. */
-const MORE_TABS: ReadonlySet<LxTab> = new Set<LxTab>(['clean', 'brain', 'ai', 'settings']);
-
 const TABS: { id: LxTab; icon: string; label: string }[] = [
   { id: 'today', icon: 'today', label: 'lx.nav.today' },
   { id: 'days', icon: 'days', label: 'lx.nav.days' },
@@ -227,9 +225,6 @@ export function LuminApp() {
   // Taburile deja deschise și locul din pagină al fiecăruia (fiecare tab își păstrează derularea).
   const [askOpen, setAskOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  // Butonul „înapoi” citește foaia prin ref (ascultătorul se leagă o singură dată).
-  const moreOpenRef = useRef(false);
-  moreOpenRef.current = moreOpen;
   const galleryView = useLx(s => s.galleryView);
   const setGalleryView = useLx(s => s.setGalleryView);
   const [visited, setVisited] = useState<ReadonlySet<LxTab>>(() => new Set([tab]));
@@ -484,7 +479,6 @@ export function LuminApp() {
       const lx = useLx.getState();
       if (s.dialogRequest) { s.resolveDialog(s.dialogRequest.kind === 'confirm' ? false : null); return; }
       if (s.premiumOpen) { s.setPremiumOpen(false); return; }
-      if (moreOpenRef.current) { setMoreOpen(false); return; }
       if (lx.viewer) { lx.closeViewer(); return; }
       if (lx.sortIds) { lx.closeSort(); return; }
       if (lx.openDay !== null) { lx.setOpenDay(null); return; }
@@ -591,14 +585,14 @@ export function LuminApp() {
             <span><Icon name="sparkle" size={26} /></span>
             <small className="lx-dock-add-label">{tr('lx.nav.ask')}</small>
           </button>
-          {/* Redesign v2: în dreapta globului stau Oamenii (vederea „people" a Galeriei,
-              cu buton propriu) și „Mai mult" — foaia cu Curățenie, Creații, AI-ul tău
-              și Setări. Filele clean/brain rămân ecrane pline, doar că nu mai sunt
-              butoane de bară. */}
-          <button className={tab === 'days' && galleryView === 'people' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('days'); setGalleryView('people'); }} aria-current={tab === 'days' && galleryView === 'people' ? 'page' : undefined}>
-            <TabIcon name="people" /><span>{tr('lx.nav.people')}</span>
+          {/* Redesign v3 (Alin, 12 dec.): Oamenii ies din bară — sunt deja în
+              Galerie, cu vedere proprie; în dreapta globului stă „AI-ul tău",
+              pagina centrală a viziunii. „Mai mult" rămâne foaia cu Curățenie,
+              Creații și Setări. */}
+          <button className={tab === 'ai' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('ai'); }} aria-current={tab === 'ai' ? 'page' : undefined}>
+            <TabIcon name="ai" /><span>{tr('lx.nav.ai')}</span>
           </button>
-          <button className={moreOpen || MORE_TABS.has(tab) ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog" aria-current={MORE_TABS.has(tab) ? 'page' : undefined}>
+          <button className={moreOpen ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog">
             <TabIcon name="more" /><span>{tr('lx.nav.more')}</span>
           </button>
         </nav>
