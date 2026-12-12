@@ -192,6 +192,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Pachetele Gradle păstrate între rulări: fără cache, fiecare commit le
+          # descărca din nou de la Maven Central, care a început să răspundă 429
+          # (Too Many Requests) când au venit multe commituri la rând (12 dec. 2026).
+          cache: gradle
       - name: Decode keystore
         run: |
           # Bug real gasit de auditul QA: doar ANDROID_KEYSTORE_BASE64 era

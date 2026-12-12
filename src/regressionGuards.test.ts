@@ -30,11 +30,14 @@ describe('reparații care trebuie să rămână legate', () => {
   });
   it('raportul curatorului are singular („o poză”, „1 photo”)', () => {
     expect(src('./lumin/CuratorHero.tsx')).toContain("'lx.curator.sorted.one'");
+    for (const f of ['./i18n/ro.ts', './i18n/en.ts']) expect(src(f)).toContain('"lx.curator.sorted.one"');
   });
   it('ecranul de plată nu vinde stiluri avansate până nu există editorul lor', () => {
     expect(src('./ui/PremiumPanel.tsx')).not.toContain("tr('premium.cp.styles.title')");
   });
   it('plata în curs (PENDING) nu e arătată ca eșec', () => {
     expect(src('./ui/PremiumPanel.tsx')).toContain("outcome === 'pending'");
+    expect(src('./i18n/ro.ts')).toContain("'premium.pending'");
+    expect(src('./i18n/en.ts')).toContain("'premium.pending'");
   });
 });

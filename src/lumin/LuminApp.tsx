@@ -83,6 +83,9 @@ const ACCEPT = 'image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.
  * buton propriu; foaia „Mai mult” păstrează Curățenie, Creații, AI-ul tău, Setări.
  * Harta: docs/HARTA_APLICATIEI.md.
  */
+/** Ecranele deschise din foaia „Mai mult”: cât stai pe ele, butonul „Mai mult” e cel aprins. */
+const MORE_TABS: ReadonlySet<LxTab> = new Set<LxTab>(['clean', 'brain', 'settings']);
+
 const TABS: { id: LxTab; icon: string; label: string }[] = [
   { id: 'today', icon: 'today', label: 'lx.nav.today' },
   { id: 'days', icon: 'days', label: 'lx.nav.days' },
@@ -225,6 +228,9 @@ export function LuminApp() {
   // Taburile deja deschise și locul din pagină al fiecăruia (fiecare tab își păstrează derularea).
   const [askOpen, setAskOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Butonul „înapoi” citește foaia prin ref (ascultătorul se leagă o singură dată).
+  const moreOpenRef = useRef(false);
+  moreOpenRef.current = moreOpen;
   const galleryView = useLx(s => s.galleryView);
   const setGalleryView = useLx(s => s.setGalleryView);
   const [visited, setVisited] = useState<ReadonlySet<LxTab>>(() => new Set([tab]));
@@ -479,6 +485,7 @@ export function LuminApp() {
       const lx = useLx.getState();
       if (s.dialogRequest) { s.resolveDialog(s.dialogRequest.kind === 'confirm' ? false : null); return; }
       if (s.premiumOpen) { s.setPremiumOpen(false); return; }
+      if (moreOpenRef.current) { setMoreOpen(false); return; }
       if (lx.viewer) { lx.closeViewer(); return; }
       if (lx.sortIds) { lx.closeSort(); return; }
       if (lx.openDay !== null) { lx.setOpenDay(null); return; }
@@ -592,7 +599,7 @@ export function LuminApp() {
           <button className={tab === 'ai' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('ai'); }} aria-current={tab === 'ai' ? 'page' : undefined}>
             <TabIcon name="ai" /><span>{tr('lx.nav.ai')}</span>
           </button>
-          <button className={moreOpen ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog">
+          <button className={moreOpen || MORE_TABS.has(tab) ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog" aria-current={MORE_TABS.has(tab) ? 'page' : undefined}>
             <TabIcon name="more" /><span>{tr('lx.nav.more')}</span>
           </button>
         </nav>
