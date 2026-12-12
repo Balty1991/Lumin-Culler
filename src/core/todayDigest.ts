@@ -32,6 +32,21 @@ export function startOfDay(at: number = Date.now()): number {
   return d.getTime();
 }
 
+/**
+ * Cheia zilei unei poze: miezul nopții (în fusul curent) al DATEI CALENDARISTICE
+ * a pozei. Când poza își cunoaște fusul capturii (capturedOffsetMin), data ei
+ * calendaristică e cea din fusul capturii — o poză făcută la 23:30 la Tokyo
+ * rămâne pe ziua ei de Tokyo și când o privești din București, nu sare pe
+ * ziua următoare/anterioară după fusul telefonului. Cheia rămâne miezul
+ * nopții local al aceleiași date, ca etichetele de zi să se randeze corect.
+ * Fără decalaj cunoscut: comportamentul istoric (ziua în fusul curent).
+ */
+export function dayKeyFor(at: number, offsetMin?: number): number {
+  if (offsetMin === undefined || !Number.isFinite(offsetMin)) return startOfDay(at);
+  const shifted = new Date(at + offsetMin * 60_000);
+  return new Date(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()).getTime();
+}
+
 export function dayStats(photos: readonly DayPhoto[], now: number = Date.now()): DayStats {
   const from = startOfDay(now);
   const today = photos.filter(p => p.capturedAt !== undefined && p.capturedAt >= from && p.capturedAt <= now && !p.aside);

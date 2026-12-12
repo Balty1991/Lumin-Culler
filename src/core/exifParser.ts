@@ -18,6 +18,15 @@ export interface ExifData {
   focalLength?: number;  // mm
   /** Data/ora REALA a capturii (DateTimeOriginal), epoch ms — nu data importului/copierii fisierului. */
   capturedAt?: number;
+  /**
+   * Decalajul fusului orar al capturii (OffsetTimeOriginal, minute la est de
+   * UTC) — prezent doar cand aparatul l-a scris si a fost APLICAT la
+   * capturedAt: cu el, capturedAt e momentul adevarat (UTC), nu ora de perete
+   * citita in fusul telefonului. Fara el, capturedAt ramane interpretarea in
+   * fusul curent al dispozitivului (comportamentul istoric). Vezi
+   * core/todayDigest.dayKeyFor pentru cum se grupeaza ziua pozei dupa fusul ei.
+   */
+  capturedOffsetMin?: number;
 
   // ── "Panou de informatii extins" (plan 3.2.2) — info camera/obiectiv/GPS,
   // dincolo de campurile deja folosite pentru scorare mai sus. Toate optionale:
@@ -47,6 +56,8 @@ const TAG_EXPOSURE_TIME = 0x829a;
 const TAG_FOCAL_LENGTH = 0x920a;
 const TAG_DATE_TIME_ORIGINAL = 0x9003;
 const TAG_DATE_TIME = 0x0132; // fallback, in IFD0 (data ultimei modificari, nu a capturii — folosit doar daca DateTimeOriginal lipseste)
+const TAG_OFFSET_TIME = 0x9010; // decalajul fusului pentru TAG_DATE_TIME (ExifIFD, ASCII "+03:00")
+const TAG_OFFSET_TIME_ORIGINAL = 0x9011; // decalajul fusului pentru TAG_DATE_TIME_ORIGINAL
 const TAG_MAKE = 0x010f;
 const TAG_MODEL = 0x0110;
 const TAG_SOFTWARE = 0x0131;
@@ -130,8 +141,8 @@ function readAscii(view: DataView, tiffStart: number, entry: IfdEntry, littleEnd
   return str;
 }
 
-/** "YYYY:MM:DD HH:MM:SS" (ora locala, fara fus orar in EXIF standard) -> epoch ms, sau undefined daca formatul nu se potriveste. */
-function parseExifDateTime(s: string): number | undefined {
+/** Componentele unei date EXIF "YYYY:MM:DD HH:MM:SS", validate — sau undefined. */
+function parseExifDateParts(s: string): [number, number, number, number, number, number] | undefined {
   const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(s);
   if (!m) return undefined;
   const [, y, mo, d, h, mi, se] = m.map(Number);
@@ -142,8 +153,39 @@ function parseExifDateTime(s: string): number | undefined {
   // care alimenteaza direct sortarea cronologica si redenumirea {data}/{date} — bug real gasit
   // de auditul QA. Respingem explicit intervale imposibile, nu doar rezultatul normalizat.
   if (y < 1900 || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 60) return undefined;
+  return [y, mo, d, h, mi, se];
+}
+
+/** "YYYY:MM:DD HH:MM:SS" (ora locala, fara fus orar in EXIF standard) -> epoch ms, sau undefined daca formatul nu se potriveste. */
+function parseExifDateTime(s: string): number | undefined {
+  const parts = parseExifDateParts(s);
+  if (!parts) return undefined;
+  const [y, mo, d, h, mi, se] = parts;
   const ts = new Date(y, mo - 1, d, h, mi, se).getTime();
   return Number.isFinite(ts) ? ts : undefined;
+}
+
+/**
+ * Aceeasi data de perete, dar cu fusul ei cunoscut: momentul adevarat (UTC).
+ * Ora de perete citita ca UTC, minus decalajul — ex. 14:30 la +03:00 = 11:30 UTC.
+ */
+function parseExifDateTimeWithOffset(s: string, offsetMin: number): number | undefined {
+  const parts = parseExifDateParts(s);
+  if (!parts) return undefined;
+  const [y, mo, d, h, mi, se] = parts;
+  const ts = Date.UTC(y, mo - 1, d, h, mi, se) - offsetMin * 60_000;
+  return Number.isFinite(ts) ? ts : undefined;
+}
+
+/** "+03:00" / "-05:30" (OffsetTime/OffsetTimeOriginal) -> minute la est de UTC, sau undefined. */
+function parseExifOffset(s: string): number | undefined {
+  const m = /^([+-])(\d{2}):(\d{2})/.exec(s.trim());
+  if (!m) return undefined;
+  const hh = Number(m[2]);
+  const mm = Number(m[3]);
+  if (hh > 14 || mm > 59) return undefined;
+  const total = hh * 60 + mm;
+  return m[1] === '-' ? -total : total;
 }
 
 /** RATIONAL/SRATIONAL (8 octeti) nu incap inline — cele 4 octeti contin un OFFSET (relativ la tiffStart). */
@@ -193,11 +235,13 @@ function parseTiff(view: DataView, tiffStart: number): ExifData {
 
   // fallback (data ultimei modificari a fisierului dupa masina aparatului) — suprascris
   // mai jos de DateTimeOriginal daca acesta exista in ExifIFD (mult mai precis: momentul
-  // exact al declansarii, nu al eventualei procesari ulterioare in aparat)
+  // exact al declansarii, nu al eventualei procesari ulterioare in aparat). Il tinem
+  // ca sir brut: decalajul de fus (daca exista) sta in ExifIFD, citit abia mai jos,
+  // si capturedAt final se calculeaza o singura data, cu fusul aplicat.
+  let dateTimeRaw: string | undefined;
   const dateTimeEntry = ifd0.get(TAG_DATE_TIME);
   if (dateTimeEntry) {
-    const raw = readAscii(view, tiffStart, dateTimeEntry, littleEndian);
-    if (raw) result.capturedAt = parseExifDateTime(raw);
+    dateTimeRaw = readAscii(view, tiffStart, dateTimeEntry, littleEndian) ?? undefined;
   }
 
   const makeEntry = ifd0.get(TAG_MAKE);
@@ -239,17 +283,44 @@ function parseTiff(view: DataView, tiffStart: number): ExifData {
   }
 
   const exifPointer = ifd0.get(TAG_EXIF_IFD_POINTER);
-  if (!exifPointer) return result;
+  if (!exifPointer) {
+    // Fara ExifIFD nu exista nici decalaj de fus: fallback-ul clasic, in fusul dispozitivului.
+    if (dateTimeRaw) result.capturedAt = parseExifDateTime(dateTimeRaw);
+    return result;
+  }
   const exifIfdOffset = readInlineInt(view, exifPointer, littleEndian);
-  if (exifIfdOffset === undefined) return result;
+  if (exifIfdOffset === undefined) {
+    if (dateTimeRaw) result.capturedAt = parseExifDateTime(dateTimeRaw);
+    return result;
+  }
 
   const exifIfd = readIFD(view, tiffStart, exifIfdOffset, littleEndian);
 
+  // Data capturii, cu fusul ei cand aparatul l-a scris (OffsetTimeOriginal):
+  // capturedAt devine momentul adevarat, iar ziua pozei nu mai depinde de
+  // fusul in care se afla telefonul cand o privesti (poze de calatorie).
+  const offsetOriginalEntry = exifIfd.get(TAG_OFFSET_TIME_ORIGINAL);
+  const offsetOriginalRaw = offsetOriginalEntry ? readAscii(view, tiffStart, offsetOriginalEntry, littleEndian) : undefined;
+  const offsetOriginal = offsetOriginalRaw ? parseExifOffset(offsetOriginalRaw) : undefined;
+  const offsetTimeEntry = exifIfd.get(TAG_OFFSET_TIME);
+  const offsetTimeRaw = offsetTimeEntry ? readAscii(view, tiffStart, offsetTimeEntry, littleEndian) : undefined;
+  const offsetTime = offsetTimeRaw ? parseExifOffset(offsetTimeRaw) : undefined;
+
   const dateOriginalEntry = exifIfd.get(TAG_DATE_TIME_ORIGINAL);
-  if (dateOriginalEntry) {
-    const raw = readAscii(view, tiffStart, dateOriginalEntry, littleEndian);
-    const parsed = raw ? parseExifDateTime(raw) : undefined;
-    if (parsed !== undefined) result.capturedAt = parsed;
+  const dateOriginalRaw = dateOriginalEntry ? readAscii(view, tiffStart, dateOriginalEntry, littleEndian) : undefined;
+  const dtoParsed = dateOriginalRaw
+    ? (offsetOriginal !== undefined ? parseExifDateTimeWithOffset(dateOriginalRaw, offsetOriginal) : parseExifDateTime(dateOriginalRaw))
+    : undefined;
+  if (dtoParsed !== undefined) {
+    result.capturedAt = dtoParsed;
+    if (offsetOriginal !== undefined) result.capturedOffsetMin = offsetOriginal;
+  } else if (dateTimeRaw) {
+    const off = offsetTime ?? offsetOriginal;
+    const dtParsed = off !== undefined ? parseExifDateTimeWithOffset(dateTimeRaw, off) : parseExifDateTime(dateTimeRaw);
+    if (dtParsed !== undefined) {
+      result.capturedAt = dtParsed;
+      if (off !== undefined) result.capturedOffsetMin = off;
+    }
   }
 
   const isoEntry = exifIfd.get(TAG_ISO);

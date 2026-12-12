@@ -311,3 +311,63 @@ describe('parseExif', () => {
     expect(data.capturedAt).toBeUndefined();
   });
 });
+
+/** JPEG minim cu DateTimeOriginal + OffsetTimeOriginal in ExifIFD (2 intrari). */
+function buildJpegWithDateAndOffset(dateStr: string, offsetStr: string): ArrayBuffer {
+  const le = true;
+  const dateBytes = new TextEncoder().encode(dateStr + '\0');
+  const offBytes = new TextEncoder().encode(offsetStr + '\0');
+  const DATA_START = 56; // dupa IFD0 (8..26) + ExifIFD (26..56)
+  const tiff = new Uint8Array(DATA_START + dateBytes.length + offBytes.length);
+  const tv = new DataView(tiff.buffer);
+  tiff[0] = 0x49; tiff[1] = 0x49;
+  tv.setUint16(2, 0x002a, le);
+  tv.setUint32(4, 8, le);
+  // IFD0: 1 intrare (ExifIFDPointer -> 26)
+  tv.setUint16(8, 1, le);
+  tv.setUint16(10, 0x8769, le);
+  tv.setUint16(12, 4, le);
+  tv.setUint32(14, 1, le);
+  tv.setUint32(18, 26, le);
+  tv.setUint32(22, 0, le);
+  // ExifIFD la 26: 2 intrari
+  tv.setUint16(26, 2, le);
+  tv.setUint16(28, 0x9003, le); // DateTimeOriginal
+  tv.setUint16(30, 2, le);
+  tv.setUint32(32, dateBytes.length, le);
+  tv.setUint32(36, DATA_START, le);
+  tv.setUint16(40, 0x9011, le); // OffsetTimeOriginal
+  tv.setUint16(42, 2, le);
+  tv.setUint32(44, offBytes.length, le);
+  tv.setUint32(48, DATA_START + dateBytes.length, le);
+  tv.setUint32(52, 0, le);
+  tiff.set(dateBytes, DATA_START);
+  tiff.set(offBytes, DATA_START + dateBytes.length);
+  const app1Data = new Uint8Array(2 + 6 + tiff.length);
+  const app1View = new DataView(app1Data.buffer);
+  app1View.setUint16(0, app1Data.length, false);
+  app1Data.set([0x45, 0x78, 0x69, 0x66, 0, 0], 2);
+  app1Data.set(tiff, 8);
+  const out: number[] = [0xff, 0xd8, 0xff, 0xe1, ...app1Data, 0xff, 0xd9];
+  return new Uint8Array(out).buffer;
+}
+
+describe('parseExif — fusul orar al capturii (OffsetTimeOriginal)', () => {
+  it('aplica decalajul: capturedAt devine momentul adevarat (UTC), nu ora de perete in fusul telefonului', () => {
+    const data = parseExif(buildJpegWithDateAndOffset('2024:07:15 23:30:00', '+09:00'));
+    expect(data.capturedOffsetMin).toBe(540);
+    expect(data.capturedAt).toBe(Date.UTC(2024, 6, 15, 23, 30, 0) - 540 * 60_000);
+  });
+
+  it('decalaj negativ (vest de UTC)', () => {
+    const data = parseExif(buildJpegWithDateAndOffset('2024:01:01 00:30:00', '-05:30'));
+    expect(data.capturedOffsetMin).toBe(-330);
+    expect(data.capturedAt).toBe(Date.UTC(2024, 0, 1, 0, 30, 0) + 330 * 60_000);
+  });
+
+  it('decalaj stricat in fisier: ignorat, capturedAt ramane interpretarea locala', () => {
+    const data = parseExif(buildJpegWithDateAndOffset('2024:07:15 14:30:00', '+25:99'));
+    expect(data.capturedOffsetMin).toBeUndefined();
+    expect(data.capturedAt).toBe(new Date(2024, 6, 15, 14, 30, 0).getTime());
+  });
+});
