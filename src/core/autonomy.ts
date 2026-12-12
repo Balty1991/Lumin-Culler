@@ -183,11 +183,11 @@ export function autonomyBlockReason(
  * om (le vede în modul umbră și decide manual); cele aplicate măcar
  * parțial ies din coadă, cu jurnal + autoUndo.
  */
-export async function applyAutonomousDecisions(): Promise<{ applied: number }> {
+export async function applyAutonomousDecisions(): Promise<{ applied: number; ids: string[] }> {
   const now = Date.now();
   const autonomy = readAutonomyState();
   const onCategories = (Object.keys(autonomy) as ShadowCategory[]).filter(c => autonomy[c]);
-  if (!onCategories.length) return { applied: 0 };
+  if (!onCategories.length) return { applied: 0, ids: [] };
 
   const shadow = readShadowState();
 
@@ -203,10 +203,10 @@ export async function applyAutonomousDecisions(): Promise<{ applied: number }> {
       active.push(category);
     }
   }
-  if (!active.length) return { applied: 0 };
+  if (!active.length) return { applied: 0, ids: [] };
 
   const open = shadow.proposals.filter(p => active.includes(p.category));
-  if (!open.length) return { applied: 0 };
+  if (!open.length) return { applied: 0, ids: [] };
 
   const candidateIds = [...new Set(open.flatMap(p => p.photoIds))];
   const protections = await gatherProtections(candidateIds);
@@ -214,6 +214,7 @@ export async function applyAutonomousDecisions(): Promise<{ applied: number }> {
   for (const p of await db.photos.bulkGet(candidateIds)) if (p) photos.set(p.id, p);
 
   let applied = 0;
+  const changedIds: string[] = [];
   const consumed = new Set<string>();
   for (const proposal of open) {
     const undo: AutoUndoItem[] = [];
@@ -230,6 +231,7 @@ export async function applyAutonomousDecisions(): Promise<{ applied: number }> {
       changes: { status: 'rejected' as const, aiDecided: true }
     })));
     applied += undo.length;
+    for (const u of undo) changedIds.push(u.id);
     consumed.add(proposal.id);
     await recordAuto({
       kind: 'auto',
@@ -245,5 +247,6 @@ export async function applyAutonomousDecisions(): Promise<{ applied: number }> {
     const next: ShadowState = { ...shadow, proposals: shadow.proposals.filter(p => !consumed.has(p.id)) };
     writeShadowState(next);
   }
-  return { applied };
+  // Id-urile atinse: interfața le sincronizează în store (baza s-a schimbat sub ea).
+  return { applied, ids: changedIds };
 }

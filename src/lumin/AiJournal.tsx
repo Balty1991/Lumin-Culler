@@ -7,6 +7,7 @@ import { baseLocale } from '../i18n';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { useLx } from './lxStore';
+import { syncPhotoStatuses } from './photoStatusSync';
 
 /**
  * lumin/AiJournal.tsx
@@ -50,7 +51,11 @@ export function AiJournal() {
   // intrarea rămâne în jurnal, marcată ca anulată — dovada rămâne completă.
   const onUndo = async (entry: AiJournalEntry) => {
     if (entry.id == null) return;
-    if (await undoAiAutoEntry(entry.id)) setTick(t => t + 1);
+    if (await undoAiAutoEntry(entry.id)) {
+      // Baza s-a schimbat sub ecran: pozele readuse trebuie să apară și în store.
+      await syncPhotoStatuses((entry.autoUndo ?? []).map(u => u.id));
+      setTick(t => t + 1);
+    }
   };
   const statusName = (s?: string) => (s ? tr(`lx.activity.status.${s}`) : '');
   // Rezumatul de deasupra listei: jurnalul nu e doar o arhivă, e dovada că
