@@ -265,6 +265,7 @@ export function TodayScreen() {
         ) : (
           <div className="lx-hero-text">
             <h1 className="lx-h1">{tr('lx.today.empty')}</h1>
+            <p className="lx-grad-line">{tr('lx.today.allInOrder')}</p>
             <p className="lx-sub">{tr('lx.today.emptySub')}</p>
             {/* Cu poza zilei deasupra, butonul ei e cel principal: aici unul discret. */}
             <button className={heroShown ? 'lx-btn ghost' : 'lx-btn primary'} onClick={() => void (isNativeMediaLibraryAvailable() ? sortToday() : pick())}>
