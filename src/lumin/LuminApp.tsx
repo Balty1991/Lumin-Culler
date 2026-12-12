@@ -84,7 +84,7 @@ const ACCEPT = 'image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.
  * Harta: docs/HARTA_APLICATIEI.md.
  */
 /** Ecranele deschise din foaia „Mai mult”: cât stai pe ele, butonul „Mai mult” e cel aprins. */
-const MORE_TABS: ReadonlySet<LxTab> = new Set<LxTab>(['clean', 'brain', 'settings']);
+const MORE_TABS: ReadonlySet<LxTab> = new Set<LxTab>(['brain', 'settings']);
 
 const TABS: { id: LxTab; icon: string; label: string }[] = [
   { id: 'today', icon: 'today', label: 'lx.nav.today' },
@@ -599,12 +599,12 @@ export function LuminApp() {
             <span><Icon name="sparkle" size={26} /></span>
             <small className="lx-dock-add-label">{tr('lx.nav.ask')}</small>
           </button>
-          {/* Redesign v3 (Alin, 12 dec.): Oamenii ies din bară — sunt deja în
-              Galerie, cu vedere proprie; în dreapta globului stă „AI-ul tău",
-              pagina centrală a viziunii. „Mai mult" rămâne foaia cu Curățenie,
-              Creații și Setări. */}
-          <button className={tab === 'ai' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('ai'); }} aria-current={tab === 'ai' ? 'page' : undefined}>
-            <TabIcon name="ai" /><span>{tr('lx.nav.ai')}</span>
+          {/* Redesign v4 (schița r3 aprobată): fiecare destinație într-un
+              singur loc. Globul e Asistentul; în dreapta lui stă Curățenia.
+              Pagina „AI-ul tău" se deschide din cardul curatorului de pe Azi
+              și din Setări — nu mai e și în bară, și în foaia „Mai mult". */}
+          <button className={tab === 'clean' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('clean'); }} aria-current={tab === 'clean' ? 'page' : undefined}>
+            <TabIcon name="clean" /><span>{tr('lx.nav.clean')}</span>
           </button>
           <button className={moreOpen || MORE_TABS.has(tab) ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog" aria-current={MORE_TABS.has(tab) ? 'page' : undefined}>
             <TabIcon name="more" /><span>{tr('lx.nav.more')}</span>
@@ -614,9 +614,7 @@ export function LuminApp() {
         {moreOpen && (
           <div className="lx-more-backdrop" onClick={() => setMoreOpen(false)}>
             <div className="lx-more-panel" role="dialog" aria-label={tr('lx.nav.more')} onClick={e => e.stopPropagation()}>
-              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('clean'); }}><TabIcon name="clean" /><span>{tr('lx.nav.clean')}</span></button>
               <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('brain'); }}><TabIcon name="studio" /><span>{tr('lx.nav.brain')}</span></button>
-              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('ai'); }}><TabIcon name="ai" /><span>{tr('lx.nav.ai')}</span></button>
               <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('settings'); }}><TabIcon name="settings" /><span>{tr('lx.nav.settings')}</span></button>
             </div>
           </div>

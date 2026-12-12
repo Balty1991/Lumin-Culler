@@ -28,7 +28,7 @@ function JournalThumb({ photoId }: { photoId: string }) {
   return <img className="lx-journal-thumb" src={url} alt="" />;
 }
 
-export function AiJournal() {
+export function AiJournal({ limit }: { limit?: number } = {}) {
   const tr = useTr();
   const locale = useStore(s => s.locale);
   const [rows, setRows] = useState<AiJournalRecord[] | null>(null);
@@ -44,7 +44,7 @@ export function AiJournal() {
   // Rezumatul de deasupra listei: jurnalul nu e doar o arhivă, e dovada că
   // AI-ul chiar lucrează. Cifra e din toate rândurile păstrate, fără rotunjiri.
   const weekCount = rows ? aiWeekSummary(rows).decisions : 0;
-  const shown = rows ? rows.slice(0, 100) : null;
+  const shown = rows ? rows.slice(0, limit ?? 100) : null;
   const when = (at: number) => new Date(at).toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
   });
