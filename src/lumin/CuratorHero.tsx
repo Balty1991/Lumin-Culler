@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity } from '../core/aiJournal';
 import { readTwin } from './twin';
+import { plural } from '../i18n';
 import { useTr } from './context';
 import { useLx } from './lxStore';
 
@@ -57,7 +58,7 @@ export function CuratorHero() {
         <div className="lx-curator-text">
           <span className="lx-eyebrow">{tr('lx.curator.eyebrow')}</span>
           <h2 className="lx-curator-title">
-            {pct !== null ? tr('lx.curator.agree', { percent: pct }) : tr('lx.curator.sorted', { count: data.photos })}
+            {pct !== null ? tr('lx.curator.agree', { percent: pct }) : tr(plural(data.photos, 'lx.curator.sorted.one', 'lx.curator.sorted'), { count: data.photos })}
           </h2>
           <p className="lx-sub">{tr('lx.curator.sub')}</p>
         </div>

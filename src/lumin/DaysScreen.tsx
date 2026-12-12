@@ -489,7 +489,10 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
     if (other && !newName) return;
     setBusy(true);
     try {
-      await correctPersonFaces(name, [...picked], newName);
+      // Și fețele puse de aplicație care seamănă cu cele respinse, nu doar cele atinse
+      // (raportat: o altă fetiță blondă rămânea în albumul „Ami” după „Nu e Ami”).
+      const more = newName ? [] : await import('./faceIdentity').then(m => m.photosLikeRejected(name, [...picked])).catch(() => [] as string[]);
+      await correctPersonFaces(name, [...new Set([...picked, ...more])], newName);
       useLx.getState().bumpFaces();
       setPicked(new Set());
       setEditing(false);
