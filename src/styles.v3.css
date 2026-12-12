@@ -471,3 +471,37 @@
 @media (max-height: 880px) {
   .fr-feats span { font-size: 13px; }
 }
+
+/* Val 3 (12 dec. 2026): --accent-gradient devine violet plat — îl folosesc
+   punctele de progres și contoarele din FirstRun, titlurile cu accent și
+   inelul v3; toate devin violet uniform, fără degradé. Numele din FirstRun
+   e text plat, iar inelul v3 avansează pe violet. */
+:root { --accent-gradient: linear-gradient(90deg, #a78bfa, #a78bfa); }
+.fr-brand { background: none; -webkit-background-clip: initial; background-clip: initial; color: #a78bfa; -webkit-text-fill-color: #a78bfa; }
+.v3-ring { background: conic-gradient(#a78bfa 0%, #a78bfa calc(var(--p) * 1%), rgb(255 255 255 / 0.07) calc(var(--p) * 1%)); }
+:root[data-theme="light"] .v3-ring { background: conic-gradient(#a78bfa 0%, #a78bfa calc(var(--p) * 1%), rgb(16 22 34 / 0.08) calc(var(--p) * 1%)); }
+
+/* ═══ Integrare val 3 (12 dec.) — Prima rulare calmă (val3-13) ═══ */
+:root:not([data-theme="light"]) .fr.v3-screen { background-color: #0B0B10; background-image: radial-gradient(600px 300px at 80% -60px, rgb(167 139 250 / 0.10), transparent 70%); }
+:root[data-theme="light"] .fr.v3-screen { background-image: none; }
+.fr-hero-mark { display: flex; justify-content: center; margin: 4px auto 6px; }
+.fr .fr-logo { position: static; margin: 0; width: 72px; height: 72px; border-radius: 20px; box-shadow: 0 12px 30px -8px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.08); }
+.fr-brand { background: none; -webkit-background-clip: initial; background-clip: initial; color: #F4F4F6; }
+.fr-title em { background: none; -webkit-background-clip: initial; background-clip: initial; color: #A78BFA; }
+.fr-dots i.on { background: #A78BFA; }
+.fr-dots i.done { background: rgb(167 139 250 / 0.45); }
+:root:not([data-theme="light"]) .fr-feats span { background: #15151C; border: 1px solid rgb(255 255 255 / 0.06); backdrop-filter: none; }
+.fr .v3-cta { background: #F4F4F6; color: #0B0B10; box-shadow: 0 8px 22px -12px rgb(0 0 0 / 0.65); }
+:root[data-theme="light"] .fr .v3-cta { background: #141419; color: #F7F7FA; box-shadow: none; }
+:root:not([data-theme="light"]) .fr .v3-outline-btn { border: 1px solid rgb(255 255 255 / 0.16); color: #F4F4F6; background: transparent; }
+:root[data-theme="light"] .fr .v3-outline-btn { border-color: rgb(16 22 34 / 0.25); color: #141419; }
+:root:not([data-theme="light"]) .fr-option { background: #15151C; border: 1px solid rgb(255 255 255 / 0.06); backdrop-filter: none; }
+.fr-option.on { border-color: rgb(167 139 250 / 0.55); background: rgb(167 139 250 / 0.07); }
+.fr-option > svg { color: #A78BFA; }
+:root[data-theme="light"] .fr-option > svg { color: #6D28D9; }
+.fr-option-meter i.lit { background: #A78BFA; }
+.fr-permission span.recommended { border-color: rgb(167 139 250 / 0.5); background: rgb(167 139 250 / 0.07); }
+.fr-permission svg { color: #A78BFA; }
+:root[data-theme="light"] .fr-permission svg { color: #6D28D9; }
+.fr-demo-link { color: #CDB2FF; }
+:root[data-theme="light"] .fr-demo-link { color: #6D28D9; }
