@@ -95,6 +95,7 @@ import { keepScreenAwake } from '../core/wakeLock';
 import { repairSeriesOnce } from '../core/seriesRepair';
 import { redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
+import { markActivation } from '../lumin/paywallMoment';
 
 /** Etichetele de scenă care spun „animal” (ca la decidePhotoStatus, PET_TAG). */
 const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
@@ -3396,6 +3397,8 @@ export const useStore = create<AppState>((set, get) => ({
     }
     // reincarca statusurile si groupId-urile persistate dupa gruparea seriilor
     const fresh = await db.photos.toArray();
+    // Capul pâlniei: primul import încheiat cu poze în bibliotecă (o dată pe telefon).
+    if (fresh.length) markActivation('first_import');
     const byId = new Map(fresh.map(p => [p.id, p]));
     const aiDegraded = !analysisPool.isAccelerated;
     // Rezultatul lotului, din statusurile DEJA recitite mai sus (dupa gruparea
@@ -5215,6 +5218,7 @@ export const useStore = create<AppState>((set, get) => ({
     // Chiar după o curățenie reușită (nu la o pornire oarecare): momentul în care omul
     // tocmai a văzut ce face aplicația. O singură dată, vezi reviewPrompt.ts.
     if (!r.cancelled) maybeAskForReviewAfterWin({ cleaned: r.deleted });
+    if (r.deleted > 0) markActivation('first_cleanup');
     return { deleted: r.deleted, cancelled: r.cancelled };
   },
 
