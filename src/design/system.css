@@ -310,3 +310,22 @@ html:root[data-theme="light"][data-palette] .btn-accent.big {
   background: #e4e4ea; color: #141419;
 }
 :root[data-palette] .lx-dock button.on { color: #f4f4f6; }
+
+/* Val 3 (12 dec. 2026): fundalul .lx pe paleta cherry nu mai e aurora roz —
+   aceeași licărire violet slabă ca restul aplicației. Același selector ca
+   regula originală de mai sus, mai târziu în fișier, deci câștigă. */
+html:root[data-palette="cherry"]:not([data-theme="light"]) .lx {
+  background: radial-gradient(700px 320px at 85% -80px, rgb(167 139 250 / 0.10), transparent 70%), var(--bg);
+}
+html:root[data-theme="light"] .lx {
+  background: radial-gradient(800px 360px at 100% -8%, rgb(167 139 250 / 0.06), transparent 60%), var(--bg);
+}
+/* Pastila filei active din bară: suprafață ridicată plată, nu gradient de accent. */
+.lx-dock > button.on:not(.lx-dock-add) { background: #26262f; box-shadow: none; }
+html:root[data-theme="light"] .lx-dock > button.on:not(.lx-dock-add) { background: #e4e4ea; box-shadow: none; }
+/* Pe tema deschisă, fila activă din bară are text închis (regula v4 o făcea albă pe alb). */
+:root[data-theme="light"][data-palette] .lx-dock button.on { color: #141419; }
+/* Ecranul de eroare: licărire violet slabă în loc de roz. */
+.error-boundary {
+  background: radial-gradient(500px 280px at 50% 0%, rgb(167 139 250 / 0.10), transparent 60%), var(--bg, #070910);
+}
