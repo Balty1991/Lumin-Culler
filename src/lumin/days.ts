@@ -3,11 +3,13 @@
  * Galeria privită ca zile și serii: unitatea firească pentru cine face 20–40
  * de poze pe zi. Fără React, ca să se poată testa.
  */
-import { startOfDay } from '../core/todayDigest';
+import { dayKeyFor } from '../core/todayDigest';
 
 export interface DayPhoto {
   id: string;
   capturedAt?: number;
+  /** Fusul capturii (minute la est de UTC) — ziua pozei se calculează în fusul ei. */
+  capturedOffsetMin?: number;
   importedAt: number;
   status: string;
   aiScore: number;
@@ -39,7 +41,7 @@ export function photoTime(p: DayPhoto): number {
 export function groupDays<P extends DayPhoto>(photos: readonly P[]): Day<P>[] {
   const byDay = new Map<number, P[]>();
   for (const p of photos) {
-    const d = startOfDay(photoTime(p));
+    const d = dayKeyFor(photoTime(p), p.capturedOffsetMin);
     const list = byDay.get(d);
     if (list) list.push(p); else byDay.set(d, [p]);
   }
