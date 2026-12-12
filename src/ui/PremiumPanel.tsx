@@ -3,8 +3,8 @@ import { useStore } from '../state/store';
 import { useModalFocusTrap } from './useModalFocusTrap';
 import { XIcon, StarIcon, CheckIcon } from './icons';
 import { FREE_PHOTOS_PER_MONTH, FREE_ENROLLED_PERSONS, refreshEntitlement, refreshEntitlementAnswer, isExportCapEnforced } from '../core/entitlement';
-import { isBillingAvailable, queryPremiumPrice, queryPlansAnswer, startSubscription, type PremiumPlan } from '../core/billing';
-import { annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan } from '../core/premiumPlans';
+import { isBillingAvailable, queryPremiumPrice, queryPlansAnswer, queryActiveProductAnswer, startSubscription, type PremiumPlan } from '../core/billing';
+import { annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan, planSwitchOffer } from '../core/premiumPlans';
 import { t, plural } from '../i18n';
 import { LifetimeProof } from './LifetimeProof';
 import { resumeFor } from './premiumResume';
@@ -95,11 +95,20 @@ export function PremiumPanel() {
    * poate trimite pe om sa plateasca a doua oara.
    */
   const [restored, setRestored] = useState<'none' | 'found' | 'error' | null>(null);
+  /**
+   * Produsul activ acum, cand Play il raporteaza (vezi queryActiveProductAnswer).
+   * null = neabonat, Pro pe viata, sau inca necunoscut — in toate trei,
+   * planSwitchOffer nu ofera nicio trecere, si asta e raspunsul corect.
+   */
+  const [activeProductId, setActiveProductId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) { setFailed(false); setPending(false); setRestored(null); return; }
     let alive = true;
     void queryPremiumPrice().then(p => { if (alive) setPrice(p); });
+    void queryActiveProductAnswer().then(({ answered, productId }) => {
+      if (alive && answered) setActiveProductId(productId);
+    });
     void queryPlansAnswer().then(({ plans: list }) => {
       if (!alive) return;
       setPlans(list);
@@ -133,6 +142,13 @@ export function PremiumPanel() {
    * poarta ramasa dintr-o stare veche — atunci e tot calea corecta inainte.
    */
   const resume = premium ? resumeFor(premiumReason) : null;
+  /**
+   * Trecerea pe anual, oferita DOAR abonatului lunar activ (planSwitchOffer
+   * decide; aici doar o citim). Butonul ei cere anualul prin acelasi
+   * startSubscription ca o cumparare noua — inlocuirea cu proratare o face
+   * partea nativa, nu ecranul.
+   */
+  const switchOffer = premium ? planSwitchOffer(activeProductId, plans) : null;
   /** Reperul fata de care se citeste economia: primul plan, adica lunarul. */
   const referencePlan = plans[0] ?? null;
 
@@ -417,6 +433,43 @@ export function PremiumPanel() {
               >
                 {tr(resume.labelKey)}
               </button>
+            )}
+            {/* Trecerea pe anual, doar pentru abonatul lunar (switchOffer e
+                null in orice alta stare). Textul spune exact ce se intampla cu
+                banii: diferenta o calculeaza Google Play din zilele deja
+                platite — aplicatia nu promite nicio cifra a ei. Dupa o trecere
+                reusita reintrebam planul activ, ca randul sa dispara singur:
+                omul e anual acum, n-are unde trece a doua oara. */}
+            {switchOffer && (
+              <section className="premium-group">
+                <div className="premium-perk">
+                  <i aria-hidden="true"><Icon name="clock" size={18} /></i>
+                  <span><b>{tr('premium.switch.title')}</b><span>{tr('premium.switch.sub')}</span></span>
+                </div>
+                <button
+                  className="btn-accent big premium-subscribe"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true); setFailed(false); setPending(false);
+                    void startSubscription(switchOffer.plan.id)
+                      .then(async outcome => {
+                        if (outcome === 'purchased') {
+                          const ev = purchaseEvent(switchOffer.plan.id);
+                          if (ev) logPaywall(ev, switchOffer.plan.id);
+                          await refreshEntitlement();
+                          const again = await queryActiveProductAnswer();
+                          if (again.answered) setActiveProductId(again.productId);
+                        } else if (outcome === 'pending') setPending(true);
+                        else if (outcome === 'unavailable') setFailed(true);
+                      })
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  {busy ? tr('premium.subscribing') : tr('premium.switch.cta', { price: switchOffer.plan.price })}
+                </button>
+                {failed && <p className="premium-soon" role="alert">{tr('premium.failed')}</p>}
+                {pending && <p className="premium-soon" role="status">{tr('premium.pending')}</p>}
+              </section>
             )}
             <p className="premium-soon" role="status">{tr('premium.manage')}</p>
             <a className="ghost premium-restore" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.trialEnd.manage')}</a>
