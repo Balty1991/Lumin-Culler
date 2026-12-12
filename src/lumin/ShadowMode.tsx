@@ -9,6 +9,7 @@ import {
   writeShadowState, type ShadowCategory, type ShadowState
 } from '../core/shadowMode';
 import { applyAutonomousDecisions, isAutonomyOn, setAutonomy } from '../core/autonomy';
+import { syncPhotoStatuses } from './photoStatusSync';
 
 /**
  * lumin/ShadowMode.tsx
@@ -36,12 +37,24 @@ export function ShadowMode() {
     oldScreenshots: isAutonomyOn('oldScreenshots')
   }));
 
+  // Autonomia scrie în bază și își consumă propunerile din starea umbrei: după ea,
+  // starea de pe ecran se reîncarcă (altfel un verdict ulterior scria înapoi
+  // propunerile deja aplicate), iar pozele atinse se sincronizează în store.
+  const runAutonomy = async () => {
+    try {
+      const { ids } = await applyAutonomousDecisions();
+      if (!ids.length) return;
+      setState(readShadowState());
+      await syncPhotoStatuses(ids);
+    } catch { /* autonomia nu blochează pagina */ }
+  };
+
   useEffect(() => {
     let alive = true;
     const now = Date.now();
     if (now - stored.lastRunAt < RECOMPUTE_MS) {
       // Fără recalculare: deciziile autonome se aplică o dată per montare.
-      void applyAutonomousDecisions().catch(() => { /* autonomia nu blochează pagina */ });
+      void runAutonomy();
       return;
     }
     void db.photos.toArray().then(photos => {
@@ -57,7 +70,7 @@ export function ShadowMode() {
         return next;
       });
       // După recalcularea propunerilor: ce e pornit ca autonom se aplică acum.
-      void applyAutonomousDecisions().catch(() => { /* autonomia nu blochează pagina */ });
+      void runAutonomy();
     }).catch(() => { /* fără bază citibilă, secțiunea arată ce are deja */ });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

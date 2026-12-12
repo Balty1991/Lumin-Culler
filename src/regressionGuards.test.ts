@@ -28,6 +28,11 @@ describe('reparații care trebuie să rămână legate', () => {
   it('ecranul de plată nu vinde stiluri avansate până nu există editorul lor', () => {
     expect(src('./ui/PremiumPanel.tsx')).not.toContain("tr('premium.cp.styles.title')");
   });
+  it('autonomia nu șterge și nu mută în coș niciodată (doar „Nu păstrez”), iar ecranul se sincronizează', () => {
+    const auto = src('./core/autonomy.ts');
+    for (const forbidden of ['trashPhotos', 'deletePhotos', 'createTrashRequest', 'photos.delete', 'bulkDelete']) expect(auto).not.toContain(forbidden);
+    expect(src('./lumin/ShadowMode.tsx')).toContain('syncPhotoStatuses(ids)');
+  });
   it('plata în curs (PENDING) nu e arătată ca eșec', () => {
     expect(src('./ui/PremiumPanel.tsx')).toContain("outcome === 'pending'");
     expect(src('./i18n/ro.ts')).toContain("'premium.pending'");
