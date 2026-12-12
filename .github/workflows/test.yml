@@ -45,4 +45,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 dir /repo --no-banner --redact
+      # Imaginea oficială de pe ghcr.io, nu de pe Docker Hub: Docker Hub a refuzat
+      # o dată descărcarea (12 dec. 2026) și jobul a picat fără să scaneze nimic.
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 dir /repo --no-banner --redact
