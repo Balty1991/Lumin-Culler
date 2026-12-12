@@ -3237,3 +3237,317 @@ html:root[data-theme="light"] .lx :is(.lx-seg button.on, .lx-wall-seg button.on)
 .lx-clean-index { display: flex; flex-direction: column; gap: 10px; }
 .lx-clean-anchor { scroll-margin-top: 10px; display: flex; flex-direction: column; gap: var(--lx-gap, 16px); }
 .lx-clean-anchor:empty { display: none; }
+
+/* ═══════════════ Val 3 (12 dec. 2026): neutralizarea globală a limbajului vechi ═══════════════
+   Alin a respins amestecul vechi/nou („e un haos"). Tot ce mai purta gradientul
+   roz-albastru — insigne, texte-titlu, bare de progres, spălări aurora pe carduri,
+   dalele din Creații — devine plat, cu accentul violet #A78BFA punctual.
+   Gradientul rămâne DOAR pe globul asistentului (.lx-dock-add, .lx-curator-orb,
+   .lx-orb-core — neatins aici). Selectorii html:root .lx … bat regulile de
+   paletă (0,3,0) din palettes.css, cum au făcut și blocurile v4. */
+
+/* — Insignele PRO și cipul premium: contur violet, fără umplere gradient — */
+html:root .lx .lx-pro,
+html:root .lx .lx-pro-badge,
+html:root .lx .premium-chip,
+html:root .lx .lx-pro-preview b,
+html:root .lx .lx-style-card .lx-pro {
+  background: rgb(167 139 250 / 0.12); border: 1px solid rgb(167 139 250 / 0.55);
+  color: #d6c6ff; box-shadow: none;
+}
+html:root .lx .lx-btn.primary .lx-pro {
+  background: rgb(124 58 237 / 0.08); border-color: #7c3aed; color: #6d28d9;
+}
+html:root[data-theme="light"] .lx .lx-pro,
+html:root[data-theme="light"] .lx .lx-pro-badge,
+html:root[data-theme="light"] .lx .premium-chip,
+html:root[data-theme="light"] .lx .lx-pro-preview b,
+html:root[data-theme="light"] .lx .lx-style-card .lx-pro {
+  background: rgb(124 58 237 / 0.07); border-color: #7c3aed; color: #6d28d9;
+}
+html:root[data-theme="light"] .lx .lx-btn.primary .lx-pro {
+  background: rgb(167 139 250 / 0.14); border-color: #a78bfa; color: #d6c6ff;
+}
+/* Cardul Pro din Setări: plat, cu contur violet (era spălare gradient). */
+html:root .lx .lx-pro-card { background: var(--surface); border-color: rgb(167 139 250 / 0.45); }
+/* Insigna de pe poza-erou a lunii: pastilă închisă translucidă, contur violet. */
+html:root .lx .lx-hero-badge {
+  background: rgb(6 7 10 / 0.55); color: #fff; border: 1px solid rgb(167 139 250 / 0.6);
+}
+/* Coroana câștigătorului (dueluri): violet plin, text închis lizibil. */
+html:root .lx .lx-vote-crown { background: #a78bfa; color: #0b0b10; }
+
+/* — Textele-titlu cu gradient devin plate — */
+html:root .lx .lx-h1 em,
+html:root .lx .lx-brain-score b {
+  background: none; -webkit-background-clip: initial; background-clip: initial;
+  color: #a78bfa; -webkit-text-fill-color: #a78bfa;
+}
+html:root[data-theme="light"] .lx .lx-h1 em,
+html:root[data-theme="light"] .lx .lx-brain-score b {
+  color: #6d28d9; -webkit-text-fill-color: #6d28d9;
+}
+html:root .lx .lx-grad-line {
+  background: none; -webkit-background-clip: initial; background-clip: initial;
+  color: #a78bfa; -webkit-text-fill-color: #a78bfa;
+}
+html:root[data-theme="light"] .lx .lx-grad-line {
+  background: none; color: #6d28d9; -webkit-text-fill-color: #6d28d9;
+}
+/* Luna din Galerie: titlu plat, nu degradé text→roz. */
+html:root .lx .lx-wall-head span {
+  background: none; -webkit-background-clip: initial; background-clip: initial;
+  color: var(--text); -webkit-text-fill-color: var(--text);
+}
+
+/* — Barele și inelele de progres: linie violet, nu gradient — */
+html:root .lx .lx-progress i,
+html:root .lx .lx-sort-bar i,
+html:root .lx .lx-studio-bar i,
+html:root .lx .lx-ba-row.clean i,
+html:root .lx .lx-joy-bar i { background: #a78bfa; }
+html:root .lx .lx-twin-ring { background: conic-gradient(#a78bfa calc(var(--p) * 1%), rgb(167 139 250 / 0.14) 0); }
+html:root .lx .lx-story-ring { background: conic-gradient(#a78bfa calc(var(--p) * 1%), rgb(255 255 255 / 0.12) 0); }
+html:root .lx .lx-ritual-ring { background: conic-gradient(#a78bfa calc(var(--p) * 360deg), rgb(255 255 255 / 0.14) 0); }
+html:root .lx .lx-duel-ring,
+html:root .lx .lx-work-ring { background: conic-gradient(#a78bfa calc(var(--p) * 1%), rgb(255 255 255 / 0.1) 0); }
+html:root .lx .lx-scan-ring { background: conic-gradient(from 0deg, transparent 0 60%, rgb(167 139 250 / 0.9) 85%, transparent 100%); }
+html:root .lx .lx-scan-line { background: linear-gradient(90deg, transparent, #a78bfa, #fff, #a78bfa, transparent); }
+
+/* — Creații (Studio): dalele și glifele plate — */
+html:root .lx .lx-studio-tile { --glyph: #26262f; --tint: rgb(167 139 250 / 0.35); }
+html:root[data-theme="light"] .lx .lx-studio-tile { --glyph: #e4e4ea; }
+html:root .lx .lx-studio-glyph { box-shadow: none; color: #f4f4f6; }
+html:root .lx .lx-studio-glyph b { color: #f4f4f6; }
+html:root[data-theme="light"] .lx .lx-studio-glyph,
+html:root[data-theme="light"] .lx .lx-studio-glyph b { color: #141419; }
+html:root .lx .lx-studio-tile::after { background: radial-gradient(circle, rgb(167 139 250 / 0.16), transparent 70%); }
+html:root .lx .lx-studio-hero { background: #1d1d26; }
+
+/* — Cardurile cu spălare aurora/gradient devin plate — */
+html:root .lx .lx-clean-hero { background: var(--surface); border-color: rgb(127 127 140 / 0.18); }
+html:root .lx .lx-recap,
+html:root .lx .lx-auto-result,
+html:root .lx .lx-feed-item,
+html:root .lx .lx-burst-tidy,
+html:root .lx .lx-engines-intro { background: var(--surface); }
+html:root .lx .lx-auto-opt.on { background: rgb(167 139 250 / 0.12); }
+html:root .lx .lx-capsule-card.fresh { background: rgb(167 139 250 / 0.10); }
+html:root .lx .lx-tbtn.magic { background: rgb(167 139 250 / 0.16); }
+/* Orbul capsulei de timp NU e globul asistentului: devine disc plat cu contur violet. */
+html:root .lx .lx-capsule-orb { background: #1d1d26; border: 1px solid rgb(167 139 250 / 0.45); }
+html:root[data-theme="light"] .lx .lx-capsule-orb { background: #e4e4ea; }
+/* Aurora tare din ecranul de sortare (SampleFlow): o singură licărire violet slabă. */
+html:root .lx .lx-work-aurora { background: radial-gradient(closest-side at 50% 0%, rgb(167 139 250 / 0.12), transparent 70%); }
+/* Selecția pe dale: contur violet plin, nu conic multicolor. */
+html:root .lx .lx-tile.selected::before { background: #a78bfa; }
+/* Butoane/accente roz rămase în ecrane secundare (tunel 3D, refotografiere, prime). */
+html:root .lx .lx-tunnel-people button.on { background: #a78bfa; color: #0b0b10; }
+html:root .lx .lx-rephoto-shutter span { background: #a78bfa; }
+html:root .lx .lx-firsts::before { background: #a78bfa; }
+/* Iconițele de stare goală și punctele din notițe: tentă violet plată. */
+html:root .lx .lx-empty-icon { background: rgb(167 139 250 / 0.14); }
+html:root .lx .lx-empty:not(.small)::before { background: rgb(167 139 250 / 0.14); }
+html:root .lx .lx-notes li::before { background: #a78bfa; box-shadow: none; }
+/* Licăririle de fundal din sortare și detaliu: violet slab, ca fundalul aplicației. */
+html:root .lx .lx-sort { background: radial-gradient(800px 500px at 50% -10%, rgb(167 139 250 / 0.10), transparent 60%), var(--bg); }
+html:root .lx .detail-inner { background: radial-gradient(600px 300px at 80% -20%, rgb(167 139 250 / 0.10), transparent 60%), var(--surface); }
+
+/* — Bara de jos: etichetele încap întregi („Curățenie" nu se mai trunchiază) — */
+html:root .lx .lx-dock { grid-template-columns: 1fr 1fr 68px 1fr 1fr; }
+html:root .lx .lx-dock > button:not(.lx-dock-add) { font-size: 11px; letter-spacing: -0.02em; min-width: 0; }
+html:root .lx .lx-dock > button:not(.lx-dock-add) span { min-width: 0; overflow: hidden; text-overflow: clip; }
+@media (max-width: 370px) {
+  html:root .lx .lx-dock > button:not(.lx-dock-add) { font-size: 10px; }
+}
+
+/* — Val 3, completare pictograme (12 dec. 2026): pictogramele ca în schițe —
+   simple, monocrome (alb/gri), violet doar punctual. Dalele-pictogramă cu
+   tentă de brand (roz pe paleta cherry) devin tentă violet; insignele rămase
+   pe gradientul vechi primesc tratamentul PRO; pictograma activă din bară
+   nu mai are strălucire colorată. Culorile de verdict (păstrez/resping) sunt
+   codificare de date, nu brand — rămân. */
+html:root .lx .lx-chip-btn.magic { background: rgb(167 139 250 / 0.16); color: var(--text); }
+html:root .lx .lx-tidy-badge,
+html:root .lx .lx-profile-badge {
+  background: rgb(167 139 250 / 0.12); border: 1px solid rgb(167 139 250 / 0.55);
+  color: #d6c6ff; box-shadow: none;
+}
+html:root[data-theme="light"] .lx .lx-tidy-badge,
+html:root[data-theme="light"] .lx .lx-profile-badge {
+  background: rgb(124 58 237 / 0.07); border-color: #7c3aed; color: #6d28d9;
+}
+html:root .lx .lx-tour-dots i.on { background: #a78bfa; }
+html:root .lx .lx-joy-badge i,
+html:root .lx .lx-firsts-dot,
+html:root .lx .lx-duel-dots i.done { background: #a78bfa; }
+/* Coroana câștigătorului e text-insignă: fără clip pe text, pastilă violet plină. */
+html:root .lx .lx-vote-crown {
+  -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: #0b0b10;
+}
+/* Dalele-pictogramă: tentă violet plată + pictogramă violet (închis) / violet-mediu (deschis). */
+html:root .lx .lx-burst-tidy-icon,
+html:root .lx .lx-perm-icon,
+html:root .lx .lx-family-icon,
+html:root .lx .lx-freed-icon { background: rgb(167 139 250 / 0.14); color: #a78bfa; }
+html:root[data-theme="light"] .lx .lx-burst-tidy-icon,
+html:root[data-theme="light"] .lx .lx-perm-icon,
+html:root[data-theme="light"] .lx .lx-family-icon,
+html:root[data-theme="light"] .lx .lx-freed-icon { background: rgb(124 58 237 / 0.08); color: #6d28d9; }
+html:root .lx .lx-mode-icon,
+html:root .lx .lx-ai-caption .lx-icon { color: #a78bfa; }
+html:root[data-theme="light"] .lx .lx-mode-icon,
+html:root[data-theme="light"] .lx .lx-ai-caption .lx-icon { color: #6d28d9; }
+/* Bara de jos: pictograma filei active e albă, fără halo colorat. */
+html:root .lx .lx-dock > button.on svg { color: inherit; filter: none; }
+
+/* ═══════════════ Integrare val 3 (12 dec.): regulile cerute de agenți ═══════════════ */
+/* — Oameni (val3-10): carduri de identificare + grila de oameni — */
+.lx-idq { display: flex; flex-direction: column; gap: 12px; padding: 18px; margin: 0 0 16px; }
+.lx-idq-top { display: flex; align-items: center; gap: 14px; }
+.lx-idq-face { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.10); box-shadow: none; }
+.lx-idq-q { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
+.lx-idq-sub { font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.lx-idq-actions { display: flex; gap: 10px; }
+.lx-idq-actions .lx-btn { flex: 1; }
+.lx-people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; }
+.lx-people-grid.small { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
+.lx-person { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.06); background: #15151C; text-align: center; cursor: pointer; }
+.lx-person-img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: block; background: #1D1D26; border: 1px solid rgb(255 255 255 / 0.10); }
+.lx-person b { font-size: 13.5px; }
+.lx-person > span:not(.lx-person-check) { font-size: 11.5px; color: var(--muted); }
+.lx-person.unknown { border-style: dashed; border-color: rgb(255 255 255 / 0.18); }
+.lx-person.pick { position: relative; padding: 8px 4px; }
+.lx-person.pick .lx-person-img { width: 64px; height: 64px; }
+.lx-person.pick.on { border-color: rgb(167 139 250 / 0.55); background: rgb(167 139 250 / 0.10); }
+.lx-person.target { border-color: rgb(167 139 250 / 0.55); }
+.lx-person-check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #A78BFA; color: #0B0B10; }
+.lx-people-learning { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); padding: 10px 0; }
+.lx-people-bar { width: 100%; height: 4px; border-radius: 99px; background: rgb(255 255 255 / 0.10); overflow: hidden; }
+.lx-people-bar i { display: block; height: 100%; min-width: 4px; border-radius: 99px; background: #A78BFA; transition: width 0.4s ease; }
+.lx-people-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 24px 18px; border: 1px dashed rgb(255 255 255 / 0.14); border-radius: 20px; background: #15151C; }
+.lx-people-empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font-size: 26px; background: #1D1D26; }
+.lx-people-empty b { font-size: 15.5px; }
+.lx-people-empty p { font-size: 14px; line-height: 1.45; color: var(--muted); margin: 0; }
+.lx-people-pickbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); z-index: 50; width: min(520px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 20px; border: 1px solid rgb(255 255 255 / 0.08); background: #16161D; box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.7); }
+.lx-people-pickbar > span { flex: 1; font-size: 13.5px; font-weight: 600; }
+:root[data-theme="light"] .lx-idq-face { border-color: rgb(20 20 25 / 0.10); }
+:root[data-theme="light"] .lx-person { background: #FFFFFF; border-color: rgb(20 20 25 / 0.08); }
+:root[data-theme="light"] .lx-person-img { background: #EDEDF2; border-color: rgb(20 20 25 / 0.10); }
+:root[data-theme="light"] .lx-person.unknown { border-color: rgb(20 20 25 / 0.20); }
+:root[data-theme="light"] .lx-people-bar { background: rgb(20 20 25 / 0.10); }
+:root[data-theme="light"] .lx-people-empty { background: #FFFFFF; border-color: rgb(20 20 25 / 0.16); }
+:root[data-theme="light"] .lx-people-empty-icon { background: #EDEDF2; }
+:root[data-theme="light"] .lx-people-pickbar { background: #FFFFFF; border-color: rgb(20 20 25 / 0.10); }
+
+/* — Sub-vizualizările AI (val3-14): jurnal compact, mod umbră, gemăn — */
+.lx-card-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.lx-journal { flex-direction: column; align-items: stretch; gap: 0; }
+.lx-journal .lx-journal-sub { font-size: 14px; color: #A7A7B3; margin: 6px 0 0; line-height: 1.45; }
+.lx-journal-list { display: flex; flex-direction: column; gap: 0; margin-top: 6px; }
+.lx-card .lx-journal-row { padding: 10px 0; gap: 12px; border: none; border-bottom: 1px solid rgb(255 255 255 / .05); border-radius: 0; background: transparent; }
+.lx-card .lx-journal-row:last-child { border-bottom: none; }
+.lx-journal-thumb { width: 34px; height: 34px; border-radius: 10px; }
+.lx-journal-thumb.empty { background: #1D1D26; color: #A7A7B3; display: grid; place-items: center; font-size: 15px; }
+:root[data-theme="light"] .lx-journal-thumb.empty { background: rgb(20 16 40 / .06); }
+.lx-journal-text { flex: 1; min-width: 0; }
+.lx-journal-label { font-size: 15.5px; font-weight: 550; line-height: 1.35; color: var(--text); }
+.lx-journal-when { font-size: 13.5px; color: #A7A7B3; }
+.lx-journal-chev { margin-left: auto; color: #6E6E7A; font-size: 20px; flex: none; }
+.lx-shadow-card { flex-direction: column; align-items: stretch; }
+.lx-shadow-card > .lx-eyebrow { color: #CDB2FF; }
+:root[data-theme="light"] .lx-shadow-card > .lx-eyebrow { color: #6D28D9; }
+.lx-shadow-prop { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; padding: 16px; margin-top: 12px; border: 1px solid rgb(167 139 250 / .35); background: rgb(167 139 250 / .07); border-radius: 20px; }
+.lx-shadow-prop-text b { font-size: 17px; font-weight: 600; }
+.lx-shadow-prop-text span { font-size: 14.5px; color: #A7A7B3; line-height: 1.45; }
+.lx-shadow-see { align-self: flex-start; }
+.lx-shadow-actions { display: flex; gap: 10px; }
+.lx-shadow-actions .lx-btn { flex: 1; }
+.lx-shadow-progress { margin-top: 12px; }
+.lx-violet-bar { height: 6px; border-radius: 99px; background: rgb(255 255 255 / .09); overflow: hidden; margin-top: 8px; }
+.lx-violet-bar i { display: block; height: 100%; border-radius: 99px; background: #A78BFA; transition: width .4s ease; }
+:root[data-theme="light"] .lx-violet-bar { background: rgb(20 16 40 / .10); }
+.lx-twin { background: #15151C; border: 1px solid rgb(255 255 255 / .06); border-radius: 20px; padding: 18px; }
+:root[data-theme="light"] .lx-twin { background: rgb(20 16 40 / .04); border-color: rgb(20 16 40 / .08); }
+.lx-twin-ring { background: conic-gradient(#A78BFA calc(var(--p) * 1%), rgb(255 255 255 / .10) 0); }
+:root[data-theme="light"] .lx-twin-ring { background: conic-gradient(#A78BFA calc(var(--p) * 1%), rgb(20 16 40 / .10) 0); }
+.lx-auto-opt.on { background: #1D1D26; border-color: rgb(167 139 250 / .45); }
+:root[data-theme="light"] .lx-auto-opt.on { background: rgb(109 40 217 / .06); border-color: rgb(109 40 217 / .45); }
+.lx-level-tag { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #CDB2FF; border: 1px solid rgb(167 139 250 / .35); background: rgb(167 139 250 / .08); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+:root[data-theme="light"] .lx-level-tag { color: #6D28D9; }
+.lx-brain .lx-stats b { font-family: inherit; font-weight: 650; }
+.lx-brain .lx-notes li { background: #15151C; }
+.lx-brain .lx-notes li::before { background: #A78BFA; box-shadow: none; }
+.lx-brain .tq-compare > div:first-child b { color: #A78BFA; }
+.lx-brain .lx-chip.good { border-color: rgb(167 139 250 / .4); color: #CDB2FF; }
+
+/* — Perete (val3-02): inelul dalei, bara de timp, bifa, mânerul foii — */
+.lx-hero-dot { width: 6px; height: 6px; border-radius: 50%; background: #A78BFA; flex: none; }
+.lx-tile.selected::before { background: #A78BFA; }
+.lx-tile.selected { box-shadow: 0 20px 40px -22px rgb(0 0 0 / .7); }
+.lx-rail-thumb { background: #26262F; border: 1px solid rgb(255 255 255 / .25); box-shadow: 0 6px 18px -6px rgb(0 0 0 / .7); }
+.lx-rail-bubble { background: rgb(21 21 28 / .94); color: #F4F4F6; border: 1px solid rgb(255 255 255 / .08); }
+.lx-tile-check.on { background: #A78BFA; border-color: transparent; color: #0B0B10; }
+.lx-grab { display: block; width: 40px; height: 4px; border-radius: 2px; background: #33333D; margin: 0 auto 14px; }
+.lx-gal-more-title { font-size: 19px; font-weight: 650; padding: 4px 6px 10px; }
+
+/* — Azi (val3-03): rândul plat din cardul curatorului + inelul — */
+.lx-curator-see { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 14px; padding: 12px 2px 0; background: none; border: none; border-top: 1px solid rgb(255 255 255 / 0.06); color: #A78BFA; font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+:root[data-theme="light"] .lx-curator-see { border-top-color: rgb(20 16 40 / 0.08); color: #6D28D9; }
+.lx-curator-see .lx-chev { color: inherit; margin-left: 0; }
+.lx-ring-arc { stroke: #A78BFA; }
+
+/* — Curățenie (val3-06): insigna PRO calmă, rânduri cu pictogramă, bife — */
+.lx-pro-calm { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; vertical-align: 1px; border: 1px solid rgb(167 139 250 / .55); color: #CDB2FF; background: transparent; }
+.lx-btn.primary .lx-pro-calm { color: #6D28D9; border-color: rgb(109 40 217 / .55); }
+:root[data-theme="light"] .lx-pro-calm { color: #6D28D9; border-color: rgb(109 40 217 / .5); }
+:root[data-theme="light"] .lx-btn.primary .lx-pro-calm { color: #CDB2FF; border-color: rgb(167 139 250 / .55); }
+.lx-burst-tidy { background: #15151C; border-color: rgb(255 255 255 / .06); }
+:root[data-theme="light"] .lx-burst-tidy { background: var(--surface); }
+.lx-freed-burst { background: #15151C; border-color: rgb(255 255 255 / .06); animation: none; }
+:root[data-theme="light"] .lx-freed-burst { background: var(--surface); }
+.lx-tidy-badge, .lx-face-check { background: #A78BFA; color: #0B0B10; }
+.lx-tidy-photo.keep { box-shadow: 0 0 0 2px #A78BFA; }
+.lx-row-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #1D1D26; color: #C9C9D2; }
+:root[data-theme="light"] .lx-row-icon { background: var(--surface-2, #E7E7EC); color: #3A3A46; }
+
+/* — Chat asistent (val3-11): bula și trimiterea fără gradient — */
+.lx-ask-msg.me { background: rgb(167 139 250 / .16); border: 1px solid rgb(167 139 250 / .25); color: var(--text); }
+.lx-ask-input button { background: #F4F4F6; color: #0B0B10 !important; }
+:root[data-theme="light"] .lx-ask-input button { background: #141419; color: #F7F7FA !important; }
+.lx-ask-input button:disabled { opacity: .4; }
+.lx-ask-head b { font-family: inherit; font-weight: 650; }
+
+/* — Tur (val3-13, partea din lumin.css) — */
+:root:not([data-theme="light"]) .lx-tour-card p { color: #A7A7B3; }
+.lx-tour-dots i.on { background: #A78BFA; }
+.lx-tour-hole { box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62), 0 0 0 2px #A78BFA, 0 0 24px 4px rgb(167 139 250 / 0.35); }
+.lx-tour-photo { background: #1D1D26; border: 1px solid rgb(255 255 255 / 0.08); box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.6); display: grid; place-items: center; }
+.lx-tour-photo-mark { color: #A78BFA; font-size: 24px; line-height: 1; }
+
+/* — Sortare (val3-08): ce n-a acoperit trecerea globală — */
+.lx-compare-ai { background: rgb(167 139 250 / .14); color: #D9CCFF; border: 1px solid rgb(167 139 250 / .45); }
+.lx .lx-round.keep { background: var(--surface, #15151C); }
+.lx .lx-round.drop { background: var(--surface, #15151C); }
+.lx-round.keep { box-shadow: 0 12px 28px -16px rgb(0 0 0 / 0.8); }
+.lx-stamp.later { color: #F4F4F6; border-color: rgb(255 255 255 / .55); }
+.lx-sample::before { background: none; }
+
+/* — Premium, partea din lumin.css (val3-09) — */
+.lx .premium-chip { background: rgb(167 139 250 / .10); border: 1px solid rgb(167 139 250 / .25); color: #D9CCFF; }
+.lx .premium-perk { background: transparent; border: none; border-bottom: 1px solid rgb(255 255 255 / .05); border-radius: 0; padding: 12px 2px; margin: 0; align-items: center; }
+
+/* — Bara de jos (val3-07): etichetele au cârlig propriu; lățime de siguranță — */
+.lx-dock > button { padding: 0 1px; }
+.lx-dock-label { letter-spacing: -0.02em; white-space: nowrap; }
+
+/* — Studio (val3-04): dale plate, pictogramă violet simplu — */
+.lx-studio-tile-calm { background: #15151C; border: 1px solid rgb(255 255 255 / .06); box-shadow: none; }
+.lx-studio-tile-calm::after { display: none; }
+.lx-studio-glyph-calm { background: #1D1D26; color: #A78BFA; box-shadow: none; border-radius: 12px; width: 42px; height: 42px; }
+.lx-studio-glyph-calm b { color: #A78BFA; }
+.lx-studio-cat-head { color: #8E8E9A; letter-spacing: .14em; }
+.lx-studio-people-calm canvas, .lx-studio-people-calm .lx-face-img { box-shadow: 0 0 0 1px rgb(255 255 255 / .10); }
+:root[data-theme="light"] .lx-studio-tile-calm { background: var(--surface); border-color: var(--line); }
+:root[data-theme="light"] .lx-studio-glyph-calm { background: rgb(0 0 0 / .05); color: #6D28D9; }
+:root[data-theme="light"] .lx-studio-glyph-calm b { color: #6D28D9; }
