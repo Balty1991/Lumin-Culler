@@ -15,7 +15,7 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { haptic } from '../core/device';
-import { claimPaywall, setPaywallContext } from './paywallMoment';
+import { claimPaywall, markActivation, setPaywallContext } from './paywallMoment';
 import { t } from '../i18n';
 import { useHoldAnalysis } from './useHoldAnalysis';
 import { renderDayCard, shareCard } from './shareCards';
@@ -200,6 +200,7 @@ export function SwipeSort() {
   const decide = (keep: boolean) => {
     if (pending !== null) { afterAsk(); return; }
     if (!shown || flying) return;
+    markActivation('first_sort');
     haptic(keep ? 'confirm' : 'reject');
     if (!peek && index + 1 === queue.length) window.setTimeout(() => haptic('success'), 260);
     const ai = aiView.get(shown.id) ?? 'unsure';

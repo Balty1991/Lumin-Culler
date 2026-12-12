@@ -3,6 +3,7 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { BrainScreen } from './BrainScreen';
 import { AiJournal } from './AiJournal';
+import { ShadowMode } from './ShadowMode';
 import { PageIntro } from './PageHead';
 import { readTwin } from './twin';
 
@@ -51,6 +52,7 @@ export function AiPage() {
         )}
         <p className="lx-sub">{tr('lx.autonomy.redlines')}</p>
       </section>
+      <ShadowMode />
       <BrainScreen embedded />
       <AiJournal />
     </div>
