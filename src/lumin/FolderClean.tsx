@@ -74,7 +74,7 @@ export function FolderClean() {
                 {f.removable.length > 0 && (
                   <>
                     <button className="lx-btn ghost small" onClick={() => useLx.getState().openSort(f.removable.map(p => p.id), f.name)}>{tr('lx.folders.review')}</button>
-                    <button className="lx-btn primary small" disabled={busy !== null} onClick={() => void clean(f)}>{tr('lx.folders.clean')}{premiumLocked && <b className="lx-pro-calm">PRO</b>}</button>
+                    <button className="lx-btn primary small" disabled={busy !== null} onClick={() => void clean(f)}>{tr('lx.folders.clean')}{premiumLocked && <b className="lx-pro">PRO</b>}</button>
                   </>
                 )}
                 {f.removable.length === 0 && unread > 0 && (

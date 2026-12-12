@@ -77,15 +77,9 @@ const ACCEPT = 'image/*,.cr2,.cr3,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.
  * galeria → (asistentul, butonul din mijloc) → curățenia → creațiile (folosite mai rar, la
  * capăt). „AI-ul tău” și Setările nu sunt file: se deschid din rotița de sus (pe fiecare
  * ecran) și din cardul „AI-ul tău” de pe Azi; din Setări, secțiunea „Scurtături” duce
- * direct la AI-ul tău, Oameni, Momente, Hartă și Capturi. Redesign v2 (11 dec.):
- * bara a avut buton propriu „Oameni” și foaia „Mai mult”. Redesign v3 (12 dec.,
- * Alin): Oamenii ies din bară (sunt în Galerie), locul lor îl ia „AI-ul tău” ca
- * buton propriu; foaia „Mai mult” păstrează Curățenie, Creații, AI-ul tău, Setări.
- * Harta: docs/HARTA_APLICATIEI.md.
+ * direct la AI-ul tău, Oameni, Momente, Hartă și Capturi (vederile Galeriei nu au file
+ * proprii, iar grila barei e fixă, pe 5 coloane). Harta: docs/HARTA_APLICATIEI.md.
  */
-/** Ecranele deschise din foaia „Mai mult”: cât stai pe ele, butonul „Mai mult” e cel aprins. */
-const MORE_TABS: ReadonlySet<LxTab> = new Set<LxTab>(['brain', 'settings']);
-
 const TABS: { id: LxTab; icon: string; label: string }[] = [
   { id: 'today', icon: 'today', label: 'lx.nav.today' },
   { id: 'days', icon: 'days', label: 'lx.nav.days' },
@@ -185,15 +179,11 @@ function ScreenWait() {
 
 function TabIcon({ name }: { name: string }) {
   const common = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
-  // Pictogramele din schița aprobată (concept3): Azi = căsuță, Galerie = grilă de poze.
-  if (name === 'today') return <svg {...common}><path d="M4 11.2L12 4l8 7.2" /><path d="M6.2 9.6V20h11.6V9.6" /><path d="M10 20v-5.2h4V20" /></svg>;
-  if (name === 'days') return <svg {...common}><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 12h18M12 3v18" /></svg>;
+  if (name === 'today') return <svg {...common}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
+  if (name === 'days') return <svg {...common}><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 9h18M8 2v4M16 2v4" /></svg>;
   // Mătură, nu coș de gunoi (cerut: coșul dădea impresia că pozele sunt deja șterse; aici decizi tu).
   if (name === 'clean') return <svg {...common}><path d="M20.5 3.5l-6.5 6.5M10.5 8.5l5 5M10.5 8.5C8 9.2 5.2 11 3 13.5l7.5 7.5c2.5-2.2 4.3-5 5-7.5M5.6 16.1l3-2.6M7.9 18.4l2.6-3" /></svg>;
   if (name === 'studio') return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
-  if (name === 'people') return <svg {...common}><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s5 1.5 5.6 4.5" /><circle cx="17" cy="9" r="2.6" /><path d="M16.2 14.7c2.2.2 3.8 1.6 4.3 4.3" /></svg>;
-  if (name === 'more') return <svg {...common} fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>;
-  if (name === 'ai') return <svg {...common}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg>;
   return <GearIcon />;
 }
 
@@ -228,12 +218,6 @@ export function LuminApp() {
   const [booted, setBooted] = useState(false);
   // Taburile deja deschise și locul din pagină al fiecăruia (fiecare tab își păstrează derularea).
   const [askOpen, setAskOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  // Butonul „înapoi” citește foaia prin ref (ascultătorul se leagă o singură dată).
-  const moreOpenRef = useRef(false);
-  moreOpenRef.current = moreOpen;
-  const galleryView = useLx(s => s.galleryView);
-  const setGalleryView = useLx(s => s.setGalleryView);
   const [visited, setVisited] = useState<ReadonlySet<LxTab>>(() => new Set([tab]));
   // Codul filelor și al ecranelor deschise des se aduce din timp, într-un moment liber,
   // ca prima atingere să nu mai aștepte descărcarea și citirea lui.
@@ -493,7 +477,6 @@ export function LuminApp() {
       const lx = useLx.getState();
       if (s.dialogRequest) { s.resolveDialog(s.dialogRequest.kind === 'confirm' ? false : null); return; }
       if (s.premiumOpen) { s.setPremiumOpen(false); return; }
-      if (moreOpenRef.current) { setMoreOpen(false); return; }
       if (lx.viewer) { lx.closeViewer(); return; }
       if (lx.sortIds) { lx.closeSort(); return; }
       if (lx.openDay !== null) { lx.setOpenDay(null); return; }
@@ -591,8 +574,8 @@ export function LuminApp() {
         <div className="lx-dock-scrim" aria-hidden="true" />
         <nav className="lx-dock" aria-label={tr('lx.nav.label')} hidden={!booted}>
           {tabs.slice(0, 2).map(x => (
-            <button key={x.id} className={(x.id === 'days' ? (tab === 'days' && galleryView !== 'people') : tab === x.id) ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); if (x.id === 'days' && galleryView === 'people') setGalleryView('wall'); }} aria-current={tab === x.id ? 'page' : undefined}>
-              <TabIcon name={x.icon} /><span className="lx-dock-label">{tr(x.label)}</span>
+            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); }} aria-current={tab === x.id ? 'page' : undefined}>
+              <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
             </button>
           ))}
           {/* Mijlocul barei e asistentul: o acțiune, nu o pagină (cauți poze sau îi ceri ceva; și adăugarea de poze e acolo). */}
@@ -600,29 +583,15 @@ export function LuminApp() {
             <span><Icon name="sparkle" size={26} /></span>
             <small className="lx-dock-add-label">{tr('lx.nav.ask')}</small>
           </button>
-          {/* Redesign v4 (schița r3 aprobată): fiecare destinație într-un
-              singur loc. Globul e Asistentul; în dreapta lui stă Curățenia.
-              Pagina „AI-ul tău" se deschide din cardul curatorului de pe Azi
-              și din Setări — nu mai e și în bară, și în foaia „Mai mult". */}
-          <button className={tab === 'clean' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('clean'); }} aria-current={tab === 'clean' ? 'page' : undefined}>
-            <TabIcon name="clean" /><span className="lx-dock-label">{tr('lx.nav.clean')}</span>
-          </button>
-          <button className={moreOpen || MORE_TABS.has(tab) ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog" aria-current={MORE_TABS.has(tab) ? 'page' : undefined}>
-            <TabIcon name="more" /><span className="lx-dock-label">{tr('lx.nav.more')}</span>
-          </button>
+          {tabs.slice(2).map(x => (
+            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); }} aria-current={tab === x.id ? 'page' : undefined}>
+              <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
+            </button>
+          ))}
         </nav>
 
-        {moreOpen && (
-          <div className="lx-more-backdrop" onClick={() => setMoreOpen(false)}>
-            <div className="lx-more-panel" role="dialog" aria-label={tr('lx.nav.more')} onClick={e => e.stopPropagation()}>
-              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('brain'); }}><TabIcon name="studio" /><span>{tr('lx.nav.brain')}</span></button>
-              <button className="lx-more-row" onClick={() => { setMoreOpen(false); setTab('settings'); }}><TabIcon name="settings" /><span>{tr('lx.nav.settings')}</span></button>
-            </div>
-          </div>
-        )}
-
         {askOpen && <Suspense fallback={null}><Assistant onClose={() => setAskOpen(false)} /></Suspense>}
-        {/* Rotița Setărilor: sus-dreapta pe Azi, Curățenie, Creații și AI-ul tău; în Galerie (v4) Setările sunt doar în „Mai mult”. */}
+        {/* Rotița Setărilor: sus-dreapta pe fiecare ecran principal (în Galerie stă în rândul căutării, vezi DaysScreen). */}
         {(tab === 'today' || tab === 'clean' || tab === 'brain' || tab === 'ai') && (
           <button className="lx-gear" onClick={() => { haptic('tick'); setTab('settings'); }} aria-label={tr('lx.nav.settings')}><TabIcon name="settings" /></button>
         )}

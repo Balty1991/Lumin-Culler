@@ -75,15 +75,15 @@ export function WhoIsThis() {
   };
 
   return (
-    <section className="lx-card lx-idq" role="region" aria-label={tr('lx.who.title', { count })}>
-      <div className="lx-idq-top">
-        <FaceThumb photoId={face.photoId} box={face.box} size={64} className="lx-idq-face" />
-        <b className="lx-idq-q">{tr('lx.who.title', { count })}</b>
-      </div>
-      <span className="lx-idq-sub">{tr('lx.who.sub')}</span>
-      <div className="lx-idq-actions">
-        <button className="lx-btn primary" disabled={busy} onClick={() => void name()}>{tr('lx.who.name')}</button>
-        <button className="lx-btn ghost" onClick={later}>{tr('lx.feed.later')}</button>
+    <section className="lx-card lx-who" role="region" aria-label={tr('lx.who.title', { count })}>
+      <FaceThumb photoId={face.photoId} box={face.box} size={72} className="lx-who-face" />
+      <div className="lx-who-body">
+        <b>{tr('lx.who.title', { count })}</b>
+        <span>{tr('lx.who.sub')}</span>
+        <div className="lx-feed-actions">
+          <button className="lx-btn primary small" disabled={busy} onClick={() => void name()}>{tr('lx.who.name')}</button>
+          <button className="lx-link" onClick={later}>{tr('lx.feed.later')}</button>
+        </div>
       </div>
     </section>
   );
@@ -141,15 +141,15 @@ export function IsItThem() {
     } finally { setBusy(false); }
   };
   return (
-    <section className="lx-card lx-idq" role="region" aria-label={tr('lx.isit.title', { name: current.name })}>
-      <div className="lx-idq-top">
-        <FaceThumb photoId={current.face.photoId} box={current.face.box} size={64} className="lx-idq-face" />
-        <b className="lx-idq-q">{tr('lx.isit.title', { name: current.name })}</b>
-      </div>
-      <span className="lx-idq-sub">{tr('lx.isit.sub', { left: list.length })}</span>
-      <div className="lx-idq-actions">
-        <button className="lx-btn primary" disabled={busy} onClick={() => void yes()}>{tr('lx.isit.yes')}</button>
-        <button className="lx-btn ghost" disabled={busy} onClick={() => void no()}>{tr('lx.isit.no')}</button>
+    <section className="lx-card lx-who" role="region" aria-label={tr('lx.isit.title', { name: current.name })}>
+      <FaceThumb photoId={current.face.photoId} box={current.face.box} size={72} className="lx-who-face" />
+      <div className="lx-who-body">
+        <b>{tr('lx.isit.title', { name: current.name })}</b>
+        <span>{tr('lx.isit.sub', { left: list.length })}</span>
+        <div className="lx-feed-actions">
+          <button className="lx-btn primary small" disabled={busy} onClick={() => void yes()}>{tr('lx.isit.yes')}</button>
+          <button className="lx-btn ghost small" disabled={busy} onClick={() => void no()}>{tr('lx.isit.no')}</button>
+        </div>
       </div>
     </section>
   );

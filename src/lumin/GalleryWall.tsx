@@ -4,7 +4,6 @@ import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/scoreThresholds';
 import { memo, startTransition, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { canVoiceSearch, haptic, hdrViewOn, isUltraHdr, setHdrMode, voiceSearch } from '../core/device';
 import { useLx } from './lxStore';
-import { WHEN, type When } from './galleryWhen';
 import { closeWithTransition, openWithTransition } from './viewTransition';
 import { PaneActive, PhotoRange, useLxPhotos } from './useLxPhotos';
 import { flushSync } from 'react-dom';
@@ -247,14 +246,7 @@ function WallEmpty({ query, filter, hasPhotos, searching }: { query: string; fil
   return <p className="lx-empty">{tr(key)}</p>;
 }
 
-export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
-  toolbar?: ReactNode;
-  /** „+” din antet: adaugă poze. Antetul stă pe un singur rând (redesign v4). */
-  onAdd?: () => void;
-  /** Perioada (filtrul de dată), pentru foaia Filtre. */
-  when?: When;
-  setWhen?: (w: When) => void;
-}) {
+export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** Butoanele din dreapta căutării (ex. „+”): antetul galeriei stă pe un singur rând. */ actions?: ReactNode }) {
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
   const tr = useTr();
@@ -504,24 +496,6 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
   openRef.current = open;
   const plain = !query.trim() && !similar;
   const [focused, setFocused] = useState(false);
-  // Redesign v4: căutarea și filtrele stau în antet, ca iconițe; câmpul de
-  // căutare și foaia de filtre se deschid la atingere, nu stau înșirate.
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (searchOpen) searchInput.current?.focus();
-  }, [searchOpen]);
-  // Mărimea grilei se alege din meniul „⋯" al filelor (DaysScreen) — același
-  // tipar de eveniment ca Galeria 3D.
-  useEffect(() => {
-    const onDensity = (e: Event) => {
-      const d = (e as CustomEvent<number>).detail;
-      if (d >= 2 && d <= 5) setDensity(d as Density);
-    };
-    window.addEventListener('cherrypic-density', onDensity);
-    return () => window.removeEventListener('cherrypic-density', onDensity);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [density]);
   const searchInput = useRef<HTMLInputElement>(null);
   const searchFocus = useLx(s => s.searchFocus);
   useEffect(() => { if (searchFocus) searchInput.current?.focus(); }, [searchFocus]);
@@ -552,17 +526,6 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
   return (
     <div className="lx-wall-wrap" ref={wrap} onTouchStart={e => onTouchStart(e.nativeEvent)} onTouchMove={e => onTouchMove(e.nativeEvent)} onTouchEnd={onTouchEnd}
       style={{ ['--cols' as string]: density, ['--cell' as string]: `${cell}px`, ['--gap' as string]: `${GAP}px` }}>
-      {/* Redesign v4 (schița r3 aprobată): antet pe un rând — titlu + căutare,
-          filtre, adăugare. Câmpul de căutare apare la atingerea lupei. */}
-      <div className="lx-gal-head">
-        <h1 className="lx-h1">{tr('lx.nav.days')}</h1>
-        <div className="lx-gal-head-actions">
-          <button className="lx-icon-btn" onClick={() => setSearchOpen(o => !o)} aria-label={tr('lx.search.placeholder')} aria-expanded={searchOpen}>⌕</button>
-          <button className="lx-icon-btn" onClick={() => setFiltersOpen(true)} aria-label={tr('lx.gallery.filters')}>⧩</button>
-          {onAdd && <button className="lx-icon-btn" onClick={onAdd} aria-label={tr('lx.addPhotos')}>+</button>}
-        </div>
-      </div>
-      {(searchOpen || query) && (
       <div className="lx-search-row">
       <label className="lx-search">
         <span aria-hidden="true">⌕</span>
@@ -574,8 +537,8 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
           </button>
         )}
       </label>
+      {actions}
       </div>
-      )}
       {toolbar}
       {!query.trim() && !similar && folder && (
         <div className="lx-chips">
@@ -610,83 +573,63 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
           <button className="lx-chip-btn on" onClick={() => setSimilar(null)}>✕ {tr('lx.similar.clear')}</button>
         </div>
       )}
-      {/* Redesign v4: în loc de rândul de stare + rândul de unelte, o singură
-          linie de atenționare când sunt poze nedecise; starea și conținutul
-          se aleg din foaia Filtre (antet). Filtrul activ rămâne vizibil. */}
-      {plain && filter === 'all' && !folder && counts.waiting > 0 && (
-        <button className="lx-notice" onClick={() => withTransition(() => setFilter('waiting'))}>
-          {/* Schița r3: numărul îngroșat, restul textului simplu. */}
-          {counts.waiting === 1
-            ? <span>{tr('lx.gallery.undecided.one')}</span>
-            : <span><b>{counts.waiting}</b> {tr('lx.gallery.undecidedText')}</span>}
-          <span className="lx-notice-go">{tr('lx.gallery.sortGo')} ›</span>
-        </button>
-      )}
-      {plain && filter !== 'all' && (
-        <div className="lx-chips">
-          <button className="lx-chip-btn on" onClick={() => withTransition(() => setFilter('all'))}>✕ {tr(`lx.wall.${filter}`)} <b>{list.length}</b></button>
-        </div>
-      )}
-      {/* Foaia Filtre (redesign v4, schița r3): starea, conținutul și perioada
-          într-un singur loc, cu numere — în loc de trei rânduri de cipuri. */}
-      {filtersOpen && (
-        <div className="lx-more-backdrop" onClick={() => setFiltersOpen(false)}>
-          <div className="lx-more-panel lx-filter-sheet" role="dialog" aria-label={tr('lx.gallery.filters')} onClick={e => e.stopPropagation()}>
-            {/* Mânerul foii, ca în schița r3. */}
-            <span className="lx-grab" aria-hidden="true" />
-            <h2 className="lx-filter-title">{tr('lx.gallery.filters')}</h2>
-            <span className="lx-eyebrow">{tr('lx.gallery.state')}</span>
+      {plain && (
+        <div className="lx-wall-bar">
+          <div className="lx-wall-seg" role="tablist">
             {(['all', 'kept', 'waiting', 'notToday'] as Filter[]).map(f => (
-              <button key={f} className="lx-filter-row" onClick={() => withTransition(() => setFilter(f))}>
-                {/* Schița r3 spune „Toate pozele", nu „Toate" (cheia veche rămâne pentru cipul de filtru). */}
-                <span>{tr(f === 'all' ? 'lx.gallery.allPhotos' : `lx.wall.${f}`)}</span>
-                <span className="lx-filter-n">{counts[f]}</span>
-                <span className={filter === f ? 'lx-radio on' : 'lx-radio'} aria-hidden="true" />
+              <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? 'on' : ''} onClick={() => withTransition(() => setFilter(f))}>
+                {/* Același semn ca pe dale (★ păstrată, punct = „Nu păstrez”): legenda, fără un rând în plus. */}
+                <span>{tr(`lx.wall.${f}`)}</span><b>{f === 'kept' && <i className="lx-seg-mark star" aria-hidden="true">★</i>}{f === 'notToday' && <i className="lx-seg-mark dot" aria-hidden="true" />}{counts[f]}</b>
               </button>
             ))}
-            <span className="lx-eyebrow">{tr('lx.gallery.content')}</span>
-            {issues.blurry > 0 && (
-              <button className="lx-filter-row" onClick={() => withTransition(() => setFilter(f => f === 'blurry' ? 'all' : 'blurry'))}>
-                <span>{tr('lx.wall.blurry')}</span>
-                <span className="lx-filter-n">{issues.blurry}</span>
-                <span className={filter === 'blurry' ? 'lx-check on' : 'lx-check'} aria-hidden="true">{filter === 'blurry' ? '✓' : ''}</span>
-              </button>
+          </div>
+          {/* „⋯”: mărimea grilei (Galeria 3D e acum un buton la vedere, sus). Ciupitul
+              schimbă în continuare mărimea. */}
+          <div className="lx-wall-more">
+            <button className="lx-density-btn" aria-label={tr('lx.wall.more')} aria-expanded={wallMore} onClick={() => setWallMore(m => !m)}>⋯</button>
+            {wallMore && (
+              <div className="lx-gal-more lx-wall-menu" role="menu">
+                <div className="lx-wall-sizes" role="group" aria-label={tr('lx.wall.density')}>
+                  {([2, 3, 4, 5] as Density[]).map(d => (
+                    <button key={d} className={density === d ? 'on' : ''} onClick={e => { setDensity(d, e.currentTarget); setWallMore(false); }}>{d}</button>
+                  ))}
+                </div>
+              </div>
             )}
-            {issues.blinks > 0 && (
-              <button className="lx-filter-row" onClick={() => withTransition(() => setFilter(f => f === 'blinks' ? 'all' : 'blinks'))}>
-                <span>{tr('lx.wall.blinks')}</span>
-                <span className="lx-filter-n">{issues.blinks}</span>
-                <span className={filter === 'blinks' ? 'lx-check on' : 'lx-check'} aria-hidden="true">{filter === 'blinks' ? '✓' : ''}</span>
-              </button>
-            )}
-            {SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).map(f => (
-              <button key={f.id} className="lx-filter-row" onClick={() => { setFolder(f); setFiltersOpen(false); }}>
-                {/* Schița r3: „Animale de companie", nu „Animale" (doar în foaia Filtre). */}
-                <span>{f.emoji} {tr(f.id === 'pets' ? 'lx.gallery.folderPets' : `lx.folder.${f.id}`)}</span>
-                <span className="lx-filter-n">{folders.get(f.id)}</span>
-                <span className="lx-filter-chev" aria-hidden="true">›</span>
-              </button>
-            ))}
-            {when && setWhen && (
-              <>
-                <span className="lx-eyebrow">{tr('lx.gallery.period')}</span>
-                {WHEN.map(w => (
-                  <button key={w} className="lx-filter-row" onClick={() => setWhen(w)}>
-                    <span>{tr(`lx.aside.when.${w}`)}</span>
-                    <span className={when === w ? 'lx-radio on' : 'lx-radio'} aria-hidden="true" />
-                  </button>
-                ))}
-              </>
-            )}
-            <button className="lx-btn primary wide" style={{ marginTop: 16 }} onClick={() => setFiltersOpen(false)}>
-              {tr(list.length === 1 ? 'lx.gallery.showCount.one' : 'lx.gallery.showCount', { count: list.length })}
-            </button>
           </div>
         </div>
       )}
-      {/* Redesign v4: rândul „Capturi și documente" și rândul de unelte
-          (neclare, ochi închiși, dosare) au plecat în foaia Filtre și în
-          meniul „⋯" al filelor — în față rămân doar pozele. */}
+      {/* Capturile și documentele puse deoparte, la vedere sub filtre (raportat: „ar trebui arătat undeva
+          că ai capturile puse deoparte”; „Toate 543” nu le numără, iar butonul lor era ascuns în rândul derulabil). */}
+      {plain && !folder && asideCount > 0 && (
+        <div className="lx-aside-cta">
+          <button className="lx-btn ghost" onClick={() => useLx.getState().setGalleryView('aside')}>
+            <span aria-hidden="true">📄</span> {tr('lx.wall.asideBtn')} <b>{asideCount}</b> <span aria-hidden="true">›</span>
+          </button>
+          <small>{tr('lx.wall.asideInfo', { total: photos.length })}</small>
+        </div>
+      )}
+      {/* Un singur rând, derulabil, sub filtre (raportat: „dezordine totală” cu cinci rânduri):
+          întâi problemele (neclare, ochi închiși), apoi dosarele, capturile, la final Galeria 3D:
+          e o plimbare prin poze, nu o unealtă, și nu mai e primul lucru, colorat, de pe ecran.
+          „Documente” nu mai e dosar separat: e deja în „Capturi și documente”. */}
+      {plain && !folder && (
+        <div className="lx-chips lx-folders lx-wall-tools compact">
+          {issues.blurry > 0 && (
+            <button className={filter === 'blurry' ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => withTransition(() => setFilter(f => f === 'blurry' ? 'all' : 'blurry'))}>
+              {tr('lx.wall.blurry')} <b>{issues.blurry}</b>
+            </button>
+          )}
+          {issues.blinks > 0 && (
+            <button className={filter === 'blinks' ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => withTransition(() => setFilter(f => f === 'blinks' ? 'all' : 'blinks'))}>
+              {tr('lx.wall.blinks')} <b>{issues.blinks}</b>
+            </button>
+          )}
+          {SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).map(f => (
+            <button key={f.id} className="lx-chip-btn" onClick={() => setFolder(f)}>{f.emoji} {tr(`lx.folder.${f.id}`)} <b>{folders.get(f.id)}</b></button>
+          ))}
+        </div>
+      )}
       {/* Seriile de ordonat stau în Curățenie: aici galeria începe direct cu pozele (auditul de interfață). */}
       {filter === 'notToday' && plain && <CleanupCard photos={photos.filter(p => !p.aside)} />}
       {/* „De ales”: le alegi pe rând, cele mai grele întâi (scor aproape de mijloc) — din ele
@@ -717,9 +660,7 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
                 <span className="lx-hero-media"><Thumb id={hero.p.id} lqip={hero.p.lqip} edits={hero.p.edits} full /></span>
                 <span className="lx-hero-shade" />
                 <span className="lx-hero-caption">
-                  {/* Redesign calm (valul 3): cip întunecat translucid + punct violet,
-                      nu pastila cu gradientul mărcii (raportat din filmare: „haos"). */}
-                  <span className="lx-hero-badge"><span className="lx-hero-dot" aria-hidden="true" />{tr('lx.wall.best')}</span>
+                  <span className="lx-hero-badge">✦ {tr('lx.wall.best')}</span>
                   {/* Luna e deja în titlul secțiunii; aici ziua pozei (nu același titlu de două ori). */}
                   <b>{new Date(photoTime(hero.p)).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
                   <span>{reasonsFor(hero.p).filter(r => r.tone === 'good').map(r => tr(r.key)).join(' · ') || tr('lx.reason.best')}</span>

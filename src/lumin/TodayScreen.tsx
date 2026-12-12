@@ -28,16 +28,13 @@ import { continueOnLowBattery, continueWithoutTraining, readerStarted, readerSto
 import { Thumb } from './Thumb';
 import { readTwin } from './twin';
 import { AutonomyOfferCard } from './TwinParts';
-import { intlTag, plural } from '../i18n';
-import { capitalizeFirst, dayLabel, daySummary, dayBreakdown } from './format';
-import { usePeopleFaces } from './faces';
-import { FaceThumb } from './FaceThumb';
+import { plural } from '../i18n';
+import { dayLabel, daySummary, dayBreakdown } from './format';
 import { buildCoverage, useGalleryMonths } from './coverage';
 import { onThisDay } from './momentAlbums';
 import { StoryButton } from './Story';
 import { photoTime } from './days';
 import { LocalBadge } from './LocalBadge';
-import { CuratorHero } from './CuratorHero';
 
 /**
  * lumin/TodayScreen.tsx
@@ -156,9 +153,6 @@ export function TodayScreen() {
   const score = readTasteScore();
   const twin = readTwin();
   const dateLabel = dayLabel(todayStart, locale);
-  // Schița r3-1: data stă deasupra salutului, ca antet mic, cu „·" între ziua
-  // săptămânii și dată (dayLabel pune virgulă, de aceea o formăm aici).
-  const headDate = `${capitalizeFirst(new Date(todayStart).toLocaleDateString(intlTag(locale), { weekday: 'long' }))} · ${new Date(todayStart).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })}`;
 
   const sortToday = async () => {
     await importToday();
@@ -178,13 +172,13 @@ export function TodayScreen() {
   const decideCard = today && today.waiting.length > 0 ? (
     <section className="lx-card lx-decide">
         <div>
-          {/* Val 3, completarea proprietarului: titlul, subtitlul și butonul principal sunt
-              exact cele din schița r3-1; numărul rămâne cel real, din ziua de azi. */}
-          <b>{tr(plural(today.waiting.length, 'lx.today.waitingTitle.one', 'lx.today.waitingTitle'), { count: today.waiting.length })}</b>
-          <span>{tr('lx.today.waitingSub')}</span>
+          <b>{tr(plural(today.waiting.length, 'lx.today.unsure.one', 'lx.today.unsure'), { count: today.waiting.length })}</b>
+          <span>{today.waiting.length * 4 >= 90
+            ? tr('lx.today.unsureSubMin', { minutes: Math.round(today.waiting.length * 4 / 60) })
+            : tr('lx.today.unsureSub', { seconds: Math.max(10, today.waiting.length * 4) })}</span>
         </div>
         <div className="lx-decide-actions">
-          <button className="lx-btn primary" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.sortNow')}</button>
+          <button className="lx-btn primary" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
           <button className="lx-btn ghost" onClick={() => void (async () => {
             const ids = today.waiting.filter(p => p.status === 'review').map(p => p.id);
             const st = useStore.getState();
@@ -207,10 +201,9 @@ export function TodayScreen() {
       ) : (
         <header className="lx-head">
           <div className="lx-greet">
-            {/* Schița r3-1: antet mic cu data, apoi salutul ca titlu mare — fără
-                rândul explicativ de sub el (îl spun cardurile, o singură dată). */}
-            <span className="lx-eyebrow">{headDate}</span>
-            <h1 className="lx-h1">{tr(greetKey())}</h1>
+            <b>{tr(greetKey())}</b>
+            <span className="lx-eyebrow">{dateLabel}</span>
+            <span className="lx-page-sub">{tr('lx.page.today.sub')}</span>
             <LocalBadge />
           </div>
           {streak > 1 && <span className="lx-pill warm">{tr('lx.streak', { count: streak })}</span>}
@@ -218,7 +211,6 @@ export function TodayScreen() {
       )}
 
       <EnginesIntro />
-      {!busy && !showStories && <CuratorHero />}
       {!busy && !showStories && <DayPhotoHero />}
 
       {(!showStories || waitingInGallery > 0 || (today && today.photos.length > 0)) && <section className={busy || !heroShown ? 'lx-hero' : 'lx-hero compact'}>
@@ -271,7 +263,6 @@ export function TodayScreen() {
         ) : (
           <div className="lx-hero-text">
             <h1 className="lx-h1">{tr('lx.today.empty')}</h1>
-            <p className="lx-grad-line">{tr('lx.today.allInOrder')}</p>
             <p className="lx-sub">{tr('lx.today.emptySub')}</p>
             {/* Cu poza zilei deasupra, butonul ei e cel principal: aici unul discret. */}
             <button className={heroShown ? 'lx-btn ghost' : 'lx-btn primary'} onClick={() => void (isNativeMediaLibraryAvailable() ? sortToday() : pick())}>
@@ -400,9 +391,6 @@ export function TodayScreen() {
       {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
       {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && decideCard}
 
-      {/* Schița r3-1: rândul „Oamenii tăi”, între cardul principal și amintiri. */}
-      {!busy && !showStories && !beginner && <PeopleTodayRow />}
-
       {/* Antrenamentul doar când nu e deja altceva de făcut aici (citirea, rezultatul, pozele de azi). */}
       {!sortingActive && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0) && <TrainingCard />}
 
@@ -467,44 +455,6 @@ export function TodayScreen() {
       )}
       </details>}
     </div>
-  );
-}
-
-/**
- * „Oamenii tăi” (schița r3-1): cercurile cu fețele cunoscute, numele sub ele,
- * „Toți ›" în dreapta titlului. Aceleași date ca banda din Galerie (faces.ts);
- * atingerea duce în Galerie, pe vederea Oameni. Fără oameni cunoscuți, nimic.
- */
-function PeopleTodayRow() {
-  const tr = useTr();
-  const persons = useStore(s => s.persons);
-  const faceVersion = useLx(s => s.faceVersion);
-  const setTab = useLx(s => s.setTab);
-  const setGalleryView = useLx(s => s.setGalleryView);
-  const { people } = usePeopleFaces(persons, faceVersion);
-  if (!people.length) return null;
-  const go = () => { setTab('days'); setGalleryView('people'); };
-  return (
-    <section className="lx-section">
-      <div className="lx-section-head">
-        <h2>{tr('lx.today.peopleTitle')}</h2>
-        <button className="lx-link" onClick={go}>{tr('lx.people.all')} ›</button>
-      </div>
-      <div className="lx-people-strip" role="list" aria-label={tr('lx.today.peopleTitle')}>
-        {people.slice(0, 8).map(p => (
-          <button key={p.name} className="lx-person-chip" role="listitem" onClick={go}>
-            <FaceThumb photoId={p.photoId} box={p.box} size={56} className="lx-person-face" />
-            <span className="lx-person-chip-name">{p.name}</span>
-          </button>
-        ))}
-        {people.length > 8 && (
-          <button className="lx-person-chip lx-person-chip-all" onClick={go}>
-            <span className="lx-person-face lx-person-all">+</span>
-            <span className="lx-person-chip-name">{people.length - 8}</span>
-          </button>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -726,7 +676,7 @@ function DayPhotoHero() {
         <span className="lx-hero-caption">
           <span className="lx-hero-badge">{tr(pick.badgeKey, { years: pick.years ?? 1 })}</span>
           <b>{pick.title}</b>
-          <span>{tr('lx.hero.countDay', { count: pick.photos.length })}</span>
+          <span>{tr('lx.hero.count', { count: pick.photos.length })}</span>
         </span>
         {/* Încă trei poze ale zilei, suprapuse în colț: se vede că e o colecție, nu o poză. */}
         {pick.photos.length > 1 && (
@@ -737,9 +687,7 @@ function DayPhotoHero() {
         )}
       </button>
       <div className="lx-day-hero-actions">
-        {/* Val 3 (schița r3): dala însăși deschide vizualizarea, deci butonul ei nu mai
-            e „principal" — pe Azi rămâne un singur buton alb, în cardul zilei/deciziei. */}
-        <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.hero.open')}</button>
+        <button className="lx-btn primary" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.hero.open')}</button>
         {canLive && <button className="lx-btn ghost" onClick={() => setLive(true)}>{tr('lx.live.title')}</button>}
         {canRedo && <button className="lx-btn ghost" onClick={() => setRedo(true)}>{tr('lx.rephoto.title')}</button>}
         <StoryButton className="lx-btn ghost" ids={ids.slice(0, 12)} title={pick.title} subtitle={tr('lx.hero.count', { count: pick.photos.length })} />

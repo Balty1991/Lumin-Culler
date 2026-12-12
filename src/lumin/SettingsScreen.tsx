@@ -139,8 +139,7 @@ export function SettingsScreen() {
         <p className="lx-hint lx-group-hint">{tr('fr.strict.note')}</p>
       </section>
       <button className={premium ? 'lx-card lx-pro-card active' : 'lx-card lx-pro-card'} onClick={() => setPremiumOpen(true)}>
-        {/* Insigna PRO calmă (violet pal, ca în sistemul aprobat), nu pastila cu gradient a clasei vechi. */}
-        <span className="lx-pill violet">PRO</span>
+        <span className="lx-pro-badge">PRO</span>
         <div>
           <b>{tr(premium ? 'lx.settings.proActive' : 'lx.settings.pro')}</b>
           <span>{tr('lx.settings.proSub')}</span>
@@ -208,23 +207,23 @@ export function SettingsScreen() {
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
         <button className="lx-row button" onClick={() => void sendReport()}>
-          <span><b>{tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
+          <span><b>🛠 {tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
         <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'), tr('lx.recommend.copied'))}>
-          <span><b>{tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
+          <span><b>💌 {tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
         {/* Opțional, la alegerea omului: cifrele anonime ale ofertei (afișări, probe, cumpărări pe
             săptămână), ca proprietarul să vadă ce merge. Nimic nu pleacă singur. */}
         {readFunnel().length > 0 && (
           <button className="lx-row button" onClick={() => void sendFunnel()}>
-            <span><b>{tr('lx.funnel.title')}</b><small>{tr('lx.funnel.sub')}</small></span>
+            <span><b>📊 {tr('lx.funnel.title')}</b><small>{tr('lx.funnel.sub')}</small></span>
             <span className="lx-chev" aria-hidden="true">›</span>
           </button>
         )}
         <button className="lx-row button" onClick={() => setLicOpen(true)}>
-          <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
+          <span><b>📜 {tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
       </section>

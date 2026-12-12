@@ -73,7 +73,7 @@ export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
       {!embedded && (
         <header className="lx-head">
           <h1 className="lx-title">{tr('lx.brain.title')}</h1>
-          <span className="lx-level-tag">{tr(levelKey)}</span>
+          <span className="lx-pill violet">{tr(levelKey)}</span>
         </header>
       )}
 
@@ -106,8 +106,8 @@ export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
         <div className="lx-section-head"><h2>{tr('lx.brain.learned')}</h2></div>
         {daily.total > 0 && (
           <div className="tq-compare">
-            <div><b>{daily.hits}/{daily.total}</b><span>{tr('lx.brain.dailyYours')}</span></div>
-            <div><b>{daily.genericHits}/{daily.total}</b><span>{tr('taste.done.generic')}</span></div>
+            <div><b className="v3-mono">{daily.hits}/{daily.total}</b><span>{tr('lx.brain.dailyYours')}</span></div>
+            <div><b className="v3-mono">{daily.genericHits}/{daily.total}</b><span>{tr('taste.done.generic')}</span></div>
           </div>
         )}
         {loved.length > 0 && (

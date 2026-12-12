@@ -14,29 +14,21 @@ import { analysisPool } from '../core/workerPool';
  */
 interface Step {
   key: string;
-  /**
-   * Al câtelea buton din bara de jos se luminează (bara redesign v4:
-   * 0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Curățenie, 4 Mai mult). Curățenia
-   * are iar buton propriu (3); Creațiile se deschid din foaia „Mai mult”,
-   * deci pasul lor luminează butonul 4. AI-ul tău și Setările nu au buton
-   * de bară, deci pașii lor nu luminează nimic.
-   */
+  /** Al câtelea buton din bara de jos se luminează (0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Curățenie, 4 Creații). */
   dock?: number;
   /** Ecranul arătat dedesubt cât ține pasul. */
   tab?: LxTab;
   swipe?: boolean;
 }
 
-// Pașii urmează bara, de la stânga la dreapta (treaba de zi cu zi întâi), apoi
-// ecranele din foaia „Mai mult” și cele două locuri fără buton de bară:
-// AI-ul tău și Setările (rotița de sus).
+// Pașii urmează bara, de la stânga la dreapta (treaba de zi cu zi întâi), apoi cele două
+// locuri care nu sunt în bară: AI-ul tău și Setările (rotița de sus).
 const STEPS: Step[] = [
   { key: 'welcome' },
   { key: 'today', dock: 0, tab: 'today' },
   { key: 'swipe', tab: 'today', swipe: true },
   { key: 'gallery', dock: 1, tab: 'days' },
   { key: 'ask', dock: 2 },
-  // Bara v4: Azi · Galerie · ✦ · Curățenie · Mai mult (Creațiile se deschid din „Mai mult”).
   { key: 'clean', dock: 3, tab: 'clean' },
   { key: 'brain', dock: 4, tab: 'brain' },
   { key: 'ai', tab: 'ai' },
@@ -90,7 +82,7 @@ export function AppTour({ onClose }: { onClose: () => void }) {
         {step.swipe && (
           <div className="lx-tour-swipe" aria-hidden="true">
             <span className="no">{tr('lx.tour.no')}</span>
-            <div className="lx-tour-photo"><span className="lx-tour-photo-mark">✦</span></div>
+            <div className="lx-tour-photo" />
             <span className="yes">{tr('lx.tour.yes')}</span>
           </div>
         )}

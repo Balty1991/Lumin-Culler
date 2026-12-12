@@ -138,7 +138,7 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
             {tr('lx.studio.openPeople')}
           </button>
         )}
-        <div className="lx-studio-people lx-studio-people-calm">
+        <div className="lx-studio-people">
           {sorted.map(p => (
             <button key={p.name} onClick={() => onPick(p.name)}>
               <FaceThumb photoId={p.photoId} box={p.box} size={76} className="lx-face-img" />
@@ -159,11 +159,8 @@ function Tile({ tool, onOpen, compact }: { tool: Tool; onOpen: () => void; compa
   return (
     <>
       <div className={`lx-studio-tile-wrap${compact ? ' compact' : ''}`}>
-        {/* Redesign calm (valul 3): fără clasele de categorie c-* — ele aduceau
-            gradienții roz/violet pe dală și pe pictogramă. Dalele sunt plate,
-            pictograma stă pe un pătrat neutru, într-o singură culoare. */}
-        <button className={`lx-studio-tile lx-studio-tile-calm${compact ? ' compact' : ''}`} onClick={onOpen}>
-          <span className="lx-studio-glyph lx-studio-glyph-calm">{tool.glyph}</span>
+        <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}`} onClick={onOpen}>
+          <span className="lx-studio-glyph">{tool.glyph}</span>
           <b>{tr(`lx.studio.t.${tool.id}`)}</b>
           {!compact && <small>{tr(`lx.studio.d.${tool.id}`)}</small>}
         </button>
@@ -174,7 +171,7 @@ function Tile({ tool, onOpen, compact }: { tool: Tool; onOpen: () => void; compa
         // `lx` pe fereastră: în afara lui, „Începe” nu-și găsea culorile și apărea ca un dreptunghi gol.
         <div className="lx lx-sheet-wrap" onClick={() => setInfo(false)}>
           <div className="lx-sheet lx-studio-infosheet" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${tool.id}`)} onClick={e => e.stopPropagation()}>
-            <span className="lx-studio-glyph lx-studio-glyph-calm">{tool.glyph}</span>
+            <span className="lx-studio-glyph">{tool.glyph}</span>
             <h2>{tr(`lx.studio.t.${tool.id}`)}</h2>
             <p>{tr(`lx.studio.info.${tool.id}`)}</p>
             <div className="lx-decide-actions">
@@ -222,7 +219,7 @@ export function StudioTab() {
         if (!list.length) return null;
         return (
           <section key={c} className="lx-studio-cat">
-            <h3 className="lx-studio-cat-head">{tr(`lx.studio.cat.${c}`)}</h3>
+            <h3>{tr(`lx.studio.cat.${c}`)}</h3>
             <div className="lx-studio-grid">
               {list.map(t => <Tile key={t.id} tool={t} onOpen={() => setOpen(t)} />)}
             </div>

@@ -19,7 +19,6 @@ import { FaceCheckButton } from './FaceCheck';
 import { GrowthStrip } from './GrowthStrip';
 import { useLxActions, useTr } from './context';
 import { Thumb } from './Thumb';
-import { FaceThumb } from './FaceThumb';
 import { StoryButton } from './Story';
 import { CollageButton } from './CollageSheet';
 import { PERSON_GROUPS, readPersonGroups, setPersonGroup, type PersonGroup } from './personGroups';
@@ -40,6 +39,7 @@ import type { PhotoView } from '../state/store';
 import { intlTag, plural } from '../i18n';
 import { reasonsFor, rejectWhyKey } from './reasons';
 import { beautyScore } from './beauty';
+import { SettingsGear } from './PageHead';
 import { hiddenPeople, setPersonHidden } from './hiddenPeople';
 import { usePaged } from './usePaged';
 
@@ -69,7 +69,6 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
   const openDay = useLx(s => s.openDay);
   const setOpenDay = useLx(s => s.setOpenDay);
   const view = useLx(s => s.galleryView);
-  const setView = useLx(s => s.setGalleryView);
   // Tabul ales se aduce în vedere doar când se schimbă tabul (raportat: la fiecare
   // actualizare din import, pagina sărea înapoi sus).
   useEffect(() => {
@@ -102,29 +101,33 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
   return (
     <div className="lx-screen">
-      {/* Același antet ca pe perete, pe toate filele (redesign v4, unificare):
-          titlu mare + două iconițe (căutare, adăugare) — aceleași clase ca în
-          GalleryWall. Textul introductiv, rândul fals de căutare, butonul
-          „Sortează tot" și rotița au plecat din antet: căutarea-iconiță duce la
-          perete (ca vechiul rând fals), „Sortează tot" stă în meniul „⋯" al
-          filelor, iar Setările trăiesc doar în „Mai mult". */}
+      {/* Același antet pe toate filele (raportat la testul ca utilizator: pe „Poze” titlul și
+          „Adaugă poze” dispăreau, iar antetul sărea la schimbarea filei): rândul care spune ce e
+          ecranul, apoi butoanele; pe „Poze” ele stau lângă căutare. */}
+      {view !== 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
       {view !== 'wall' && (
-        <div className="lx-gal-head">
-          <h1 className="lx-h1">{tr('lx.nav.days')}</h1>
-          <div className="lx-gal-head-actions">
-            <button className="lx-icon-btn" onClick={() => {
-              useLx.getState().setGalleryView('wall');
-              window.setTimeout(() => document.querySelector<HTMLInputElement>('.lx-search input')?.focus(), 120);
-            }} aria-label={tr('lx.search.placeholder')}>⌕</button>
-            <button className="lx-icon-btn" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
-          </div>
+        <div className="lx-search-row lx-gal-actions">
+          {/* Același rând ca pe „Poze”: căutarea în stânga (golul negru arăta neterminat, raportat cu video).
+              Atingerea duce la „Poze” și deschide tastatura. */}
+          <button className="lx-search lx-search-fake" onClick={() => {
+            useLx.getState().setGalleryView('wall');
+            window.setTimeout(() => document.querySelector<HTMLInputElement>('.lx-search input')?.focus(), 120);
+          }}>
+            <span aria-hidden="true">⌕</span><span>{tr('lx.search.placeholder')}</span>
+          </button>
+          <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
+          {Capacitor.isNativePlatform() && <SortAllButton small />}
+          <SettingsGear />
         </div>
       )}
 
-      {/* Redesign v4 (schița r3 aprobată): peretele își ține singur antetul
-          (titlu + căutare, filtre, „+"); banda de oameni a plecat în fila
-          Oameni, rotița în „Mai mult", iar „Sortează tot" în meniul „⋯". */}
-      {view === 'wall' && <GalleryWall toolbar={<GalleryFilters when={when} setWhen={setWhen} />} onAdd={pick} when={when} setWhen={setWhen} />}
+      {/* Pe perete: rândul care spune ce e ecranul, apoi căutarea; rotița stă în rândul căutării. */}
+      {view === 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
+      {view === 'wall' && <GalleryWall toolbar={<GalleryFilters when={when} setWhen={setWhen} />} actions={<>
+        <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
+        {Capacitor.isNativePlatform() && <SortAllButton small />}
+        <SettingsGear />
+      </>} />}
       {view !== 'wall' && <GalleryFilters when={when} setWhen={setWhen} />}
       {view === 'moments' && <MomentsView />}
 
@@ -138,12 +141,6 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
       {view === 'months' && <MonthsView days={days} />}
 
-      {view === 'people' && (
-        <header className="lx-view-head">
-          <span className="lx-eyebrow">{tr('lx.people.eyebrow')}</span>
-          <h1 className="lx-h1">{tr('lx.people.headline')}</h1>
-        </header>
-      )}
       {view === 'people' && <ConnectionsButton />}
       {view === 'people' && <PeopleGrid onOpen={setPerson} />}
 
@@ -177,49 +174,21 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
           </button>
         ))}
         <button role="tab" aria-selected={inMore} aria-expanded={more} aria-label={inMore ? undefined : tr('lx.days.moreViews')} className={inMore ? 'on' : ''} onClick={() => setMore(m => !m)}>
-          {inMore ? tr(`lx.days.view.${view}`) : '•••'}
+          {inMore ? tr(`lx.days.view.${view}`) : '⋯'}
         </button>
       </div>
       {more && (
         <div className="lx-gal-more wide" role="menu">
-          <div className="lx-gal-more-title">{tr('lx.gallery.menuTitle')}</div>
           {MORE_VIEWS.map(v => (
             <button key={v} role="menuitem" className={view === v ? 'on lx-gal-more-item' : 'lx-gal-more-item'} onClick={() => { setMore(false); setView(v); }}>
               <span>{tr(`lx.days.view.${v}`)}</span>
               <small>{tr(`lx.days.viewSub.${v}`)}</small>
             </button>
           ))}
-          {/* Redesign v4 (schița r3): tot ce nu e o filă stă în același meniu —
-              Galeria 3D, sortarea întregului telefon și mărimea grilei. */}
-          {view === 'wall' && (
-            <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMore(false); window.dispatchEvent(new Event('cherrypic-open-3d')); }}>
-              <span>✨ {tr('lx.tunnel.title')}</span>
-              <small>{tr('lx.gallery.menu3dSub')}</small>
-            </button>
-          )}
-          {/* „Sortează tot" e global (citește tot telefonul): stă în meniu pe
-              toate filele, nu doar pe perete — din antet a plecat peste tot. */}
-          {Capacitor.isNativePlatform() && (
-            <div className="lx-gal-more-item lx-gal-more-sortall">
-              <SortAllButton small />
-            </div>
-          )}
-          {view === 'wall' && (
-            <div className="lx-gal-more-item lx-gal-more-density">
-              <span>{tr('lx.wall.density')}</span>
-              <span className="lx-wall-sizes" role="group" aria-label={tr('lx.wall.density')}>
-                {([2, 3, 4, 5] as const).map(d => (
-                  <button key={d} onClick={() => window.dispatchEvent(new CustomEvent('cherrypic-density', { detail: d }))}>{d}</button>
-                ))}
-              </span>
-            </div>
-          )}
         </div>
       )}
-      {/* Filtrul pe dată: pe perete stă în foaia Filtre (redesign v4); pe
-          celelalte file rămâne pastila de aici. Galeria 3D s-a mutat în
-          meniul „⋯" de mai sus. */}
-      {view !== 'wall' && (
+      {/* Filtrul pe dată, pentru toate filele Galeriei (cerut). */}
+      {/* O singură pastilă, nu un rând întreg: Galeria avea 5 rânduri de comenzi înainte de prima poză. */}
       <div className="lx-gal-when-row">
         <label className={when === 'any' ? 'lx-gal-when' : 'lx-gal-when on'}>
           <span aria-hidden="true">📅</span>
@@ -227,8 +196,9 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
             {WHEN.map(w => <option key={w} value={w}>{tr(`lx.aside.when.${w}`)}</option>)}
           </select>
         </label>
+        {/* Galeria 3D la vedere, lângă dată (raportat: în „⋯” era prea ascunsă). */}
+        {view === 'wall' && <button className="lx-gal-3d" onClick={() => window.dispatchEvent(new Event('cherrypic-open-3d'))}>✨ {tr('lx.tunnel.title')}</button>}
       </div>
-      )}
     </div>
   );
 }
