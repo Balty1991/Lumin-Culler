@@ -30,5 +30,10 @@ export function autoFolders(aside: readonly PhotoView[]): AutoFolder[] {
   if (ids.length) out.push({ id: 'auto:ids', key: 'ids', ids });
   if (chats.length) out.push({ id: 'auto:chats', key: 'chats', ids: chats });
   if (shots.length && chats.length) out.push({ id: 'auto:otherShots', key: 'otherShots', ids: shots });
-  return out.filter(f => f.ids.length >= 2);
+  // Pragul de AFIȘARE (nu de clasificare): dosarele obișnuite apar de la două
+  // elemente, ca un singur bon rătăcit să nu facă un „dosar”. „Acte” face
+  // excepție: actele sunt rare și sensibile (constatarea valului 2 de testeri),
+  // deci dosarul apare de la PRIMUL act detectat — omul trebuie să-l vadă
+  // imediat, nu după ce se adună două.
+  return out.filter(f => f.ids.length >= (f.key === 'ids' ? 1 : 2));
 }

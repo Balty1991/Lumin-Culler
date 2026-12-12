@@ -160,7 +160,7 @@ function Tile({ tool, onOpen, compact }: { tool: Tool; onOpen: () => void; compa
     <>
       <div className={`lx-studio-tile-wrap${compact ? ' compact' : ''}`}>
         <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}`} onClick={onOpen}>
-          <span className="lx-studio-glyph">{tool.glyph}</span>
+          <span className="lx-studio-glyph" aria-hidden="true">{tool.glyph}</span>
           <b>{tr(`lx.studio.t.${tool.id}`)}</b>
           {!compact && <small>{tr(`lx.studio.d.${tool.id}`)}</small>}
         </button>
@@ -171,7 +171,7 @@ function Tile({ tool, onOpen, compact }: { tool: Tool; onOpen: () => void; compa
         // `lx` pe fereastră: în afara lui, „Începe” nu-și găsea culorile și apărea ca un dreptunghi gol.
         <div className="lx lx-sheet-wrap" onClick={() => setInfo(false)}>
           <div className="lx-sheet lx-studio-infosheet" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${tool.id}`)} onClick={e => e.stopPropagation()}>
-            <span className="lx-studio-glyph">{tool.glyph}</span>
+            <span className="lx-studio-glyph" aria-hidden="true">{tool.glyph}</span>
             <h2>{tr(`lx.studio.t.${tool.id}`)}</h2>
             <p>{tr(`lx.studio.info.${tool.id}`)}</p>
             <div className="lx-decide-actions">

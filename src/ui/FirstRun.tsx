@@ -120,14 +120,14 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
             <h1 className="fr-title">{tr('fr.hero.title')} <em>{tr('fr.hero.accent')}</em></h1>
             <p className="fr-sub">{tr('fr.hero.sub')}</p>
             <div className="fr-feats">
-              <span><i>✦</i>{tr('fr.hero.f1')}</span>
-              <span><i>⚡</i>{tr('fr.hero.f2')}</span>
-              <span><i>🔒</i>{tr('fr.hero.f3')}</span>
+              <span><i aria-hidden="true">✦</i>{tr('fr.hero.f1')}</span>
+              <span><i aria-hidden="true">⚡</i>{tr('fr.hero.f2')}</span>
+              <span><i aria-hidden="true">🔒</i>{tr('fr.hero.f3')}</span>
             </div>
             {/* Doi pași, nu trei: cât de strict să fie se schimbă oricând din Setări,
                 iar la început omul vrea să vadă ce face aplicația, nu să configureze. */}
             <button className="v3-cta fr-cta" onClick={() => setStep(2)}>
-              <span>{tr('fr.start')}</span><span className="v3-mono">→</span>
+              <span>{tr('fr.start')}</span><span className="v3-mono" aria-hidden="true">→</span>
             </button>
             <button className="fr-demo-link" onClick={() => setDemo(true)}>▶ {tr('fr.demo.open')}</button>
             <p className="fr-trust">{tr('fr.hero.trust')}</p>
@@ -152,13 +152,13 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
                     <strong>{tr(`fr.strict.${value}`)}</strong>
                     <span>{tr(`fr.strict.${value}.sub`)}</span>
                   </span>
-                  {strictness === value && <CheckIcon />}
+                  {strictness === value && <CheckIcon aria-hidden="true" />}
                 </button>
               ))}
             </div>
             <p className="v3-kicker">{tr('fr.strict.note')}</p>
             <button className="v3-cta" onClick={() => setStep(2)}>
-              <span>{tr('welcome.next')}</span><span className="v3-mono">→</span>
+              <span>{tr('welcome.next')}</span><span className="v3-mono" aria-hidden="true">→</span>
             </button>
           </section>
         )}
@@ -185,13 +185,13 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
             {native ? (
               <>
                 <button className="v3-cta" onClick={() => void auto()}>
-                  <span>{tr('fr.photos.readAll')}</span><span className="v3-mono">→</span>
+                  <span>{tr('fr.photos.readAll')}</span><span className="v3-mono" aria-hidden="true">→</span>
                 </button>
                 <button className="v3-outline-btn" onClick={pick}>{tr('setup.pick')}</button>
               </>
             ) : (
               <button className="v3-cta" onClick={pick}>
-                <span>{tr('setup.pick')}</span><span className="v3-mono">→</span>
+                <span>{tr('setup.pick')}</span><span className="v3-mono" aria-hidden="true">→</span>
               </button>
             )}
             <p className="fr-trust v3-center">{tr('aiProfile.private')}</p>
