@@ -37,8 +37,9 @@ const STEPS: Step[] = [
   { key: 'swipe', tab: 'today', swipe: true },
   { key: 'gallery', dock: 1, tab: 'days' },
   { key: 'ask', dock: 2 },
-  { key: 'clean', tab: 'clean' },
-  { key: 'brain', tab: 'brain' },
+  // Bara v4: Azi · Galerie · ✦ · Curățenie · Mai mult (Creațiile se deschid din „Mai mult”).
+  { key: 'clean', dock: 3, tab: 'clean' },
+  { key: 'brain', dock: 4, tab: 'brain' },
   { key: 'ai', tab: 'ai' },
   { key: 'settings', tab: 'settings' }
 ];

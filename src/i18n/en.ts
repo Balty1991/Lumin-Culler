@@ -3631,7 +3631,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.tour.clean.title": "Cleanup",
   "lx.tour.clean.body": "Get rid of blurry shots, duplicates and old screenshots. Everything goes to the gallery bin first, recoverable for 30 days.",
   "lx.tour.brain.title": "Create",
-  "lx.tour.brain.body": "Films, collages and memories made from your photos, ready to send to family. Nothing in your gallery changes here.",
+  "lx.tour.brain.body": "From “More”: films, collages and memories made from your photos, ready to send to family. Nothing in your gallery changes here.",
   "lx.tour.settings.title": "Settings",
   "lx.tour.settings.body": "Language, large text, colors, how much the AI decides alone, private photos and backup. The gear at the top opens them from any screen; this tour lives there too, under Help.",
   "lx.tour.yes": "Keep",

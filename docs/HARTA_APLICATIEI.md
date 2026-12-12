@@ -19,8 +19,8 @@ noi, pe ecranul **Azi**.
 | 1 | **Azi** | Pozele de azi: ce a păstrat AI-ul, ce mai ai de ales, amintirea zilei | zilnic |
 | 2 | **Galerie** | Toate pozele: caută, filtrează, pe zile, oameni, momente | zilnic / des |
 | 3 (mijloc, rotund) | **Asistent** | O acțiune, nu o pagină: deschide „Întreabă-ți galeria” (cauți poze sau ceri ceva: „fă-mi un film”, „găsește dublurile”, „adaugă poze”) | des |
-| 4 | **Oameni** | Vederea „Oameni” a Galeriei, cu buton propriu (redesign v2, 11 dec. 2026) | des |
-| 5 | **Mai mult** | Foaie cu: **Curățenie** (serii, „Nu păstrez”, dosare, capturi vechi, clipuri), **Creații** (filme, colaje, amintiri), **AI-ul tău**, **Setări**. Cât stai pe unul din ele, „Mai mult” e aprins | săptămânal / rar |
+| 4 | **Curățenie** | Cifra eliberată + indexul uneltelor (săptămânal, serii, dosare/capturi/duplicate, videouri, coș, încredere), cu „Începe curățenia” (redesign v4, 12 dec. 2026) | săptămânal |
+| 5 | **Mai mult** | Foaie cu **Creații** (filme, colaje, amintiri) și **Setări**. Cât stai pe una din ele, „Mai mult” e aprins. „AI-ul tău” se deschide din cardul curatorului de pe Azi și din Setări; Oamenii sunt o filă a Galeriei | rar |
 
 ### În afara barei
 

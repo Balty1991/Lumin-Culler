@@ -621,7 +621,7 @@ export function LuminApp() {
         )}
 
         {askOpen && <Suspense fallback={null}><Assistant onClose={() => setAskOpen(false)} /></Suspense>}
-        {/* Rotița Setărilor: sus-dreapta pe fiecare ecran principal (în Galerie stă în rândul căutării, vezi DaysScreen). */}
+        {/* Rotița Setărilor: sus-dreapta pe Azi, Curățenie, Creații și AI-ul tău; în Galerie (v4) Setările sunt doar în „Mai mult”. */}
         {(tab === 'today' || tab === 'clean' || tab === 'brain' || tab === 'ai') && (
           <button className="lx-gear" onClick={() => { haptic('tick'); setTab('settings'); }} aria-label={tr('lx.nav.settings')}><TabIcon name="settings" /></button>
         )}

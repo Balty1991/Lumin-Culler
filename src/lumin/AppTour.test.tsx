@@ -6,9 +6,8 @@ import { AppTour } from './AppTour';
 /**
  * Turul aplicației: gaura de lumină trebuie să cadă peste butonul despre care
  * vorbește pasul. După redesign-ul v2, bara e: Azi, Galerie, ✦ Asistent,
- * Oameni, Mai mult — Curățenia și Creațiile nu mai au buton de bară (se deschid
- * din „Mai mult”), deci pașii lor nu luminează nimic. Înainte de reparare,
- * pasul „Curățenie” lumina butonul „Oameni”, iar „Creații” pe „Mai mult”.
+ * Oameni, Mai mult; în v4 (12 dec.): Azi, Galerie, ✦, Curățenie, Mai mult —
+ * Curățenia are iar buton (3), iar Creațiile se deschid din „Mai mult” (4).
  */
 const BTN_W = 60;
 const BTN_TOP = 800;
@@ -62,14 +61,13 @@ describe('turul aplicației', () => {
     next(); // Asistentul → globul din mijloc (2)
     expect(hole()?.style.left).toBe(`${2 * 80 - 6}px`);
 
-    next(); // Curățenie: NU luminează „Oameni” (butonul 3), ca înainte de reparare
+    next(); // Curățenie: în bara v4 e butonul 3
     expect(screen.getByText('Curățenie')).toBeTruthy();
-    expect(hole()).toBeNull();
-    expect(container.querySelector('.lx-tour-dim')).toBeTruthy();
+    expect(hole()?.style.left).toBe(`${3 * 80 - 6}px`);
 
-    next(); // Creații: NU luminează „Mai mult” (butonul 4)
+    next(); // Creații: se deschid din „Mai mult” (butonul 4)
     expect(screen.getByText('Creații')).toBeTruthy();
-    expect(hole()).toBeNull();
+    expect(hole()?.style.left).toBe(`${4 * 80 - 6}px`);
 
     next(); // AI-ul tău: fără buton de bară
     expect(hole()).toBeNull();

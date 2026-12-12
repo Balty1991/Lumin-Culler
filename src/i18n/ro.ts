@@ -3717,7 +3717,7 @@ export const ro = {
   "lx.tour.clean.title": "Curățenie",
   "lx.tour.clean.body": "Aici scapi de pozele neclare, duplicate și capturile vechi. Totul merge întâi în coșul galeriei, de unde le poți recupera 30 de zile.",
   "lx.tour.brain.title": "Creații",
-  "lx.tour.brain.body": "Filme, colaje și amintiri făcute din pozele tale, gata de trimis familiei. Aici nu se schimbă nimic în galerie.",
+  "lx.tour.brain.body": "Din „Mai mult”: filme, colaje și amintiri făcute din pozele tale, gata de trimis familiei. Aici nu se schimbă nimic în galerie.",
   "lx.tour.settings.title": "Setări",
   "lx.tour.settings.body": "Limbă, text mare, culori, cât decide AI-ul singur, poze private și copie de siguranță. Rotița de sus le deschide de pe orice ecran; turul ăsta îl găsești tot acolo, la Ajutor.",
   "lx.tour.yes": "Păstrez",
