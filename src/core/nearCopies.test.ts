@@ -26,6 +26,20 @@ describe('copiile de pe WhatsApp', () => {
     expect(findNearCopies([p('a', 'IMG_1.jpg', base, 4_000_000), p('b', 'IMG-1-WA0001.jpg', flip(base, 1, 20, 33, 50, 60), 100_000)])).toEqual([]);
   });
 
+  it('nu leagă prin lanț un cadru real de rafală: copia e măsurată față de poza care rămâne', () => {
+    // A = originalul, C = copia lui de pe WhatsApp (1 bit), B = alt cadru real,
+    // la 3 biți de C dar la 4 biți de A. Prin uniune, toate trei ajungeau un
+    // grup, iar A sau B — originale amândouă — erau propuse drept „copii".
+    const sets = findNearCopies([
+      p('A', 'IMG_100.jpg', base, 4_000_000),
+      p('C', 'IMG-20240512-WA0007.jpg', flip(base, 0), 200_000),
+      p('B', 'IMG_101.jpg', flip(base, 0, 10, 20, 30), 5_000_000)
+    ]);
+    // B e cel mai mare și rămâne; singura copie propusă e C (la 3 biți de B,
+    // nume de mesaje, mică). A, la 4 biți de B, nu mai e propus.
+    expect(sets).toEqual([{ keepId: 'B', copyIds: ['C'], wastedBytes: 200_000 }]);
+  });
+
   it('o copie păstrată de om rămâne', () => {
     const sets = findNearCopies([p('orig', 'IMG_1.jpg', base, 4_000_000), p('wa', 'IMG-1-WA0001.jpg', base, 100_000, 'selected')]);
     expect(sets).toEqual([{ keepId: 'wa', copyIds: ['orig'], wastedBytes: 4_000_000 }]);

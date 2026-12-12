@@ -29,6 +29,15 @@ import { withTimeout } from './workerPool';
 /** Vezi bakeEditsIfNeeded — plafon per poza pentru decodarea/re-encodarea unei singure imagini. */
 const BAKE_TIMEOUT_MS = 30000;
 
+/**
+ * Calitatea JPEG la coacerea editarilor in fisierul EXPORTAT. Implicitul lui
+ * applyAdjustmentsToBlob (0.85) e gandit pentru randari intermediare; fisierul
+ * exportat e livrabilul final (il postezi, il arhivezi), deci primeste aceeasi
+ * calitate ca celelalte randari finale din aplicatie (colaj 0.92, previzualizarea
+ * ajustata 0.92) — nu cea mai mica din casa, cum era cand argumentul lipsea.
+ */
+export const EXPORT_BAKE_QUALITY = 0.92;
+
 export interface ExportResult {
   exported: number;
   missing: string[];       // fileName-uri fara File original disponibil (necesita reimport)
@@ -159,21 +168,25 @@ export function folderLabel(
   p: { personNames: string[]; faceCount: number; strangerCount: number; sceneType: string; sceneTags?: string[] },
   locale: 'ro' | 'en' = 'ro'
 ): string {
+  // Tot numele de folder vorbeste limba ceruta, nu doar eticheta de scena:
+  // inainte, pentru 'en' ieseau „Ami și eu”, „Necunoscuți” si „Peisaje” —
+  // foldere in romana pe un telefon setat in engleza.
+  const and = locale === 'en' ? ' and ' : ' și ';
   if (p.personNames.length > 0) {
-    const names = [...p.personNames].sort((a, b) => a.localeCompare(b, 'ro'));
+    const names = [...p.personNames].sort((a, b) => a.localeCompare(b, locale));
     const base = names.length === 1 ? names[0]
-      : names.length === 2 ? `${names[0]} și ${names[1]}`
-      : `${names.slice(0, -1).join(', ')} și ${names[names.length - 1]}`;
-    return sanitizeSegment(p.strangerCount > 0 ? `${base} și alții` : base);
+      : names.length === 2 ? `${names[0]}${and}${names[1]}`
+      : `${names.slice(0, -1).join(', ')}${and}${names[names.length - 1]}`;
+    return sanitizeSegment(p.strangerCount > 0 ? `${base}${and}${locale === 'en' ? 'others' : 'alții'}` : base);
   }
-  if (p.faceCount > 0) return 'Necunoscuți';
+  if (p.faceCount > 0) return locale === 'en' ? 'Unknown people' : 'Necunoscuți';
   const sceneTag = pickFolderSceneTag(p.sceneTags);
   if (sceneTag) {
     const label = translateSceneTag(sceneTag, locale);
     return sanitizeSegment(label.charAt(0).toUpperCase() + label.slice(1));
   }
-  if (p.sceneType === 'landscape') return 'Peisaje';
-  return 'Detalii';
+  if (p.sceneType === 'landscape') return locale === 'en' ? 'Landscapes' : 'Peisaje';
+  return locale === 'en' ? 'Details' : 'Detalii';
 }
 
 /**
@@ -198,7 +211,7 @@ async function bakeEditsIfNeeded(p: ExportPhotoInput, file: File, name: string):
     // exact simptomul raportat. Prag generos: o singura poza, oricat de mare, nu
     // are ce cauta peste 30s. Esecul cade oricum pe fallback-ul de mai jos
     // (exportam originalul needitat), nu opreste exportul.
-    const adjustedBlob = await withTimeout(applyAdjustmentsToBlob(file, p.edits), BAKE_TIMEOUT_MS, `Coacerea editarilor pentru ${p.fileName} a durat prea mult.`);
+    const adjustedBlob = await withTimeout(applyAdjustmentsToBlob(file, p.edits, EXPORT_BAKE_QUALITY), BAKE_TIMEOUT_MS, `Coacerea editarilor pentru ${p.fileName} a durat prea mult.`);
     const finalName = /\.jpe?g$/i.test(name) ? name : name.replace(/\.[^./]+$/, '') + '.jpg';
     return { file: new File([adjustedBlob], finalName, { type: 'image/jpeg' }), name: finalName };
   } catch (err) {

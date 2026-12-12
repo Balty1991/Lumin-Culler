@@ -130,7 +130,15 @@ export function asideOf(s: {
     width: s.width,
     height: s.height
   });
-  if (category === 'screenshot') return 'screenshot';
+  if (category === 'screenshot') {
+    // Numele spune „captura", dar suprafata spune „hartie": o pagina de act
+    // capturata sau fotografiata sub un nume de Screenshot (trimisa asa,
+    // salvata dintr-un vizualizator) nu merge in grupul capturilor — ala e
+    // grupul propus la stergere in bloc dupa 30 de zile, iar dosarul automat
+    // „Acte" citeste doar documentele. La Documente e in siguranta.
+    if ((s.paperScore ?? 0) >= PAPER_DOCUMENT_MIN) return 'document';
+    return 'screenshot';
+  }
   if (faces > 0) return undefined;
   if ((s.paperScore ?? 0) >= PAPER_DOCUMENT_MIN) return 'document';
   if ((s.textCoverage ?? 0) >= TEXT_DOCUMENT_MIN) return 'document';

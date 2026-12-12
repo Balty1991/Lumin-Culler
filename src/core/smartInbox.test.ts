@@ -26,6 +26,14 @@ describe('classifyPhoto', () => {
     expect(classifyPhoto(p({ fileName: '/DCIM/Screenshots/SCREENSHOT_9.PNG' }))).toBe('screenshot');
   });
 
+  it('recunoaste numele de captura cu diacritice si cu spatii, din alte limbi si sisteme', () => {
+    // Telefonul pe romana scrie „Captură", cel pe franceza „Capture d'écran",
+    // macOS scrie „Screen Shot" cu spatiu: toate sunt nume puse de sistem.
+    expect(classifyPhoto(p({ fileName: 'Captură de ecran_2026-01-01.png' }))).toBe('screenshot');
+    expect(classifyPhoto(p({ fileName: 'Capture d\u2019écran_2026.png' }))).toBe('screenshot');
+    expect(classifyPhoto(p({ fileName: 'Screen Shot 2026-01-01 at 10.00.00.png' }))).toBe('screenshot');
+  });
+
   it('o fata inseamna poza cu oameni, oricat text ar fi in cadru', () => {
     expect(classifyPhoto(p({ faceCount: 1, textCoverage: 0.9 }))).toBe('personal');
   });
@@ -44,6 +52,16 @@ describe('classifyPhoto', () => {
     expect(classifyPhoto(p({
       textCoverage: SCREENSHOT_TEXT_COVERAGE + 0.05, width: 1080, height: 2400
     }))).toBe('screenshot');
+  });
+
+  it('o factura fotografiata in portret nu e captura, oricat text ar avea', () => {
+    // 16:9 in portret + text peste tot + etichete de hartie: e o pagina
+    // fotografiata, nu un ecran. Grupul capturilor e cel propus la curatenie
+    // in bloc — o factura nu are ce cauta acolo.
+    expect(classifyPhoto(p({
+      fileName: 'IMG_9911.jpg', textCoverage: 0.35, width: 1440, height: 2560,
+      sceneTags: ['paper', 'document', 'text']
+    }))).not.toBe('screenshot');
   });
 
   it('proportia de ecran singura nu clasifica nimic', () => {

@@ -57,7 +57,13 @@ export function findNearCopies(items: readonly DuplicateCandidate[]): NearCopySe
     if (g.length < 2) continue;
     // Păstrăm: o poză păstrată de om, altfel cea mai mare (cea mai puțin comprimată).
     const keep = g.find(p => p.status === 'selected') ?? [...g].sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0) || a.id.localeCompare(b.id))[0];
-    const copies = g.filter(p => p.id !== keep.id && p.status !== 'selected');
+    // O copie se propune doar dacă e aproape identică cu poza care RĂMÂNE, nu
+    // doar cu un vecin din grup: uniunea leagă prin lanț (A≈C prin WhatsApp,
+    // C≈B alt cadru), iar B — un cadru real de rafală, la 4+ biți de A —
+    // ajungea propus ca „copie" deși nu e copia niciuneia. Afirmația făcută
+    // omului e „aceeași poză ca cea păstrată"; ea trebuie dovedită față de
+    // păstrată, nu față de un intermediar.
+    const copies = g.filter(p => p.id !== keep.id && p.status !== 'selected' && hamming64(p.dHash, keep.dHash) <= MAX_BITS);
     if (!copies.length) continue;
     sets.push({ keepId: keep.id, copyIds: copies.map(p => p.id).sort(), wastedBytes: copies.reduce((s, p) => s + (p.sizeBytes ?? 0), 0) });
   }

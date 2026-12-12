@@ -19,19 +19,19 @@ vi.mock('./export/directoryPicker', async importOriginal => {
 // jsdom fara pachetul `canvas` — mock-uim doar functia asta (nu tot modulul),
 // ca sa testam CABLAJUL (cand se coace, cand se sare peste), nu re-desenarea
 // efectiva de pixeli (deja acoperita separat, unde e posibil, in alte teste).
-const applyAdjustmentsToBlob = vi.fn<(blob: Blob, adjustments: unknown) => Promise<Blob>>(
+const applyAdjustmentsToBlob = vi.fn<(blob: Blob, adjustments: unknown, quality?: number) => Promise<Blob>>(
   async () => new Blob(['bytes-editate'], { type: 'image/jpeg' })
 );
 vi.mock('./imageAdjust', async importOriginal => {
   const actual = await importOriginal<typeof import('./imageAdjust')>();
-  return { ...actual, applyAdjustmentsToBlob: (blob: Blob, adjustments: unknown) => applyAdjustmentsToBlob(blob, adjustments) };
+  return { ...actual, applyAdjustmentsToBlob: (blob: Blob, adjustments: unknown, quality?: number) => applyAdjustmentsToBlob(blob, adjustments, quality) };
 });
 
 // exportOriginalFiles cade pe db.originals.get() DOAR daca fisierul nu e in
 // originalFiles (Map in memorie) — populam Map-ul direct, deci Dexie/IndexedDB
 // nu e niciodata atins in acest test.
 import { originalFiles } from './importPipeline';
-import { exportOriginalFiles, computeGroupPersonUnion } from './exportPhotos';
+import { exportOriginalFiles, computeGroupPersonUnion, EXPORT_BAKE_QUALITY, folderLabel } from './exportPhotos';
 import { NEUTRAL_ADJUSTMENTS, type EditAdjustments } from './imageAdjust';
 import { ExportCancelledError } from './export/nativeFolderExport';
 
@@ -278,6 +278,27 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
     expect(applyAdjustmentsToBlob).toHaveBeenCalledTimes(1);
     const [blobArg] = applyAdjustmentsToBlob.mock.calls[0];
     expect(blobArg).toBe(originalFiles.get('p1'));
+  });
+
+  it('coace la calitatea de livrabil final (0.92), nu la implicitul pentru randari intermediare (0.85)', async () => {
+    originalFiles.set('p1', fakeFile('IMG_0002.jpg'));
+    await exportOriginalFiles([
+      { id: 'p1', fileName: 'IMG_0002.jpg', personNames: [], faceCount: 0, strangerCount: 0, sceneType: 'landscape', edits: REAL_EDITS }
+    ]);
+    const [, , qualityArg] = applyAdjustmentsToBlob.mock.calls[0];
+    expect(qualityArg).toBe(EXPORT_BAKE_QUALITY);
+    expect(qualityArg).toBe(0.92);
+  });
+
+  it('folderLabel vorbeste limba ceruta si in afara etichetei de scena', () => {
+    const baza = { faceCount: 0, strangerCount: 0, sceneType: 'portrait' };
+    expect(folderLabel({ ...baza, personNames: ['Ami', 'Eu'] }, 'en')).toBe('Ami and Eu');
+    expect(folderLabel({ ...baza, personNames: ['Ami', 'Eu'] }, 'ro')).toBe('Ami și Eu');
+    expect(folderLabel({ ...baza, personNames: ['Ami'], strangerCount: 2 }, 'en')).toBe('Ami and others');
+    expect(folderLabel({ ...baza, personNames: [], faceCount: 2 }, 'en')).toBe('Unknown people');
+    expect(folderLabel({ ...baza, personNames: [], sceneType: 'landscape' }, 'en')).toBe('Landscapes');
+    expect(folderLabel({ ...baza, personNames: [] }, 'en')).toBe('Details');
+    expect(folderLabel({ ...baza, personNames: [], sceneType: 'landscape' }, 'ro')).toBe('Peisaje');
   });
 
   it('nu coace nimic cand adjustments sunt neutre (absent sau toate 0)', async () => {
