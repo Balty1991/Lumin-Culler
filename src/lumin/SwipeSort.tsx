@@ -430,27 +430,8 @@ export function SwipeSort() {
   return (
     <div className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
       {shown?.lqip && <div className="lx-sort-ambient" aria-hidden="true" style={{ backgroundImage: `linear-gradient(rgb(4 5 10 / .35), rgb(4 5 10 / .84)), url("${shown.lqip}")` }} />}
-      <header className="lx-sort-top">
-        <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>✕</button>
-        <div className="lx-sort-title">
-          <b>{title ?? tr('lx.sort.title')}</b>
-          {current && <span>{index + 1} / {queue.length}</span>}
-          {ritual && showTimer && current && (
-            <span className={`lx-ritual-ring${elapsed >= 60 ? ' over' : ''}`} style={{ ['--p' as string]: Math.min(1, elapsed / 60) }} role="timer" aria-label={`${Math.max(0, 60 - elapsed)} s`}>
-              <b>{Math.max(0, 60 - elapsed)}</b>
-            </span>
-          )}
-        </div>
-        {/* „Înapoi” scris, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere. */}
-        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}>↺ {tr('lx.sort.back')}</button>
-      </header>
-      {current && (
-        <div className="lx-sort-bar" aria-hidden="true"><i style={{ width: `${(index / queue.length) * 100}%` }} /></div>
-      )}
-
-      {current && shown ? (
-        <>
-          <div className="lx-deck">
+      {current && shown && (
+          <div className="lx-deck rc-stage">
             {next && (
               <div className="lx-card-photo under" aria-hidden="true">
                 <Thumb id={next.id} lqip={next.lqip} edits={next.edits} className="lx-card-img" />
@@ -468,27 +449,30 @@ export function SwipeSort() {
               <span className={`lx-stamp keep${intent === 'keep' ? ' on' : ''}`}>{tr('lx.keep')}</span>
               <span className={`lx-stamp drop${intent === 'drop' ? ' on' : ''}`}>{tr('lx.notToday')}</span>
               <span className={`lx-stamp later${intent === 'later' ? ' on' : ''}`}>{tr('lx.sort.later')}</span>
-              <div className="lx-card-ai">
-                <span className={`lx-verdict ${ai}`}>
-                  <i className="lx-dot" />{tr(`lx.ai.${ai}`)}
-                  {/* Scorul brut, fără etichetă, încurca: doar în build-urile de test. */}
-                  {devUnlimitedAvailable && <b>{shown.aiScore}</b>}
-                </span>
-                {/* După o corectură, nu un motiv inventat din semnalele pozei (raportat: „orizontul e strâmb”
-                    la o poză dreaptă, păstrată de AI): spus cinstit ce s-a întâmplat, iar motivul îl dă omul. */}
-                <p className="lx-why">{pending !== null && ask?.id === shown.id ? tr(pending ? 'lx.sort.correctedKeep' : 'lx.sort.correctedDrop') : whyText}</p>
-                <CloudLine id={shown.id} />
-                {seriesBest && (
-                  <span className="lx-series-note">
-                    {seriesBest.id === shown.id
-                      ? tr('lx.sort.seriesBest', { count: series.length })
-                      : tr('lx.sort.seriesOther', { count: series.length })}
-                  </span>
-                )}
-              </div>
             </div>
           </div>
+      )}
 
+      <header className="rc-topbar">
+        <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>‹</button>
+        <div className="rc-topbar-title">
+          <b>{title ?? tr('lx.sort.title')}</b>
+          {ritual && showTimer && current && (
+            <span className={`lx-ritual-ring${elapsed >= 60 ? ' over' : ''}`} style={{ ['--p' as string]: Math.min(1, elapsed / 60) }} role="timer" aria-label={`${Math.max(0, 60 - elapsed)} s`}>
+              <b>{Math.max(0, 60 - elapsed)}</b>
+            </span>
+          )}
+        </div>
+        {current && <span className="rc-count">{index + 1} / {queue.length}</span>}
+        {/* „Înapoi” scris, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere. */}
+        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}>↺ {tr('lx.sort.back')}</button>
+      </header>
+      {current && (
+        <div className="rc-progress" aria-hidden="true"><i style={{ width: `${(index / queue.length) * 100}%` }} /></div>
+      )}
+
+      {current && shown ? (
+        <div className="rc-shade">
           {series.length > 1 && (
             <div className="lx-sort-series" onPointerDown={e => e.stopPropagation()}>
               {compareMate && (
@@ -503,6 +487,27 @@ export function SwipeSort() {
               ))}
             </div>
           )}
+
+          {/* Verdictul și motivul AI-ului: mutate din card (se mișcau odată cu poza trasă)
+              în umbra de jos, fixe peste gradient, ca în referința C. Conținutul e același. */}
+          <div className="lx-card-ai">
+            <span className={`lx-verdict ${ai}`}>
+              <i className="lx-dot" />{tr(`lx.ai.${ai}`)}
+              {/* Scorul brut, fără etichetă, încurca: doar în build-urile de test. */}
+              {devUnlimitedAvailable && <b>{shown.aiScore}</b>}
+            </span>
+            {/* După o corectură, nu un motiv inventat din semnalele pozei (raportat: „orizontul e strâmb”
+                la o poză dreaptă, păstrată de AI): spus cinstit ce s-a întâmplat, iar motivul îl dă omul. */}
+            <p className="lx-why">{pending !== null && ask?.id === shown.id ? tr(pending ? 'lx.sort.correctedKeep' : 'lx.sort.correctedDrop') : whyText}</p>
+            <CloudLine id={shown.id} />
+            {seriesBest && (
+              <span className="lx-series-note">
+                {seriesBest.id === shown.id
+                  ? tr('lx.sort.seriesBest', { count: series.length })
+                  : tr('lx.sort.seriesOther', { count: series.length })}
+              </span>
+            )}
+          </div>
 
           {comparing && <CompareView a={comparing[0]} b={comparing[1]} aiPick={seriesBest?.id ?? null} onPick={pickInCompare} onClose={() => setComparing(null)} />}
           {/* Lecția și „De ce?” într-un rând al lor, deasupra butoanelor: plutind, ieșeau din ecran
@@ -522,17 +527,17 @@ export function SwipeSort() {
           </div>
 
           <div className="lx-sort-actions">
-            <button className="lx-round drop" onClick={() => decide(false)} aria-label={tr('lx.notToday')}>
+            <button className="lx-round rc-round drop" onClick={() => decide(false)} aria-label={tr('lx.notToday')}>
               <span>✕</span><small>{tr('lx.notToday')}</small>
             </button>
-            <button className="lx-round later" onClick={later} aria-label={tr('lx.sort.later')}>
-              <span>→</span><small>{tr('lx.sort.later')}</small>
+            <button className="lx-round rc-round later" onClick={later} aria-label={tr('lx.sort.later')}>
+              <span>↷</span><small>{tr('lx.sort.later')}</small>
             </button>
-            <button className="lx-round keep" onClick={() => decide(true)} aria-label={tr('lx.keep')}>
-              <span>✓</span><small>{tr('lx.keep')}</small>
+            <button className="lx-round rc-round big keep" onClick={() => decide(true)} aria-label={tr('lx.keep')}>
+              <span>♥</span><small>{tr('lx.keep')}</small>
             </button>
           </div>
-        </>
+        </div>
       ) : (
         <div className="lx-sort-done">
           {ritual && decisions >= 5 && <p className="lx-sort-guessed">{tr('lx.sort.guessed', { hits: guessed, count: decisions })}</p>}

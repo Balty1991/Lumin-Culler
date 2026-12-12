@@ -64,8 +64,9 @@ import { dataMode, enginesWaitWaived, setDataMode, waiveEnginesWait } from './da
 import { isClipPlatform } from '../core/clip/clipEngine';
 import { openTasteQuiz } from '../state/tasteQuiz';
 import { TodayStories, useStories } from './TodayStories';
-import { beautyScore } from './beauty';
-import { coverable } from './coverable';
+import { pickDayPhoto, type DayPick } from './dayPhoto';
+import type { Day } from './days';
+import type { PhotoView } from '../state/store';
 
 export function TodayScreen() {
   const tr = useTr();
@@ -167,7 +168,26 @@ export function TodayScreen() {
   // Poveștile pe tot ecranul țin locul antetului și al pozei zilei. În timpul unui
   // import cerut de om rămâne ecranul de progres, ca să se vadă ce se întâmplă.
   const showStories = !busy && stories.length > 0;
-  const heroShown = useHeroPick() !== null || showStories;
+  // Redesign C: eroul e poza zilei (dayPhoto.ts) — cea mai bună păstrată azi, altfel
+  // din ultimele 7 zile. Fără niciuna în 7 zile: rezerva cu plăci (varianta D).
+  const dayPick = useMemo(() => pickDayPhoto(photos), [photos]);
+  const tilesShown = !dayPick && photos.length > 0;
+  const heroShown = dayPick !== null || tilesShown || showStories;
+  // Cifrele rândului de stare, din datele ecranului: spațiul copiilor din serii
+  // (același seriesExtras ca în oferta de după citire) și capturile/documentele
+  // vechi de peste 30 de zile (aceeași vechime ca rândul din Curățenie).
+  // „Neclare" nu se calculează pe ecranul ăsta — nu apare în rând.
+  const cleanStats = useMemo(() => {
+    const { extras } = seriesExtras(photos);
+    return {
+      dupSize: extras.reduce((s, p) => s + (p.sizeBytes ?? 0), 0),
+      oldShots: photos.filter(p => p.aside && photoTime(p) < Date.now() - 30 * 86_400_000).length
+    };
+  }, [photos]);
+  const statusParts = [
+    cleanStats.dupSize > 0 ? `${formatBytes(cleanStats.dupSize, locale)} ${tr('lx.clean.dupes.title')}` : '',
+    cleanStats.oldShots > 0 ? `${cleanStats.oldShots} ${tr('lx.clean.shots.title')}` : ''
+  ].filter(Boolean);
   const askInHero = !!today && today.kept.length === 0 && today.waiting.length > 0 && !busy && !focusSample && !today.waiting.some(p => p.status === 'pending' || p.status === 'candidate');
   const decideCard = today && today.waiting.length > 0 ? (
     <section className="lx-card lx-decide">
@@ -211,7 +231,27 @@ export function TodayScreen() {
       )}
 
       <EnginesIntro />
-      {!busy && !showStories && <DayPhotoHero />}
+      {!busy && !showStories && dayPick && <DayHero pick={dayPick} today={today} dateLabel={dateLabel} />}
+      {!busy && !showStories && tilesShown && (
+        <TodayTiles newToday={today ? today.photos.length - today.aside.length : 0} dateLabel={dateLabel}
+          dupSize={cleanStats.dupSize} oldShots={cleanStats.oldShots} twinPercent={twin.percent} todayStart={todayStart} />
+      )}
+      {/* „De sortat azi": primele poze care așteaptă o decizie; atingerea deschide
+          aceeași sortare ca butonul „Decide tu" din cardul zilei. */}
+      {today && today.waiting.length > 0 && !busy && !showStories && (
+        <section className="rc-sec">
+          <h2>{tr('lx.rc.toSortToday')}</h2>
+          <div className="rc-strip4">
+            {today.waiting.slice(0, 4).map(p => (
+              <button key={p.id} onClick={() => openSort(today.waiting.map(x => x.id), tr('lx.sort.today'))}
+                aria-label={dayLabel(photoTime(p), locale)}>
+                <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {statusParts.length > 0 && !busy && !showStories && <p className="rc-statusline">{statusParts.join(' · ')}</p>}
 
       {(!showStories || waitingInGallery > 0 || (today && today.photos.length > 0)) && <section className={busy || !heroShown ? 'lx-hero' : 'lx-hero compact'}>
         <Orb mood={busy ? 'think' : 'idle'} size={busy ? 132 : heroShown ? 48 : 112} />
@@ -629,71 +669,97 @@ function BatteryHint() {
 }
 
 /**
- * Poza zilei (redesign, varianta „Amintirea zilei”): o amintire de acum N ani,
- * altfel cea mai frumoasă poză păstrată din ultima săptămână — pe tot cardul,
- * cu „Vezi” și „Film”. Ecranul începe cu o poză, nu cu un cerc.
+ * Poza zilei (redesign C): poza de la margine la margine, cu data, cifrele reale
+ * ale zilei și un singur buton-pastilă. Alegerea o face dayPhoto.ts (cea mai
+ * bună păstrată azi, altfel din ultimele 7 zile). Acțiunile vechiului erou se
+ * păstrează: poza deschide vizualizatorul cu lista din care a fost aleasă,
+ * „Film" (StoryButton) și „Live" rămân sub erou; amintirile cu „Refă poza"
+ * rămân în secțiunea „Acum un an" de mai jos, neatinsă.
  */
-function useHeroPick(): { photos: ReturnType<typeof useLxPhotos>; title: string; badgeKey: string; years?: number } | null {
-  const photos = useLxPhotos();
-  const locale = useStore(st => st.locale);
-  return useMemo(() => {
-    const mem = onThisDay(photos)[0];
-    if (mem && mem.photos.some(coverable)) return { photos: [...mem.photos.filter(coverable), ...mem.photos.filter(p => !coverable(p))], title: dayLabel(photoTime(mem.photos[0]), locale), badgeKey: mem.years === 1 ? 'lx.onThisDay' : 'lx.onThisDay.other', years: mem.years };
-    const weekAgo = Date.now() - 7 * 86_400_000;
-    const kept = photos.filter(p => p.status === 'selected' && coverable(p) && photoTime(p) >= weekAgo);
-    const score = (p: (typeof photos)[number]) => beautyScore(p) + (p.personNames?.length ? 0.6 : 0);
-    if (kept.length >= 2) {
-      const best = [...kept].sort((a, b) => score(b) - score(a));
-      return { photos: best.slice(0, 12), title: dayLabel(photoTime(best[0]), locale), badgeKey: 'lx.hero.weekBest' };
-    }
-    // Nicio amintire și nimic nou săptămâna asta: ecranul tot începe cu o poză, nu cu un
-    // cerc gol. Una dintre cele mai frumoase 30 păstrate, alta în fiecare zi, cu ziua ei.
-    const all = photos.filter(p => p.status === 'selected' && coverable(p));
-    if (all.length < 3) return null;
-    const top = [...all].sort((a, b) => score(b) - score(a)).slice(0, 30);
-    const star = top[Math.floor(Date.now() / 86_400_000) % top.length];
-    const day = startOfDay(photoTime(star));
-    const sameDay = all.filter(p => p.id !== star.id && startOfDay(photoTime(p)) === day).sort((a, b) => score(b) - score(a));
-    return { photos: [star, ...sameDay].slice(0, 12), title: dayLabel(photoTime(star), locale), badgeKey: 'lx.hero.fromGallery' };
-  }, [photos, locale]);
+function DayHero({ pick, today, dateLabel: dateText }: { pick: DayPick<PhotoView>; today?: Day<PhotoView>; dateLabel: string }) {
+  const tr = useTr();
+  const locale = useStore(s => s.locale);
+  const [live, setLive] = useState(false);
+  const hero = pick.photo;
+  const ids = pick.list.map(p => p.id);
+  const canLive = livePhotoAvailable() && !!hero.mediaUri;
+  const newToday = today ? today.photos.length - today.aside.length : 0;
+  const keptToday = today?.kept.length ?? 0;
+  const pill = today && keptToday > 0
+    ? {
+        label: tr('lx.rc.seePick'),
+        go: () => useLx.getState().openViewer(today.kept.map(k => k.id), Math.max(0, today.kept.findIndex(k => k.id === hero.id)))
+      }
+    : today && today.waiting.length > 0
+      ? {
+          label: tr('lx.story.waiting.cta'),
+          go: () => useLx.getState().openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))
+        }
+      : { label: tr('lx.rc.seePick'), go: () => useLx.getState().openViewer(ids, 0) };
+  const heroDay = dayLabel(photoTime(hero), locale);
+  return (
+    <>
+      <section className="rc-hero">
+        {live && <LivePhotoSheet photoId={hero.id} onClose={() => setLive(false)} />}
+        <button className="rc-hero-media" onClick={() => useLx.getState().openViewer(ids, 0)} aria-label={heroDay}>
+          <Thumb id={hero.id} lqip={hero.lqip} edits={hero.edits} full />
+        </button>
+        <span className="rc-shade" aria-hidden="true" />
+        <div className="rc-ov">
+          <span>{pick.scope === 'today' ? `${dateText} · ${tr('lx.rc.dayPhoto')}` : `${heroDay} · ${tr('lx.hero.weekBest')}`}</span>
+          {newToday > 0 ? (
+            <b>
+              {tr(plural(newToday, 'lx.rc.todayNew.one', 'lx.rc.todayNew'), { count: newToday })}{' '}
+              {keptToday > 0
+                ? tr(plural(keptToday, 'lx.rc.todayKept.one', 'lx.rc.todayKept'), { count: keptToday })
+                : tr('lx.today.keptNone')}
+            </b>
+          ) : (
+            <b>{tr('lx.hero.weekBest')}</b>
+          )}
+          <button className="rc-pill" onClick={pill.go}>{pill.label}</button>
+        </div>
+      </section>
+      {(canLive || ids.length > 1) && (
+        <div className="lx-day-hero-actions">
+          {canLive && <button className="lx-btn ghost" onClick={() => setLive(true)}>{tr('lx.live.title')}</button>}
+          <StoryButton className="lx-btn ghost" ids={ids.slice(0, 12)} title={heroDay} subtitle={tr('lx.hero.count', { count: ids.length })} />
+        </div>
+      )}
+    </>
+  );
 }
 
-function DayPhotoHero() {
+/**
+ * Rezerva eroului (varianta D, plăci): când nu s-a păstrat nicio poză în
+ * ultimele 7 zile. Doar cifre pe care ecranul le are deja; fiecare placă duce
+ * la acțiunea existentă a ecranului ei.
+ */
+function TodayTiles({ newToday, dateLabel: dateText, dupSize, oldShots, twinPercent, todayStart }: {
+  newToday: number; dateLabel: string; dupSize: number; oldShots: number; twinPercent: number | null; todayStart: number;
+}) {
   const tr = useTr();
-  const pick = useHeroPick();
-  const [redo, setRedo] = useState(false);
-  const [live, setLive] = useState(false);
-  if (!pick) return null;
-  const hero = pick.photos[0];
-  const ids = pick.photos.map(p => p.id);
-  const canRedo = pick.years !== undefined && canRephoto();
-  const canLive = livePhotoAvailable() && !!hero.mediaUri;
+  const locale = useStore(s => s.locale);
+  const setTab = useLx(s => s.setTab);
+  const setOpenDay = useLx(s => s.setOpenDay);
   return (
-    <section className="lx-day-hero">
-      {redo && <RephotoSheet photoId={hero.id} takenAt={hero.capturedAt} onClose={() => setRedo(false)} />}
-      {live && <LivePhotoSheet photoId={hero.id} onClose={() => setLive(false)} />}
-      <button className="lx-hero-tile in" onClick={() => useLx.getState().openViewer(ids, 0)} aria-label={pick.title}>
-        <span className="lx-hero-media"><Thumb id={hero.id} lqip={hero.lqip} edits={hero.edits} full /></span>
-        <span className="lx-hero-shade" />
-        <span className="lx-hero-caption">
-          <span className="lx-hero-badge">{tr(pick.badgeKey, { years: pick.years ?? 1 })}</span>
-          <b>{pick.title}</b>
-          <span>{tr('lx.hero.count', { count: pick.photos.length })}</span>
-        </span>
-        {/* Încă trei poze ale zilei, suprapuse în colț: se vede că e o colecție, nu o poză. */}
-        {pick.photos.length > 1 && (
-          <span className="lx-hero-stack" aria-hidden="true">
-            {pick.photos.slice(1, 4).map(ph => <span key={ph.id} className="lx-hero-stack-item"><Thumb id={ph.id} lqip={ph.lqip} edits={ph.edits} /></span>)}
-            {pick.photos.length > 4 && <span className="lx-hero-stack-more">+{pick.photos.length - 4}</span>}
-          </span>
-        )}
+    <section className="rc-tiles">
+      <button className="rc-tile" onClick={() => { setTab('days'); setOpenDay(todayStart); }}>
+        <span className="rc-num">{newToday}</span>
+        <span>{dateText}</span>
       </button>
-      <div className="lx-day-hero-actions">
-        <button className="lx-btn primary" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.hero.open')}</button>
-        {canLive && <button className="lx-btn ghost" onClick={() => setLive(true)}>{tr('lx.live.title')}</button>}
-        {canRedo && <button className="lx-btn ghost" onClick={() => setRedo(true)}>{tr('lx.rephoto.title')}</button>}
-        <StoryButton className="lx-btn ghost" ids={ids.slice(0, 12)} title={pick.title} subtitle={tr('lx.hero.count', { count: pick.photos.length })} />
-      </div>
+      <button className="rc-tile" onClick={() => setTab('clean')}>
+        <span className="rc-num">{formatBytes(dupSize, locale)}</span>
+        <span>{tr('lx.clean.dupes.title')}</span>
+      </button>
+      <button className="rc-tile" onClick={() => setTab('clean')}>
+        <span className="rc-num">{oldShots}</span>
+        <span>{tr('lx.clean.shots.title')}</span>
+      </button>
+      <button className="rc-tile" onClick={() => setTab('ai')}>
+        <span className="rc-num">{twinPercent !== null ? `${twinPercent}%` : '—'}</span>
+        <span>{tr('lx.rc.tileKnows')}</span>
+      </button>
     </section>
   );
 }
