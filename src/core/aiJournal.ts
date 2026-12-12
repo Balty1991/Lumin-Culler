@@ -42,3 +42,34 @@ export async function recentAiActivity(limit = 100): Promise<AiJournalRecord[]> 
     return [];
   }
 }
+
+/**
+ * Cât să ceară un ecran care vrea imaginea întreagă a săptămânii: jurnalul
+ * păstrează cel mult MAX_ENTRIES fapte, deci atât trebuie citit — cu o limită
+ * mai mică, rezumatele de 7 zile sub-numărau la importuri mari (serii +
+ * re-hotărâri pot trece ușor de 100 de fapte într-o singură zi).
+ */
+export const AI_WEEK_FETCH = MAX_ENTRIES;
+
+export interface AiWeekSummary {
+  /** Fapte (rânduri) din ultimele 7 zile. */
+  decisions: number;
+  /**
+   * Poze cărora AI-ul le-a schimbat efectiv starea: la serii contează
+   * `changed`, NU toți membrii — cadrul păstrat și membrii neschimbați nu
+   * sunt „sortați", iar rândul de jurnal al aceleiași fapte spune tot
+   * `changed`. La re-hotărâri, câte una.
+   */
+  photos: number;
+  series: number;
+  redecided: number;
+}
+
+/** Rezumatul ultimelor 7 zile din rândurile jurnalului. Pur, testabil. */
+export function aiWeekSummary(rows: readonly AiJournalRecord[], now = Date.now()): AiWeekSummary {
+  const week = rows.filter(r => r.at > now - 7 * 86_400_000);
+  const series = week.filter(r => r.kind === 'series');
+  const redecided = week.filter(r => r.kind === 'redecide');
+  const photos = series.reduce((n, r) => n + (r.changed ?? 0), 0) + redecided.length;
+  return { decisions: week.length, photos, series: series.length, redecided: redecided.length };
+}

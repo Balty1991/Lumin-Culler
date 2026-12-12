@@ -46,6 +46,19 @@ describe('findExactDuplicates', () => {
     expect(sets[0].duplicateIds).toEqual(['copia']);
   });
 
+  it('nu pastreaza copia respinsa in locul celei bune', () => {
+    // O copie e deja la „Nu pastrez", alta e inca in galerie: ramane cea din
+    // galerie. Inainte, cea mai veche castiga indiferent de verdict, deci se
+    // propunea stergerea copiei bune, iar cea respinsa pleca oricum la
+    // curatenie — omul ramanea fara poza.
+    const sets = findExactDuplicates([
+      p('respinsa', { status: 'rejected', capturedAt: 1000 }),
+      p('buna', { status: 'pending', capturedAt: 2000 })
+    ]);
+    expect(sets[0].keepId).toBe('buna');
+    expect(sets[0].duplicateIds).toEqual(['respinsa']);
+  });
+
   it('cade pe data importului cand nu se stie ora capturii', () => {
     const sets = findExactDuplicates([p('a', { importedAt: 50 }), p('b', { importedAt: 10 })]);
     expect(sets[0].keepId).toBe('b');

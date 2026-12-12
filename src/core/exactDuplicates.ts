@@ -63,12 +63,15 @@ export interface DuplicateSet {
  * Care copie ramane.
  *
  * Intai una pe care utilizatorul a pastrat-o deja explicit — daca a decis o
- * data, nu-i schimbam decizia. Apoi cea mai VECHE: originalul, nu copia
- * descarcata a treia oara. La egalitate, numele, ca rezultatul sa nu depinda
- * de ordinea in care s-au citit pozele.
+ * data, nu-i schimbam decizia. Apoi una pe care NU a respins-o: daca o copie
+ * e deja la „Nu pastrez" si alta e inca in galerie, ramane cea din galerie —
+ * altfel propuneam stergerea copiei bune si o tineam pe cea respinsa, care
+ * oricum pleaca la curatenie, si omul ramanea fara poza. Apoi cea mai VECHE:
+ * originalul, nu copia descarcata a treia oara. La egalitate, numele, ca
+ * rezultatul sa nu depinda de ordinea in care s-au citit pozele.
  */
 function pickKeeper(items: DuplicateCandidate[]): DuplicateCandidate {
-  const rank = (p: DuplicateCandidate) => (p.status === 'selected' ? 0 : 1);
+  const rank = (p: DuplicateCandidate) => (p.status === 'selected' ? 0 : p.status === 'rejected' ? 2 : 1);
   const when = (p: DuplicateCandidate) => p.capturedAt ?? p.importedAt;
   return [...items].sort((a, b) =>
     rank(a) - rank(b) || when(a) - when(b) || a.fileName.localeCompare(b.fileName) || a.id.localeCompare(b.id)

@@ -91,6 +91,14 @@ export const FREE_ENROLLED_PERSONS = 1000;
 
 const ROLLING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** Raspunsul verificarii, cu distinctia pe care un boolean o pierde — vezi refreshEntitlementAnswer. */
+export interface EntitlementAnswer {
+  /** Play a raspuns la intrebarea despre abonament. */
+  answered: boolean;
+  /** Starea valabila dupa verificare: raspunsul lui Play, sau cache-ul cand Play a tacut. */
+  active: boolean;
+}
+
 /**
  * Reintreaba Google Play si actualizeaza cache-ul local. De apelat la pornire si
  * dupa o cumparare reusita.
@@ -98,9 +106,14 @@ const ROLLING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
  * Scrie numai dupa un raspuns explicit din Play. O problema temporara de retea
  * sau de Play Services nu este un raspuns „neabonat” si nu are voie sa schimbe
  * cache-ul local al utilizatorului.
+ *
+ * Distinctia `answered` conteaza pentru cine trebuie sa-i spuna omului ce s-a
+ * intamplat (restaurarea din ecranul Premium): „Play n-a raspuns” si „Play a
+ * raspuns ca nu ai nimic” sunt propozitii diferite, iar a le amesteca il poate
+ * trimite pe un cumparator sa plateasca a doua oara.
  */
-export async function refreshEntitlement(): Promise<boolean> {
-  if (!isBillingAvailable()) return isPremium();
+export async function refreshEntitlementAnswer(): Promise<EntitlementAnswer> {
+  if (!isBillingAvailable()) return { answered: false, active: isPremium() };
   const [statusAnswer, priceAnswer] = await Promise.all([queryPremiumStatusAnswer(), queryPremiumPriceAnswer()]);
   const before = { premium: isPremium(), purchasable: isPurchasable(), locked: isPremiumFeatureLocked() };
   try {
@@ -136,7 +149,12 @@ export async function refreshEntitlement(): Promise<boolean> {
   ) {
     notifyEntitlementChanged();
   }
-  return statusAnswer.answered ? statusAnswer.active : isPremium();
+  return { answered: statusAnswer.answered, active: statusAnswer.answered ? statusAnswer.active : isPremium() };
+}
+
+/** Varianta simpla: doar starea, pentru apelantii carora nu le pasa de ce n-a raspuns Play. */
+export async function refreshEntitlement(): Promise<boolean> {
+  return (await refreshEntitlementAnswer()).active;
 }
 
 /**
