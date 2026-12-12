@@ -3849,6 +3849,7 @@ export const ro = {
   'lx.models.doneNotice': "Gata: am analizat {count} poze cu AI-ul. Încearcă să cauți în cuvinte, de ex. „copii la mare”.",
   'lx.hero.weekBest': "Cele mai frumoase ale săptămânii",
   'lx.hero.count': "{count} poze",
+    'lx.clean.review.title': 'De verificat',
     'lx.rc.dayPhoto': 'poza zilei',
   'lx.rc.todayNew.one': 'O poză nouă.',
   'lx.rc.todayNew': '{count} de poze noi.',
