@@ -198,7 +198,7 @@ export function TodayScreen() {
             : tr('lx.today.unsureSub', { seconds: Math.max(10, today.waiting.length * 4) })}</span>
         </div>
         <div className="lx-decide-actions">
-          <button className="lx-btn primary" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
+          <button className="lx-btn ghost" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
           <button className="lx-btn ghost" onClick={() => void (async () => {
             const ids = today.waiting.filter(p => p.status === 'review').map(p => p.id);
             const st = useStore.getState();
@@ -265,7 +265,7 @@ export function TodayScreen() {
           <div className="lx-hero-text">
             <h1 className="lx-h1">{tr(plural(waitingInGallery, 'lx.today.new.one', 'lx.today.new'), { count: waitingInGallery })}</h1>
             <p className="lx-sub">{tr('lx.today.newSub')}</p>
-            <button className="lx-btn primary" onClick={() => void sortToday()}>{tr('lx.today.letAi')}</button>
+            <button className="lx-btn ghost" onClick={() => void sortToday()}>{tr('lx.today.letAi')}</button>
           </div>
         ) : today && today.photos.length > 0 && today.photos.length === today.aside.length ? (
           // Azi doar capturi de ecran/documente: „Din 27 de poze, am ales 0” părea o greșeală
@@ -274,7 +274,7 @@ export function TodayScreen() {
           <div className="lx-hero-text">
             <h1 className="lx-h1">{tr('lx.today.onlyAside', { count: today.aside.length })}</h1>
             <p className="lx-sub">{tr('lx.today.onlyAsideSub')}</p>
-            <button className="lx-btn primary" onClick={() => { setTab('days'); setGalleryView('aside'); }}>
+            <button className="lx-btn ghost" onClick={() => { setTab('days'); setGalleryView('aside'); }}>
               {tr('lx.days.view.aside')} ›
             </button>
           </div>
@@ -304,8 +304,9 @@ export function TodayScreen() {
           <div className="lx-hero-text">
             <h1 className="lx-h1">{tr('lx.today.empty')}</h1>
             <p className="lx-sub">{tr('lx.today.emptySub')}</p>
-            {/* Cu poza zilei deasupra, butonul ei e cel principal: aici unul discret. */}
-            <button className={heroShown ? 'lx-btn ghost' : 'lx-btn primary'} onClick={() => void (isNativeMediaLibraryAvailable() ? sortToday() : pick())}>
+            {/* Un singur buton principal pe ecran: pastila din poza zilei (redesign C).
+                Aici, mereu secundar — și fără poza zilei, ecranul rămâne fără principal. */}
+            <button className="lx-btn ghost" onClick={() => void (isNativeMediaLibraryAvailable() ? sortToday() : pick())}>
               {tr(isNativeMediaLibraryAvailable() ? 'lx.today.checkGallery' : 'lx.addPhotos')}
             </button>
           </div>
@@ -327,7 +328,7 @@ export function TodayScreen() {
           <b>{tr('lx.trainPause.title', { count: reader.done })}</b>
           <span>{tr('lx.trainPause.sub', { left: reader.total - reader.done })}</span>
           <div className="lx-train-pause-actions">
-            <button className="lx-btn primary" onClick={openTasteQuiz}>{tr('lx.brain.train')}</button>
+            <button className="lx-btn ghost" onClick={openTasteQuiz}>{tr('lx.brain.train')}</button>
             <button className="lx-btn ghost small" onClick={continueWithoutTraining}>{tr('lx.trainPause.skip')}</button>
           </div>
         </section>
@@ -373,7 +374,7 @@ export function TodayScreen() {
             </div>
           )}
           <div className="lx-decide-actions">
-            <button className="lx-btn primary" onClick={() => { setReaderResult(null); setTab('days'); }}>{tr('lx.reader.see')}</button>
+            <button className="lx-btn ghost" onClick={() => { setReaderResult(null); setTab('days'); }}>{tr('lx.reader.see')}</button>
             {readOffer && <button className="lx-btn ghost" onClick={() => { setPaywallContext(readOffer.text); gatePremium('acceptAll'); }}>{tr('lx.feed.proGo')}</button>}
           </div>
         </section>
@@ -387,7 +388,7 @@ export function TodayScreen() {
           <b>{tr('lx.auto.title', { kept: autoResult.kept, added: autoResult.added })}</b>
           <span>{tr(autoResult.waiting ? 'lx.auto.waiting' : 'lx.auto.done', { count: autoResult.waiting })}</span>
           <div className="lx-decide-actions">
-            <button className="lx-btn primary" onClick={() => { setAutoResult(null); setTab('days'); setOpenDay(todayStart); }}>{tr('lx.auto.see')}</button>
+            <button className="lx-btn ghost" onClick={() => { setAutoResult(null); setTab('days'); setOpenDay(todayStart); }}>{tr('lx.auto.see')}</button>
             {today && today.waiting.length > 0 && (
               <button className="lx-btn ghost" onClick={() => { setAutoResult(null); openSort(today.waiting.map(p => p.id), tr('lx.sort.today')); }}>{tr('lx.today.check')}</button>
             )}
@@ -423,7 +424,7 @@ export function TodayScreen() {
             <span>{tr('lx.minute.sub', { count: minute.ids.length, left: minute.left })}</span>
           </div>
           <div className="lx-decide-actions">
-            <button className="lx-btn primary" onClick={() => openSort(minute.ids, tr('lx.minute.title'))}>{tr('lx.minute.go')}</button>
+            <button className="lx-btn ghost" onClick={() => openSort(minute.ids, tr('lx.minute.title'))}>{tr('lx.minute.go')}</button>
           </div>
         </section>
       )}
@@ -637,7 +638,7 @@ function ReaderStopped() {
       <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
       <b>{tr('lx.reader.stopped')}</b>
       <div className="lx-reader-actions">
-        <button className="lx-btn primary small" onClick={() => { void resumeGalleryReader(); bump(x => x + 1); }}>▶ {tr('lx.reader.resume')}</button>
+        <button className="lx-btn ghost small" onClick={() => { void resumeGalleryReader(); bump(x => x + 1); }}>▶ {tr('lx.reader.resume')}</button>
       </div>
     </section>
   );
@@ -662,7 +663,7 @@ function BatteryHint() {
   // Un buton adevărat, ca la notificări (cerut), nu un rând de text de urmat.
   return (
     <div className="lx-battery-ask">
-      <button className="lx-btn primary small wide" onClick={() => void openBatterySettings()}>⚡ {tr('lx.reader.batteryBtn')}</button>
+      <button className="lx-btn ghost small wide" onClick={() => void openBatterySettings()}>⚡ {tr('lx.reader.batteryBtn')}</button>
       <small>{tr('lx.reader.batteryHow')}</small>
     </div>
   );
@@ -795,7 +796,7 @@ function EnginesWaitCard() {
       <GalleryGlimpse />
       {stuck && (
         <div className="lx-train-pause-actions">
-          <button className="lx-btn primary small" onClick={() => retry(models.phase === 'metered')}>{tr(models.phase === 'metered' ? 'lx.enginesWait.useData' : 'lx.enginesWait.retry')}</button>
+          <button className="lx-btn ghost small" onClick={() => retry(models.phase === 'metered')}>{tr(models.phase === 'metered' ? 'lx.enginesWait.useData' : 'lx.enginesWait.retry')}</button>
           <button className="lx-btn ghost small" onClick={go}>{tr('lx.enginesWait.skip')}</button>
         </div>
       )}
@@ -868,7 +869,7 @@ function MorningReportCard() {
         </div>
       )}
       <div className="lx-decide-actions">
-        {report.waiting.length > 0 && <button className="lx-btn primary" onClick={() => { close(); lx.openSort(report.waiting.map(p => p.id), tr('lx.morning.eyebrow')); }}>{tr('lx.morning.check', { count: report.waiting.length })}</button>}
+        {report.waiting.length > 0 && <button className="lx-btn ghost" onClick={() => { close(); lx.openSort(report.waiting.map(p => p.id), tr('lx.morning.eyebrow')); }}>{tr('lx.morning.check', { count: report.waiting.length })}</button>}
         {report.kept.length > 0 && <button className="lx-btn ghost" onClick={() => lx.openViewer(report.kept.map(p => p.id), 0)}>{tr('lx.morning.see')}</button>}
       </div>
       {premiumLocked && report.waiting.length >= 5 && (
@@ -917,7 +918,7 @@ function PaymentIssueCard() {
       <b>{tr('lx.payIssue.title')}</b>
       <span>{tr('lx.payIssue.sub')}</span>
       <div className="lx-decide-actions">
-        <a className="lx-btn primary" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.payIssue.fix')}</a>
+        <a className="lx-btn ghost" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.payIssue.fix')}</a>
       </div>
     </section>
   );

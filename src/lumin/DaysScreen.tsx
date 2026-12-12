@@ -739,7 +739,7 @@ function SortAllButton({ count, small }: { count?: number; small?: boolean }) {
   // Același cititor ca la pornire: pe bucăți, fără toată galeria în memorie.
   const run = () => void readWholeGallery(true).then(() => decideRestIfAllowed('library'));
   return (
-    <button className={small ? 'lx-btn primary small' : 'lx-btn primary wide'} disabled={busy} onClick={run}>
+    <button className={small ? 'lx-btn ghost small' : 'lx-btn ghost wide'} disabled={busy} onClick={run}>
       {busy ? tr('lx.sortAll.busy') : count ? tr('lx.sortAll.count', { count }) : tr('lx.sortAll.short')}
     </button>
   );
