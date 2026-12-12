@@ -116,3 +116,41 @@ export function resolvePlan(plans: PremiumPlan[], wantedId: string | null): Prem
   if (plans.length === 0) return null;
   return plans.find(p => p.id === wantedId) ?? plans.find(p => p.id === defaultPlanId(plans)) ?? null;
 }
+
+/**
+ * Oferta de trecere de plan, cand exista una: planul oferit si cum il
+ * inlocuieste Play pe cel curent.
+ *
+ * `with-time-proration` e politica nativa pentru trecerea spre anual
+ * (BillingPlugin.launchSubscription): inlocuire imediata, cu zilele ramase
+ * din luna deja platita scazute din pretul anului — diferenta o calculeaza
+ * Google Play, nu aplicatia, si textul de pe ecran are voie sa spuna doar
+ * atat. Trecerea inversa (anual → lunar) NU se ofera aici: acolo politica
+ * nativa e amanata (DEFERRED, la sfarsitul anului platit), iar a o prezenta
+ * ca pe acelasi buton ar amesteca doua promisiuni diferite intr-una singura.
+ */
+export interface PlanSwitchOffer {
+  /** Planul spre care se face trecerea (anualul). */
+  plan: PremiumPlan;
+  /** Politica de inlocuire pe care o aplica Play la trecere. */
+  replacement: 'with-time-proration';
+}
+
+/**
+ * Se ofera trecerea pe anual — si cui.
+ *
+ * Doar abonatului LUNAR activ, si doar cand anualul chiar se poate cumpara
+ * acum (e in lista primita de la Play). Orice alt raspuns e null:
+ *  - anual activ: n-are unde trece;
+ *  - Pro pe viata sau alt produs: nu e abonament lunar, n-are ce inlocui;
+ *  - `activeProductId: null` (neabonat, sau planul activ necunoscut — vezi
+ *    queryActiveProductAnswer): fluxul normal de cumparare, fara inlocuire.
+ *    Un null ambiguu nu se ghiceste in „probabil lunar”: o oferta de trecere
+ *    aratata cui nu trebuie e mai rea decat una care lipseste.
+ */
+export function planSwitchOffer(activeProductId: string | null, plans: PremiumPlan[]): PlanSwitchOffer | null {
+  if (activeProductId !== MONTHLY_PLAN_ID) return null;
+  const yearly = plans.find(p => p.id === YEARLY_PLAN_ID);
+  if (!yearly) return null;
+  return { plan: yearly, replacement: 'with-time-proration' };
+}

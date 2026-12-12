@@ -297,6 +297,65 @@ export async function parseBackupFile(file: File): Promise<BackupData> {
   return parsed as BackupData;
 }
 
+/**
+ * Inventarul unei copii de siguranță (val 4, E1): ce conține fișierul, în
+ * numere — ca omul să vadă la export și la restaurare CE călătorește, nu doar
+ * „copie salvată / copie restaurată". Funcție PURĂ: fără efecte secundare,
+ * fără citiri din baza de date, fără excepții.
+ */
+export interface BackupInventory {
+  /**
+   * Poze cu decizie în fișier (lungimea `photoDecisions`). Fișierul NU conține
+   * pozele însele, ci decizia omului pentru fiecare poză (status/rating) —
+   * textul de afișare trebuie să spună asta, nu „N poze salvate".
+   */
+  photos: number;
+  /**
+   * Fețe corectate de om, numărate INDIVIDUAL: suma listelor `faces` din
+   * `faceCorrections`. O intrare `faceCorrections` e per-poza și poate ține
+   * mai multe fețe; ce a corectat omul e fața, nu poza — deci numărul onest
+   * e suma, nu numărul de intrări.
+   */
+  faceCorrections: number;
+  /** Colecții ale omului (intrări `collections`). */
+  collections: number;
+  /** Rânduri din jurnalul AI (intrări `aiJournal`). */
+  aiJournal: number;
+  /** Intrări în coș (intrări `trashed`). */
+  trashed: number;
+}
+
+/**
+ * Numără secțiunile unui obiect de backup. Primește FORMA COMUNĂ a celor două
+ * capete: obiectul construit de `buildBackup()` (la export) și obiectul parsat
+ * de `parseBackupFile()` (la restaurare) sunt ambele `BackupData` — verificat:
+ * singura diferență e că `buildBackup` OMITE secțiunile v3 goale, iar la
+ * parsare secțiunile absente (v1/v2, sau v3 parțial) sunt `undefined`. Ambele
+ * cazuri înseamnă același lucru aici: 0.
+ *
+ * Parametrul e `unknown` intenționat: inventarul e funcție de AFIȘARE, nu de
+ * validare — validarea e treaba lui `parseBackupFile` (care aruncă pe fișiere
+ * nerecunoscute înainte ca restaurarea să înceapă). Un obiect stricat (null,
+ * secțiune care nu e listă, intrare fără `faces`) numără 0 pe partea stricată
+ * și nu aruncă niciodată: un text de inventar n-are voie să oprească un export
+ * sau o restaurare care altfel ar reuși.
+ */
+export function backupInventory(data: unknown): BackupInventory {
+  const d = (data && typeof data === 'object' ? data : {}) as Partial<BackupData>;
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  let faces = 0;
+  for (const entry of list(d.faceCorrections)) {
+    if (entry && typeof entry === 'object') faces += list((entry as BackupFaceCorrection).faces).length;
+  }
+  return {
+    photos: list(d.photoDecisions).length,
+    faceCorrections: faces,
+    collections: list(d.collections).length,
+    aiJournal: list(d.aiJournal).length,
+    trashed: list(d.trashed).length
+  };
+}
+
 export interface RestoreResult {
   personsRestored: number;
   modelsRestored: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findNearCopies, isChatCopyName } from './nearCopies';
+import { findNearCopies, isChatCopyName, nearCopyCertainty } from './nearCopies';
 import type { DuplicateCandidate } from './exactDuplicates';
 
 const base = '0110100111010010101101001011010010110100101101001011010010110100';
@@ -43,5 +43,40 @@ describe('copiile de pe WhatsApp', () => {
   it('o copie păstrată de om rămâne', () => {
     const sets = findNearCopies([p('orig', 'IMG_1.jpg', base, 4_000_000), p('wa', 'IMG-1-WA0001.jpg', base, 100_000, 'selected')]);
     expect(sets).toEqual([{ keepId: 'wa', copyIds: ['orig'], wastedBytes: 4_000_000 }]);
+  });
+});
+
+describe('nivelul de certitudine al copiilor apropiate', () => {
+  it('copie cu dHash identic, alta dimensiune = „sameImage" (aceeasi imagine, alt fisier)', () => {
+    const input = [p('orig', 'IMG_1.jpg', base, 4_000_000), p('wa', 'IMG-20240512-WA0007.jpg', base, 180_000)];
+    const sets = findNearCopies(input);
+    expect(sets).toHaveLength(1);
+    expect(nearCopyCertainty(sets[0], input)).toBe('sameImage');
+  });
+
+  it('copie la 2 biti distanta = „near", nu identitate', () => {
+    const input = [p('orig', 'IMG_1.jpg', base, 4_000_000), p('wa', 'IMG-20240512-WA0007.jpg', flip(base, 3, 40), 180_000)];
+    const sets = findNearCopies(input);
+    expect(sets).toHaveLength(1);
+    expect(nearCopyCertainty(sets[0], input)).toBe('near');
+    expect(nearCopyCertainty(sets[0], input)).not.toBe('identical');
+  });
+
+  it('o singura copie indepartata trage tot grupul la „near"', () => {
+    const input = [
+      p('orig', 'IMG_1.jpg', base, 4_000_000),
+      p('wa1', 'IMG-20240512-WA0001.jpg', base, 180_000),
+      p('wa2', 'IMG-20240512-WA0002.jpg', flip(base, 5), 150_000)
+    ];
+    const sets = findNearCopies(input);
+    expect(sets).toHaveLength(1);
+    expect(sets[0].copyIds.sort()).toEqual(['wa1', 'wa2']);
+    expect(nearCopyCertainty(sets[0], input)).toBe('near');
+  });
+
+  it('un membru lipsa din candidati = „near"', () => {
+    const input = [p('orig', 'IMG_1.jpg', base, 4_000_000), p('wa', 'IMG-20240512-WA0007.jpg', base, 180_000)];
+    const sets = findNearCopies(input);
+    expect(nearCopyCertainty(sets[0], [input[0]])).toBe('near');
   });
 });

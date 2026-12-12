@@ -140,3 +140,50 @@ export function summariseDuplicates(sets: DuplicateSet[]): DuplicateSummary {
 export function allDuplicateIds(sets: DuplicateSet[]): string[] {
   return sets.flatMap(s => s.duplicateIds);
 }
+
+/**
+ * Nivelul de certitudine al unui grup de duplicate: cât de siguri suntem că
+ * pozele propuse spre scoatere sunt aceeași poză cu cea care rămâne. Se
+ * calculează doar din semnalele care există deja pe candidați (amprenta
+ * SHA-256, amprenta perceptuală dHash, dimensiunea) — niciun semnal nou.
+ *
+ * - „identical": fiecare poză din grup are amprenta SHA-256 și toate sunt
+ *   egale — același fișier, dovedit criptografic. Doar nivelul ăsta intră
+ *   în curățenia dintr-o atingere.
+ * - „sameImage": aceeași imagine — dHash identic cu al pozei păstrate —
+ *   dar fișierul nu e dovedit identic: fie amprenta SHA-256 lipsește
+ *   (gruparea pe dHash + dimensiune), fie fișierele diferă ca dimensiune
+ *   (aceeași poză recomprimată sau la altă rezoluție). Cere privirea omului.
+ * - „near": asemănare mare, dar nu identitate (dHash apropiat, nu egal),
+ *   sau semnale lipsă. Cere privirea omului.
+ */
+export type DuplicateCertainty = 'identical' | 'sameImage' | 'near';
+
+/**
+ * Certitudinea unui grup de copii identice, față de candidații din care a
+ * fost construit. Orice membru care nu se rezolvă în lista de candidați
+ * trage nivelul în jos: un necunoscut nu se afirmă, mai ales când afirmația
+ * duce la ștergere.
+ */
+export function duplicateCertainty(set: DuplicateSet, candidates: readonly DuplicateCandidate[]): DuplicateCertainty {
+  const byId = new Map(candidates.map(c => [c.id, c]));
+  const keeper = byId.get(set.keepId);
+  if (!keeper || set.duplicateIds.length === 0) return 'near';
+  const copies = set.duplicateIds.map(id => byId.get(id));
+  if (copies.some(c => !c)) return 'near';
+  const resolved = copies as DuplicateCandidate[];
+  // Același fișier, dovedit: fiecare poză are amprenta și toate sunt egale.
+  if (keeper.sha256 && resolved.every(c => c.sha256 === keeper.sha256)) return 'identical';
+  // Aceeași imagine, fără dovada de fișier: amprenta perceptuală e identică.
+  if (keeper.dHash && resolved.every(c => c.dHash === keeper.dHash)) return 'sameImage';
+  return 'near';
+}
+
+/**
+ * Doar grupurile dovedite identice (SHA-256), pentru curățenia dintr-o
+ * atingere. Grupurile „sameImage" și „near" nu trec filtrul: ele cer
+ * privirea omului înainte de orice ștergere.
+ */
+export function identicalDuplicateSets(sets: readonly DuplicateSet[], candidates: readonly DuplicateCandidate[]): DuplicateSet[] {
+  return sets.filter(s => duplicateCertainty(s, candidates) === 'identical');
+}

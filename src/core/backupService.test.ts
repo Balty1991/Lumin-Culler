@@ -6,7 +6,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, type PhotoRecord } from './db';
-import { buildBackup, restoreBackup, type BackupData } from './backupService';
+import { backupInventory, buildBackup, restoreBackup, type BackupData } from './backupService';
 import { readStoredTheme } from '../state/theme';
 import { readStoredPalette } from '../state/palette';
 import { readCullingStrictness } from '../state/cullingStrictness';
@@ -334,6 +334,82 @@ describe('backup v3 — corecții de fețe, colecții, jurnal, coș', () => {
     expect(again.collectionsRestored).toBe(0);
     expect(await db.aiJournal.count()).toBe(1);
     expect(await db.collections.count()).toBe(1);
+  });
+
+  it('backupInventory numără exact un backup v3 complet (forma parsată, ca la restaurare)', () => {
+    const data = makeBackup({
+      version: 3,
+      photoDecisions: [
+        { fileName: 'a.jpg', capturedAt: 1, status: 'selected' },
+        { fileName: 'b.jpg', capturedAt: 2, status: 'rejected' },
+        { fileName: 'c.jpg', capturedAt: 3, status: 'review' }
+      ],
+      // fețele se numără individual: 2 + 1 = 3, nu 2 intrări
+      faceCorrections: [
+        { fileName: 'a.jpg', capturedAt: 1, faces: [{ faceIndex: 0, personId: 'a1' }, { faceIndex: 1, notPersonIds: ['a1'] }] },
+        { fileName: 'b.jpg', capturedAt: 2, faces: [{ faceIndex: 0, personName: 'Ami' }] }
+      ],
+      collections: [
+        { name: 'Vacanță', createdAt: 500, members: [{ fileName: 'a.jpg', capturedAt: 1 }] },
+        { name: 'Familie', createdAt: 600, members: [] }
+      ],
+      aiJournal: [
+        { at: 700, kind: 'series', count: 5, changed: 4 },
+        { at: 701, kind: 'redecide' },
+        { at: 702, kind: 'series', count: 2, changed: 1 },
+        { at: 703, kind: 'redecide' }
+      ],
+      trashed: [{ uri: 'file:///x.jpg', at: 800 }]
+    });
+    expect(backupInventory(data)).toEqual({
+      photos: 3, faceCorrections: 3, collections: 2, aiJournal: 4, trashed: 1
+    });
+  });
+
+  it('backupInventory dă aceleași numere pe obiectul construit la export (buildBackup + drum JSON)', async () => {
+    await db.photos.put(makePhoto({ id: 'p1', fileName: 'IMG_0001.jpg', capturedAt: 1000, status: 'selected' }));
+    await db.analyses.put({
+      photoId: 'p1', faces: [face({ personId: 'a1', personName: 'Ami' }), face({ notPersonIds: ['a1'] }), face()],
+      faceCount: 3, knownFaceCount: 1, strangerCount: 2, bestSmile: 0.5, allEyesOpen: true,
+      sharpness: 0.5, exposure: 0.5, sceneType: 'group', aiScore: 0.5, analyzedAt: 1
+    });
+    await db.collections.put({ id: 'c1', name: 'Vacanță', createdAt: 500, memberIds: ['p1'] });
+    await db.aiJournal.add({ at: 700, kind: 'series', count: 5, changed: 4 });
+    await db.trashed.put({ uri: 'file:///x.jpg', at: 800, capturedAt: 900 });
+
+    const built = await buildBackup();
+    // forma de la export și forma parsată la restaurare trebuie să numere la fel
+    const parsed = JSON.parse(JSON.stringify(built)) as BackupData;
+    const expected = { photos: 1, faceCorrections: 2, collections: 1, aiJournal: 1, trashed: 1 };
+    expect(backupInventory(built)).toEqual(expected);
+    expect(backupInventory(parsed)).toEqual(expected);
+  });
+
+  it('backupInventory pe un backup v1 (fără secțiunile noi): zerouri pe ele, fără eroare', () => {
+    const v1 = {
+      version: 1, exportedAt: 100,
+      persons: [{ id: 'a1', name: 'Ami', embeddings: [[1]], updatedAt: 1 }],
+      contextModels: [],
+      photoDecisions: [{ fileName: 'a.jpg', capturedAt: 1, status: 'selected' }]
+    } as BackupData;
+    expect(backupInventory(v1)).toEqual({
+      photos: 1, faceCorrections: 0, collections: 0, aiJournal: 0, trashed: 0
+    });
+  });
+
+  it('backupInventory pe obiect gol/stricat: nu aruncă, numără 0 pe partea stricată', () => {
+    const zero = { photos: 0, faceCorrections: 0, collections: 0, aiJournal: 0, trashed: 0 };
+    expect(backupInventory(null)).toEqual(zero);
+    expect(backupInventory(undefined)).toEqual(zero);
+    expect(backupInventory(42)).toEqual(zero);
+    expect(backupInventory('nu e backup')).toEqual(zero);
+    expect(backupInventory({})).toEqual(zero);
+    // secțiuni cu tip greșit (fișier editat de om, ocolind parseBackupFile): 0, nu excepție
+    expect(backupInventory({ photoDecisions: 'trei', collections: 7, aiJournal: null, trashed: {} })).toEqual(zero);
+    // intrări de corecții fără lista de fețe: contribuie 0; cea validă numără
+    expect(backupInventory({
+      faceCorrections: [{ fileName: 'a.jpg', faces: 'nu' }, null, { fileName: 'b.jpg', faces: [{ faceIndex: 0 }] }]
+    })).toEqual({ ...zero, faceCorrections: 1 });
   });
 
   it('înregistrările v3 stricate sunt sărite, restul se restaurează', async () => {

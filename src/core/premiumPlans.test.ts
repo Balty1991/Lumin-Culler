@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan,
+  annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan, planSwitchOffer,
   MIN_SAVINGS_PERCENT, MONTHLY_PLAN_ID, YEARLY_PLAN_ID
 } from './premiumPlans';
 import type { PremiumPlan } from './billing';
@@ -108,5 +108,41 @@ describe('resolvePlan', () => {
 
   it('fara planuri, intoarce null in loc sa ghiceasca', () => {
     expect(resolvePlan([], YEARLY_PLAN_ID)).toBeNull();
+  });
+});
+
+/**
+ * Trecerea de pe lunar pe anual: cui i se ofera si cu ce politica de
+ * inlocuire. O oferta gresita aici inseamna un buton de plata aratat unui om
+ * care are deja planul (anual, Pro pe viata) sau o inlocuire promisa unui
+ * neabonat, care n-are ce inlocui.
+ */
+describe('planSwitchOffer', () => {
+  it('abonatului lunar activ ii ofera anualul, cu inlocuire cu proratare', () => {
+    expect(planSwitchOffer(MONTHLY_PLAN_ID, [LUNAR, ANUAL])).toEqual({
+      plan: ANUAL,
+      replacement: 'with-time-proration'
+    });
+  });
+
+  it('abonatului anual nu-i ofera nimic — n-are unde trece', () => {
+    expect(planSwitchOffer(YEARLY_PLAN_ID, [LUNAR, ANUAL])).toBeNull();
+  });
+
+  it('neabonatului nu-i ofera nicio trecere: ramane fluxul normal de cumparare, fara inlocuire', () => {
+    expect(planSwitchOffer(null, [LUNAR, ANUAL])).toBeNull();
+  });
+
+  it('cumparatorului de Pro pe viata nu-i ofera nimic — n-are abonament de inlocuit', () => {
+    expect(planSwitchOffer('cherrypic_pro_forever', [LUNAR, ANUAL])).toBeNull();
+  });
+
+  it('unui produs necunoscut nu-i ofera nimic, in loc sa ghiceasca', () => {
+    expect(planSwitchOffer('alt_produs', [LUNAR, ANUAL])).toBeNull();
+  });
+
+  it('lunar activ, dar anualul nu e cumparabil acum (lipseste din raspunsul lui Play): nicio oferta', () => {
+    expect(planSwitchOffer(MONTHLY_PLAN_ID, [LUNAR])).toBeNull();
+    expect(planSwitchOffer(MONTHLY_PLAN_ID, [])).toBeNull();
   });
 });
