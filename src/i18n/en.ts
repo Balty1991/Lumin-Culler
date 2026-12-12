@@ -3763,6 +3763,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.models.doneNotice': "Done: {count} photos analyzed by the AI. Try searching in words, e.g. “kids at the beach”.",
   'lx.hero.weekBest': "Best of the week",
   'lx.hero.count': "{count} photos",
+    'lx.clean.review.title': 'To review',
     'lx.rc.dayPhoto': 'photo of the day',
   'lx.rc.todayNew.one': 'One new photo.',
   'lx.rc.todayNew': '{count} new photos.',
