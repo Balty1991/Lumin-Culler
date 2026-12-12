@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
+import { intlTag } from '../i18n';
 import { FaceThumb as FaceCropThumb } from './FaceThumb';
 import type { FaceCluster } from '../core/faceClustering';
 import { usePeopleFaces, rememberPersonFace, type LooseFace } from './faces';
@@ -31,6 +32,10 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
   const [picked, setPicked] = useState<Map<string, LooseFace>>(new Map());
   const faceVersion = useLx(s => s.faceVersion);
   const faceProgress = useLx(s => s.faceProgress);
+  const locale = useStore(s => s.locale);
+  // Data pozei fiecărei fețe: numele accesibil al butoanelor de ales fețe (n-au niciun text,
+  // doar fața). Citit din store la randare, fără abonare nouă (fețele se regrupează oricum rar).
+  const photoDates = useMemo(() => new Map(useStore.getState().photos.map(p => [p.id, p.capturedAt ?? p.importedAt])), [faceVersion, refresh]);
   const { people, unknown, loose } = usePeopleFaces(persons, faceVersion + refresh * 1e6);
   const groups = readPersonGroups();
   const [group, setGroup] = useState<PersonGroup | null>(null);
@@ -130,9 +135,10 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
           <div className="lx-faces small">
             {loose.map(f => (
               <button key={key(f)} className={picked.has(key(f)) ? 'lx-face pick on' : 'lx-face pick'} disabled={busy}
-                onClick={() => toggle(f)} aria-pressed={picked.has(key(f))}>
+                onClick={() => toggle(f)} aria-pressed={picked.has(key(f))}
+                aria-label={photoDates.get(f.photoId) ? new Date(photoDates.get(f.photoId)!).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' }) : undefined}>
                 <FaceCropThumb photoId={f.photoId} box={f.box} size={64} className="lx-face-img" />
-                {picked.has(key(f)) && <span className="lx-face-check">✓</span>}
+                {picked.has(key(f)) && <span className="lx-face-check" aria-hidden="true">✓</span>}
               </button>
             ))}
           </div>

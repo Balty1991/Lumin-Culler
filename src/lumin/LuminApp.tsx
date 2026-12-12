@@ -557,12 +557,12 @@ export function LuminApp() {
 
         {/* O completare mică (pozele noi de azi) se face în liniște, fără bulină peste titlu. */}
         {reader && reader.paused !== 'import' ? (tab !== 'today' && reader.total > 30 && (
-          <button className="lx-busy-pill" onClick={() => setTab('today')}>
+          <button className="lx-busy-pill" onClick={() => setTab('today')} aria-live="polite">
             <Orb mood="think" size={20} />
             {tr(readerYielding ? 'lx.reader.pillPaused' : 'lx.reader.pill', { done: reader.done, total: reader.total })}
           </button>
         )) : busy && tab !== 'today' && progress && (
-          <button className="lx-busy-pill" onClick={() => setTab('today')}>
+          <button className="lx-busy-pill" onClick={() => setTab('today')} aria-live="polite">
             <Orb mood="think" size={20} />
             {tr('lx.today.progress', { done: progress.done, total: progress.total })}
           </button>

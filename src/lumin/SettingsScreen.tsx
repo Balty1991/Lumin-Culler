@@ -3,7 +3,7 @@ import { readTextScale, setTextScale, TEXT_SCALES, type TextScale } from './text
 import { usePacedPhotos } from './useLxPhotos';
 import { DEV_UNLIMITED_KEY, devUnlimited, devUnlimitedAvailable } from '../core/entitlement';
 import { Capacitor } from '@capacitor/core';
-import { OFFERED_LOCALES } from '../i18n';
+import { OFFERED_LOCALES, intlTag } from '../i18n';
 import { Share } from '@capacitor/share';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { buildErrorReport, readErrorLog } from '../core/errorLog';
@@ -11,6 +11,7 @@ import { countLessons } from './trainingGate';
 import { cloudEnabled } from './cloud';
 import { readerStopped } from './galleryReader';
 import { PrivatePhotosRow } from './PrivatePhotos';
+import { FaceEvalCard } from './FaceEvalCard';
 import { AutoArchiveRow } from './ArchiveView';
 import { AutonomyPicker } from './TwinParts';
 import { useStore } from '../state/store';
@@ -25,6 +26,7 @@ import { downloadAllEngines, enginesFor, downloadEngine, engineReady, refreshEng
 import { useTr } from './context';
 import { useEffect, useState } from 'react';
 import { LicensesSheet } from './LicensesSheet';
+import { readFreeCleanupStatus } from './freeCleanupStatus';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
 import { autoBackupAvailable, autoBackupOn, lastAutoBackupAt, readAutoBackupFile, setAutoBackup } from './autoBackup';
 import { canMakePhoneAlbums, organizeKeptByMonth, organizeKeptByPeople, peopleAlbumsAuto, setPeopleAlbumsAuto, syncPeopleAlbums } from './phoneAlbums';
@@ -68,6 +70,9 @@ export function SettingsScreen() {
   const setTheme = useStore(s => s.setTheme);
   const premium = useStore(s => s.premium);
   const setPremiumOpen = useStore(s => s.setPremiumOpen);
+  // Starea curățeniei gratuite a lunii, citită o dată la deschiderea ecranului
+  // (rândul de sub cardul Pro; pentru abonați poarta gratuită nu se aplică).
+  const [freeCleanup] = useState(() => readFreeCleanupStatus());
   const clearAll = useStore(s => s.clearAll);
   const askConfirm = useStore(s => s.askConfirm);
   const photos = usePacedPhotos();
@@ -146,6 +151,15 @@ export function SettingsScreen() {
         </div>
         <span className="lx-chev" aria-hidden="true">›</span>
       </button>
+      {/* Starea gratuită, spusă pe față lângă abonament: omul vede ce mai are
+          gratuit luna asta și când se reface, fără să ajungă întâi la poartă. */}
+      {!premium && (
+        <p className="lx-hint">
+          {freeCleanup.state === 'used'
+            ? tr('lx.settings.freeCleanupUsed', { date: freeCleanup.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }) })
+            : tr('lx.settings.freeCleanupAvailable')}
+        </p>
+      )}
       <section className="lx-group">
         <h2>{tr('lx.settings.look')}</h2>
         <PaletteRow />
@@ -229,6 +243,9 @@ export function SettingsScreen() {
       </section>
       {licOpen && <LicensesSheet onClose={() => setLicOpen(false)} />}
       {devUnlimitedAvailable && <PaywallDiag />}
+      {/* Evaluarea fețelor din corecturile omului (val 4): tot în Diagnostic, aceeași
+          poartă ca PaywallDiag — date locale, nu pleacă nicăieri. */}
+      {devUnlimitedAvailable && <FaceEvalCard />}
 
       <p className="lx-foot">{tr('lx.settings.privacy')}<br />Cherrypic · {__APP_VERSION__} · {__BUILD_ID__}</p>
     </div>

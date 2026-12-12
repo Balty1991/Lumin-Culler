@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTr } from './context';
 import { useStore } from '../state/store';
 import { useLx } from './lxStore';
@@ -8,6 +8,7 @@ import {
   computeShadowProposals, pruneShadowProposals, readShadowState, recordShadowVerdict, shadowProgress,
   writeShadowState, type ShadowCategory, type ShadowState
 } from '../core/shadowMode';
+import { applyAutonomousDecisions, isAutonomyOn, setAutonomy } from '../core/autonomy';
 
 /**
  * lumin/ShadowMode.tsx
@@ -28,11 +29,21 @@ export function ShadowMode() {
   const [stored, setState] = useState<ShadowState>(() => readShadowState());
   // Propunerile cu poze șterse între timp nu se mai arată (și nu primesc verdict).
   const state = useMemo(() => pruneShadowProposals(stored, new Set(photoIds.map(p => p.id))), [stored, photoIds]);
+  // Autonomia (F2.3): starea comutatoarelor se citește o dată, la montare;
+  // schimbarea omului se scrie imediat prin setAutonomy și se vede pe loc.
+  const [autoOn, setAutoOn] = useState<Record<ShadowCategory, boolean>>(() => ({
+    exactDuplicates: isAutonomyOn('exactDuplicates'),
+    oldScreenshots: isAutonomyOn('oldScreenshots')
+  }));
 
   useEffect(() => {
     let alive = true;
     const now = Date.now();
-    if (now - stored.lastRunAt < RECOMPUTE_MS) return;
+    if (now - stored.lastRunAt < RECOMPUTE_MS) {
+      // Fără recalculare: deciziile autonome se aplică o dată per montare.
+      void applyAutonomousDecisions().catch(() => { /* autonomia nu blochează pagina */ });
+      return;
+    }
     void db.photos.toArray().then(photos => {
       if (!alive) return;
       const inputs = photos.map(p => ({
@@ -45,10 +56,17 @@ export function ShadowMode() {
         writeShadowState(next);
         return next;
       });
+      // După recalcularea propunerilor: ce e pornit ca autonom se aplică acum.
+      void applyAutonomousDecisions().catch(() => { /* autonomia nu blochează pagina */ });
     }).catch(() => { /* fără bază citibilă, secțiunea arată ce are deja */ });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const toggleAutonomy = (cat: ShadowCategory, on: boolean) => {
+    setAutonomy(cat, on);
+    setAutoOn(prev => ({ ...prev, [cat]: on }));
+  };
 
   const verdict = (id: string, agreed: boolean) => {
     setState(prev => {
@@ -93,13 +111,27 @@ export function ShadowMode() {
       {CATEGORIES.map(cat => {
         const prog = shadowProgress(state.stats[cat], now);
         if (!prog.decisions) return null;
+        const on = autoOn[cat];
         return (
-          <p key={cat} className="lx-sub lx-shadow-progress">
-            {prog.agreement !== null
-              ? tr('lx.shadow.progress', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions, agreement: prog.agreement })
-              : tr('lx.shadow.progressNoPct', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions })}
-            {prog.ready ? ` ${tr('lx.shadow.ready')}` : ''}
-          </p>
+          <Fragment key={cat}>
+            <p className="lx-sub lx-shadow-progress">
+              {prog.agreement !== null
+                ? tr('lx.shadow.progress', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions, agreement: prog.agreement })
+                : tr('lx.shadow.progressNoPct', { cat: tr(`lx.shadow.cat.${cat}`), days: prog.days, decisions: prog.decisions })}
+              {prog.ready ? ` ${tr('lx.shadow.ready')}` : ''}
+            </p>
+            {/* Autonomia apare DOAR pe categoriile dovedite (ready): comutator cu
+                opt-in explicit + textul care spune exact ce face și ce nu face. */}
+            {prog.ready && (
+              <>
+                <button className="lx-row button" role="switch" aria-checked={on} onClick={() => toggleAutonomy(cat, !on)}>
+                  <span><b>{tr('lx.shadow.autonomy.title', { cat: tr(`lx.shadow.cat.${cat}`) })}</b><small>{tr('lx.shadow.autonomy.rowSub')}</small></span>
+                  <span className={on ? 'lx-switch on' : 'lx-switch'} aria-hidden="true"><i /></span>
+                </button>
+                <p className="lx-sub">{tr('lx.shadow.autonomy.explains')}</p>
+              </>
+            )}
+          </Fragment>
         );
       })}
     </section>
