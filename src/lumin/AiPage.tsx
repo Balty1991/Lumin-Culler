@@ -9,22 +9,35 @@ import { readTwin } from './twin';
 
 /**
  * lumin/AiPage.tsx
- * „AI-ul tău”: pagina lui, nu o anexă la Studio (acolo stătea sub filme și colaje
- * și nu se înțelegea ce caută). Se deschide din bară, din cardul de pe Azi și din
- * Setări; „‹” duce înapoi acolo de unde ai venit. Ce ține de cât decide singur
- * stă în Setări, iar spațiul eliberat în Curățenie: aici doar ce a învățat.
- * Redesign v3: antetul mare din schiță + cardul de autonomie cu cifrele reale
- * ale gemănului (procent măsurat, hotărâri observate) — fără comutatoare
- * decorative: autonomia pe categorii vine cu pragurile ei, din foaia de parcurs.
+ * „AI-ul tău”: pagina lui, nu o anexă la Studio. Redesign v4 (schița r3
+ * aprobată): pagina de start arată doar starea (cât te cunoaște), propunerile
+ * din modul umbră și un rezumat al jurnalului; antrenamentul, fețele și
+ * memoria stau în sub-vizualizări deschise din rânduri simple, iar jurnalul
+ * complet la fel — nu toate amestecate într-o listă lungă.
  */
 export function AiPage() {
   const tr = useTr();
   const [twin] = useState(() => { try { return readTwin(); } catch { return null; } });
+  const [sub, setSub] = useState<'home' | 'brain' | 'journal'>('home');
   const back = () => {
     const { prevTab, setTab } = useLx.getState();
     setTab(prevTab === 'ai' ? 'today' : prevTab);
   };
   const pct = twin?.percent ?? null;
+
+  if (sub !== 'home') {
+    return (
+      <div className="lx-screen lx-ai-page">
+        <header className="lx-head">
+          <button className="lx-icon-btn" onClick={() => setSub('home')} aria-label={tr('lx.back')}>‹</button>
+          <span />
+          <span />
+        </header>
+        {sub === 'brain' ? <BrainScreen embedded /> : <AiJournal />}
+      </div>
+    );
+  }
+
   return (
     <div className="lx-screen lx-ai-page">
       <header className="lx-head">
@@ -53,8 +66,16 @@ export function AiPage() {
         <p className="lx-sub">{tr('lx.autonomy.redlines')}</p>
       </section>
       <ShadowMode />
-      <BrainScreen embedded />
-      <AiJournal />
+      <AiJournal limit={3} />
+      <button className="lx-card lx-navrow" onClick={() => setSub('journal')}>
+        <span>{tr('lx.ai.nav.journal')}</span><span className="lx-navrow-chev" aria-hidden="true">›</span>
+      </button>
+      <button className="lx-card lx-navrow" onClick={() => setSub('brain')}>
+        <span>{tr('lx.ai.nav.faces')}</span><span className="lx-navrow-chev" aria-hidden="true">›</span>
+      </button>
+      <button className="lx-card lx-navrow" onClick={() => setSub('brain')}>
+        <span>{tr('lx.ai.nav.learned')}</span><span className="lx-navrow-chev" aria-hidden="true">›</span>
+      </button>
     </div>
   );
 }
