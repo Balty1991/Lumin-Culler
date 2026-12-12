@@ -19,6 +19,7 @@ import { FaceCheckButton } from './FaceCheck';
 import { GrowthStrip } from './GrowthStrip';
 import { useLxActions, useTr } from './context';
 import { Thumb } from './Thumb';
+import { FaceThumb } from './FaceThumb';
 import { StoryButton } from './Story';
 import { CollageButton } from './CollageSheet';
 import { PERSON_GROUPS, readPersonGroups, setPersonGroup, type PersonGroup } from './personGroups';
@@ -69,6 +70,7 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
   const openDay = useLx(s => s.openDay);
   const setOpenDay = useLx(s => s.setOpenDay);
   const view = useLx(s => s.galleryView);
+  const setView = useLx(s => s.setGalleryView);
   // Tabul ales se aduce în vedere doar când se schimbă tabul (raportat: la fiecare
   // actualizare din import, pagina sărea înapoi sus).
   useEffect(() => {
@@ -123,6 +125,24 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
       {/* Pe perete: rândul care spune ce e ecranul, apoi căutarea; rotița stă în rândul căutării. */}
       {view === 'wall' && <p className="lx-page-sub lx-wall-intro">{tr('lx.page.days.sub')}</p>}
+      {/* Redesign v3: oamenii, primii pe perete (ca în schiță) — fețele cunoscute,
+          o atingere deschide direct pagina omului. Oamenii trăiesc în Galerie,
+          nu în bara de jos (Alin, 12 dec.). */}
+      {view === 'wall' && people.length > 0 && (
+        <div className="lx-people-strip" role="list" aria-label={tr('lx.nav.people')}>
+          {people.slice(0, 8).map(p => (
+            <button key={p.name} className="lx-person-chip" role="listitem" onClick={() => { setView('people'); setPerson(p.name); }}>
+              <FaceThumb photoId={p.photoId} box={p.box} size={56} className="lx-person-face" />
+              <span className="lx-person-chip-name">{p.name}</span>
+              <span className="lx-person-chip-count">{p.photoIds.length}</span>
+            </button>
+          ))}
+          <button className="lx-person-chip lx-person-chip-all" onClick={() => setView('people')}>
+            <span className="lx-person-face lx-person-all">→</span>
+            <span className="lx-person-chip-name">{tr('lx.people.all')}</span>
+          </button>
+        </div>
+      )}
       {view === 'wall' && <GalleryWall toolbar={<GalleryFilters when={when} setWhen={setWhen} />} actions={<>
         <button className="lx-icon-btn lx-search-add" onClick={pick} aria-label={tr('lx.addPhotos')}>+</button>
         {Capacitor.isNativePlatform() && <SortAllButton small />}
@@ -141,6 +161,12 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
 
       {view === 'months' && <MonthsView days={days} />}
 
+      {view === 'people' && (
+        <header className="lx-view-head">
+          <span className="lx-eyebrow">{tr('lx.people.eyebrow')}</span>
+          <h1 className="lx-h1">{tr('lx.people.headline')}</h1>
+        </header>
+      )}
       {view === 'people' && <ConnectionsButton />}
       {view === 'people' && <PeopleGrid onOpen={setPerson} />}
 
@@ -463,10 +489,7 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
     if (other && !newName) return;
     setBusy(true);
     try {
-      // Și fețele puse de aplicație care seamănă cu cele respinse, nu doar cele atinse
-      // (raportat: o altă fetiță blondă rămânea în albumul „Ami” după „Nu e Ami”).
-      const more = newName ? [] : await import('./faceIdentity').then(m => m.photosLikeRejected(name, [...picked])).catch(() => [] as string[]);
-      await correctPersonFaces(name, [...new Set([...picked, ...more])], newName);
+      await correctPersonFaces(name, [...picked], newName);
       useLx.getState().bumpFaces();
       setPicked(new Set());
       setEditing(false);
