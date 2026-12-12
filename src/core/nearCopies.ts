@@ -1,5 +1,5 @@
 import { hamming64 } from './dhash';
-import type { DuplicateCandidate } from './exactDuplicates';
+import type { DuplicateCandidate, DuplicateCertainty } from './exactDuplicates';
 
 /**
  * core/nearCopies.ts
@@ -68,4 +68,30 @@ export function findNearCopies(items: readonly DuplicateCandidate[]): NearCopySe
     sets.push({ keepId: keep.id, copyIds: copies.map(p => p.id).sort(), wastedBytes: copies.reduce((s, p) => s + (p.sizeBytes ?? 0), 0) });
   }
   return sets.sort((a, b) => b.wastedBytes - a.wastedBytes || a.keepId.localeCompare(b.keepId));
+}
+
+/**
+ * Nivelul de certitudine al unui grup de copii apropiate, pe aceeași scară
+ * cu duplicateCertainty (core/exactDuplicates.ts):
+ * - „identical" ar cere aceeași amprentă SHA-256 pe poza păstrată și pe
+ *   fiecare copie — practic imposibil aici, pentru că grupurile astea se
+ *   nasc tocmai din dimensiuni diferite; treapta rămâne pe scară ca
+ *   regula „doar identicele intră în curățenia dintr-o atingere" să fie
+ *   totală, fără excepții tăcute.
+ * - „sameImage": fiecare copie are dHash identic cu poza păstrată (0 biți
+ *   diferență) — aceeași imagine, alt fișier: recomprimată sau la altă
+ *   dimensiune.
+ * - „near": măcar o copie e doar aproape de păstrată (1–3 biți), sau un
+ *   membru nu se rezolvă în candidați.
+ */
+export function nearCopyCertainty(set: NearCopySet, candidates: readonly DuplicateCandidate[]): DuplicateCertainty {
+  const byId = new Map(candidates.map(c => [c.id, c]));
+  const keeper = byId.get(set.keepId);
+  if (!keeper || set.copyIds.length === 0) return 'near';
+  const copies = set.copyIds.map(id => byId.get(id));
+  if (copies.some(c => !c)) return 'near';
+  const resolved = copies as DuplicateCandidate[];
+  if (keeper.sha256 && resolved.every(c => c.sha256 === keeper.sha256)) return 'identical';
+  if (keeper.dHash && resolved.every(c => hamming64(c.dHash, keeper.dHash) === 0)) return 'sameImage';
+  return 'near';
 }

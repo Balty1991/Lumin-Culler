@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  findExactDuplicates, summariseDuplicates, allDuplicateIds, type DuplicateCandidate
+  findExactDuplicates, summariseDuplicates, allDuplicateIds,
+  duplicateCertainty, identicalDuplicateSets, type DuplicateCandidate
 } from './exactDuplicates';
 
 const p = (id: string, over: Partial<DuplicateCandidate> = {}): DuplicateCandidate => ({
@@ -133,5 +134,54 @@ describe('findExactDuplicates', () => {
       expect(sets).toHaveLength(1);
       expect(sets[0].duplicateIds.sort()).toEqual(['b', 'c']);
     });
+  });
+});
+
+describe('niveluri de certitudine', () => {
+  it('amprenta SHA-256 egala pe tot grupul = „identical"', () => {
+    const input = [p('a', { sha256: 'h1' }), p('b', { sha256: 'h1' }), p('c', { sha256: 'h1' })];
+    const sets = findExactDuplicates(input);
+    expect(sets).toHaveLength(1);
+    expect(duplicateCertainty(sets[0], input)).toBe('identical');
+  });
+
+  it('gruparea veche (dHash + dimensiune, fara amprenta) = „sameImage", NU „identical"', () => {
+    // Aici sta regula de produs: fara dovada SHA-256 nu afirmam identitate
+    // de fisier, chiar daca amprenta perceptuala si dimensiunea coincid.
+    const input = [p('a'), p('b')];
+    const sets = findExactDuplicates(input);
+    expect(duplicateCertainty(sets[0], input)).toBe('sameImage');
+  });
+
+  it('un membru cu alt dHash decat poza pastrata = „near" (grup construit de mana)', () => {
+    const input = [p('a'), p('b', { dHash: 'bbbb' })];
+    const set = { key: 'manual', keepId: 'a', duplicateIds: ['b'], wastedBytes: 1000 };
+    expect(duplicateCertainty(set, input)).toBe('near');
+  });
+
+  it('un membru care lipseste din candidati trage nivelul la „near"', () => {
+    const input = [p('a', { sha256: 'h1' }), p('b', { sha256: 'h1' })];
+    const sets = findExactDuplicates(input);
+    // „b" nu e in lista primita: nu putem dovedi nimic despre el.
+    expect(duplicateCertainty(sets[0], [input[0]])).toBe('near');
+  });
+
+  it('filtrul „doar identice" lasa numai grupul cu amprenta', () => {
+    const input = [
+      p('a', { sha256: 'h1' }), p('b', { sha256: 'h1' }),
+      p('c', { dHash: 'cccc' }), p('d', { dHash: 'cccc' })
+    ];
+    const sets = findExactDuplicates(input);
+    expect(sets).toHaveLength(2);
+    const only = identicalDuplicateSets(sets, input);
+    expect(only).toHaveLength(1);
+    expect(only[0].key).toBe('sha256:h1');
+    expect(allDuplicateIds(only)).toEqual(['b']);
+  });
+
+  it('un grup „aproape identic" NU trece filtrul pentru curatenia dintr-o atingere', () => {
+    const input = [p('a'), p('b', { dHash: 'bbbb' })];
+    const nearSet = { key: 'manual', keepId: 'a', duplicateIds: ['b'], wastedBytes: 1000 };
+    expect(identicalDuplicateSets([nearSet], input)).toEqual([]);
   });
 });
