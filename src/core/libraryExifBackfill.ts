@@ -43,9 +43,13 @@ export async function backfillLibraryExifTz(now = Date.now()): Promise<number> {
   try {
     await waitForUserIdle();
     // Tintele: poze cu data din EXIF (capturedAtExact), dar fara fusul capturii.
+    // Doar pozele care AU original in baza (restul nu se pot corecta de aici) si
+    // care n-au fost deja citite fara rezultat: altfel bugetul zilnic se consuma
+    // mereu pe aceleasi poze de la inceputul listei.
+    const withOriginal = new Set(await db.originals.toCollection().primaryKeys());
     const targets: string[] = [];
     await db.photos.each(p => {
-      if (p.capturedAtExact && p.capturedOffsetMin === undefined) targets.push(p.id);
+      if (p.capturedAtExact && p.capturedOffsetMin === undefined && !p.exifTzChecked && withOriginal.has(p.id)) targets.push(p.id);
     });
     const started = Date.now();
     for (let start = 0; start < targets.length; start += CONCURRENCY) {
@@ -56,7 +60,10 @@ export async function backfillLibraryExifTz(now = Date.now()): Promise<number> {
           if (!original) return;
           const buf = await original.blob.slice(0, SNIFF_BYTES).arrayBuffer();
           const exif = parseExif(buf);
-          if (exif.capturedOffsetMin === undefined || exif.capturedAt === undefined) return;
+          if (exif.capturedOffsetMin === undefined || exif.capturedAt === undefined) {
+            await db.photos.update(id, { exifTzChecked: true });
+            return;
+          }
           await db.photos.update(id, { capturedOffsetMin: exif.capturedOffsetMin, capturedAt: exif.capturedAt });
           done++;
         } catch { /* poza ramane cum era */ }

@@ -5,7 +5,7 @@
 // citirii, deci testul real de persistenta nu poate folosi polyfill-ul.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-interface Row { id: string; capturedAt?: number; capturedAtExact?: boolean; capturedOffsetMin?: number }
+interface Row { id: string; capturedAt?: number; capturedAtExact?: boolean; capturedOffsetMin?: number; exifTzChecked?: boolean }
 const photos = new Map<string, Row>();
 const originals = new Map<string, { photoId: string; blob: Blob }>();
 
@@ -19,7 +19,8 @@ vi.mock('./db', () => ({
       }
     },
     originals: {
-      get: async (id: string) => originals.get(id)
+      get: async (id: string) => originals.get(id),
+      toCollection: () => ({ primaryKeys: async () => [...originals.keys()] })
     }
   }
 }));
@@ -87,5 +88,18 @@ describe('backfillLibraryExifTz', () => {
     originals.set('p9', { photoId: 'p9', blob: jpegWithDateAndOffset('2024:07:15 23:30:00', '+09:00') });
     expect(await backfillLibraryExifTz(Date.now() + 1000)).toBe(0);
     expect(photos.get('p9')?.capturedOffsetMin).toBeUndefined();
+  });
+
+  it('o poza citita fara fus e marcata si nu mai consuma bugetul in zilele urmatoare', async () => {
+    const plain = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' });
+    photos.set('fara-fus', { id: 'fara-fus', capturedAt: 1, capturedAtExact: true });
+    originals.set('fara-fus', { photoId: 'fara-fus', blob: plain });
+    expect(await backfillLibraryExifTz(1_000)).toBe(0);
+    expect(photos.get('fara-fus')?.exifTzChecked).toBe(true);
+    // a doua zi: poza marcata nu mai e tinta; una noua cu fus se corecteaza
+    photos.set('cu-fus', { id: 'cu-fus', capturedAt: 1, capturedAtExact: true });
+    originals.set('cu-fus', { photoId: 'cu-fus', blob: jpegWithDateAndOffset('2024:07:15 23:30:00', '+02:00') });
+    expect(await backfillLibraryExifTz(1_000 + 25 * 3600 * 1000)).toBe(1);
+    expect(photos.get('cu-fus')?.capturedOffsetMin).toBe(120);
   });
 });

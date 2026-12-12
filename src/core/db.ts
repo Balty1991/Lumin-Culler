@@ -86,6 +86,12 @@ export interface PhotoRecord {
    * de core/libraryExifBackfill.ts, din originalele pastrate in baza.
    */
   capturedOffsetMin?: number;
+  /**
+   * Originalul a fost citit de core/libraryExifBackfill.ts si NU are fus in EXIF:
+   * nu se mai reciteste. Fara el, aceleasi poze fara tag erau luate de la capat in
+   * fiecare zi si bugetul de timp nu ajungea niciodata la restul bibliotecii.
+   */
+  exifTzChecked?: boolean;
   importedAt: number;
   width: number;
   height: number;
