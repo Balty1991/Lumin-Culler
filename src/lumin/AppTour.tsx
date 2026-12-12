@@ -14,25 +14,31 @@ import { analysisPool } from '../core/workerPool';
  */
 interface Step {
   key: string;
-  /** Al câtelea buton din bara de jos se luminează (0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Curățenie, 4 Creații). */
+  /**
+   * Al câtelea buton din bara de jos se luminează (bara redesign v2:
+   * 0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Oameni, 4 Mai mult). Curățenia și
+   * Creațiile NU mai au buton propriu în bară — se deschid din foaia
+   * „Mai mult” — deci pașii lor nu luminează nimic: înainte de v2 aveau
+   * dock 3/4, iar gaura cădea peste „Oameni”/„Mai mult”, altceva decât
+   * spunea textul pasului.
+   */
   dock?: number;
   /** Ecranul arătat dedesubt cât ține pasul. */
   tab?: LxTab;
   swipe?: boolean;
 }
 
-// Pașii urmează bara, de la stânga la dreapta (treaba de zi cu zi întâi), apoi cele două
-// locuri care nu sunt în bară: AI-ul tău și Setările (rotița de sus).
+// Pașii urmează bara, de la stânga la dreapta (treaba de zi cu zi întâi), apoi
+// ecranele din foaia „Mai mult” și cele două locuri fără buton de bară:
+// AI-ul tău și Setările (rotița de sus).
 const STEPS: Step[] = [
   { key: 'welcome' },
   { key: 'today', dock: 0, tab: 'today' },
   { key: 'swipe', tab: 'today', swipe: true },
   { key: 'gallery', dock: 1, tab: 'days' },
   { key: 'ask', dock: 2 },
-  { key: 'people', dock: 3, tab: 'days' },
-  // Redesign v2: Curățenia și Creațiile se deschid din „Mai mult” (al 5-lea buton).
-  { key: 'clean', dock: 4, tab: 'clean' },
-  { key: 'brain', dock: 4, tab: 'brain' },
+  { key: 'clean', tab: 'clean' },
+  { key: 'brain', tab: 'brain' },
   { key: 'ai', tab: 'ai' },
   { key: 'settings', tab: 'settings' }
 ];

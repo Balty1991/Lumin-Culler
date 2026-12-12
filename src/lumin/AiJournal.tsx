@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db, type AiJournalRecord } from '../core/db';
-import { recentAiActivity } from '../core/aiJournal';
+import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity } from '../core/aiJournal';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { useLx } from './lxStore';
@@ -34,13 +34,17 @@ export function AiJournal() {
   const [rows, setRows] = useState<AiJournalRecord[] | null>(null);
   useEffect(() => {
     let live = true;
-    void recentAiActivity(100).then(r => { if (live) setRows(r); });
+    // Se citește tot jurnalul (plafonul lui), nu doar primele 100 de fapte:
+    // rezumatul de 7 zile trebuie să numere și importurile mari, chiar dacă
+    // lista de mai jos arată doar cele mai noi rânduri.
+    void recentAiActivity(AI_WEEK_FETCH).then(r => { if (live) setRows(r); });
     return () => { live = false; };
   }, []);
   const statusName = (s?: string) => (s ? tr(`lx.activity.status.${s}`) : '');
   // Rezumatul de deasupra listei: jurnalul nu e doar o arhivă, e dovada că
-  // AI-ul chiar lucrează. Cifra e din rândurile încărcate, fără rotunjiri.
-  const weekCount = rows ? rows.filter(r => r.at > Date.now() - 7 * 86_400_000).length : 0;
+  // AI-ul chiar lucrează. Cifra e din toate rândurile păstrate, fără rotunjiri.
+  const weekCount = rows ? aiWeekSummary(rows).decisions : 0;
+  const shown = rows ? rows.slice(0, 100) : null;
   const when = (at: number) => new Date(at).toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
   });
@@ -50,9 +54,9 @@ export function AiJournal() {
       <p className="lx-journal-sub">{tr('lx.activity.sub')}</p>
       {weekCount > 0 && <p className="lx-journal-sub">{tr('lx.activity.summary', { count: weekCount })}</p>}
       {rows !== null && rows.length === 0 && <p className="lx-journal-empty">{tr('lx.activity.empty')}</p>}
-      {rows !== null && rows.length > 0 && (
+      {shown !== null && shown.length > 0 && (
         <div className="lx-journal-list">
-          {rows.map(r => (
+          {shown.map(r => (
             <button
               key={r.id}
               className="lx-journal-row"
