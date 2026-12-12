@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../state/store';
 import { FaceThumb } from './FaceThumb';
 import { usePeopleFaces } from './faces';
-import { autoNameFaces, suggestFaces, type FaceSuggestion } from './faceIdentity';
+import { autoNameFaces, markNotPerson, suggestFaces, type FaceSuggestion } from './faceIdentity';
 import { useTr } from './context';
 import { useLx } from './lxStore';
 
@@ -18,6 +18,19 @@ const MIN_PHOTOS = 4;
 
 function snoozed(): Record<string, number> {
   try { return JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? '{}'); } catch { return {}; }
+}
+
+/**
+ * Amânarea se scrie pentru TOATE pozele grupului, nu doar pentru prima:
+ * ordinea membrilor vine din grupare și se poate schimba între rulări
+ * (poze noi, regrupare), iar cheia pe `members[0]` făcea cardul să revină
+ * imediat după „Nu acum”, deși omul îl amânase o săptămână. Grupurile sunt
+ * disjuncte, deci o poză amânată nu poate ascunde alt grup.
+ */
+export function snoozeRecord(current: Record<string, number>, photoIds: readonly string[], until: number): Record<string, number> {
+  const out = { ...current };
+  for (const id of photoIds) out[id] = until;
+  return out;
 }
 
 export function WhoIsThis() {
@@ -56,8 +69,7 @@ export function WhoIsThis() {
     } finally { setBusy(false); }
   };
   const later = () => {
-    const all = snoozed();
-    all[face.photoId] = now + 7 * 86_400_000;
+    const all = snoozeRecord(snoozed(), cluster.members.map(m => m.photoId), now + 7 * 86_400_000);
     try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(all)); } catch { /* fără stocare */ }
     bump(x => x + 1);
   };
@@ -79,8 +91,9 @@ export function WhoIsThis() {
 
 /**
  * „E tot Ami?”: fețele pe care recunoașterea nu le-a putut pune singură, dar
- * care seamănă cu cineva numit. Un „Da” le pune numele (și învață din ele),
- * un „Nu” nu mai întreabă de fața asta.
+ * care seamănă cu cineva numit. Un „Da” le pune numele (și învață din ele);
+ * un „Nu” nu mai întreabă de fața asta și se scrie pe față (notPersonIds),
+ * ca recunoașterea automată să nu pună mai târziu numele respins.
  */
 const ASKED_KEY = 'lumin-isit-answered';
 function answered(): Set<string> {
@@ -117,6 +130,16 @@ export function IsItThem() {
       bumpFaces();
     } finally { setBusy(false); }
   };
+  const no = async () => {
+    setBusy(true);
+    try {
+      // Respingerea se scrie pe față, în baza de date (markNotPerson): doar
+      // amintită local, recunoașterea automată putea pune mai târziu exact
+      // numele spus „nu” de om.
+      await markNotPerson(current.face.photoId, current.face.faceIndex, current.name).catch(() => {});
+      next();
+    } finally { setBusy(false); }
+  };
   return (
     <section className="lx-card lx-who" role="region" aria-label={tr('lx.isit.title', { name: current.name })}>
       <FaceThumb photoId={current.face.photoId} box={current.face.box} size={72} className="lx-who-face" />
@@ -125,7 +148,7 @@ export function IsItThem() {
         <span>{tr('lx.isit.sub', { left: list.length })}</span>
         <div className="lx-feed-actions">
           <button className="lx-btn primary small" disabled={busy} onClick={() => void yes()}>{tr('lx.isit.yes')}</button>
-          <button className="lx-btn ghost small" disabled={busy} onClick={next}>{tr('lx.isit.no')}</button>
+          <button className="lx-btn ghost small" disabled={busy} onClick={() => void no()}>{tr('lx.isit.no')}</button>
         </div>
       </div>
     </section>

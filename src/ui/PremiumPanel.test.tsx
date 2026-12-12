@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PremiumPanel } from './PremiumPanel';
 import { useStore } from '../state/store';
 import * as billing from '../core/billing';
+import * as entitlement from '../core/entitlement';
 
 /**
  * ui/PremiumPanel.test.tsx
@@ -191,5 +192,60 @@ describe('PremiumPanel — calea inapoi dupa plata', () => {
     useStore.setState({ premium: false, premiumReason: 'contactSheet' });
     render(<PremiumPanel />);
     expect(screen.queryByRole('button', { name: /Deschide planșa de contact/ })).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Restaurarea: drumul omului care a platit deja si si-a schimbat telefonul.
+ * Pentru el ecranul asta nu e vanzare, e dovada ca banii lui sunt recunoscuti.
+ */
+describe('PremiumPanel — restaurarea pe alt telefon', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    useStore.setState({ locale: 'ro', premiumOpen: true, premium: false, premiumReason: null, persons: [] });
+    // Verificarea de la deschidere ramane tacuta in testele astea; o controleaza fiecare test pe a lui.
+    vi.spyOn(entitlement, 'refreshEntitlement').mockResolvedValue(false);
+  });
+
+  it('ramane disponibila si cand planurile si pretul nu vin de la Play', async () => {
+    // Telefon nou + o interogare de produse esuata trecator: butonul de
+    // cumparare n-are ce arata, dar omul a platit deja — fara restaurare,
+    // ecranul ii spunea doar „in curand", adica o minciuna pentru el.
+    mockPlay([], null);
+    render(<PremiumPanel />);
+
+    expect(await screen.findByRole('button', { name: 'Am deja abonament — restaurează' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Abonează-te/ })).not.toBeInTheDocument();
+  });
+
+  it('cand Play nu raspunde, spune ca nu s-a aflat nimic — nu ca nu exista abonament', async () => {
+    mockPlay([LUNAR]);
+    vi.spyOn(entitlement, 'refreshEntitlementAnswer').mockResolvedValue({ answered: false, active: false });
+    render(<PremiumPanel />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Am deja abonament — restaurează' }));
+    expect(await screen.findByText(/Nu am putut întreba Google Play acum/)).toBeInTheDocument();
+    expect(screen.queryByText(/nu găsește niciun abonament/)).not.toBeInTheDocument();
+  });
+
+  it('cand Play raspunde ca nu e nimic, o spune pe fata, inclusiv pentru Pro pe viata', async () => {
+    mockPlay([LUNAR]);
+    vi.spyOn(entitlement, 'refreshEntitlementAnswer').mockResolvedValue({ answered: true, active: false });
+    render(<PremiumPanel />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Am deja abonament — restaurează' }));
+    expect(await screen.findByText(/nu găsește niciun abonament activ și nici Pro pe viață/)).toBeInTheDocument();
+  });
+
+  it('cand restaurarea gaseste abonamentul, nu ramane niciun mesaj de lipsa', async () => {
+    mockPlay([LUNAR]);
+    vi.spyOn(entitlement, 'refreshEntitlementAnswer').mockResolvedValue({ answered: true, active: true });
+    render(<PremiumPanel />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Am deja abonament — restaurează' }));
+    await waitFor(() => expect(entitlement.refreshEntitlementAnswer).toHaveBeenCalled());
+    expect(screen.queryByText(/nu găsește niciun abonament/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nu am putut întreba Google Play/)).not.toBeInTheDocument();
   });
 });

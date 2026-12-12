@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { useModalFocusTrap } from './useModalFocusTrap';
 import { XIcon, StarIcon, CheckIcon } from './icons';
-import { FREE_PHOTOS_PER_MONTH, FREE_ENROLLED_PERSONS, refreshEntitlement, isExportCapEnforced } from '../core/entitlement';
+import { FREE_PHOTOS_PER_MONTH, FREE_ENROLLED_PERSONS, refreshEntitlement, refreshEntitlementAnswer, isExportCapEnforced } from '../core/entitlement';
 import { isBillingAvailable, queryPremiumPrice, queryPlansAnswer, startSubscription, type PremiumPlan } from '../core/billing';
 import { annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan } from '../core/premiumPlans';
 import { t, plural } from '../i18n';
@@ -87,8 +87,13 @@ export function PremiumPanel() {
   const [pickedPlanId, setPickedPlanId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  /** Rezultatul ultimei restaurari: null = n-a cerut-o inca in sesiunea asta. */
-  const [restored, setRestored] = useState<'none' | 'found' | null>(null);
+  /**
+   * Rezultatul ultimei restaurari: null = n-a cerut-o inca in sesiunea asta.
+   * 'error' e separat de 'none' deliberat: „Play n-a raspuns" nu are voie sa
+   * sune ca „nu ai niciun abonament" — a doua propozitie, spusa gresit, il
+   * poate trimite pe om sa plateasca a doua oara.
+   */
+  const [restored, setRestored] = useState<'none' | 'found' | 'error' | null>(null);
 
   useEffect(() => {
     if (!open) { setFailed(false); setRestored(null); return; }
@@ -418,22 +423,31 @@ export function PremiumPanel() {
             <p className="premium-soon" role="status">{tr('premium.manage')}</p>
             <a className="ghost premium-restore" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.trialEnd.manage')}</a>
           </>
-        ) : isBillingAvailable() && (picked ?? price) ? (
+        ) : isBillingAvailable() ? (
           <>
             {failed && <p className="premium-soon" role="alert">{tr('premium.failed')}</p>}
+            {/* Restaurarea NU atarna de pret sau de planuri: cine si-a schimbat
+                telefonul vine exact aici, iar daca interogarea de produse a
+                esuat trecator, butonul de cumparare poate lipsi — dar omul
+                acela a platit deja, si „in curand" ar fi o minciuna pentru el. */}
             <button
               className="ghost premium-restore"
               disabled={busy}
               onClick={() => {
                 setBusy(true); setRestored(null);
-                void refreshEntitlement()
-                  .then(active => { if (active) logPaywall('restore_found', 'restore'); setRestored(active ? 'found' : 'none'); })
+                void refreshEntitlementAnswer()
+                  .then(({ answered, active }) => {
+                    if (active) logPaywall('restore_found', 'restore');
+                    setRestored(!answered ? 'error' : active ? 'found' : 'none');
+                  })
                   .finally(() => setBusy(false));
               }}
             >
               {tr('premium.restore')}
             </button>
             {restored === 'none' && <p className="premium-soon" role="status">{tr('premium.restore.none')}</p>}
+            {restored === 'error' && <p className="premium-soon" role="alert">{tr('premium.restore.error')}</p>}
+            {!(picked ?? price) && <p className="premium-soon">{tr('premium.soon')}</p>}
             <p className="premium-soon">{tr('premium.cp.indie')}</p>
           </>
         ) : (
