@@ -3034,7 +3034,7 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 .lx-dock {
   border-radius: 999px;
   width: min(560px, calc(100% - 28px));
-  bottom: max(10px, calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 2px));
+  bottom: max(6px, calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) - 2px));
 }
 :root:not([data-theme="light"]) .lx-dock {
   background: rgb(13 15 30 / 0.72);
@@ -3061,7 +3061,7 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 /* Foaia „Mai mult" din bara v2: Curățenie, Creații, AI-ul tău, Setări. */
 .lx-more-backdrop { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.5); display: flex; align-items: flex-end; justify-content: center; }
 .lx-more-panel {
-  width: min(560px, calc(100% - 28px)); margin-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 92px);
+  width: min(560px, calc(100% - 28px)); margin-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 86px);
   border-radius: 28px; padding: 10px; display: flex; flex-direction: column; gap: 2px;
   background: var(--lx-glass); border: 1px solid var(--lx-line); backdrop-filter: blur(22px);
   box-shadow: 0 28px 60px -24px rgb(0 0 0 / 0.72); animation: lx-in 0.22s var(--lx-ease) backwards;
@@ -3071,3 +3071,67 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
   border: none; background: none; border-radius: 18px; font-size: 16px; font-weight: 600; color: var(--text); text-align: left;
 }
 .lx-more-row:active { background: rgb(var(--accent-rgb) / 0.14); }
+
+/* ——— Redesign v3 (12 dec.): ecranele reconstruite ca în schițe ———
+   Inelul curatorului cu procentul real al gemănului, cărți bento cu cifre
+   mari, banda de oameni din Galerie, antete mari pe vederi, cardul de
+   autonomie și linia-gradient „Totul e în ordine". Doar strat vizual peste
+   aceleași date reale; pe tema luminoasă, fără aurora, cu aceleași forme. */
+.lx-curator-v3 { display: flex; flex-direction: column; gap: 14px; }
+.lx-hero3-top { display: flex; gap: 16px; align-items: center; }
+.lx-ring { position: relative; width: 76px; height: 76px; flex: none; }
+.lx-ring svg { width: 76px; height: 76px; transform: rotate(-90deg); }
+.lx-ring circle { fill: none; stroke-width: 5; }
+.lx-ring-track { stroke: rgb(255 255 255 / 0.14); }
+:root[data-theme="light"] .lx-ring-track { stroke: rgb(20 16 40 / 0.12); }
+.lx-ring-arc { stroke: #cdb2ff; stroke-linecap: round; }
+.lx-ring.dim .lx-ring-arc { opacity: .45; }
+.lx-ring-num {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 19px; font-weight: 250; letter-spacing: -.01em;
+}
+.lx-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lx-tile {
+  display: flex; flex-direction: column; gap: 3px; padding: 13px 15px;
+  border-radius: 20px; background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.08);
+}
+:root[data-theme="light"] .lx-tile { background: rgb(20 16 40 / 0.04); border-color: rgb(20 16 40 / 0.08); }
+.lx-tile-big { font-size: 27px; font-weight: 200; letter-spacing: -.02em; line-height: 1.05; }
+.lx-tile-label { font-size: 12px; color: var(--muted); }
+.lx-grad-line {
+  font-size: 24px; font-weight: 300; letter-spacing: -.01em; margin: 2px 0 0;
+  background: linear-gradient(92deg, #ffb1d9, #cdb2ff 55%, #a5e3ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-theme="light"] .lx-grad-line {
+  background: linear-gradient(92deg, #c2438a, #7a4fd0 55%, #1f7fa8);
+  -webkit-background-clip: text; background-clip: text;
+}
+.lx-view-head { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 10px; }
+.lx-people-strip {
+  display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 10px;
+  scrollbar-width: none;
+}
+.lx-people-strip::-webkit-scrollbar { display: none; }
+.lx-person-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: none; padding: 0; flex: none; width: 64px;
+  color: var(--text); cursor: pointer;
+}
+.lx-person-face { border-radius: 50%; overflow: hidden; flex: none; }
+.lx-person-all {
+  width: 56px; height: 56px; display: grid; place-items: center; font-size: 22px;
+  background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.1);
+}
+:root[data-theme="light"] .lx-person-all { background: rgb(20 16 40 / 0.05); border-color: rgb(20 16 40 / 0.1); }
+.lx-person-chip-name { font-size: 12.5px; font-weight: 600; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-person-chip-count { font-size: 11px; color: var(--muted); margin-top: -3px; }
+.lx-auto-card { display: flex; flex-direction: column; gap: 8px; }
+.lx-auto-title { font-size: 21px; font-weight: 300; letter-spacing: -.01em; margin: 0; }
+.lx-progress { height: 6px; border-radius: 99px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+:root[data-theme="light"] .lx-progress { background: rgb(20 16 40 / 0.1); }
+.lx-progress i {
+  display: block; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #ffb1d9, #cdb2ff, #a5e3ff);
+}
