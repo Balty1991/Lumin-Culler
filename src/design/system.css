@@ -284,3 +284,29 @@ html:root[data-theme="light"] .lx-dock {
 @media (prefers-reduced-motion: reduce) {
   .lx-skeleton, .lx-freed-burst, .lx-tabpane:not([hidden]) .lx-screen { animation: none; }
 }
+
+/* Redesign v4 (aprobat de Alin, 12 dec.): butonul principal calm — alb pe
+   tema întunecată, închis pe cea deschisă. Gradientul de brand rămâne doar
+   pe globul asistentului, nu pe fiecare acțiune. */
+html:root[data-palette] .lx-btn.primary,
+html:root[data-palette] .v3-cta,
+html:root[data-palette] .btn-accent.big {
+  background: #f4f4f6; color: #0b0b10; box-shadow: 0 8px 22px -12px rgb(0 0 0 / 0.65);
+}
+html:root[data-theme="light"][data-palette] .lx-btn.primary,
+html:root[data-theme="light"][data-palette] .v3-cta,
+html:root[data-theme="light"][data-palette] .btn-accent.big {
+  background: #141419; color: #f7f7fa; box-shadow: 0 8px 22px -12px rgb(0 0 0 / 0.35);
+}
+
+/* Redesign v4: filele active și fila activă din bară sunt neutre (alb/gri
+   ridicat), nu tentate cu culoarea paletei. */
+:root[data-palette] .lx-seg button.on,
+:root[data-palette] .lx-wall-seg button.on {
+  background: #26262f; color: #f4f4f6; border-color: transparent; box-shadow: none;
+}
+:root[data-theme="light"][data-palette] .lx-seg button.on,
+:root[data-theme="light"][data-palette] .lx-wall-seg button.on {
+  background: #e4e4ea; color: #141419;
+}
+:root[data-palette] .lx-dock button.on { color: #f4f4f6; }

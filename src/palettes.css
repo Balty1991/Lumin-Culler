@@ -242,3 +242,14 @@
     }
   }
 }
+
+/* Redesign v4: starea activă a filelor e calmă pe orice paletă — suprafață
+   ridicată, nu culoarea de brand. */
+:root[data-palette] .lx-seg button.on,
+:root[data-palette] .lx-wall-seg button.on {
+  background: #26262f; color: #f4f4f6; border-color: transparent; box-shadow: none;
+}
+:root[data-theme="light"][data-palette] .lx-seg button.on,
+:root[data-theme="light"][data-palette] .lx-wall-seg button.on {
+  background: #e4e4ea; color: #141419;
+}
