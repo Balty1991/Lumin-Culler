@@ -139,7 +139,22 @@ import { readStoredLocale, writeStoredLocale, applyLocale, ensureLocaleLoaded, i
 import { translateSceneTag, normalizeForSearch } from '../core/sceneTagLabels';
 import { relatedSceneTags } from '../core/searchSynonyms';
 import { cuvinteDinText, seGasesteAproape } from '../core/searchFuzzy';
-import { buildBackup, backupFileName, parseBackupFile, restoreBackup } from '../core/backupService';
+import { buildBackup, backupFileName, backupInventory, parseBackupFile, restoreBackup, type BackupData } from '../core/backupService';
+
+/** Inventarul copiei, ca text pentru anunț: conducerea („Ce pleacă în copie:" /
+ * „Ce era în fișier:") + segmentele cu valori > 0. Inventarul descrie fișierul,
+ * nu rezultatul restaurării (care poate sări înregistrări — acelea sunt în parte). */
+function backupInventoryText(locale: Locale, data: BackupData, leadKey: 'store.backup.inv.exportLead' | 'store.backup.inv.fileLead'): string {
+  const inv = backupInventory(data);
+  const seg = (count: number, key: string, oneKey: string) =>
+    count <= 0 ? '' : (count === 1 ? t(locale, oneKey) : t(locale, key, { count })) + ', ';
+  const body = (seg(inv.photos, 'store.backup.inv.photos', 'store.backup.inv.photos.one')
+    + seg(inv.faceCorrections, 'store.backup.inv.faces', 'store.backup.inv.faces.one')
+    + seg(inv.collections, 'store.backup.inv.collections', 'store.backup.inv.collections.one')
+    + seg(inv.aiJournal, 'store.backup.inv.journal', 'store.backup.inv.journal')
+    + seg(inv.trashed, 'store.backup.inv.trashed', 'store.backup.inv.trashed')).replace(/, $/, '');
+  return body ? ' ' + t(locale, leadKey) + body + '.' : '';
+}
 import { writeLastBackupAt } from './backupReminder';
 import { buildClientGalleryHtml } from '../core/export/clientGallery';
 import { parseClientFeedbackFile } from '../core/export/clientFeedback';
@@ -2979,13 +2994,15 @@ export const useStore = create<AppState>((set, get) => ({
     const result = await downloadBlob(backupFileName(), blob);
     if (result.cancelled) return;
     writeLastBackupAt(Date.now());
-    set({ notice: t(get().locale, 'store.backup.exported', { persons: data.persons.length, models: data.contextModels.length, decisions: data.photoDecisions.length }) });
+    set({ notice: t(get().locale, 'store.backup.exported', { persons: data.persons.length, models: data.contextModels.length, decisions: data.photoDecisions.length }) + backupInventoryText(get().locale, data, 'store.backup.inv.exportLead') });
   },
 
   importBackupFile: async (file: File) => {
     const locale = get().locale;
     try {
       const data = await parseBackupFile(file);
+      // Inventarul se calculează ÎNAINTE de restaurare: spune ce era în fișier.
+      const inventoryText = backupInventoryText(locale, data, 'store.backup.inv.fileLead');
       const result = await restoreBackup(data);
       const [views, persons] = await Promise.all([reloadPhotoViews(), db.persons.toArray()]);
       set({
@@ -3006,7 +3023,7 @@ export const useStore = create<AppState>((set, get) => ({
           (result.decisionsTotal > 0
             ? t(locale, 'store.backup.restored.withDecisions', { matched: result.decisionsMatched, total: result.decisionsTotal })
             : t(locale, 'store.backup.restored.noDecisions')) +
-          (result.settingsRestored ? t(locale, 'store.backup.restored.withSettings') : '')
+          (result.settingsRestored ? t(locale, 'store.backup.restored.withSettings') : '') + inventoryText
       });
     } catch (err) {
       set({ notice: t(locale, 'store.backup.restoreFailed', { error: err instanceof Error ? err.message : String(err) }) });
