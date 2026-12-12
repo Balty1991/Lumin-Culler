@@ -6,6 +6,7 @@
  * oamenii și animalele numite, luna și ziua. Fără diacritice, fără majuscule.
  */
 import { translateSceneTag } from '../core/sceneTagLabels';
+import { cuvinteDinText, seGasesteAproape, LUNGIME_MINIMA } from '../core/searchFuzzy';
 
 export interface SearchablePhoto {
   id: string;
@@ -45,6 +46,11 @@ const SYNONYMS: Record<string, string[]> = {
   bon: ['receipt', 'paper', 'text', 'document'],
   document: ['document', 'paper', 'text', 'receipt'],
   acte: ['document', 'paper', 'text'],
+  // Actele de identitate se caută după numele lor („buletin”, „pașaport”), dar în poză
+  // scrie „carte de identitate”, iar modelul vede doar hârtie/document (verificat: nu găsea nimic).
+  buletin: ['document', 'paper', 'text', 'act'],
+  pasaport: ['document', 'paper', 'text', 'act'],
+  identitate: ['document', 'paper', 'text', 'act'],
   captura: ['screenshot'],
   flori: ['flower', 'plant', 'garden'],
   parc: ['park', 'tree', 'grass', 'garden', 'playground'],
@@ -208,8 +214,26 @@ const COLOR_TERMS = new Set(['rosu', 'rosie', 'rosii', 'red', 'roz', 'pink', 'ne
   'gri', 'gray', 'grey', 'maro', 'brown', 'portocaliu', 'portocalie', 'orange', 'galben', 'galbena', 'galbene', 'yellow', 'verde', 'verzi', 'green',
   'albastru', 'albastra', 'albastre', 'blue', 'mov', 'violet', 'purple']);
 
-/** Textul în care se caută, pentru o poză. */
+/**
+ * Textul în care se caută, pentru o poză — ținut minte pe obiectul poză.
+ * La fiecare apăsare de tastă, căutarea ar reconstrui textul ăsta pentru toate
+ * pozele din galerie (etichete traduse, culori, descriere, OCR), de mai multe
+ * ori pe poză; măsurat ~0,5 s la 2.000 de poze, la fiecare literă. Câmpurile
+ * unei poze nu se schimbă între două apăsări, deci textul se face o dată
+ * (același tipar ca `cuvinteCache` din state/store.ts).
+ */
+const textCache = new WeakMap<SearchablePhoto, { full: string; visual: string }>();
+
 export function searchText(p: SearchablePhoto, withOcr = true): string {
+  let hit = textCache.get(p);
+  if (!hit) {
+    hit = { full: buildSearchText(p, true), visual: buildSearchText(p, false) };
+    textCache.set(p, hit);
+  }
+  return withOcr ? hit.full : hit.visual;
+}
+
+function buildSearchText(p: SearchablePhoto, withOcr = true): string {
   const tags = [
     ...(p.sceneTags ?? []).flatMap(t => [t, translateSceneTag(t, 'ro')]),
     ...(p.dominantColors ?? []).flatMap(colorWords)
@@ -217,6 +241,9 @@ export function searchText(p: SearchablePhoto, withOcr = true): string {
   const when = new Date(p.capturedAt ?? p.importedAt);
   const parts = [
     ...tags,
+    // Numele fișierului: „buletin-maria.jpg” sau pozele primite pe WhatsApp se caută
+    // des chiar după numele ăsta; motorul vechi (matchesSearch) îl căuta, ăsta nu.
+    p.fileName,
     p.aiDescription ?? '',
     p.aiDescriptionTr ?? '',
     withOcr ? (p.ocrText ?? '').slice(0, 400) : '',
@@ -237,7 +264,8 @@ export function searchPhotos<P extends SearchablePhoto>(photos: readonly P[], qu
   const terms = words(query);
   if (!terms.length) return [];
   const strict = searchTerms(photos, terms);
-  if (strict.length || terms.length < 2) return strict;
+  if (strict.length) return strict;
+  if (terms.length < 2) return fuzzyFallback(photos, terms);
   // Nimic cu toate cuvintele: cele care nu apar nicăieri în galerie (greșeli de scriere,
   // „fes pe fap”) nu mai blochează restul. Raportat: „nu a găsit, deși erau”.
   const texts = photos.map(p => ' ' + searchText(p).replace(/[^a-z0-9]+/g, ' '));
@@ -245,7 +273,30 @@ export function searchPhotos<P extends SearchablePhoto>(photos: readonly P[], qu
   // O culoare nu se aruncă: „geacă roșie” fără nimic roșu nu întoarce toate gecile (raportat:
   // aducea și geaca albastră). Fără rezultat, asistentul trece la căutarea CLIP.
   if (terms.some(term => COLOR_TERMS.has(term) && !known.includes(term))) return [];
-  return known.length && known.length < terms.length ? searchTerms(photos, known) : [];
+  const relaxed = known.length && known.length < terms.length ? searchTerms(photos, known) : [];
+  return relaxed.length ? relaxed : fuzzyFallback(photos, terms);
+}
+
+/**
+ * Ultima plasă, doar când tot ce e mai sus a dat gol: același cuvânt, scris cu o
+ * singură greșeală („nunat” pentru „nuntă”, litere inversate pe tastatura
+ * telefonului). Motorul vechi o avea (matchesSearch, prin core/searchFuzzy);
+ * căutarea din Galerie nu — o greșeală de tastare dădea zero rezultate, deși
+ * pozele existau. Rulează doar la rezultat gol, deci nu costă nimic căutările
+ * care găsesc. Paznicul de culoare de mai sus rămâne înaintea ei: o culoare
+ * scrisă corect, dar inexistentă, nu e „salvată” de plasă.
+ */
+function fuzzyFallback<P extends SearchablePhoto>(photos: readonly P[], terms: string[]): P[] {
+  if (!terms.some(t => t.length >= LUNGIME_MINIMA)) return [];
+  const out: { p: P; t: number }[] = [];
+  for (const p of photos) {
+    const text = ' ' + searchText(p).replace(/[^a-z0-9]+/g, ' ');
+    const bag = cuvinteDinText(text);
+    const ok = terms.every(term =>
+      termOptions(term).some(o => text.includes(' ' + fold(o))) || seGasesteAproape(term, bag));
+    if (ok) out.push({ p, t: p.capturedAt ?? p.importedAt });
+  }
+  return out.sort((a, b) => b.t - a.t).map(x => x.p);
 }
 
 function searchTerms<P extends SearchablePhoto>(photos: readonly P[], terms: string[]): P[] {

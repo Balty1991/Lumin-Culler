@@ -38,6 +38,8 @@ export type EventKind = 'christmas' | 'newyear' | 'easter' | 'birthday' | 'party
 /** O pauză mai mare de atât desparte două momente. */
 export const ALBUM_GAP_MS = 90 * 60_000;
 const MIN_ALBUM = 3;
+/** Sub o săptămână, o poză nu e încă amintire — vezi onThisDay. */
+const MIN_MEMORY_AGE_MS = 7 * 86_400_000;
 
 function partOfDay(at: number): MomentAlbum['part'] {
   const h = new Date(at).getHours();
@@ -80,15 +82,36 @@ export function buildMomentAlbums<P extends AlbumPhoto>(photos: readonly P[], lo
   });
 }
 
+/**
+ * Ziua din an (1–366) a unei perechi lună/zi, proiectată în anul dat.
+ * Date.UTC normalizează singur ce nu există în anul-țintă: 29 februarie
+ * devine 1 martie în anii fără 29 — exact unde vrea omul să o vadă.
+ */
+function dayOfYear(year: number, month: number, day: number): number {
+  return Math.round((Date.UTC(year, month, day) - Date.UTC(year, 0, 1)) / 86_400_000) + 1;
+}
+
 /** Aceeași zi (lună și zi), din anii trecuți: „Acum un an”. */
 export function onThisDay<P extends AlbumPhoto>(photos: readonly P[], now: number = Date.now()): { years: number; photos: P[] }[] {
   const today = new Date(now);
+  const thisYear = today.getFullYear();
+  const todayDoy = dayOfYear(thisYear, today.getMonth(), today.getDate());
+  const yearLen = dayOfYear(thisYear, 11, 31);
   const byYear = new Map<number, P[]>();
   for (const p of photos) {
     if (p.capturedAt === undefined || p.aside) continue;
+    // Cu toleranța circulară, pozele de aseară (31 decembrie) ar intra pe
+    // 1 ianuarie ca „acum un an” — o poză de o zi nu e amintire, e doar ieri.
+    if (now - p.capturedAt < MIN_MEMORY_AGE_MS) continue;
     const d = new Date(p.capturedAt);
-    if (d.getFullYear() >= today.getFullYear()) continue;
-    if (d.getMonth() !== today.getMonth() || Math.abs(d.getDate() - today.getDate()) > 1) continue;
+    if (d.getFullYear() >= thisYear) continue;
+    // Toleranța de ±1 zi (poze de la miezul nopții, fusuri orare) măsurată pe
+    // cercul anului, nu pe calendarul lunii: forma veche — aceeași lună și
+    // |ziua lunii| ≤ 1 — nu trecea niciodată granița de lună sau de an, deci
+    // pozele din 31 decembrie nu apăreau pe 1 ianuarie, iar cele de pe 1 ale
+    // lunii nu apăreau în ultima zi a lunii dinainte.
+    const apart = Math.abs(dayOfYear(thisYear, d.getMonth(), d.getDate()) - todayDoy);
+    if (Math.min(apart, yearLen - apart) > 1) continue;
     const list = byYear.get(d.getFullYear()) ?? [];
     list.push(p);
     byYear.set(d.getFullYear(), list);
@@ -163,9 +186,17 @@ export function buildEvents<P extends AlbumPhoto>(photos: readonly P[], locale: 
   };
   for (const y of years) {
     holiday(span(new Date(y, 11, 24), 3), `xmas-${y}`, ro ? `Crăciunul ${y}` : `Christmas ${y}`, 'christmas');
-    holiday([...span(new Date(y, 11, 31), 1), ...span(new Date(y + 1, 0, 1), 1)], `ny-${y}`, ro ? `Revelionul ${y + 1}` : `New Year ${y + 1}`, 'newyear');
     const easter = orthodoxEaster(y);
     holiday(span(new Date(easter.getTime() - DAY), 3), `easter-${y}`, ro ? `Paștele ${y}` : `Easter ${y}`, 'easter');
+  }
+  // Revelionul trece granița de an: jumătate din el (1 ianuarie) aparține
+  // anului următor, care poate să nu aibă nicio altă poză în galerie. Căutat
+  // doar în bucla pe anii cu poze, pozele numai de 1 ianuarie nu formau
+  // niciodată album — de aceea trecerea se face și pe anul dinaintea fiecărui
+  // an cu poze. (În bucla lui proprie și după sărbătorile din an, ca zilele
+  // consumate să fie aceleași ca înainte.)
+  for (const y of new Set(years.flatMap(y => [y, y - 1]))) {
+    holiday([...span(new Date(y, 11, 31), 1), ...span(new Date(y + 1, 0, 1), 1)], `ny-${y}`, ro ? `Revelionul ${y + 1}` : `New Year ${y + 1}`, 'newyear');
   }
   // Zile de naștere și petreceri: o zi în care mai multe poze arată tort, lumânări, baloane...
   for (const [d, list] of byDay) {
@@ -204,7 +235,14 @@ export function buildEvents<P extends AlbumPhoto>(photos: readonly P[], locale: 
       const run = days.slice(i, j + 1);
       const list = run.flatMap(d => byDay.get(d)!);
       const fmt = (d: number, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString(ro ? 'ro-RO' : 'en-GB', o);
-      const range = `${fmt(run[0], { day: 'numeric' })}–${fmt(run[run.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      // Peste granița de lună (sau de an), și începutul primește luna lui:
+      // „30–2 feb. 2026” se citea ca și cum vacanța ar fi început în februarie.
+      const first = new Date(run[0]);
+      const last = new Date(run[run.length - 1]);
+      const sameMonth = first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear();
+      const range = sameMonth
+        ? `${fmt(run[0], { day: 'numeric' })}–${fmt(run[run.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`
+        : `${fmt(run[0], { day: 'numeric', month: 'short' })} – ${fmt(run[run.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`;
       run.forEach(d => used.add(d));
       out.push(albumOf(list, `trip-${run[0]}`, ro ? `Vacanță · ${range}` : `Trip · ${range}`, 'trip'));
     }

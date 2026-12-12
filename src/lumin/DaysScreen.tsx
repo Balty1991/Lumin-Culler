@@ -41,6 +41,7 @@ import { reasonsFor, rejectWhyKey } from './reasons';
 import { beautyScore } from './beauty';
 import { SettingsGear } from './PageHead';
 import { hiddenPeople, setPersonHidden } from './hiddenPeople';
+import { usePaged } from './usePaged';
 
 // Ordinea filelor urmează folosirea: toate pozele, apoi pe zile (ce a ales AI-ul în fiecare),
 // oamenii, momentele. Sub „⋯”, cele rare, fiecare cu un rând care spune ce arată.
@@ -83,14 +84,19 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
   const { people } = usePeopleFaces(persons, faceVersion);
   const aside = useMemo(() => photos.filter(p => !!p.aside), [photos]);
   const day = openDay !== null ? days.find(d => d.start === openDay) : undefined;
+  // Pozele omului deschis: filtrate o dată, memorat — înainte filtrul complet
+  // (toată galeria) rula la fiecare randare a ecranului cât pagina omului era deschisă.
+  const personList = useMemo(() => {
+    if (!person) return [];
+    const face = people.find(p => p.name === person);
+    const ids = new Set(face?.photoIds ?? []);
+    return photos.filter(p => !p.aside && (ids.has(p.id) || p.personNames.includes(person)));
+  }, [person, people, photos]);
 
   if (day) return <DayView day={day} onBack={() => setOpenDay(null)} />;
 
   if (person) {
-    const face = people.find(p => p.name === person);
-    const ids = new Set(face?.photoIds ?? []);
-    const list = photos.filter(p => !p.aside && (ids.has(p.id) || p.personNames.includes(person)));
-    return <PersonView name={person} list={list} onBack={() => setPerson(null)} onRenamed={setPerson} />;
+    return <PersonView name={person} list={personList} onBack={() => setPerson(null)} onRenamed={setPerson} />;
   }
 
   return (
@@ -447,6 +453,9 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
   const [busy, setBusy] = useState(false);
   // „Pe luni”: cele mai bune 5 poze din fiecare lună, cu vârsta de atunci (albumul copilului).
   const [byMonth, setByMonth] = useState(false);
+  // Grila întreagă a omului, paginată la derulare: un copil cu mii de poze
+  // monta toate miniaturile dintr-o dată și pagina se deschidea cu o înghețare.
+  const { shown: gridShown, sentinelRef } = usePaged(120);
   const locale = useStore(s => s.locale);
   const toggle = (id: string) => setPicked(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const apply = async (other?: boolean) => {
@@ -454,9 +463,7 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
     if (other && !newName) return;
     setBusy(true);
     try {
-      // Și fețele puse de aplicație care seamănă cu cele respinse, nu doar cele atinse.
-      const more = newName ? [] : await import('./faceIdentity').then(m => m.photosLikeRejected(name, [...picked])).catch(() => [] as string[]);
-      await correctPersonFaces(name, [...new Set([...picked, ...more])], newName);
+      await correctPersonFaces(name, [...picked], newName);
       useLx.getState().bumpFaces();
       setPicked(new Set());
       setEditing(false);
@@ -541,8 +548,9 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
           );
         });
       })() : (
+      <>
       <div className="lx-grid">
-        {list.map(p => (
+        {list.slice(0, gridShown).map(p => (
           <button key={p.id} className={`lx-grid-cell ${p.status}${editing ? ' picking' : ''}${picked.has(p.id) ? ' picked' : ''}`}
             onClick={() => (editing ? toggle(p.id) : useLx.getState().openViewer(list.map(x => x.id), list.indexOf(p)))}>
             <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
@@ -550,10 +558,12 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
           </button>
         ))}
       </div>
+      {gridShown < list.length && <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />}
+      </>
       )}
       {editing && picked.size > 0 && (
         <div className="lx-pickbar" role="region" aria-live="polite">
-          <span>{tr(picked.size === 1 ? 'lx.people.picked.one' : 'lx.people.picked', { count: picked.size })}</span>
+          <span>{tr('lx.people.picked', { count: picked.size })}</span>
           {picked.size === 1 && canEmbedFaces() && (
             <button className="lx-btn ghost small" disabled={busy} onClick={() => void keepLike()}>{tr('lx.people.keepLike')}</button>
           )}
@@ -680,13 +690,18 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
   );
 }
 
-function DayCards({ days }: { days: Day<PhotoView>[] }) {
+export function DayCards({ days }: { days: Day<PhotoView>[] }) {
   const locale = useStore(s => s.locale);
   const setOpenDay = useLx(s => s.setOpenDay);
   const tr = useTr();
+  // Paginat la derulare (usePaged): la galerii mari sunt peste o mie de zile, iar
+  // cărțile se montau TOATE dintr-o dată, fiecare cu până la 3 miniaturi — vederea
+  // „Pe zile" îngheța la deschidere pe telefoanele medii (măsurat de agentul val2-02:
+  // 300 de cărți / 900 de miniaturi montate instant la doar 3.000 de poze).
+  const { shown, sentinelRef } = usePaged(40);
   return (
     <div className="lx-days">
-      {days.map((d, i) => (
+      {days.slice(0, shown).map((d, i) => (
         <button key={d.start} className="lx-daycard" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} onClick={() => setOpenDay(d.start)}>
           <div className={`lx-mosaic n${Math.min(3, Math.max(1, (d.kept.length || d.photos.length)))}`} aria-hidden="true">
             {(d.kept.length ? d.kept : d.photos).slice(0, 3).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
@@ -698,6 +713,7 @@ function DayCards({ days }: { days: Day<PhotoView>[] }) {
           {d.waiting.length > 0 ? <span className="lx-pill warm">{tr('lx.count.waiting', { count: d.waiting.length })}</span> : <span className="lx-pill ok">✓</span>}
         </button>
       ))}
+      {shown < days.length && <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />}
     </div>
   );
 }

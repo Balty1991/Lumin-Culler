@@ -3,6 +3,16 @@
  * „Text mare”: toată aplicația mărită (text și butoane), pentru cine citește greu
  * de pe telefon. Telefonul plafonează mărimea fontului la 130% (MainActivity),
  * iar o mare parte din textele aplicației erau sub 13 px (auditul pe persoane).
+ *
+ * ATENȚIE, cele două măriri se ADUNĂ (măsurat din cod, valul 2, 11 dec.):
+ * MainActivity pune `setTextZoom(fontScale plafonat la 130%)` — mărește doar
+ * textul — iar zoom-ul CSS de aici mărește tot (așezare + text). Un om cu
+ * fontul telefonului la maximum ȘI „Foarte mare” aici primește text de
+ * ~1,3 × 1,3 ≈ 1,69×, dar butoane de doar 1,3×: textul poate ieși din butoane
+ * exact la publicul pentru care există setarea. Nicio coordonare între cele
+ * două nu există azi în cod. Repararea cere ca MainActivity să publice
+ * fontScale-ul plafonat spre JS (atribut pe <html> sau variabilă CSS), iar
+ * aici scala efectivă să țină cont de el — în afara acestui fișier.
  */
 const KEY = 'cp.textScale';
 export const TEXT_SCALES = [1, 1.15, 1.3] as const;
