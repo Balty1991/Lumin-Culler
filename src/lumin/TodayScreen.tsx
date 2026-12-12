@@ -28,7 +28,7 @@ import { continueOnLowBattery, continueWithoutTraining, readerStarted, readerSto
 import { Thumb } from './Thumb';
 import { readTwin } from './twin';
 import { AutonomyOfferCard } from './TwinParts';
-import { plural } from '../i18n';
+import { intlTag, plural } from '../i18n';
 import { dayLabel, daySummary, dayBreakdown } from './format';
 import { buildCoverage, useGalleryMonths } from './coverage';
 import { onThisDay } from './momentAlbums';
@@ -216,7 +216,7 @@ export function TodayScreen() {
       {(!showStories || waitingInGallery > 0 || (today && today.photos.length > 0)) && <section className={busy || !heroShown ? 'lx-hero' : 'lx-hero compact'}>
         <Orb mood={busy ? 'think' : 'idle'} size={busy ? 132 : heroShown ? 48 : 112} />
         {busy && progress ? (
-          <div className="lx-hero-text">
+          <div className="lx-hero-text" role="status">
             <h1 className="lx-h1">{tr(progress.phase === 'citire' ? 'lx.today.reading' : 'lx.today.analysing')}</h1>
             <p className="lx-sub">{tr('lx.today.progress', { done: progress.done, total: progress.total })}</p>
             <div className="lx-progress"><i style={{ width: `${percent}%` }} /></div>
@@ -516,6 +516,7 @@ function GalleryStatus({ counts }: { counts: NonNullable<ReturnType<typeof useGa
 /** „Acum un an”: cele mai bune poze din aceeași zi, din anii trecuți. */
 function OnThisDay({ heroCoversFirst }: { heroCoversFirst: boolean }) {
   const tr = useTr();
+  const locale = useStore(s => s.locale);
   const photos = useLxPhotos();
   const memories = useMemo(() => onThisDay(photos), [photos]);
   // „Acum un an”, ca mini-film: creatorul se deschide cu pozele amintirii (trecere lină, muzică).
@@ -544,7 +545,8 @@ function OnThisDay({ heroCoversFirst }: { heroCoversFirst: boolean }) {
             </div>
             <div className="lx-memory">
               {m.photos.map(p => (
-                <button key={p.id} onClick={() => useLx.getState().openViewer(m.photos.map(x => x.id), m.photos.indexOf(p))}>
+                <button key={p.id} onClick={() => useLx.getState().openViewer(m.photos.map(x => x.id), m.photos.indexOf(p))}
+                  aria-label={`${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}>
                   <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
                 </button>
               ))}
@@ -774,6 +776,7 @@ function GalleryGlimpse() {
  */
 function MorningReportCard() {
   const tr = useTr();
+  const locale = useStore(s => s.locale);
   const photos = useLxPhotos();
   const premiumLocked = useStore(s => s.premiumLocked);
   const [, bump] = useState(0);
@@ -793,7 +796,8 @@ function MorningReportCard() {
       {report.kept.length > 0 && (
         <div className="lx-weekly-strip">
           {report.kept.slice(0, 6).map((p, i) => (
-            <button key={p.id} className="lx-morning-thumb" onClick={() => lx.openViewer(report.kept.map(x => x.id), i)}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
+            <button key={p.id} className="lx-morning-thumb" onClick={() => lx.openViewer(report.kept.map(x => x.id), i)}
+              aria-label={`${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
           ))}
         </div>
       )}

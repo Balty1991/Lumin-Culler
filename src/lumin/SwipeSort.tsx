@@ -16,7 +16,8 @@ import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { haptic } from '../core/device';
 import { claimPaywall, markActivation, setPaywallContext } from './paywallMoment';
-import { t } from '../i18n';
+import { clearSortSession, matchSortSession, readSortSession, remainingOf, writeSortSession, type SortSession } from './sortSession';
+import { plural, t } from '../i18n';
 import { useHoldAnalysis } from './useHoldAnalysis';
 import { renderDayCard, shareCard } from './shareCards';
 import { getDisplayUrl } from '../core/previewUrlCache';
@@ -75,6 +76,13 @@ export function SwipeSort() {
   const [comparing, setComparing] = useState<[string, string] | null>(null);
   /** Poze hotărâte din comparare: pachetul trece peste ele. */
   const doneIds = useRef(new Set<string>());
+  /** Reluarea sortării: sesiunea salvată care se potrivește cu lotul deschis (oferta
+   *  arătată înainte de pachet), cea acceptată de om și pozele deja trecute — din
+   *  vizita asta plus, la continuare, cele din sesiunea salvată. */
+  const [offer, setOffer] = useState<SortSession | null>(null);
+  const [resumed, setResumed] = useState<SortSession | null>(null);
+  const passed = useRef(new Set<string>());
+  const choiceRef = useRef<'none' | 'resumed' | 'new'>('none');
   const [decisions, setDecisions] = useState(0);
   const [lesson, setLesson] = useState<string | null>(null);
   /** „De ce?” după o corectură: pentru poza tocmai trecută, fără să oprească pachetul. */
@@ -118,6 +126,10 @@ export function SwipeSort() {
     setIndex(0);
     off.current = { dx: 0, dy: 0 }; setIntentState(null);
     doneIds.current = new Set();
+    passed.current = new Set();
+    choiceRef.current = 'none';
+    setOffer(null);
+    setResumed(null);
     steps.current = [];
     setComparing(null);
     setDecisions(0);
@@ -129,10 +141,39 @@ export function SwipeSort() {
 
   const byId = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
   // Fără dubluri: aceeași poză de două ori în pachet ar fi judecată de două ori (și învățată de două ori).
-  const queue = useMemo(() => [...new Set((ids ?? []).filter(id => byId.has(id)))], [ids, byId]);
+  const baseQueue = useMemo(() => [...new Set((ids ?? []).filter(id => byId.has(id)))], [ids, byId]);
+  // La continuare, pachetul e exact ce n-a fost întrebat: hotărâtele sesiunii salvate
+  // nu se mai întreabă, în ordinea lotului.
+  const queue = useMemo(() => {
+    if (!resumed) return baseQueue;
+    const done = new Set(resumed.decided);
+    return baseQueue.filter(id => resumed.ids.includes(id) && !done.has(id));
+  }, [baseQueue, resumed]);
   const current = index < queue.length ? byId.get(queue[index]) : undefined;
   const next = index + 1 < queue.length ? byId.get(queue[index + 1]) : undefined;
   const shown = (peek && byId.get(peek)) || current;
+  // Oferta de reluare: o sesiune salvată care se potrivește cu lotul deschis se arată
+  // înainte de pachet, o singură dată pe deschidere și doar dacă omul n-a apucat
+  // încă să hotărască ceva în vizita asta.
+  const baseKey = baseQueue.join(',');
+  useEffect(() => {
+    if (!ids || choiceRef.current !== 'none' || decisions > 0 || passed.current.size > 0) return;
+    const found = matchSortSession(readSortSession(), baseQueue);
+    if (found) setOffer(found);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, baseKey]);
+  // Starea lotului se scrie pe măsură ce omul hotărăște (nu doar la închidere: o
+  // închidere bruscă a aplicației n-ar mai apuca să salveze). Lot terminat —
+  // toate pozele trecute — înseamnă stare ștearsă: data viitoare lotul e nou.
+  useEffect(() => {
+    if (!ids || offer) return;
+    const batch = resumed ? resumed.ids : baseQueue;
+    if (!batch.length) return;
+    if (queue.length > 0 && queue.every(id => passed.current.has(id))) { clearSortSession(); return; }
+    if (!passed.current.size) return;
+    if (choiceRef.current === 'none') choiceRef.current = 'new';
+    writeSortSession({ ids: batch, decided: [...passed.current], decisions, guessed });
+  }, [ids, offer, resumed, baseQueue, queue, decisions, guessed, index, peek]);
   useEffect(() => {
     if (!ritual) return;
     if (!current) { setTook(t => t ?? Math.max(1, Math.round((Date.now() - startedAt.current) / 1000))); return; }
@@ -211,6 +252,7 @@ export function SwipeSort() {
     const counted = !(peek && peek !== current?.id);
     const aiKeepEarly = ai === 'unsure' ? shown.aiScore >= MIDPOINT : ai === 'keep';
     remember(index, [shown.id], { counted, hit: counted && aiKeepEarly === keep });
+    passed.current.add(shown.id);
     void setStatus(shown.id, keep ? 'selected' : 'rejected');
     recordPersonDecision(shown.personNames, keep);
     const corrected = (ai === 'keep' && !keep) || (ai === 'drop' && keep);
@@ -247,6 +289,7 @@ export function SwipeSort() {
     if (!shown || flying) return;
     haptic('tick');
     remember(index, [shown.id]);
+    passed.current.add(shown.id);
     void setStatus(shown.id, 'candidate');
     if (peek && peek !== current?.id) { setPeek(null); resetCard(); return; }
     setPeek(null);
@@ -257,6 +300,7 @@ export function SwipeSort() {
   const pickInCompare = (winner: string, loser: string) => {
     haptic('success');
     remember(index, [winner, loser], { counted: true });
+    passed.current.add(winner); passed.current.add(loser);
     void setStatus(winner, 'selected');
     void setStatus(loser, 'rejected');
     recordPair(winner, loser);
@@ -291,7 +335,7 @@ export function SwipeSort() {
     if (step.hit) setGuessed(n => Math.max(0, n - 1));
     setAsk(null);
     setPending(null);
-    for (const b of step.before) doneIds.current.delete(b.id);
+    for (const b of step.before) { doneIds.current.delete(b.id); passed.current.delete(b.id); }
     void restoreDecisions(step.before);
     setPeek(null);
     resetCard();
@@ -335,11 +379,53 @@ export function SwipeSort() {
     else resetCard();
   };
 
+  /** Continuarea: pachetul devine exact pozele rămase, contoarele sesiunii se
+   *  restaurează, iar istoricul de „Înapoi” pornește gol — hotărârile vechi trăiesc
+   *  în store, nu se mai pot desface de aici. */
+  const chooseResume = () => {
+    if (!offer) return;
+    choiceRef.current = 'resumed';
+    passed.current = new Set(offer.decided);
+    setDecisions(offer.decisions);
+    setGuessed(offer.guessed);
+    setResumed(offer);
+    setOffer(null);
+    startedAt.current = Date.now(); setElapsed(0);
+  };
+  /** Lot nou: starea salvată se șterge pe loc, pachetul pornește întreg. */
+  const chooseNew = () => {
+    choiceRef.current = 'new';
+    clearSortSession();
+    passed.current = new Set();
+    setOffer(null);
+  };
+
   const ai = shown ? aiView.get(shown.id) ?? 'unsure' : 'unsure';
   const { series, seriesBest, compareMate } = seriesInfo;
   const intent = flying === 'up' ? 'later' : flying === 'right' ? 'keep' : flying === 'left' ? 'drop' : intentState;
   // Doar zborul trece prin React; tragerea scrie direct pe card (mai sus).
   const flyTransform = flying === 'right' ? 'translate(520px, 0px) rotate(23deg)' : flying === 'left' ? 'translate(-520px, 0px) rotate(-23deg)' : flying === 'up' ? 'translate(0px, -900px) rotate(0deg)' : 'translate(0px, 0px) rotate(0deg)';
+
+  // Înainte de pachet: ai lăsat lotul ăsta neterminat — continui sau o iei de la capăt?
+  if (offer) {
+    const left = remainingOf(offer).length;
+    return (
+      <div className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+        <header className="lx-sort-top">
+          <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>✕</button>
+          <div className="lx-sort-title">
+            <b>{title ?? tr('lx.sort.title')}</b>
+          </div>
+          <span />
+        </header>
+        <div className="lx-sort-done">
+          <p className="lx-sort-guessed">{tr('lx.sort.resumeBody', { count: left })}</p>
+          <button className="lx-btn primary wide" onClick={chooseResume}>{tr(plural(left, 'lx.sort.resume.one', 'lx.sort.resume'), { count: left })}</button>
+          <button className="lx-btn ghost wide" onClick={chooseNew}>{tr('lx.sort.resumeNew')}</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
