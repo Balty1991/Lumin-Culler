@@ -257,3 +257,81 @@ describe('PremiumPanel — restaurarea pe alt telefon', () => {
     expect(screen.queryByText(/Nu am putut întreba Google Play/)).not.toBeInTheDocument();
   });
 });
+
+/**
+ * Trecerea de pe lunar pe anual, din starea de abonat.
+ *
+ * ATENTIE la numele butonului: textele randului sunt chei noi
+ * (premium.switch.*), inca neadaugate in dictionare — pana ajung acolo, `t()`
+ * afiseaza cheia insasi (contractul de rezerva din i18n/index.ts), deci
+ * potrivirea accepta ambele forme. Dupa adaugarea cheilor ramane doar forma
+ * romaneasca.
+ */
+describe('PremiumPanel — trecerea de pe lunar pe anual', () => {
+  const SWITCH_NAME = /Treci pe anual|premium\.switch\.cta/;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    useStore.setState({ locale: 'ro', premiumOpen: true, premium: true, premiumReason: null, persons: [] });
+    vi.spyOn(entitlement, 'refreshEntitlement').mockResolvedValue(true);
+  });
+
+  it('abonatul lunar vede trecerea, si butonul cere anualul prin fluxul obisnuit de abonare', async () => {
+    const subscribe = mockPlay([LUNAR, ANUAL]);
+    vi.spyOn(billing, 'queryActiveProductAnswer')
+      .mockResolvedValue({ answered: true, productId: 'lumin_premium_monthly' });
+    render(<PremiumPanel />);
+
+    fireEvent.click(await screen.findByRole('button', { name: SWITCH_NAME }));
+    // Acelasi startSubscription ca la o cumparare noua: inlocuirea cu
+    // proratare o face partea nativa cand vede celalalt abonament activ.
+    await waitFor(() => expect(subscribe).toHaveBeenCalledWith('lumin_premium_yearly'));
+  });
+
+  it('dupa o trecere reusita, randul dispare — planul activ e anual acum', async () => {
+    mockPlay([LUNAR, ANUAL]).mockResolvedValue('purchased');
+    vi.spyOn(billing, 'queryActiveProductAnswer')
+      .mockResolvedValueOnce({ answered: true, productId: 'lumin_premium_monthly' })
+      .mockResolvedValue({ answered: true, productId: 'lumin_premium_yearly' });
+    render(<PremiumPanel />);
+
+    fireEvent.click(await screen.findByRole('button', { name: SWITCH_NAME }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: SWITCH_NAME })).not.toBeInTheDocument());
+  });
+
+  it('abonatul anual nu vede nicio trecere', async () => {
+    mockPlay([LUNAR, ANUAL]);
+    vi.spyOn(billing, 'queryActiveProductAnswer')
+      .mockResolvedValue({ answered: true, productId: 'lumin_premium_yearly' });
+    render(<PremiumPanel />);
+
+    await waitFor(() => expect(billing.queryActiveProductAnswer).toHaveBeenCalled());
+    await new Promise(r => setTimeout(r, 50)); // efectele de deschidere sa apuce sa se aseze
+    expect(screen.queryByRole('button', { name: SWITCH_NAME })).not.toBeInTheDocument();
+  });
+
+  it('cand planul activ nu e raportat (partea nativa nu trimite inca produsul), randul nu apare', async () => {
+    mockPlay([LUNAR, ANUAL]);
+    vi.spyOn(billing, 'queryActiveProductAnswer')
+      .mockResolvedValue({ answered: true, productId: null });
+    render(<PremiumPanel />);
+
+    await waitFor(() => expect(billing.queryActiveProductAnswer).toHaveBeenCalled());
+    await new Promise(r => setTimeout(r, 50));
+    expect(screen.queryByRole('button', { name: SWITCH_NAME })).not.toBeInTheDocument();
+  });
+
+  it('neabonatul nu vede trecerea, chiar cu un plan activ raportat lunar', async () => {
+    // Poarta e dubla: randul traieste in starea de abonat a panoului SI cere
+    // planul lunar. Una singura din ele nu ajunge.
+    mockPlay([LUNAR, ANUAL]);
+    vi.spyOn(billing, 'queryActiveProductAnswer')
+      .mockResolvedValue({ answered: true, productId: 'lumin_premium_monthly' });
+    useStore.setState({ premium: false });
+    render(<PremiumPanel />);
+
+    expect(await screen.findByRole('button', { name: 'Abonează-te — 199,99 lei' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: SWITCH_NAME })).not.toBeInTheDocument();
+  });
+});
