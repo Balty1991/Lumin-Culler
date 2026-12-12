@@ -615,7 +615,10 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
           se aleg din foaia Filtre (antet). Filtrul activ rămâne vizibil. */}
       {plain && filter === 'all' && !folder && counts.waiting > 0 && (
         <button className="lx-notice" onClick={() => withTransition(() => setFilter('waiting'))}>
-          <span>{tr(counts.waiting === 1 ? 'lx.gallery.undecided.one' : 'lx.gallery.undecided', { count: counts.waiting })}</span>
+          {/* Schița r3: numărul îngroșat, restul textului simplu. */}
+          {counts.waiting === 1
+            ? <span>{tr('lx.gallery.undecided.one')}</span>
+            : <span><b>{counts.waiting}</b> {tr('lx.gallery.undecidedText')}</span>}
           <span className="lx-notice-go">{tr('lx.gallery.sortGo')} ›</span>
         </button>
       )}
@@ -629,11 +632,14 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
       {filtersOpen && (
         <div className="lx-more-backdrop" onClick={() => setFiltersOpen(false)}>
           <div className="lx-more-panel lx-filter-sheet" role="dialog" aria-label={tr('lx.gallery.filters')} onClick={e => e.stopPropagation()}>
+            {/* Mânerul foii, ca în schița r3. */}
+            <span className="lx-grab" aria-hidden="true" />
             <h2 className="lx-filter-title">{tr('lx.gallery.filters')}</h2>
             <span className="lx-eyebrow">{tr('lx.gallery.state')}</span>
             {(['all', 'kept', 'waiting', 'notToday'] as Filter[]).map(f => (
               <button key={f} className="lx-filter-row" onClick={() => withTransition(() => setFilter(f))}>
-                <span>{tr(`lx.wall.${f}`)}</span>
+                {/* Schița r3 spune „Toate pozele", nu „Toate" (cheia veche rămâne pentru cipul de filtru). */}
+                <span>{tr(f === 'all' ? 'lx.gallery.allPhotos' : `lx.wall.${f}`)}</span>
                 <span className="lx-filter-n">{counts[f]}</span>
                 <span className={filter === f ? 'lx-radio on' : 'lx-radio'} aria-hidden="true" />
               </button>
@@ -655,7 +661,8 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
             )}
             {SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).map(f => (
               <button key={f.id} className="lx-filter-row" onClick={() => { setFolder(f); setFiltersOpen(false); }}>
-                <span>{f.emoji} {tr(`lx.folder.${f.id}`)}</span>
+                {/* Schița r3: „Animale de companie", nu „Animale" (doar în foaia Filtre). */}
+                <span>{f.emoji} {tr(f.id === 'pets' ? 'lx.gallery.folderPets' : `lx.folder.${f.id}`)}</span>
                 <span className="lx-filter-n">{folders.get(f.id)}</span>
                 <span className="lx-filter-chev" aria-hidden="true">›</span>
               </button>
@@ -710,7 +717,9 @@ export function GalleryWall({ toolbar, onAdd, when, setWhen }: {
                 <span className="lx-hero-media"><Thumb id={hero.p.id} lqip={hero.p.lqip} edits={hero.p.edits} full /></span>
                 <span className="lx-hero-shade" />
                 <span className="lx-hero-caption">
-                  <span className="lx-hero-badge">✦ {tr('lx.wall.best')}</span>
+                  {/* Redesign calm (valul 3): cip întunecat translucid + punct violet,
+                      nu pastila cu gradientul mărcii (raportat din filmare: „haos"). */}
+                  <span className="lx-hero-badge"><span className="lx-hero-dot" aria-hidden="true" />{tr('lx.wall.best')}</span>
                   {/* Luna e deja în titlul secțiunii; aici ziua pozei (nu același titlu de două ori). */}
                   <b>{new Date(photoTime(hero.p)).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
                   <span>{reasonsFor(hero.p).filter(r => r.tone === 'good').map(r => tr(r.key)).join(' · ') || tr('lx.reason.best')}</span>

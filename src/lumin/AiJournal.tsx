@@ -49,8 +49,8 @@ export function AiJournal({ limit }: { limit?: number } = {}) {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
   });
   return (
-    <section className="lx-section lx-journal">
-      <div className="lx-section-head"><h2>{tr('lx.activity.title')}</h2></div>
+    <section className="lx-card lx-journal">
+      <h2 className="lx-card-title">{tr('lx.activity.title')}</h2>
       <p className="lx-journal-sub">{tr('lx.activity.sub')}</p>
       {weekCount > 0 && <p className="lx-journal-sub">{tr('lx.activity.summary', { count: weekCount })}</p>}
       {rows !== null && rows.length === 0 && <p className="lx-journal-empty">{tr('lx.activity.empty')}</p>}
@@ -62,15 +62,18 @@ export function AiJournal({ limit }: { limit?: number } = {}) {
               className="lx-journal-row"
               onClick={() => { if (r.photoId) useLx.getState().openViewer([r.photoId], 0); }}
             >
-              {r.photoId ? <JournalThumb photoId={r.photoId} /> : <span className="lx-journal-thumb empty" aria-hidden="true" />}
+              {r.photoId ? <JournalThumb photoId={r.photoId} /> : (
+                <span className="lx-journal-thumb empty" aria-hidden="true">{r.kind === 'redecide' ? '↺' : '▣'}</span>
+              )}
               <span className="lx-journal-text">
-                <span>
+                <span className="lx-journal-label">
                   {r.kind === 'redecide'
                     ? tr('lx.activity.redecide', { from: statusName(r.from), to: statusName(r.to) })
                     : tr('lx.activity.series', { count: r.count ?? 0, changed: r.changed ?? 0 })}
                 </span>
                 <span className="lx-journal-when">{when(r.at)}</span>
               </span>
+              {r.photoId && <span className="lx-journal-chev" aria-hidden="true">›</span>}
             </button>
           ))}
         </div>
