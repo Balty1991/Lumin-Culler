@@ -19,7 +19,7 @@ import type { Theme } from '../state/theme';
 import { PALETTES, applyPalette, phonePaletteAvailable, readStoredPalette, type Palette } from '../state/palette';
 import { haptic, hapticsOn, hdrViewOn, setHapticsOn, setHdrViewOn } from '../core/device';
 import { requestNotificationAccess, isNativeNotificationsAvailable } from '../core/nativeNotifications';
-import { useLx, type GalleryView } from './lxStore';
+import { useLx } from './lxStore';
 import { refreshModels, useModelsState } from './aiModels';
 import { downloadAllEngines, enginesFor, downloadEngine, engineReady, refreshEngines, useEngines } from './engines';
 import { useTr } from './context';
@@ -73,9 +73,6 @@ export function SettingsScreen() {
   const photos = usePacedPhotos();
   const exportBackup = useStore(s => s.exportBackup);
   const setTab = useLx(s => s.setTab);
-  const setGalleryView = useLx(s => s.setGalleryView);
-  // Scurtătură spre o vedere a Galeriei: ziua deschisă se închide, altfel ai ateriza pe ea, nu pe vedere.
-  const goGallery = (view: GalleryView) => { useLx.getState().setOpenDay(null); setGalleryView(view); setTab('days'); };
 
   const clear = async () => {
     if (!await askConfirm(tr('lx.settings.clearConfirm', { count: photos.length }), { confirmLabel: tr('lx.settings.clear'), danger: true })) return;
@@ -115,32 +112,10 @@ export function SettingsScreen() {
           </div>
         </div>
       </section>
-      {/* Scurtături: locurile căutate des stăteau ascunse (oamenii, la două atingeri în Galerie;
-          AI-ul tău, doar pe un card de pe Azi). De aici — rotița e pe fiecare ecran — sunt la
-          două atingeri de oriunde. Rândul AI-ului vine primul: e pagina principală a produsului. */}
-      <section className="lx-group">
-        <h2>{tr('lx.settings.quick')}</h2>
-        <button className="lx-row button" onClick={() => setTab('ai')}>
-          <span><b>{tr('lx.settings.aiPage')}</b><small>{tr('lx.settings.aiPageSub')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-        <button className="lx-row button" onClick={() => goGallery('people')}>
-          <span><b>{tr('lx.days.view.people')}</b><small>{tr('lx.days.viewSub.people')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-        <button className="lx-row button" onClick={() => goGallery('moments')}>
-          <span><b>{tr('lx.days.view.moments')}</b><small>{tr('lx.days.viewSub.moments')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-        <button className="lx-row button" onClick={() => goGallery('map')}>
-          <span><b>{tr('lx.days.view.map')}</b><small>{tr('lx.days.viewSub.map')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-        <button className="lx-row button" onClick={() => goGallery('aside')}>
-          <span><b>{tr('lx.days.view.aside')}</b><small>{tr('lx.days.viewSub.aside')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-      </section>
+      {/* Secțiunea „Scurtături" a dispărut (decizia lui Alin, 12 dec.): dubla navigarea —
+          AI-ul tău e pe Azi, iar Oameni/Momente/Hartă/Capturi sunt vederi ale Galeriei.
+          Un loc pentru fiecare destinație. Cheile lx.settings.quick/aiPage* rămân în
+          dicționare, nefolosite. */}
       {/* AI-ul, o singură secțiune: cât decide singur, apoi cât de strict alege (înainte erau
           două secțiuni separate, cu pagina lui plutind singură între ele). */}
       <section className="lx-group">
