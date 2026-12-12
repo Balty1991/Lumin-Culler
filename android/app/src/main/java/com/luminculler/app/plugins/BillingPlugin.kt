@@ -106,7 +106,10 @@ class BillingPlugin : Plugin() {
             }
             else -> {
                 purchases?.forEach { acknowledge(it) }
-                call?.resolve(JSObject().put("purchased", purchases?.any { it.isActive() } == true).put("cancelled", false))
+                // PENDING (plata in curs, ex. numerar la magazin): nu e esec si nici
+                // abonament activ — JS spune omului ca Pro porneste cand se incheie plata.
+                val pending = purchases?.any { it.purchaseState == Purchase.PurchaseState.PENDING } == true
+                call?.resolve(JSObject().put("purchased", purchases?.any { it.isActive() } == true).put("cancelled", false).put("pending", pending))
             }
         }
     }
@@ -241,7 +244,9 @@ class BillingPlugin : Plugin() {
                     QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
                 ) { inappResult, inapp ->
                     if (inappResult.responseCode != BillingClient.BillingResponseCode.OK) {
-                        call.resolve(JSObject().put("active", false))
+                        // Eroare trecatoare: „nu stiu”, nu „nu are”. Un resolve(false) ar fi
+                        // sters din cache Pro-ul pe viata platit; reject lasa cache-ul neatins.
+                        call.reject("Could not read one-time purchases: ${inappResult.debugMessage} (${inappResult.responseCode})")
                         return@queryPurchasesAsync
                     }
                     // Și Pro pe viață din vechiul Lumin Culler (același pachet): plătit o dată, rămâne plătit.

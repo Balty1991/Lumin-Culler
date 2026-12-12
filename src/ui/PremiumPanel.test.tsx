@@ -84,6 +84,14 @@ describe('PremiumPanel — alegerea planului', () => {
     await waitFor(() => expect(subscribe).toHaveBeenLastCalledWith('lumin_premium_monthly'));
   });
 
+  it('plata in curs (PENDING) nu e aratata ca esec, ci ca plata care se incheie', async () => {
+    mockPlay([LUNAR]).mockResolvedValue('pending');
+    render(<PremiumPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abonează-te — 19,99 lei' }));
+    expect(await screen.findByText(/Plata e în curs la Google Play/)).toBeInTheDocument();
+    expect(screen.queryByText(/Nu am putut deschide plata/)).toBeNull();
+  });
+
   it('cu un singur plan configurat in Play Console nu arata niciun selector', async () => {
     mockPlay([LUNAR]);
     render(<PremiumPanel />);

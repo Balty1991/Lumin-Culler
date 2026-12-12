@@ -32,7 +32,7 @@ interface BillingPluginApi {
   status(): Promise<{ active: boolean }>;
   price(): Promise<{ price?: string }>;
   plans(): Promise<{ plans: RawPlan[] }>;
-  subscribe(options?: { productId?: string }): Promise<{ purchased: boolean; cancelled: boolean }>;
+  subscribe(options?: { productId?: string }): Promise<{ purchased: boolean; cancelled: boolean; pending?: boolean }>;
 }
 
 const BillingNative = registerPlugin<BillingPluginApi>('Billing');
@@ -176,7 +176,8 @@ export async function queryPlansAnswer(): Promise<PlansAnswer> {
   }
 }
 
-export type SubscribeOutcome = 'purchased' | 'cancelled' | 'unavailable';
+/** `pending`: Play a primit plata, dar nu e încă încheiată (ex. numerar la magazin). */
+export type SubscribeOutcome = 'purchased' | 'pending' | 'cancelled' | 'unavailable';
 
 /**
  * Deschide fluxul de cumparare al lui Play si asteapta rezultatul lui.
@@ -191,6 +192,7 @@ export async function startSubscription(productId?: string): Promise<SubscribeOu
   try {
     const result = await BillingNative.subscribe(productId ? { productId } : undefined);
     if (result.purchased) return 'purchased';
+    if (result.pending) return 'pending';
     return result.cancelled ? 'cancelled' : 'unavailable';
   } catch (err) {
     console.error('Fluxul de cumparare a esuat:', err);
