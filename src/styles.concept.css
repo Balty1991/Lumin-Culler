@@ -5125,3 +5125,13 @@ button:disabled,
   box-shadow: 0 12px 32px -10px rgb(178 140 255 / 0.45);
 }
 .premium-buy { backdrop-filter: blur(18px); }
+
+/* Redesign v3: titlul Pro cu gradientul pastel al schiței. */
+.premium-lead {
+  background: linear-gradient(94deg, #ffb1d9, #cdb2ff 55%, #a5e3ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-theme="light"] .premium-lead {
+  background: linear-gradient(94deg, #c2438a, #7a4fd0 55%, #1f7fa8);
+  -webkit-background-clip: text; background-clip: text;
+}
