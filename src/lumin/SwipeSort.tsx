@@ -564,7 +564,7 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
   const pa = photos.find(p => p.id === a), pb = photos.find(p => p.id === b);
   if (!pa || !pb) return null;
   return createPortal(
-    <div className="lx lx-compare" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
+    <div className="lx lx-compare rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
       <header className="lx-sort-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <b>{tr('lx.sort.compareTitle')}</b>

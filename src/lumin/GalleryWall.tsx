@@ -109,7 +109,7 @@ function useReveal(): (el: HTMLElement | null) => void {
  */
 type Density = 2 | 3 | 4 | 5;
 const DENSITY_KEY = 'lumin-wall-density';
-const GAP = 6;
+const GAP = 2;
 
 function readDensity(): Density {
   try { const n = Number(localStorage.getItem(DENSITY_KEY)); if (n >= 2 && n <= 5) return n as Density; } catch { /* fără stocare */ }
@@ -1027,7 +1027,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   const date = new Date(photoTime(p)).toLocaleString(intlTag(locale), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
   return createPortal(
-    <div className="lx lx-viewer" ref={rootRef} role="dialog" aria-modal="true">
+    <div className="lx lx-viewer rc" ref={rootRef} role="dialog" aria-modal="true">
       {/* Fundal „ambient”: culorile pozei, din miniatura ei mică (deja în memorie, fără filtru). */}
       <div className="lx-viewer-bg" aria-hidden="true" style={p.lqip ? { backgroundImage: `linear-gradient(rgb(4 5 10 / .28), rgb(4 5 10 / .78)), url("${p.lqip}")` } : undefined} />
       <header className="lx-viewer-top">
