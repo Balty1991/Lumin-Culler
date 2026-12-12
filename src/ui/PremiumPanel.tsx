@@ -87,6 +87,7 @@ export function PremiumPanel() {
   const [pickedPlanId, setPickedPlanId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
   /**
    * Rezultatul ultimei restaurari: null = n-a cerut-o inca in sesiunea asta.
    * 'error' e separat de 'none' deliberat: „Play n-a raspuns" nu are voie sa
@@ -96,7 +97,7 @@ export function PremiumPanel() {
   const [restored, setRestored] = useState<'none' | 'found' | 'error' | null>(null);
 
   useEffect(() => {
-    if (!open) { setFailed(false); setRestored(null); return; }
+    if (!open) { setFailed(false); setPending(false); setRestored(null); return; }
     let alive = true;
     void queryPremiumPrice().then(p => { if (alive) setPrice(p); });
     void queryPlansAnswer().then(({ plans: list }) => {
@@ -243,7 +244,7 @@ export function PremiumPanel() {
               className="btn-accent big premium-subscribe"
               disabled={busy}
               onClick={() => {
-                setBusy(true); setFailed(false);
+                setBusy(true); setFailed(false); setPending(false);
                 void startSubscription(picked?.id)
                   .then(async outcome => {
                     if (outcome === 'purchased') {
@@ -255,6 +256,7 @@ export function PremiumPanel() {
                       if (ev) logPaywall(ev, picked?.id ?? '');
                       await refreshEntitlement();
                     } else if (outcome === 'cancelled') logPaywall('purchase_cancelled', picked?.id ?? '');
+                    else if (outcome === 'pending') setPending(true);
                     else if (outcome === 'unavailable') setFailed(true);
                   })
                   .finally(() => setBusy(false));
@@ -329,14 +331,10 @@ export function PremiumPanel() {
             <i aria-hidden="true"><Icon name="film" size={18} /></i>
             <span><b>{tr('premium.cp.film.title')}</b><span>{tr('premium.cp.film.sub')}</span></span>
           </div>
-          {/* Stilurile avansate lipseau din panou, desi poarta lor exista si
-              motivul 'styles' era mapat in highlightedPerk: cine le cerea nu
-              gasea functia pe ecranul de vanzare, iar marcarea cadea in gol.
-              Cheile premium.cp.styles.* existau deja in ambele limbi. */}
-          <div className={highlightedPerk === 'styles' ? 'premium-perk is-wanted' : 'premium-perk'}>
-            <i aria-hidden="true"><Icon name="pen" size={18} /></i>
-            <span><b>{tr('premium.cp.styles.title')}</b><span>{tr('premium.cp.styles.sub')}</span></span>
-          </div>
+          {/* „Stiluri avansate în editor” NU se vinde aici: editorul de stiluri nu
+              are încă ecran (setEditAdjustments fără apelanți UI, raport val2-09).
+              Pe ecranul de plată apare doar ce omul primește chiar acum. Când
+              editorul există, rândul revine (cheile premium.cp.styles.* sunt păstrate). */}
           <div className="premium-perk">
             <i aria-hidden="true"><Icon name="copy" size={18} /></i>
             <span><b>{tr('premium.cp.album.title')}</b><span>{tr('premium.cp.album.sub')}</span></span>
@@ -426,6 +424,7 @@ export function PremiumPanel() {
         ) : isBillingAvailable() ? (
           <>
             {failed && <p className="premium-soon" role="alert">{tr('premium.failed')}</p>}
+            {pending && <p className="premium-soon" role="status">{tr('premium.pending')}</p>}
             {/* Restaurarea NU atarna de pret sau de planuri: cine si-a schimbat
                 telefonul vine exact aici, iar daca interogarea de produse a
                 esuat trecator, butonul de cumparare poate lipsi — dar omul
