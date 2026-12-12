@@ -3,11 +3,19 @@ import type { AiJournalRecord } from './db';
 
 const rows: AiJournalRecord[] = [];
 let nextId = 1;
+/** Stările pozelor, ca în tabela photos: id → status curent. */
+const photoStatuses = new Map<string, string>();
 
 vi.mock('./db', () => ({
   db: {
     aiJournal: {
       add: async (r: AiJournalRecord) => { rows.push({ ...r, id: nextId++ }); return nextId - 1; },
+      get: async (id: number) => rows.find(r => r.id === id),
+      put: async (r: AiJournalRecord) => {
+        const i = rows.findIndex(x => x.id === r.id);
+        if (i >= 0) rows[i] = { ...r };
+        return r.id!;
+      },
       count: async () => rows.length,
       orderBy: () => ({
         reverse: () => ({ limit: (n: number) => ({ toArray: async () => [...rows].sort((a, b) => b.at - a.at).slice(0, n) }) }),
@@ -16,13 +24,19 @@ vi.mock('./db', () => ({
       bulkDelete: async (ids: number[]) => {
         for (let i = rows.length - 1; i >= 0; i--) if (ids.includes(rows[i].id!)) rows.splice(i, 1);
       }
+    },
+    photos: {
+      update: async (id: string, changes: { status?: string }) => {
+        if (changes.status !== undefined) photoStatuses.set(id, changes.status);
+        return 1;
+      }
     }
   }
 }));
 
-import { aiWeekSummary, recordAiActivity, recentAiActivity } from './aiJournal';
+import { aiWeekSummary, recordAiActivity, recentAiActivity, undoAiAutoEntry } from './aiJournal';
 
-beforeEach(() => { rows.length = 0; nextId = 1; });
+beforeEach(() => { rows.length = 0; nextId = 1; photoStatuses.clear(); });
 
 describe('aiJournal', () => {
   it('scrie si citeste inapoi, cele mai noi intai', async () => {
@@ -40,6 +54,51 @@ describe('aiJournal', () => {
   it('respecta limita la citire', async () => {
     for (let i = 0; i < 5; i++) await recordAiActivity({ kind: 'series', count: i, changed: i });
     expect(await recentAiActivity(3)).toHaveLength(3);
+  });
+});
+
+describe('undoAiAutoEntry', () => {
+  it('readuce pozele la starea de dinainte, marcheaza intrarea, iar a doua anulare e imposibila', async () => {
+    // Starea de DUPA decizia autonoma: p1 a fost pastrata, p2 respinsa.
+    photoStatuses.set('p1', 'selected');
+    photoStatuses.set('p2', 'rejected');
+    await recordAiActivity({
+      kind: 'auto',
+      count: 2,
+      autoUndo: [{ id: 'p1', prev: 'pending' }, { id: 'p2', prev: 'review' }]
+    });
+    const [entry] = await recentAiActivity(1);
+    expect(entry.kind).toBe('auto');
+    expect(entry.undoneAt).toBeUndefined();
+
+    expect(await undoAiAutoEntry(entry.id!)).toBe(true);
+    expect(photoStatuses.get('p1')).toBe('pending');
+    expect(photoStatuses.get('p2')).toBe('review');
+
+    // Marcajul e pe intrare (persistent), nu in componenta.
+    const [after] = await recentAiActivity(1);
+    expect(after.undoneAt).toBeTypeOf('number');
+
+    // A doua oara nu mai atinge nimic — nici macar o poza schimbata intre timp.
+    photoStatuses.set('p1', 'selected');
+    expect(await undoAiAutoEntry(entry.id!)).toBe(false);
+    expect(photoStatuses.get('p1')).toBe('selected');
+  });
+
+  it('nu anuleaza fapte obisnuite (series) si nici fapte auto fara autoUndo', async () => {
+    photoStatuses.set('p1', 'selected');
+    await recordAiActivity({ kind: 'series', photoId: 'p1', count: 3, changed: 2 });
+    await recordAiActivity({ kind: 'auto', count: 0 });
+    const all = await recentAiActivity(10);
+    const series = all.find(r => r.kind === 'series');
+    const bareAuto = all.find(r => r.kind === 'auto');
+    expect(await undoAiAutoEntry(series!.id!)).toBe(false);
+    expect(await undoAiAutoEntry(bareAuto!.id!)).toBe(false);
+    expect(photoStatuses.get('p1')).toBe('selected');
+  });
+
+  it('o intrare inexistenta nu rupe nimic (intoarce false)', async () => {
+    expect(await undoAiAutoEntry(999)).toBe(false);
   });
 });
 

@@ -263,13 +263,89 @@ public class MainActivity extends BridgeActivity {
      * Textul urmează mărimea fontului aleasă în setările telefonului
      * (Accesibilitate → Mărimea fontului): WebView-ul Capacitor pornește fixat
      * la 100%. Plafonat la 130%, ca ecranele să nu se rupă.
+     *
+     * COORDONAREA cu „Text mare" din aplicație (Setări, trei trepte 1 / 1,15 /
+     * 1,3 — vezi lumin/textSize.ts): aceea e un zoom CSS pe <html>, care mărește
+     * TOT (așezarea + textul), pe când textZoom-ul de aici mărește doar textul.
+     * Cele două se ÎNMULȚESC, necoordonat (măsurat din cod, valul 2):
+     *
+     *   azi:       fontScale 1,3 × „Foarte mare" 1,3 = text de 1,69×, dar
+     *              butoane mărite doar de zoom-ul CSS, 1,3× — textul iese din
+     *              butoane exact la oamenii pentru care există setarea.
+     *   cu plafon: la fontScale ≥ 1,3, textZoom-ul se coboară astfel încât
+     *              produsul total să rămână ≤ 1,45 (vezi coordinatedTextZoom):
+     *              1,11 × 1,3 = 1,443×. Textul rămâne mai mare decât îl dă
+     *              oricare setare singură (1,3), dar raportul text/buton
+     *              scade de la 1,3 la 1,11 — înapoi în paddingul butoanelor.
+     *
+     * Sub fontScale 1,3 comportamentul e identic cu cel de dinainte, iar la
+     * setarea „Normal" (1) nu se schimbă nimic la niciun fontScale.
+     *
+     * Setarea aplicației se citește din localStorage-ul paginii (cheia
+     * cp.textScale, aceeași pe care o scrie textSize.ts). Orice citire eșuată
+     * sau valoare de neînțeles lasă zoom-ul necoordonat neatins: coordonarea
+     * nu are voie să strice ce merge azi. Recitirea se face la încărcarea
+     * paginii și la schimbarea configurației; o schimbare a setării „Text
+     * mare" în timpul sesiunii se coordonează la următoarea încărcare a
+     * paginii sau la rotire.
      */
+    private boolean fontScaleListenerRegistered = false;
+
     private void applyFontScale() {
         WebView webView = getBridge().getWebView();
         if (webView == null) return;
-        float scale = getResources().getConfiguration().fontScale;
-        int zoom = Math.round(Math.max(1f, Math.min(1.3f, scale)) * 100);
-        webView.getSettings().setTextZoom(zoom);
+        final float fontScale = getResources().getConfiguration().fontScale;
+        // Valoarea necoordonată, pusă imediat: prima randare nu așteaptă
+        // citirea din pagină, iar dacă citirea pică rămânem pe ea.
+        webView.getSettings().setTextZoom(coordinatedTextZoom(fontScale, 1f));
+        if (fontScale < 1.3f) return;
+        if (!fontScaleListenerRegistered) {
+            fontScaleListenerRegistered = true;
+            getBridge().addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageLoaded(WebView wv) {
+                    MainActivity.this.coordinateWithAppTextScale(wv);
+                }
+            });
+        }
+        coordinateWithAppTextScale(webView);
+    }
+
+    /** Recitește setarea „Text mare" din pagină și reaplică zoom-ul coordonat. */
+    private void coordinateWithAppTextScale(final WebView webView) {
+        final float fontScale = getResources().getConfiguration().fontScale;
+        if (fontScale < 1.3f) return;
+        webView.evaluateJavascript(
+            "try{localStorage.getItem('cp.textScale')||'1'}catch(e){'1'}",
+            value -> webView.getSettings().setTextZoom(
+                coordinatedTextZoom(fontScale, parseAppTextScale(value))));
+    }
+
+    /** Valoarea întoarsă de evaluateJavascript e un șir JSON („\"1.3\""); orice altceva → 1. */
+    private static float parseAppTextScale(String jsValue) {
+        if (jsValue == null) return 1f;
+        try {
+            float v = Float.parseFloat(jsValue.replace("\"", "").trim());
+            return (v >= 1f && v <= 2f) ? v : 1f;
+        } catch (NumberFormatException e) {
+            return 1f;
+        }
+    }
+
+    /**
+     * Zoom-ul de text (în procente), după coordonare — funcție pură, fără
+     * Android, ca regula să se poată citi și verifica singură. Baza e
+     * fontScale-ul sistemului plafonat la [1, 1,3] (comportamentul de azi);
+     * la fontScale ≥ 1,3 și o setare a aplicației > 1, baza se plafonează la
+     * floor(145 / setare), deci produsul bază × setare rămâne ≤ 1,45.
+     * Exemple: (1,3; 1,3) → 111 · (1,3; 1,15) → 126 · (1,3; 1) → 130 ·
+     * (1,15; 1,3) → 115 (sub prag, neatins).
+     */
+    static int coordinatedTextZoom(float fontScale, float appScale) {
+        int base = Math.round(Math.max(1f, Math.min(1.3f, fontScale)) * 100);
+        if (fontScale < 1.3f || appScale <= 1f) return base;
+        int cap = (int) (145f / appScale);
+        return Math.min(base, cap);
     }
 
     @Override
