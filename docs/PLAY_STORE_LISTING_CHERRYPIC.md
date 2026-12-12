@@ -76,7 +76,7 @@ Cherrypic e AI-ul care îți învață gustul. AI-ul aplicației citește galeri
 • Fără cont, fără reclame
 
 Gratuit, pentru totdeauna: sortarea nelimitată, galeria, căutarea, oamenii, tot Studio, guma și o curățenie mare pe lună. Ce e gratuit azi rămâne gratuit.
-Cherrypic Pro: Pilot automat (AI-ul decide toată galeria, „Acceptă tot”, curățenie nelimitată dintr-o atingere) și filme fără semnătura Cherrypic, plus stiluri avansate în editor. Lunar, anual sau o singură dată, pe viață.
+Cherrypic Pro: Pilot automat (AI-ul decide toată galeria, „Acceptă tot”, curățenie nelimitată dintr-o atingere) și filme fără semnătura Cherrypic. Lunar, anual sau o singură dată, pe viață.
 ```
 
 ## English (en-US)
@@ -143,7 +143,7 @@ Cherrypic is the AI that learns your taste. The in-app AI reads your gallery, pi
 • No account, no ads
 
 Free, forever: unlimited sorting, gallery, search, people, all of Studio, the eraser and one big cleanup a month. What's free today stays free.
-Cherrypic Pro: Autopilot (the AI decides your whole gallery, "Accept all", unlimited one-tap cleanup) and films without the Cherrypic signature, plus advanced editor styles. Monthly, yearly or once, for life.
+Cherrypic Pro: Autopilot (the AI decides your whole gallery, "Accept all", unlimited one-tap cleanup) and films without the Cherrypic signature. Monthly, yearly or once, for life.
 ```
 
 ## Noutăți pentru versiunea următoare (Play Console → „Ce este nou”, max. 500 de caractere)

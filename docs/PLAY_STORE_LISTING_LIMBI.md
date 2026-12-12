@@ -15,10 +15,10 @@ Cherrypic: AI Photo Cleaner
 Rândul despre Pro din descrierile EN și RO, adus la zi cu beneficiile noi:
 
 ```
-Cherrypic Pro: Autopilot for your whole gallery, the weekly clean-up, your style applied to a whole day or album, advanced editor styles and films without the Cherrypic signature. Monthly, yearly or once, for life.
+Cherrypic Pro: Autopilot for your whole gallery, the weekly clean-up and films without the Cherrypic signature. Monthly, yearly or once, for life.
 ```
 ```
-Cherrypic Pro: Pilot automat pentru toată galeria, curățenia săptămânii, stilul tău pe o zi sau pe un album întreg, stiluri avansate în editor și filme fără semnătura Cherrypic. Lunar, anual sau o singură dată, pe viață.
+Cherrypic Pro: Pilot automat pentru toată galeria, curățenia săptămânii și filme fără semnătura Cherrypic. Lunar, anual sau o singură dată, pe viață.
 ```
 
 ## Deutsch (de-DE)
@@ -70,7 +70,7 @@ Cherrypic ist die KI, die deinen Geschmack lernt. Sie liest deine Galerie, wähl
 • Kein Konto, keine Werbung
 
 Gratis, für immer: unbegrenztes Sortieren, Galerie, Suche, Personen, Studio, Radierer und ein großes Aufräumen pro Monat.
-Cherrypic Pro: Autopilot für die ganze Galerie, wöchentliches Aufräumen, dein Stil auf einen ganzen Tag oder ein Album, erweiterte Stile und Filme ohne Cherrypic-Signatur. Monatlich, jährlich oder einmalig.
+Cherrypic Pro: Autopilot für die ganze Galerie, wöchentliches Aufräumen und Filme ohne Cherrypic-Signatur. Monatlich, jährlich oder einmalig.
 ```
 
 ## Español (es-ES)
@@ -122,7 +122,7 @@ Cherrypic es la IA que aprende tu gusto. Lee tu galería, elige la mejor foto de
 • Sin cuenta, sin anuncios
 
 Gratis, para siempre: ordenar sin límite, galería, búsqueda, personas, Studio, borrador y una gran limpieza al mes.
-Cherrypic Pro: piloto automático para toda la galería, limpieza semanal, tu estilo en un día o un álbum entero, estilos avanzados y películas sin la firma de Cherrypic. Mensual, anual o un solo pago.
+Cherrypic Pro: piloto automático para toda la galería, limpieza semanal y películas sin la firma de Cherrypic. Mensual, anual o un solo pago.
 ```
 
 ## Français (fr-FR)
@@ -174,7 +174,7 @@ Cherrypic est l’IA qui apprend ton goût. Elle lit ta galerie, choisit la meil
 • Sans compte, sans publicité
 
 Gratuit, pour toujours : tri illimité, galerie, recherche, personnes, Studio, gomme et un grand nettoyage par mois.
-Cherrypic Pro : pilote automatique pour toute la galerie, nettoyage hebdomadaire, ton style sur une journée ou un album, styles avancés et films sans la signature Cherrypic. Mensuel, annuel ou paiement unique.
+Cherrypic Pro : pilote automatique pour toute la galerie, nettoyage hebdomadaire et films sans la signature Cherrypic. Mensuel, annuel ou paiement unique.
 ```
 
 ## Italiano (it-IT)
@@ -226,5 +226,5 @@ Cherrypic è l’IA che impara il tuo gusto. Legge la galleria, sceglie la foto 
 • Senza account, senza pubblicità
 
 Gratis, per sempre: ordinamento illimitato, galleria, ricerca, persone, Studio, gomma e una grande pulizia al mese.
-Cherrypic Pro: pilota automatico per tutta la galleria, pulizia settimanale, il tuo stile su un giorno o un album intero, stili avanzati e film senza la firma Cherrypic. Mensile, annuale o una tantum.
+Cherrypic Pro: pilota automatico per tutta la galleria, pulizia settimanale e film senza la firma Cherrypic. Mensile, annuale o una tantum.
 ```

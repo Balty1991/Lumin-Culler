@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTr } from './context';
 import { useStore } from '../state/store';
+import { useLx } from './lxStore';
 import { db } from '../core/db';
 import { formatBytes } from '../core/freedSpace';
 import {
-  computeShadowProposals, readShadowState, recordShadowVerdict, shadowProgress,
+  computeShadowProposals, pruneShadowProposals, readShadowState, recordShadowVerdict, shadowProgress,
   writeShadowState, type ShadowCategory, type ShadowState
 } from '../core/shadowMode';
 
@@ -23,12 +24,15 @@ const CATEGORIES: ShadowCategory[] = ['exactDuplicates', 'oldScreenshots'];
 export function ShadowMode() {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const [state, setState] = useState<ShadowState>(() => readShadowState());
+  const photoIds = useStore(s => s.photos);
+  const [stored, setState] = useState<ShadowState>(() => readShadowState());
+  // Propunerile cu poze șterse între timp nu se mai arată (și nu primesc verdict).
+  const state = useMemo(() => pruneShadowProposals(stored, new Set(photoIds.map(p => p.id))), [stored, photoIds]);
 
   useEffect(() => {
     let alive = true;
     const now = Date.now();
-    if (now - state.lastRunAt < RECOMPUTE_MS) return;
+    if (now - stored.lastRunAt < RECOMPUTE_MS) return;
     void db.photos.toArray().then(photos => {
       if (!alive) return;
       const inputs = photos.map(p => ({
@@ -37,7 +41,7 @@ export function ShadowMode() {
         status: p.status, aside: p.aside
       }));
       setState(prev => {
-        const next = computeShadowProposals(prev, inputs, Date.now());
+        const next = computeShadowProposals(pruneShadowProposals(prev, new Set(photos.map(p => p.id))), inputs, Date.now());
         writeShadowState(next);
         return next;
       });
@@ -74,6 +78,8 @@ export function ShadowMode() {
             </span>
           </div>
           <div className="lx-shadow-prop-actions">
+            {/* Verdictul se dă văzând pozele: la duplicate, întâi copia care rămâne. */}
+            <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds)}>{tr('lx.shadow.see')}</button>
             <button className="lx-btn primary" onClick={() => verdict(p.id, true)}>{tr('lx.shadow.agree')}</button>
             <button className="lx-btn ghost" onClick={() => verdict(p.id, false)}>{tr('lx.shadow.disagree')}</button>
           </div>
