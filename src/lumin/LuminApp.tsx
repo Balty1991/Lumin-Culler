@@ -185,8 +185,9 @@ function ScreenWait() {
 
 function TabIcon({ name }: { name: string }) {
   const common = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
-  if (name === 'today') return <svg {...common}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
-  if (name === 'days') return <svg {...common}><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 9h18M8 2v4M16 2v4" /></svg>;
+  // Pictogramele din schița aprobată (concept3): Azi = căsuță, Galerie = grilă de poze.
+  if (name === 'today') return <svg {...common}><path d="M4 11.2L12 4l8 7.2" /><path d="M6.2 9.6V20h11.6V9.6" /><path d="M10 20v-5.2h4V20" /></svg>;
+  if (name === 'days') return <svg {...common}><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 12h18M12 3v18" /></svg>;
   // Mătură, nu coș de gunoi (cerut: coșul dădea impresia că pozele sunt deja șterse; aici decizi tu).
   if (name === 'clean') return <svg {...common}><path d="M20.5 3.5l-6.5 6.5M10.5 8.5l5 5M10.5 8.5C8 9.2 5.2 11 3 13.5l7.5 7.5c2.5-2.2 4.3-5 5-7.5M5.6 16.1l3-2.6M7.9 18.4l2.6-3" /></svg>;
   if (name === 'studio') return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
@@ -591,7 +592,7 @@ export function LuminApp() {
         <nav className="lx-dock" aria-label={tr('lx.nav.label')} hidden={!booted}>
           {tabs.slice(0, 2).map(x => (
             <button key={x.id} className={(x.id === 'days' ? (tab === 'days' && galleryView !== 'people') : tab === x.id) ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); if (x.id === 'days' && galleryView === 'people') setGalleryView('wall'); }} aria-current={tab === x.id ? 'page' : undefined}>
-              <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
+              <TabIcon name={x.icon} /><span className="lx-dock-label">{tr(x.label)}</span>
             </button>
           ))}
           {/* Mijlocul barei e asistentul: o acțiune, nu o pagină (cauți poze sau îi ceri ceva; și adăugarea de poze e acolo). */}
@@ -604,10 +605,10 @@ export function LuminApp() {
               Pagina „AI-ul tău" se deschide din cardul curatorului de pe Azi
               și din Setări — nu mai e și în bară, și în foaia „Mai mult". */}
           <button className={tab === 'clean' ? 'on' : ''} onClick={() => { haptic('tick'); setTab('clean'); }} aria-current={tab === 'clean' ? 'page' : undefined}>
-            <TabIcon name="clean" /><span>{tr('lx.nav.clean')}</span>
+            <TabIcon name="clean" /><span className="lx-dock-label">{tr('lx.nav.clean')}</span>
           </button>
           <button className={moreOpen || MORE_TABS.has(tab) ? 'on' : ''} onClick={() => { haptic('tick'); setMoreOpen(true); }} aria-haspopup="dialog" aria-current={MORE_TABS.has(tab) ? 'page' : undefined}>
-            <TabIcon name="more" /><span>{tr('lx.nav.more')}</span>
+            <TabIcon name="more" /><span className="lx-dock-label">{tr('lx.nav.more')}</span>
           </button>
         </nav>
 
