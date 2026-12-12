@@ -29,7 +29,11 @@ interface RawPlan {
 }
 
 interface BillingPluginApi {
-  status(): Promise<{ active: boolean }>;
+  /**
+   * `productId`: produsul activ, cand partea nativa il raporteaza. OPTIONAL si
+   * deocamdata NETRIMIS de BillingPlugin.kt — vezi queryActiveProductAnswer().
+   */
+  status(): Promise<{ active: boolean; productId?: string }>;
   price(): Promise<{ price?: string }>;
   plans(): Promise<{ plans: RawPlan[] }>;
   subscribe(options?: { productId?: string }): Promise<{ purchased: boolean; cancelled: boolean; pending?: boolean }>;
@@ -71,6 +75,43 @@ export async function queryPremiumStatusAnswer(): Promise<PremiumStatusAnswer> {
  */
 export async function queryPremiumActive(): Promise<boolean> {
   return (await queryPremiumStatusAnswer()).active;
+}
+
+/** Ce produs e activ acum, cu aceeasi distinctie „n-am putut intreba” ca restul fisierului. */
+export interface ActiveProductAnswer {
+  /** Play a raspuns la interogare. */
+  answered: boolean;
+  /**
+   * ID-ul produsului de abonament activ (unul din PRODUCT_IDS din plugin),
+   * sau null: niciun abonament activ, drept castigat prin produsul unic
+   * (Pro pe viata), SAU partea nativa nu raporteaza campul.
+   */
+  productId: string | null;
+}
+
+/**
+ * Ce abonament are omul ACUM — nu doar „are sau n-are”.
+ *
+ * Exista pentru trecerea de pe lunar pe anual (vezi planSwitchOffer in
+ * core/premiumPlans.ts): randul „Treci pe anual” are voie sa apara doar cand
+ * stim SIGUR ca planul activ e lunarul, iar booleanul din status() nu ajunge.
+ *
+ * LIMITA, spusa pe fata: BillingPlugin.kt intoarce azi din status() doar
+ * `{ active }`, fara produs. Pana cand partea nativa trimite si `productId`,
+ * functia asta raspunde mereu `productId: null` pe un raspuns valid — adica
+ * „nu stim ce plan e”, iar randul de trecere nu apare niciodata. E degradarea
+ * corecta: o oferta de trecere ghicita ar putea propune anualul unui om care
+ * il are deja, sau unui cumparator de Pro pe viata.
+ */
+export async function queryActiveProductAnswer(): Promise<ActiveProductAnswer> {
+  if (!isBillingAvailable()) return { answered: false, productId: null };
+  try {
+    const status = await BillingNative.status();
+    return { answered: true, productId: status.active ? (status.productId ?? null) : null };
+  } catch (err) {
+    console.error('Nu am putut citi planul activ:', err);
+    return { answered: false, productId: null };
+  }
 }
 
 /**
@@ -186,6 +227,12 @@ export type SubscribeOutcome = 'purchased' | 'pending' | 'cancelled' | 'unavaila
  * de ales intre planuri raman neschimbati. Partea nativa respinge un id
  * necunoscut in loc sa-l inlocuiasca tacut cu altul: a incasa alt abonament
  * decat cel pe care a apasat omul ar fi mai rau decat o eroare.
+ *
+ * Acelasi apel face si TRECEREA de plan: cand omul are deja celalalt abonament
+ * activ, partea nativa il inlocuieste in acelasi flux (spre anual:
+ * WITH_TIME_PRORATION — zilele ramase din luna se scad din pretul anului; vezi
+ * BillingPlugin.subscribe/launchSubscription). Stratul TS n-are niciun
+ * parametru in plus de trimis: ajunge sa ceara planul dorit.
  */
 export async function startSubscription(productId?: string): Promise<SubscribeOutcome> {
   if (!isBillingAvailable()) return 'unavailable';
