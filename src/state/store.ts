@@ -260,6 +260,8 @@ export interface PhotoView {
   personMatches: { name: string; similarity: number }[];
   groupId?: string;
   capturedAt?: number;
+  /** Fusul capturii (minute la est de UTC) — vezi PhotoRecord.capturedOffsetMin. */
+  capturedOffsetMin?: number;
   /** Dimensiunea fisierului original (bytes) — vezi PhotoRecord.sizeBytes; absent la poze importate inainte de acest camp. */
   sizeBytes?: number;
   /** Genul fotografic activ la import ("Nunta", "Portret", ...) — vezi state/genre.ts si ContextEngine.deriveContextKey. */
@@ -1187,6 +1189,7 @@ function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined): Photo
     personMatches: analysis ? bestMatchPerName(analysis.faces) : [],
     groupId: photo.groupId,
     capturedAt: photo.capturedAt,
+    capturedOffsetMin: photo.capturedOffsetMin,
     sizeBytes: photo.sizeBytes,
     genre: photo.genre,
     project: photo.project,
