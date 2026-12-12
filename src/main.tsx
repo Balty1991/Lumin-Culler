@@ -16,6 +16,11 @@ import './styles.css';
 import './styles.concept.css';
 import './styles.v3.css';
 import './palettes.css';
+// Redesign „C + D": stratul nou de stil, importat ULTIMUL din tot lanțul
+// global (după palettes.css; lumin.css/system.css vin din LuminApp, iar
+// maplibre e doar în chunk-ul hărții) — la specificitate egală câștigă el.
+// Scoaterea importului + a clasei `rc` din LuminApp = revenirea la vechiul design.
+import './lumin/redesign-c.css';
 import { watchBackgroundMemory } from './core/backgroundMemory';
 import { lastRunReport, forgetLastRun } from './core/nativeDiagnostics';
 import { installErrorLog, logError } from './core/errorLog';

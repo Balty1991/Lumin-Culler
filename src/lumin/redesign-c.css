@@ -1,0 +1,236 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   REDESIGN „C + D" — singurul strat de stil nou (Etapa 0, fundația P1).
+   Se importă ULTIMUL (main.tsx, după palettes.css), deci la specificitate
+   egală câștigă în fața regulilor vechi. Regulile vechi NU se editează aici;
+   unde una trebuie învinsă, selectorul de mai jos are specificitate egală
+   sau mai mare și un comentariu spune ce suprascrie.
+   Revenirea la designul vechi = scoaterea clasei `rc` de pe rădăcina din
+   LuminApp.tsx + a importului; fișierul ăsta devine inert.
+
+   Sistemul: C („Pozele în față") pentru ecranele foto, D („Panou cu
+   widgeturi") pentru Curățenie și AI — aceleași variabile pentru ambele.
+   Tema se comută cu mecanismul aplicației: întunecat = implicit (fără
+   atribut), luminos = :root[data-theme="light"] (vezi src/state/palette.ts).
+
+   Fonturi: „Inter Tight" NU există împachetat local (doar Inter Variable,
+   Sora, Space Grotesk, JetBrains Mono — @fontsource-variable). Titlurile și
+   cifrele folosesc Inter Variable la greutățile 600/300, ca înlocuitor
+   declarat în predarea etapei 0.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.rc {
+  --rc-bg: #000000;
+  --rc-surface: #121212;
+  --rc-raised: #1c1c1c;
+  --rc-ink: #ffffff;
+  --rc-dim: #9a9a9a;
+  --rc-pill-bg: #ffffff;
+  --rc-pill-ink: #000000;
+  --rc-accent: #ff6b81;
+  --rc-accent-ink: #2a0a10;
+  --rc-accent-dim: #5c1a26; /* text secundar PE cireașă (contrast verificat în test) */
+  --rc-dock-bg: rgb(0 0 0 / .92);
+  --rc-orb-bg: #ffffff;
+  --rc-orb-ink: #000000;
+  --rc-font: "Inter Variable", Inter, system-ui, sans-serif;
+  --rc-font-display: "Inter Variable", Inter, system-ui, sans-serif; /* înlocuitor Inter Tight */
+  background: var(--rc-bg);
+  color: var(--rc-ink);
+  font-family: var(--rc-font);
+}
+
+:root[data-theme="light"] .rc {
+  --rc-bg: #ffffff;
+  --rc-surface: #f2f2f4;
+  --rc-raised: #e6e6ea;
+  --rc-ink: #111111;
+  --rc-dim: #666666;
+  --rc-pill-bg: #000000;
+  --rc-pill-ink: #ffffff;
+  --rc-dock-bg: rgb(255 255 255 / .92);
+  --rc-orb-bg: #000000;
+  --rc-orb-ink: #ffffff;
+  /* Cireașa și textul ei rămân aceleași pe ambele teme. */
+}
+
+/* ── Bara de jos ────────────────────────────────────────────────────────────
+   Structura și acțiunile rămân cele din LuminApp.tsx (.lx-dock); aici doar
+   aspectul: bară plină, de la margine la margine, fără linie de sus. */
+/* Suprascrie .lx-dock din lumin.css (plutitoare, cu ramă și rază 24px). */
+.rc .lx-dock {
+  left: 0; right: 0; bottom: 0; width: auto; transform: none;
+  height: calc(64px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 2px 6px var(--safe-bottom, env(safe-area-inset-bottom, 0px));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px minmax(0, 1fr) minmax(0, 1fr);
+  border: 0; border-radius: 0; box-shadow: none;
+  /* !important e de neevitat aici: blocul de performanță din lumin.css
+     (regula .lx-dock cu background … !important, ~rândul 1460) forțează
+     fundalul barei; fără !important, suprascrierea pierde indiferent de
+     specificitate. E singurul !important din fișier. */
+  background: var(--rc-dock-bg) !important;
+}
+/* Fundalul treptat de sub bară (.lx-dock-scrim) nu mai are rost: bara e
+   aproape opacă și acoperă toată fâșia. Îl sting, nu-l șterg. */
+.rc .lx-dock-scrim { background: none; }
+/* Suprascrie culorile vechi ale etichetelor (.lx .lx-dock > button …, aceeași
+   specificitate, fișierul ăsta e ultimul): inactiv = secundar, activ = plin.
+   11,5px + strângere ușoară: „Curățenie" încape întreagă la 360px. */
+.rc .lx-dock > button:not(.lx-dock-add) {
+  color: var(--rc-dim); font-size: 11.5px; letter-spacing: -0.01em;
+}
+.rc .lx-dock > button.on:not(.lx-dock-add) { color: var(--rc-ink); }
+/* Stinge strălucirea de accent de pe pictograma activă
+   (.lx-dock > button.on svg din lumin.css). */
+.rc .lx-dock > button.on svg { color: inherit; filter: none; }
+/* Globul asistentului: cerc plin (alb pe închis, negru pe luminos), cu
+   sclipirea în culoarea opusă. Suprascrie .lx-dock-add (gradient, rază 18px). */
+.rc .lx-dock-add {
+  width: 48px; height: 48px; margin-top: -18px;
+  border-radius: 50%;
+  background: var(--rc-orb-bg); color: var(--rc-orb-ink);
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / .45);
+}
+.rc .lx-dock-add-label { color: var(--rc-dim); }
+/* palettes.css (paleta „cherry") pune pe butonul activ un fundal-gradient și
+   pe glob o umbră cireașă + culoare din paletă — specificitate (0,5,1),
+   respectiv (0,3,0). Le sting cu selectori de specificitate egală; fișierul
+   ăsta e ultimul în lanț, deci câștigă. Fundalul activ rămâne gol: în
+   referință, activul se vede doar din eticheta albă. */
+:root .rc .lx-dock > button.on:not(.lx-dock-add) { background: none; }
+:root .rc .lx-dock-add {
+  background: var(--rc-orb-bg); color: var(--rc-orb-ink);
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / .45);
+}
+
+/* ── Contractul de clase pentru ecrane (folosite de agenții P2–P4) ─────────
+   Clasele „peste poză" (.rc-shade, .rc-ov, .rc-eyebrow, .rc-title,
+   .rc-topbar, .rc-progress, .rc-round) sunt intenționat la fel pe ambele
+   teme: stau peste fotografii, nu peste fundalul aplicației. */
+
+/* Blocul-poza de la margine la margine. -18px compensează paddingul lateral
+   al .lx-screen; înălțimea ~55% din ecran, ca în referință. */
+.rc-hero {
+  position: relative; overflow: hidden;
+  margin-inline: -18px;
+  height: min(55svh, 640px);
+  background: #000;
+}
+.rc-hero > img, .rc-hero > video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+/* Singurul gradient permis în redesign: negrul peste poze, pentru text. */
+.rc-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / .35), transparent 25%, transparent 45%, rgb(0 0 0 / .92));
+}
+/* Textul de peste poză, jos. */
+.rc-ov {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  padding: 20px 18px; color: #fff;
+}
+.rc-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: rgb(255 255 255 / .85); }
+.rc-title {
+  margin: 0; color: #fff;
+  font-family: var(--rc-font-display); font-weight: 600;
+  font-size: 27px; line-height: 1.15; letter-spacing: -0.01em;
+}
+/* Butonul principal: pastilă. UNUL singur pe ecran (regula sistemului). */
+.rc-pill {
+  appearance: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 22px; border-radius: 999px;
+  background: var(--rc-pill-bg); color: var(--rc-pill-ink);
+  font-family: var(--rc-font); font-size: 15px; font-weight: 600;
+}
+/* Pastila-contur: ia culoarea contextului (alb peste poză, ink pe suprafață). */
+.rc-pill.ghost {
+  background: transparent; color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+/* Titlul de secțiune („De sortat azi"). */
+.rc-sec {
+  margin: 22px 0 10px; color: var(--rc-ink);
+  font-family: var(--rc-font-display); font-weight: 600; font-size: 17px;
+}
+/* Grila de 4 miniaturi de la margine la margine: spațiu 2px, rază 0. */
+.rc-strip4 {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+  margin-inline: -18px;
+}
+.rc-strip4 > * { aspect-ratio: 1; overflow: hidden; border-radius: 0; }
+.rc-strip4 img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Rândul scurt de stare de sub grilă („1,2 GB duplicate · 34 neclare …"). */
+.rc-statusline { margin-top: 10px; font-size: 13px; color: var(--rc-dim); }
+
+/* Plăcile din D (Curățenie, AI): grilă 2 coloane, rază 20px. */
+.rc-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rc-tile {
+  appearance: none; cursor: pointer; text-align: left; font: inherit;
+  display: flex; flex-direction: column; gap: 4px;
+  min-height: 104px; padding: 16px;
+  border: 0; border-radius: 20px;
+  background: var(--rc-surface); color: var(--rc-ink);
+}
+.rc-tile.span { grid-column: 1 / -1; }
+/* Placa evidențiată: cireașă plină, text închis. Accentul nu e niciodată
+   text mic pe fundal deschis — pe luminos ar cădea sub contrastul cerut. */
+.rc-tile.accent { background: var(--rc-accent); color: var(--rc-accent-ink); }
+.rc-tile.accent .rc-sub { color: var(--rc-accent-dim); }
+/* Cifrele mari ale plăcilor. Culoarea rămâne cea a textului plăcii; cireașa
+   intră ca umplere (placa .accent, progres), nu ca text. */
+.rc-num {
+  font-family: var(--rc-font-display); font-weight: 300;
+  font-size: 34px; line-height: 1.05; letter-spacing: -0.01em;
+}
+.rc-lab { font-size: 13px; font-weight: 600; }
+.rc-sub { font-size: 12.5px; color: var(--rc-dim); }
+
+/* Bara de sus peste poză (Sortare): „Te-am ghicit?" + contorul. */
+.rc-topbar {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 18px 8px;
+  color: #fff; font-size: 15px; font-weight: 600;
+}
+/* Progresul subțire: implicit alb, peste poză (Sortare). */
+.rc-progress {
+  height: 3px; border-radius: 99px; overflow: hidden;
+  background: rgb(255 255 255 / .28);
+}
+.rc-progress > i { display: block; height: 100%; background: #fff; border-radius: inherit; }
+/* Varianta pe suprafață (AI): urma din ink, umplerea cireașă. */
+.rc-progress.acc { background: color-mix(in srgb, var(--rc-ink) 14%, transparent); }
+.rc-progress.acc > i { background: var(--rc-accent); }
+
+/* Butoanele rotunde de peste poză (Sortare): cerc închis, glif alb;
+   .big e acțiunea principală — cerc alb, glif negru, mai mare. */
+.rc-round {
+  appearance: none; cursor: pointer;
+  width: 56px; height: 56px; border-radius: 50%; border: 0;
+  display: grid; place-items: center;
+  background: rgb(18 18 18 / .88); color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18);
+}
+.rc-round.big { width: 68px; height: 68px; background: #fff; color: #000; box-shadow: none; }
+
+/* Completări la integrarea etapei 0 (12 dec.): clasele cerute de agenții
+   P2/P3 în rapoarte, pe care fundația nu le avea încă. */
+/* Butonul-media al eroului de pe Azi: umple blocul, poza din el acoperă tot. */
+.rc-hero-media {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  padding: 0; border: 0; background: none; cursor: pointer;
+}
+.rc-hero-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Sortare: teancul devine scenă pe tot ecranul, în spatele barei și a umbrei. */
+.rc .lx-sort { background: var(--rc-bg); }
+.rc .lx-sort .rc-stage { position: absolute; inset: 0; z-index: 0; margin: 0; }
+.rc .lx-sort .rc-stage .lx-card-photo { border-radius: 0; border: 0; }
+/* Umbra sortării e coloana de jos (serie, verdict, butoane), nu doar voalul. */
+.rc .lx-sort .rc-shade {
+  display: flex; flex-direction: column; justify-content: flex-end;
+  z-index: 1; padding: 0 18px calc(14px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+}
+.rc .lx-sort .rc-shade > * { pointer-events: auto; }
+.rc-topbar-title { display: flex; align-items: center; gap: 8px; }
+.rc-count { color: #fff; opacity: .75; font-weight: 500; font-size: 13px; }

@@ -536,7 +536,7 @@ export function LuminApp() {
 
   return (
     <LxActionsContext.Provider value={actions}>
-      <div className="lx" data-tab={tab}>
+      <div className="lx rc" data-tab={tab}>
         {!booted ? (
           // Același logo ca înainte de JavaScript (index.html), pe loc: pornirea nu mai
           // trece prin negru și prin cercul de încărcare (raportat: pâlpâiri la deschidere).
