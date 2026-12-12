@@ -3146,3 +3146,94 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 .lx-shadow-prop-text span { font-size: 13px; color: var(--muted); }
 .lx-shadow-prop-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .lx-shadow-progress { margin-top: 10px; }
+
+/* ═══════════════ Redesign v4 (aprobat de Alin, 12 dec.): calm, profesional ═══════════════
+   Direcția aprobată din schițele r3: structură aerisită, UN singur accent
+   (violet), butonul principal alb pe tema întunecată și închis pe cea
+   deschisă, gradientul rămas doar pe globul asistentului. Aurora v2 se
+   retrage la o singură licărire discretă sus; cardurile devin plate. */
+:root:not([data-theme="light"]) .lx {
+  background:
+    radial-gradient(700px 320px at 85% -80px, rgb(167 139 250 / 0.10), transparent 70%),
+    #0b0b10;
+}
+:root:not([data-theme="light"]) .lx-card {
+  background: #15151c;
+  border: 1px solid rgb(255 255 255 / 0.06);
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 20px;
+}
+.lx-h1 { font-size: 27px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.15; }
+.lx-eyebrow { letter-spacing: 0.14em; }
+/* Butonul principal: alb, nu gradient. Pe lumină: închis, cu text deschis. */
+.lx-btn.primary {
+  background: #f4f4f6; color: #0b0b10; border: none; border-radius: 14px;
+  box-shadow: 0 8px 22px -12px rgb(0 0 0 / 0.65);
+}
+:root[data-theme="light"] .lx-btn.primary { background: #141419; color: #f7f7fa; }
+/* Stări active calme (file, cipuri): suprafață ridicată sau accent pal, niciodată gradient. */
+.lx .lx-seg button.on { background: #26262f; color: #f4f4f6; }
+:root[data-theme="light"] .lx .lx-seg button.on { background: #e4e4ea; color: #141419; }
+.lx .lx-wall-seg button.on { background: #26262f; color: #f4f4f6; }
+:root[data-theme="light"] .lx .lx-wall-seg button.on { background: #e4e4ea; color: #141419; }
+.lx .lx-chip-btn.on {
+  background: rgb(167 139 250 / 0.16); border-color: rgb(167 139 250 / 0.45); color: var(--text);
+}
+/* Linia de atenționare din Galerie (schița r3): violet pal, text, fără buton mare. */
+.lx-notice {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: rgb(167 139 250 / 0.10); border: 1px solid rgb(167 139 250 / 0.28);
+  color: var(--text); border-radius: 14px; padding: 12px 16px; font-size: 14.5px;
+  width: 100%; text-align: left; cursor: pointer;
+}
+.lx-notice b { font-weight: 650; }
+.lx-notice .lx-notice-go { color: #cdb2ff; font-weight: 650; white-space: nowrap; }
+:root[data-theme="light"] .lx-notice .lx-notice-go { color: #6d28d9; }
+
+/* Redesign v4 — antetul Galeriei și foaia Filtre (schița r3). */
+.lx-gal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lx-gal-head-actions { display: flex; gap: 10px; }
+.lx-filter-sheet { display: flex; flex-direction: column; }
+.lx-filter-title { font-size: 19px; font-weight: 650; margin-bottom: 10px; }
+.lx-filter-sheet .lx-eyebrow { margin: 14px 0 4px; }
+.lx-filter-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 12px 2px; font-size: 15.5px; color: var(--text);
+  border-bottom: 1px solid rgb(127 127 140 / 0.14); background: none; cursor: pointer;
+}
+.lx-filter-row > span:first-child { flex: 1; }
+.lx-filter-n { color: var(--muted); font-size: 13.5px; }
+.lx-radio {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  border: 2px solid rgb(127 127 140 / 0.45);
+}
+.lx-radio.on { border-color: #a78bfa; background: radial-gradient(circle, #a78bfa 0 5px, transparent 6.5px); }
+.lx-check {
+  width: 22px; height: 22px; border-radius: 7px; flex: none; display: grid; place-items: center;
+  border: 2px solid rgb(127 127 140 / 0.45); color: #0b0b10; font-size: 13px; font-weight: 800;
+}
+.lx-check.on { background: #a78bfa; border-color: #a78bfa; }
+.lx-filter-chev { color: var(--muted); font-size: 18px; }
+.lx-gal-more-density { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Redesign v4, completare: regula generală a stărilor active (tenta de accent
+   .18) rămâne pentru cipuri, dar filele segmentate devin neutre, ca în schiță. */
+html:root .lx :is(.lx-seg button.on, .lx-wall-seg button.on) {
+  background: #26262f; color: #f4f4f6; border-color: transparent; box-shadow: none;
+}
+html:root[data-theme="light"] .lx :is(.lx-seg button.on, .lx-wall-seg button.on) {
+  background: #e4e4ea; color: #141419; box-shadow: none;
+}
+
+/* Redesign v4 — rânduri de navigare în pagina AI (schița r3). */
+.lx-navrow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; text-align: left; font-size: 15.5px; font-weight: 550; cursor: pointer;
+}
+.lx-navrow-chev { color: var(--muted); font-size: 19px; }
+
+/* Redesign v4 — indexul Curățeniei (schița r3): lista calmă de unelte. */
+.lx-clean-index { display: flex; flex-direction: column; gap: 10px; }
+.lx-clean-anchor { scroll-margin-top: 10px; display: flex; flex-direction: column; gap: var(--lx-gap, 16px); }
+.lx-clean-anchor:empty { display: none; }
