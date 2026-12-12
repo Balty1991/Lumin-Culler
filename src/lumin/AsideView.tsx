@@ -8,6 +8,7 @@ import { Thumb } from './Thumb';
 import { autoFolders } from './autoFolders';
 import { photoTime } from './days';
 import { intlTag } from '../i18n';
+import { usePaged } from './usePaged';
 
 
 /**
@@ -52,12 +53,22 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
   // Dosarele care se fac singure (bonuri pe ani, acte, capturi de chat) — vezi autoFolders.ts.
   const auto = useMemo(() => autoFolders(aside), [aside]);
   const currentAuto = auto.find(f => f.id === folder);
-  const byFolder = folder === ALL ? aside
-    : folder === LOOSE ? aside.filter(p => !inFolder.has(p.id))
-    : currentAuto ? aside.filter(p => currentAuto.ids.includes(p.id))
-    : aside.filter(p => current?.members.has(p.id));
-  // Cele mai noi întâi, cu luna deasupra fiecărui grup: știi pe unde ești când derulezi.
-  const list = [...byFolder].sort((a, b) => photoTime(b) - photoTime(a));
+  // Lista arătată, memorată: înainte se recalcula (filtru + sortare peste toate
+  // capturile) la FIECARE randare — inclusiv la fiecare bifare din selecția
+  // multiplă — iar dosarul automat testa apartenența cu `includes` pe un tablou,
+  // adică O(n·m) la mii de capturi. Acum: un Set și o singură calculare pe schimbare.
+  const list = useMemo(() => {
+    let byFolder: PhotoView[];
+    if (folder === ALL) byFolder = aside;
+    else if (folder === LOOSE) byFolder = aside.filter(p => !inFolder.has(p.id));
+    else if (currentAuto) { const ids = new Set(currentAuto.ids); byFolder = aside.filter(p => ids.has(p.id)); }
+    else byFolder = aside.filter(p => current?.members.has(p.id));
+    // Cele mai noi întâi, cu luna deasupra fiecărui grup: știi pe unde ești când derulezi.
+    return [...byFolder].sort((a, b) => photoTime(b) - photoTime(a));
+  }, [aside, folder, inFolder, current, currentAuto]);
+  // Grila, paginată la derulare: mii de capturi montate dintr-o dată înghețau pagina.
+  const { shown, sentinelRef } = usePaged(120);
+  const page = list.slice(0, shown);
   const monthOf = (p: PhotoView) => { const d = new Date(photoTime(p)); return d.toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' }); };
 
   const toggle = (id: string) => setPicked(prev => {
@@ -112,9 +123,9 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
 
       <div className="lx-grid">
         {!list.length && <p className="lx-hint lx-aside-month">{tr('lx.aside.when.none')}</p>}
-        {list.map((p, i) => (
+        {page.map((p, i) => (
           <Fragment key={p.id}>
-          {(i === 0 || monthOf(list[i - 1]) !== monthOf(p)) && <h3 className="lx-aside-month">{monthOf(p)}</h3>}
+          {(i === 0 || monthOf(page[i - 1]) !== monthOf(p)) && <h3 className="lx-aside-month">{monthOf(p)}</h3>}
           <button className={`lx-grid-cell${selecting ? ' choosing' : ''}${picked.has(p.id) ? ' chosen' : ''}`}
             onPointerDown={() => startPress(p.id)} onPointerUp={endPress} onPointerLeave={endPress} onPointerCancel={endPress}
             onContextMenu={e => e.preventDefault()}
@@ -129,6 +140,7 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
           </Fragment>
         ))}
       </div>
+      {shown < list.length && <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />}
 
       {current && !selecting && (
         <button className="lx-link center" onClick={() => { void deleteCollection(current.id); setFolder(ALL); }}>{tr('lx.aside.deleteFolder', { name: current.name })}</button>

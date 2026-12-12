@@ -26,7 +26,7 @@ import { useTr } from './context';
 import { useEffect, useState } from 'react';
 import { LicensesSheet } from './LicensesSheet';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
-import { autoBackupAvailable, autoBackupOn, lastAutoBackupAt, setAutoBackup } from './autoBackup';
+import { autoBackupAvailable, autoBackupOn, lastAutoBackupAt, readAutoBackupFile, setAutoBackup } from './autoBackup';
 import { canMakePhoneAlbums, organizeKeptByMonth, organizeKeptByPeople, peopleAlbumsAuto, setPeopleAlbumsAuto, syncPeopleAlbums } from './phoneAlbums';
 import { funnelReport, readFunnel, readPaywallLog } from './paywallMoment';
 
@@ -212,6 +212,7 @@ export function SettingsScreen() {
           {canMakePhoneAlbums() && <PeopleAlbumsAutoRow />}
           <PrivatePhotosRow />
           <AutoBackupRow />
+          <AutoBackupRestoreRow />
           <AutoArchiveRow />
           <button className="lx-row button" onClick={() => void exportBackup()}>
             <span><b>{tr('lx.settings.backup')}</b><small>{tr('lx.settings.backupSub')}</small></span>
@@ -456,6 +457,35 @@ function AutoBackupRow() {
         <small>{on && last ? tr('lx.autoBackup.last', { date: new Date(last).toLocaleDateString() }) : tr('lx.autoBackup.sub')}</small>
       </span>
       <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
+    </button>
+  );
+}
+
+/**
+ * „Restaurează din copia automată": întrebarea de la pornire se pune o singură
+ * dată (vezi restorableBackup), dar copia rămâne pe telefon. Fără rândul ăsta,
+ * un refuz din greșeală, o primă restaurare eșuată sau pozele importate abia
+ * după întrebare lăsau copia de neatins — deși ea exista. Cu confirmare,
+ * pentru că aplicarea scrie peste biblioteca curentă.
+ */
+function AutoBackupRestoreRow() {
+  const tr = useTr();
+  const askConfirm = useStore(s => s.askConfirm);
+  const [file, setFile] = useState<File | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readAutoBackupFile().then(f => { if (live) setFile(f); });
+    return () => { live = false; };
+  }, []);
+  if (!autoBackupAvailable() || !file) return null;
+  const restore = async () => {
+    if (!(await askConfirm(tr('lx.autoBackup.restoreRowAsk'), { confirmLabel: tr('lx.autoBackup.restoreGo') }))) return;
+    await useStore.getState().importBackupFile(file);
+  };
+  return (
+    <button className="lx-row button" onClick={() => void restore()}>
+      <span><b>{tr('lx.autoBackup.restoreRow')}</b><small>{tr('lx.autoBackup.restoreRowSub')}</small></span>
+      <span className="lx-chev" aria-hidden="true">›</span>
     </button>
   );
 }

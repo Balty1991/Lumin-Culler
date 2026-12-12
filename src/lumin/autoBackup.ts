@@ -67,12 +67,15 @@ export async function autoBackupIfDue(): Promise<void> {
 }
 
 /**
- * Copia pusă la loc de Android pe un telefon nou: un fișier pe care aplicația
- * asta nu l-a scris încă (biblioteca e goală). Se întreabă o singură dată.
+ * Citește fișierul copiei automate, dacă există — fără gardurile întrebării
+ * unice de mai jos. Din Setări, omul poate relua restaurarea oricând: a
+ * refuzat din greșeală la prima întrebare, prima încercare a eșuat (fișier
+ * corupt), sau a importat pozele abia după întrebare și abia acum deciziile
+ * din copie au cu ce se potrivi. Fără drumul ăsta, copia rămânea pe telefon,
+ * dar de neatins — exact spaima „prudentului" (valul de testare, 11 dec.).
  */
-export async function restorableBackup(): Promise<File | null> {
+export async function readAutoBackupFile(): Promise<File | null> {
   if (!autoBackupAvailable()) return null;
-  try { if (localStorage.getItem(RESTORE_ASKED_KEY) === '1' || lastAutoBackupAt()) return null; } catch { return null; }
   try {
     const r = await Filesystem.readFile({ path: FILE, directory: Directory.Data, encoding: Encoding.UTF8 });
     const text = typeof r.data === 'string' ? r.data : await r.data.text();
@@ -80,6 +83,16 @@ export async function restorableBackup(): Promise<File | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Copia pusă la loc de Android pe un telefon nou: un fișier pe care aplicația
+ * asta nu l-a scris încă (biblioteca e goală). Se întreabă o singură dată.
+ */
+export async function restorableBackup(): Promise<File | null> {
+  if (!autoBackupAvailable()) return null;
+  try { if (localStorage.getItem(RESTORE_ASKED_KEY) === '1' || lastAutoBackupAt()) return null; } catch { return null; }
+  return readAutoBackupFile();
 }
 
 export function markRestoreAsked(): void {

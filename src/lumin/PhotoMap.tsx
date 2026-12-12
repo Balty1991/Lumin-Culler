@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { hasRealGps } from '../core/gpsCoordinates';
+import { countWithoutGps, hasRealGps } from '../core/gpsCoordinates';
 import { getCachedThumbUrl } from '../core/thumbUrlCache';
 import { useLxPhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
@@ -40,7 +40,9 @@ export function PhotoMap() {
     () => photos.filter((p): p is GeoPhoto => hasRealGps(p.gpsLatitude, p.gpsLongitude) && !p.aside),
     [photos]
   );
-  const without = photos.length - geo.length;
+  // „Fără loc” înseamnă poze adevărate fără coordonate — nu capturi/documente
+  // (aside), pe care formula veche (total − pe hartă) le număra și pe ele.
+  const without = useMemo(() => countWithoutGps(photos), [photos]);
 
   // Ultimele valori, citite din evenimentele hărții (montată o singură dată).
   const latest = useRef({ geo, openViewer });
