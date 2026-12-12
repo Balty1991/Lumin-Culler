@@ -21,6 +21,7 @@ import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
 import { WhoIsThis } from './WhoIsThis';
+import { Icon } from './icons';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
 
 /**
@@ -117,9 +118,9 @@ export function SampleResultCard() {
           : useLx.getState().openViewer([...f.ids], 0)}>{f.text} <b aria-hidden="true">›</b></button>
       ))}</div>}
       {sum.best.length > 0 && (
-        <div className="lx-sample-best" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+        <div className="lx-sample-best">
           {sum.best.map((p, i) => (
-            <button key={p.id} style={{ aspectRatio: '1', overflow: 'hidden', position: 'relative', padding: 0, border: 0, borderRadius: 14 }} onClick={() => useLx.getState().openViewer(sum.best.map(x => x.id), i)}>
+            <button key={p.id} onClick={() => useLx.getState().openViewer(sum.best.map(x => x.id), i)}>
               <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
             </button>
           ))}
@@ -128,11 +129,11 @@ export function SampleResultCard() {
       <div className="lx-sample-steps">
         {!readTasteQuizDone() && (
           <button className="lx-sample-step" onClick={openTasteQuiz}>
-            <i aria-hidden="true">🎯</i><span><b>{tr('lx.sample.train')}</b><small>{tr('lx.sample.trainSub')}</small></span>
+            <i aria-hidden="true"><Icon name="target" size={20} /></i><span><b>{tr('lx.sample.train')}</b><small>{tr('lx.sample.trainSub')}</small></span>
           </button>
         )}
         <button className="lx-sample-step" onClick={() => setTab('days')}>
-          <i aria-hidden="true">🖼️</i><span><b>{tr('lx.sample.see')}</b><small>{tr('lx.sample.seeSub')}</small></span>
+          <i aria-hidden="true"><Icon name="square" size={20} /></i><span><b>{tr('lx.sample.see')}</b><small>{tr('lx.sample.seeSub')}</small></span>
         </button>
       </div>
       {/* Sortarea întregii galerii, pregătită ca lumea (cerut): în fundal permis, la încărcat,
@@ -304,7 +305,8 @@ export function WorkModeOverlay() {
   }
   return createPortal(
     <div className={`lx lx-work${live.latest && !finished ? ' scanning' : ''}${pairsCompact ? ' pairs' : ''}`} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
-      <div className="lx-work-aurora" aria-hidden="true" />
+      {/* Fără „aurora" (degradeuri radiale multicolore care se roteau): sistemul calm
+          (v4) ține ecranul plat, întunecat; singura mișcare rămâne inelul de progres. */}
       <div className="lx-work-core">
         <div className="lx-work-ring" style={{ ['--p' as string]: `${pct}` }}>
           <div className="lx-work-orbit" aria-hidden="true">
