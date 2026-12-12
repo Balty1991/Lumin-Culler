@@ -236,7 +236,8 @@ class BillingPlugin : Plugin() {
                 // O achizitie facuta pe alt dispozitiv ajunge aici neconfirmata.
                 active.forEach { acknowledge(it) }
                 if (active.isNotEmpty()) {
-                    call.resolve(JSObject().put("active", true))
+                    // productId: ecranul distinge lunar de anual (trecerea de plan din aplicație).
+                    call.resolve(JSObject().put("active", true).put("productId", active.first().products.first { it in productIds }))
                     return@queryPurchasesAsync
                 }
                 // Fara abonament activ: poate are Pro pe viata (produs unic).
@@ -252,7 +253,13 @@ class BillingPlugin : Plugin() {
                     // Și Pro pe viață din vechiul Lumin Culler (același pachet): plătit o dată, rămâne plătit.
                     val owned = inapp.filter { p -> p.isActive() && Entitlement.ownsLifetime(p.products) }
                     owned.forEach { acknowledge(it) }
-                    call.resolve(JSObject().put("active", owned.isNotEmpty()))
+                    // productId: produsul unic deținut (sau nimic, dacă nu deține niciunul).
+                    val ownedId = owned.firstOrNull()?.products?.firstOrNull { it in Entitlement.LIFETIME_IDS }
+                    if (ownedId != null) {
+                        call.resolve(JSObject().put("active", true).put("productId", ownedId))
+                    } else {
+                        call.resolve(JSObject().put("active", false))
+                    }
                 }
             }
         }
