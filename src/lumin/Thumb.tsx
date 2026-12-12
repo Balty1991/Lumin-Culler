@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { getCachedThumbUrl, peekThumbUrl } from '../core/thumbUrlCache';
 import { getCachedPreviewUrl, getDisplayUrl } from '../core/previewUrlCache';
 import { canSharpen, peekSharpUrl, SCREEN_SIZE, sharpUrl, sizeFor, TILE_SIZE } from './sharp';
@@ -10,8 +10,13 @@ import { AdjustedImage } from '../ui/AdjustedImage';
  * O poză din bibliotecă: miniatura din cache, cu LQIP până vine. `full`
  * citește fișierul original (pentru ecranele mari: sortare, ziua deschisă).
  * Cu `edits` (copia „mai frumoasă”), ajustările se văd și aici.
+ *
+ * `memo`: miniatura e cea mai numeroasă componentă din aplicație (sute–mii
+ * montate într-o grilă). Părinții se redesenează des (stări, selecții, import),
+ * iar fără memo fiecare redesenare a părintelui trecea prin toate miniaturile
+ * vizibile, deși niciuna nu-și schimbase datele.
  */
-export function Thumb({ id, lqip, full = false, sharp = true, className, alt = '', edits, urgent = false }: {
+export const Thumb = memo(function Thumb({ id, lqip, full = false, sharp = true, className, alt = '', edits, urgent = false }: {
   id: string;
   /** Poza clară trece înaintea celorlalte (perechile de vot: „se clarifică greu”, video 3 dec.). */
   urgent?: boolean;
@@ -99,4 +104,4 @@ export function Thumb({ id, lqip, full = false, sharp = true, className, alt = '
   return shown
     ? <img ref={setNode} className={tiny ? `${className ?? ''} lx-lqip`.trim() : className} src={shown} alt={alt} draggable={false} decoding="async" data-photo-id={full ? undefined : id} />
     : <span ref={setNode} className={className ? `${className} lx-thumb-empty` : 'lx-thumb-empty'} aria-hidden="true" data-photo-id={full ? undefined : id} />;
-}
+});

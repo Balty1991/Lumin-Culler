@@ -202,7 +202,7 @@ function withTransition(change: () => void) {
  * adăugat și promisiunea că nu pleacă nicăieri), o căutare fără rezultat (cu ce să încerci)
  * sau un filtru gol. Înainte era mereu „Nicio poză aici încă.”, și la căutări.
  */
-function WallEmpty({ query, filter, hasPhotos }: { query: string; filter: Filter; hasPhotos: boolean }) {
+function WallEmpty({ query, filter, hasPhotos, searching }: { query: string; filter: Filter; hasPhotos: boolean; searching?: boolean }) {
   const tr = useTr();
   const actions = useLxActions();
   // Cu filtrul pe dată („Azi”, „Luna asta”…) lista goală nu înseamnă o galerie goală: înainte
@@ -221,6 +221,16 @@ function WallEmpty({ query, filter, hasPhotos }: { query: string; filter: Filter
     );
   }
   if (query) {
+    // Căutarea vizuală n-a răspuns încă: „Nimic pentru …” ar fi o minciună de o
+    // secundă — exact secunda în care căutătorul renunță.
+    if (searching) {
+      return (
+        <div className="lx-empty-card lx-wall-empty">
+          <b>{tr('lx.search.looking', { query })}</b>
+          <p>{tr('lx.search.lookingSub')}</p>
+        </div>
+      );
+    }
     return (
       <div className="lx-empty-card lx-wall-empty">
         <b>{tr('lx.search.noneTitle', { query })}</b>
@@ -257,12 +267,17 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
   const [similar, setSimilar] = useState<{ source: string; ids: string[] } | null>(null);
   /** Ce se VEDE în poze (CLIP, pe telefon), pentru cuvintele căutării: „copii la mare la apus”. */
   const [visual, setVisual] = useState<{ q: string; ids: string[] } | null>(null);
+  /** Căutarea vizuală (CLIP) încă rulează pentru textul curent: starea goală nu are
+   * voie să spună „Nimic” cât răspunsul ei n-a venit (450 ms pauză + inferență). */
+  const [visualBusy, setVisualBusy] = useState(false);
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 3) { setVisual(null); return; }
+    if (q.length < 3) { setVisual(null); setVisualBusy(false); return; }
     let alive = true;
+    setVisualBusy(true);
     const timer = window.setTimeout(() => {
-      void clipSearch(q).then(ids => { if (alive) setVisual({ q, ids }); });
+      void clipSearch(q).then(ids => { if (alive) setVisual({ q, ids }); })
+        .finally(() => { if (alive) setVisualBusy(false); });
     }, 450);
     return () => { alive = false; window.clearTimeout(timer); };
   }, [query]);
@@ -282,11 +297,11 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
       const byId = new Map(photos.map(p => [p.id, p]));
       return [similar.source, ...similar.ids].map(id => byId.get(id)).filter((p): p is PhotoView => !!p);
     }
-    // Filtrul de stare (Păstrate / De ales / Nu păstrez) se aplică și în dosar (raportat: „Păstrate”
-    // arăta și pozele de la Nu păstrez când era deschis dosarul „Mașina”).
-    if (folder) return photos.filter(p => inFolder(p, folder)
-      && (filter === 'kept' ? p.status === 'selected' : filter === 'notToday' ? p.status === 'rejected' : filter === 'waiting' ? isWaiting(p.status) : true))
-      .sort((a, b) => photoTime(b) - photoTime(a));
+    // Căutarea e globală și are prioritate față de dosarul deschis: înainte, dosarul
+    // câștiga în fața căutării (ramura lui era prima), iar semnul dosarului dispare
+    // din rând când tastezi — utilizatorul scria „pisică” într-un dosar de mașini și
+    // primea tot mașini, fără nicio explicație. Dosarul rămâne contextul la care
+    // revii când golești căutarea.
     // Cu o căutare: și documentele (bonul de benzină se caută), în ordinea potrivirii.
     if (searchQuery.trim()) {
       // Și ce a văzut Lumi Cloud în poză (descriere + etichete), unde există.
@@ -314,6 +329,11 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
       const seen = new Set<string>();
       return aiTerms.terms.flatMap(t => searchPhotos(searchable, t)).filter(p => !seen.has(p.id) && !!seen.add(p.id));
     }
+    // Filtrul de stare (Păstrate / De ales / Nu păstrez) se aplică și în dosar (raportat: „Păstrate”
+    // arăta și pozele de la Nu păstrez când era deschis dosarul „Mașina”).
+    if (folder) return photos.filter(p => inFolder(p, folder)
+      && (filter === 'kept' ? p.status === 'selected' : filter === 'notToday' ? p.status === 'rejected' : filter === 'waiting' ? isWaiting(p.status) : true))
+      .sort((a, b) => photoTime(b) - photoTime(a));
     const base = photos
       .filter(p => !p.aside)
       .filter(p => filter === 'kept' ? p.status === 'selected' : filter === 'notToday' ? p.status === 'rejected' : filter === 'waiting' ? isWaiting(p.status) : true)
@@ -432,14 +452,19 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
     return () => io.disconnect();
   }, [list.length]);
 
-  const visible = list.slice(0, shown);
-  const months: { start: number; items: { p: PhotoView; i: number }[] }[] = [];
-  visible.forEach((p, i) => {
-    const m = monthStart(photoTime(p));
-    const last = months[months.length - 1];
-    if (last && last.start === m) last.items.push({ p, i });
-    else months.push({ start: m, items: [{ p, i }] });
-  });
+  // Gruparea pe luni a părții arătate: memorată pe (listă, shown) — înainte se
+  // refăcea la orice randare (și randări sunt și la o simplă deschidere de meniu),
+  // peste tot ce fusese adus de derulare, mii de poze spre coada galeriei.
+  const months = useMemo(() => {
+    const out: { start: number; items: { p: PhotoView; i: number }[] }[] = [];
+    list.slice(0, shown).forEach((p, i) => {
+      const m = monthStart(photoTime(p));
+      const last = out[out.length - 1];
+      if (last && last.start === m) last.items.push({ p, i });
+      else out.push({ start: m, items: [{ p, i }] });
+    });
+    return out;
+  }, [list, shown]);
   // Toate lunile din listă, nu doar cele încărcate — pentru bara de timp.
   const allMonths = useMemo(() => {
     const out: number[] = [];
@@ -450,7 +475,21 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
   // Butonul „Galerie 3D” stă lângă filtrul de dată (DaysScreen): îl deschide de acolo.
   useEffect(() => { const open = () => setTunnel(true); window.addEventListener('cherrypic-open-3d', open); return () => window.removeEventListener('cherrypic-open-3d', open); }, []);
   const asideCount = useMemo(() => photos.reduce((n, p) => n + (p.aside ? 1 : 0), 0), [photos]);
-  const count = (f: Filter) => photos.filter(p => !p.aside && (f === 'all' || (f === 'waiting' ? isWaiting(p.status) : p.status === (f === 'kept' ? 'selected' : 'rejected')))).length;
+  // Numărătoarea de pe pastilele de filtru: o singură trecere peste poze, memorată.
+  // Înainte erau patru filtre complete la FIECARE randare a peretelui (și la fiecare
+  // pagină adusă de derulare) — la 20.000 de poze, patru liste intermediare de
+  // mărimea galeriei, aruncate imediat (măsurat de agentul val2-02).
+  const counts = useMemo(() => {
+    const c: Record<Filter, number> = { all: 0, kept: 0, waiting: 0, notToday: 0, blinks: 0, blurry: 0 };
+    for (const p of photos) {
+      if (p.aside) continue;
+      c.all++;
+      if (p.status === 'selected') c.kept++;
+      else if (p.status === 'rejected') c.notToday++;
+      else if (isWaiting(p.status)) c.waiting++;
+    }
+    return c;
+  }, [photos]);
   const open = (i: number, el: HTMLElement) => openWithTransition(() => setViewer({ index: i, origin: el.getBoundingClientRect() }));
   // Aceeași referință pentru toate dalele: o dală se redesenează doar când se schimbă poza ei.
   const openRef = useRef(open);
@@ -540,7 +579,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
             {(['all', 'kept', 'waiting', 'notToday'] as Filter[]).map(f => (
               <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? 'on' : ''} onClick={() => withTransition(() => setFilter(f))}>
                 {/* Același semn ca pe dale (★ păstrată, punct = „Nu păstrez”): legenda, fără un rând în plus. */}
-                <span>{tr(`lx.wall.${f}`)}</span><b>{f === 'kept' && <i className="lx-seg-mark star" aria-hidden="true">★</i>}{f === 'notToday' && <i className="lx-seg-mark dot" aria-hidden="true" />}{count(f)}</b>
+                <span>{tr(`lx.wall.${f}`)}</span><b>{f === 'kept' && <i className="lx-seg-mark star" aria-hidden="true">★</i>}{f === 'notToday' && <i className="lx-seg-mark dot" aria-hidden="true" />}{counts[f]}</b>
               </button>
             ))}
           </div>
@@ -601,7 +640,7 @@ export function GalleryWall({ toolbar, actions }: { toolbar?: ReactNode; /** But
           useLx.getState().openSort(ids, tr('lx.wall.waitingGoTitle'));
         }}>{tr('lx.wall.waitingGo', { count: list.length })}</button>
       )}
-      {list.length === 0 && <WallEmpty query={plain ? '' : query.trim()} filter={filter} hasPhotos={photos.length > 0} />}
+      {list.length === 0 && <WallEmpty query={plain ? '' : query.trim()} filter={filter} hasPhotos={photos.length > 0} searching={visualBusy} />}
       {months.map(m => {
         // Coperta lunii: doar dintre pozele păstrate, cu oamenii înaintea obiectelor
         // (raportat: „cea mai bună din lună” era un fierbător, într-o lună cu 0 păstrate).
