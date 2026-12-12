@@ -13,7 +13,6 @@ import { seriesExtras } from '../lumin/LumiFeed';
 import { formatBytes } from '../core/freedSpace';
 import { logPaywall, purchaseEvent, readPaywallContext } from '../lumin/paywallMoment';
 import { SUBSCRIPTIONS_URL } from '../core/storeListing';
-import { Icon } from '../lumin/icons';
 import { scheduleTrialReminder } from '../lumin/trialReminder';
 
 const FREE_CLOUD_WRITES = FREE_DAILY.write;
@@ -141,7 +140,7 @@ export function PremiumPanel() {
   return (
     <div className="detail" onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}>
       <div
-        className="detail-inner narrow" ref={containerRef}
+        className="detail-inner narrow premium-panel" ref={containerRef}
         role="dialog" aria-modal="true" aria-label={tr('premium.title')} tabIndex={-1}
       >
         <header className="detail-head">
@@ -188,6 +187,92 @@ export function PremiumPanel() {
         {/* Pe galeria omului, nu o listă de funcții: câte poze ar decide Lumi singură chiar acum. */}
         {!premium && waitingCount >= 5 && <p className="premium-personal">{tr('premium.personal', { count: waitingCount })}</p>}
         {!premium && junk.count >= 10 && <p className="premium-personal">{tr('premium.personalClean', { count: junk.count, size: formatBytes(junk.bytes, locale) })}</p>}
+        {/* Beneficiile Pro, in forma din schita ecranului Pro: O SINGURA lista
+            plata, fiecare rand cu bifa, titlu si explicatie — fara capete de
+            grup, fara carduri si fara bule de pictograme. Continutul ramane
+            cel real din entitlement (pilotul pe toata galeria, actiunea in
+            masa, curatenia, filmul fara semnatura): „AI decide tot" singur nu
+            se vinde, gratuit decide deja pozele sigure. Randul cerut de om
+            prin poarta lovita se marcheaza (is-wanted), fara eticheta. */}
+        <section className="premium-group">
+          <div className={highlightedPerk === 'auto' ? 'premium-perk is-wanted' : 'premium-perk'}>
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span><b>{tr('premium.cp.auto.title')}</b><span>{tr('premium.cp.auto.sub')}</span></span>
+          </div>
+          <div className={highlightedPerk === 'accept' ? 'premium-perk is-wanted' : 'premium-perk'}>
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span><b>{tr('premium.cp.accept.title')}</b><span>{tr('premium.cp.accept.sub')}</span></span>
+          </div>
+          <div className={highlightedPerk === 'cleanup' ? 'premium-perk is-wanted' : 'premium-perk'}>
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span><b>{tr('premium.cp.cleanup.title')}</b><span>{tr('premium.cp.cleanup.sub')}</span></span>
+          </div>
+          <div className="premium-perk">
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span><b>{tr('premium.cp.weekly.title')}</b><span>{tr('premium.cp.weekly.sub')}</span></span>
+          </div>
+          {/* AI-ul online apare doar când serverul chiar e pornit în build: un
+              abonament nu are voie să promită o funcție care nu există. */}
+          {cloudAvailable() && (
+            <div className={highlightedPerk === 'cloud' ? 'premium-perk is-wanted' : 'premium-perk'}>
+              <i aria-hidden="true"><CheckIcon /></i>
+              <span><b>{tr('premium.cp.cloud.title', { n: FREE_CLOUD_WRITES })}</b><span>{tr('premium.cp.cloud.sub', { n: FREE_CLOUD_WRITES })}</span></span>
+            </div>
+          )}
+          <div className={highlightedPerk === 'film' ? 'premium-perk is-wanted' : 'premium-perk'}>
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span><b>{tr('premium.cp.film.title')}</b><span>{tr('premium.cp.film.sub')}</span></span>
+          </div>
+          {/* „Stiluri avansate în editor” NU se vinde aici: editorul de stiluri nu
+              are încă ecran (setEditAdjustments fără apelanți UI, raport val2-09).
+              Pe ecranul de plată apare doar ce omul primește chiar acum. Când
+              editorul există, rândul revine (cheile premium.cp.styles.* sunt păstrate). */}
+          <div className="premium-perk">
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span><b>{tr('premium.cp.album.title')}</b><span>{tr('premium.cp.album.sub')}</span></span>
+          </div>
+        </section>
+        {!premium && <p className="premium-personal">{tr('premium.cp.trust')}</p>}
+
+        {/* Un abonat nu are de ce sa vada cat i-a mai ramas dintr-un plafon pe
+            care nu-l mai are — vezi remainingFreePhotos(), care intoarce Infinity. */}
+        <section className="premium-group premium-free">
+          <h4 className="premium-group-head">{tr('premium.section.free')}</h4>
+          <div className="premium-perk">
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span>
+              <b>{tr('premium.perk.local.title')}</b>
+              <span>{tr('premium.perk.local.sub')}</span>
+            </span>
+          </div>
+          {/* Motorul care invata, numit — si spus pe fata ca nu se plateste.
+              Pana la runda asta, singura functie pe care n-o are niciun
+              concurent mobil nu aparea nicaieri pe ecranul de vanzare, nici
+              macar ca lucru gratuit. Un lucru fara nume nu se recomanda. */}
+          <div className="premium-perk">
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span>
+              <b>{tr('premium.perk.engine.title', { name: tr('engine.name') })}</b>
+              <span>{tr('premium.perk.engine.sub')}</span>
+            </span>
+          </div>
+          {/* Jurnalul complet (din schița aprobată): există și e gratuit pentru
+              toată lumea — stă în grupul gratuit, numit, ca motorul de mai sus.
+              Nu-l vindem: e dovada de încredere, nu un beneficiu Pro. */}
+          <div className="premium-perk">
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span><b>{tr('premium.cp.journal.title')}</b><span>{tr('premium.cp.journal.sub')}</span></span>
+          </div>
+          {/* Promisiunea publică: ce e gratuit azi nu se mută după paywall mâine. */}
+          <div className="premium-perk">
+            <i aria-hidden="true"><CheckIcon /></i>
+            <span>
+              <b>{tr('premium.cp.promise.title')}</b>
+              <span>{tr('premium.cp.promise.sub')}</span>
+            </span>
+          </div>
+        </section>
+
         {/* Randul de pret urmareste planul bifat, nu doar lunarul: altfel, cu
             anualul ales, scria in continuare "<pret lunar> pe luna" deasupra unui
             buton care incaseaza <pret anual> o data pe an. */}
@@ -198,14 +283,23 @@ export function PremiumPanel() {
               : tr('premium.price.tag', { price: price! })}
           </p>
         )}
-        {/* Variantele de plată, sus: omul vede lunar / anual și butonul fără să
-            dea scroll prin beneficii. Condițiile rămân lipite de buton. */}
+        {/* Variantele de plata stau DUPA beneficii, ca in schita ecranului
+            Pro aprobata de proprietar (12 dec.): intai ce primeste omul, apoi
+            planurile si butonul. Blocul ramane lipicios la derulare, iar
+            conditiile raman lipite de buton. */}
         {!premium && isBillingAvailable() && (picked ?? price) && (
           <div className="premium-buy">
             {plans.length > 1 && (
               <fieldset className="premium-plans">
                 <legend className="premium-group-head">{tr('premium.plans.title')}</legend>
-                <div className="premium-plans-grid">
+                {/* Forma din schita ecranului Pro (concept2, ecranul 5), in
+                    limbajul calm v4: carduri de plan unul langa altul — numele
+                    mic sus, pretul mare si subtire, sub el echivalentul lunar
+                    si proba. Planul ales se citeste din conturul violet si din
+                    bifa (premium-plan-check), nu din gradient sau stralucire.
+                    Radio-ul invizibil ramane primul copil: acopera tot cardul
+                    si tine focusul si cititoarele de ecran. */}
+                <div className="premium-plans-cards">
                 {plans.map(plan => {
                   const isPicked = plan.id === picked?.id;
                   const savings = referencePlan && referencePlan.id !== plan.id
@@ -233,6 +327,7 @@ export function PremiumPanel() {
                             {tr(plural(plan.trialDays, 'premium.plan.trial.one', 'premium.plan.trial.other'), { count: plan.trialDays })}
                           </span>
                         )}
+                        {isPicked && <span className="premium-plan-check" aria-hidden="true">✓</span>}
                       </span>
                     </label>
                   );
@@ -280,12 +375,15 @@ export function PremiumPanel() {
               </p>
             )}
             <button className="ghost premium-restore" onClick={() => { logPaywall('paywall_dismissed', 'not_now'); setOpen(false); }}>{tr('premium.notNow')}</button>
+            {/* Linia scurtă din schiță, sub buton — nu înlocuiește condițiile
+                complete de reînnoire de mai sus, obligatorii. */}
+            <p className="premium-terms">{tr('premium.cp.underButton')}</p>
           </div>
         )}
 
         {/* Dovada inaintea cererii. Blocul se randeaza singur ca nimic atunci
             cand n-are destule date (sub doua sesiuni) — vezi LifetimeProof.
-            Locul lui e SUS, imediat dupa pret: e singura parte din ecran care
+            Locul lui e imediat dupa blocul de cumparare: e singura parte din ecran care
             nu promite nimic, ci raporteaza ce s-a intamplat deja pe telefonul
             asta, si tocmai de-aia cantareste mai mult decat cele sapte
             beneficii de sub ea. */}
@@ -294,85 +392,6 @@ export function PremiumPanel() {
         {!premium && !(isBillingAvailable() && (picked ?? price)) && (
           <button className="ghost premium-restore" onClick={() => { logPaywall('paywall_dismissed', 'not_now'); setOpen(false); }}>{tr('premium.notNow')}</button>
         )}
-
-        {/* Doi piloni, nu o listă de funcții. „AI decide tot” singur nu se vinde
-            (gratuit decide deja pozele sigure); se vinde acțiunea în masă și
-            filmul fără semnătură — tiparul care chiar se plătește în categorie. */}
-        <section className="premium-group">
-          <h4 className="premium-group-head">{tr('premium.cp.pillar.pilot')}</h4>
-          <div className={highlightedPerk === 'auto' ? 'premium-perk is-wanted' : 'premium-perk'}>
-            <i aria-hidden="true"><Icon name="sparkle" size={18} /></i>
-            <span><b>{tr('premium.cp.auto.title')}</b><span>{tr('premium.cp.auto.sub')}</span></span>
-          </div>
-          <div className={highlightedPerk === 'accept' ? 'premium-perk is-wanted' : 'premium-perk'}>
-            <i aria-hidden="true"><Icon name="check" size={18} /></i>
-            <span><b>{tr('premium.cp.accept.title')}</b><span>{tr('premium.cp.accept.sub')}</span></span>
-          </div>
-          <div className={highlightedPerk === 'cleanup' ? 'premium-perk is-wanted' : 'premium-perk'}>
-            <i aria-hidden="true"><Icon name="trash" size={18} /></i>
-            <span><b>{tr('premium.cp.cleanup.title')}</b><span>{tr('premium.cp.cleanup.sub')}</span></span>
-          </div>
-          <div className="premium-perk">
-            <i aria-hidden="true"><Icon name="clock" size={18} /></i>
-            <span><b>{tr('premium.cp.weekly.title')}</b><span>{tr('premium.cp.weekly.sub')}</span></span>
-          </div>
-          {/* AI-ul online apare doar când serverul chiar e pornit în build: un
-              abonament nu are voie să promită o funcție care nu există. */}
-          {cloudAvailable() && (
-            <div className={highlightedPerk === 'cloud' ? 'premium-perk is-wanted' : 'premium-perk'}>
-              <i aria-hidden="true">☁</i>
-              <span><b>{tr('premium.cp.cloud.title', { n: FREE_CLOUD_WRITES })}</b><span>{tr('premium.cp.cloud.sub', { n: FREE_CLOUD_WRITES })}</span></span>
-            </div>
-          )}
-        </section>
-        <section className="premium-group">
-          <h4 className="premium-group-head">{tr('premium.cp.pillar.studio')}</h4>
-          <div className={highlightedPerk === 'film' ? 'premium-perk is-wanted' : 'premium-perk'}>
-            <i aria-hidden="true"><Icon name="film" size={18} /></i>
-            <span><b>{tr('premium.cp.film.title')}</b><span>{tr('premium.cp.film.sub')}</span></span>
-          </div>
-          {/* „Stiluri avansate în editor” NU se vinde aici: editorul de stiluri nu
-              are încă ecran (setEditAdjustments fără apelanți UI, raport val2-09).
-              Pe ecranul de plată apare doar ce omul primește chiar acum. Când
-              editorul există, rândul revine (cheile premium.cp.styles.* sunt păstrate). */}
-          <div className="premium-perk">
-            <i aria-hidden="true"><Icon name="copy" size={18} /></i>
-            <span><b>{tr('premium.cp.album.title')}</b><span>{tr('premium.cp.album.sub')}</span></span>
-          </div>
-        </section>
-        {!premium && <p className="premium-personal">{tr('premium.cp.trust')}</p>}
-
-        {/* Un abonat nu are de ce sa vada cat i-a mai ramas dintr-un plafon pe
-            care nu-l mai are — vezi remainingFreePhotos(), care intoarce Infinity. */}
-        <section className="premium-group premium-free">
-          <h4 className="premium-group-head">{tr('premium.section.free')}</h4>
-          <div className="premium-perk">
-            <i aria-hidden="true"><CheckIcon /></i>
-            <span>
-              <b>{tr('premium.perk.local.title')}</b>
-              <span>{tr('premium.perk.local.sub')}</span>
-            </span>
-          </div>
-          {/* Motorul care invata, numit — si spus pe fata ca nu se plateste.
-              Pana la runda asta, singura functie pe care n-o are niciun
-              concurent mobil nu aparea nicaieri pe ecranul de vanzare, nici
-              macar ca lucru gratuit. Un lucru fara nume nu se recomanda. */}
-          <div className="premium-perk">
-            <i aria-hidden="true"><CheckIcon /></i>
-            <span>
-              <b>{tr('premium.perk.engine.title', { name: tr('engine.name') })}</b>
-              <span>{tr('premium.perk.engine.sub')}</span>
-            </span>
-          </div>
-          {/* Promisiunea publică: ce e gratuit azi nu se mută după paywall mâine. */}
-          <div className="premium-perk">
-            <i aria-hidden="true"><CheckIcon /></i>
-            <span>
-              <b>{tr('premium.cp.promise.title')}</b>
-              <span>{tr('premium.cp.promise.sub')}</span>
-            </span>
-          </div>
-        </section>
 
         {/* Contorul de export a dispărut odată cu plafonul (isExportCapEnforced). */}
         {isExportCapEnforced() && <div className="premium-usage">
@@ -423,7 +442,7 @@ export function PremiumPanel() {
           </>
         ) : isBillingAvailable() ? (
           <>
-            {failed && <p className="premium-soon" role="alert">{tr('premium.failed')}</p>}
+            {failed && <p className="premium-soon is-error" role="alert">{tr('premium.failed')}</p>}
             {pending && <p className="premium-soon" role="status">{tr('premium.pending')}</p>}
             {/* Restaurarea NU atarna de pret sau de planuri: cine si-a schimbat
                 telefonul vine exact aici, iar daca interogarea de produse a
@@ -445,7 +464,7 @@ export function PremiumPanel() {
               {tr('premium.restore')}
             </button>
             {restored === 'none' && <p className="premium-soon" role="status">{tr('premium.restore.none')}</p>}
-            {restored === 'error' && <p className="premium-soon" role="alert">{tr('premium.restore.error')}</p>}
+            {restored === 'error' && <p className="premium-soon is-error" role="alert">{tr('premium.restore.error')}</p>}
             {!(picked ?? price) && <p className="premium-soon">{tr('premium.soon')}</p>}
             <p className="premium-soon">{tr('premium.cp.indie')}</p>
           </>
