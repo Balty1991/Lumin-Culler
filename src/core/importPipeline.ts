@@ -850,6 +850,7 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
   // EXIF (ISO/diafragma/timp expunere/focala/data capturii) — optional, poze fara EXIF
   // (PNG/WebP sau JPEG cu metadate sterse) nu primesc aceste campuri deloc
   let capturedAt: number | undefined;
+  let capturedOffsetMin: number | undefined;
   if (rawMeta) {
     if (rawMeta.iso !== undefined) analysis.iso = rawMeta.iso;
     if (rawMeta.fNumber !== undefined) analysis.fNumber = rawMeta.fNumber;
@@ -887,6 +888,7 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
       if (exif.gpsLatitude !== undefined) analysis.gpsLatitude = exif.gpsLatitude;
       if (exif.gpsLongitude !== undefined) analysis.gpsLongitude = exif.gpsLongitude;
       capturedAt = exif.capturedAt;
+      capturedOffsetMin = exif.capturedOffsetMin;
 
       // IPTC-IIM (segment Photoshop APP13, distinct de EXIF) — acelasi prefix deja citit mai sus,
       // fara o a doua citire de pe disc (semnatura Photoshop e mereu aproape de inceputul fisierului)
@@ -992,6 +994,7 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
     // rafale trata data unei descarcari ca pe momentul declansarii — vezi
     // PhotoRecord.capturedAtExact.
     capturedAtExact: capturedAt !== undefined,
+    ...(capturedOffsetMin !== undefined ? { capturedOffsetMin } : {}),
     importedAt: Date.now(),
     width: w,
     height: h,
