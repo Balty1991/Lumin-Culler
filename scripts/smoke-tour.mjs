@@ -92,8 +92,18 @@ await device.shell('input keyevent 4').catch(() => {}); await sleep(2000);
 try {
   const RDIR = `${process.argv[2] || 'smoke-out'}/redesign`;
   mkdirSync(RDIR, { recursive: true });
-  const rshot = async name => { try { writeFileSync(`${RDIR}/${name}.png`, await page.screenshot({ timeout: 20_000 })); } catch (e) { warn(`redesign ${name}: ${e.message.split('\n')[0]}`); } };
+  // Pagina se reia după importuri: intențiile SEND recreează WebView-ul, iar
+  // mânerul vechi moare („Target page has been closed", văzut la prima rulare).
+  let rpage = page;
+  const rshot = async name => { try { writeFileSync(`${RDIR}/${name}.png`, await rpage.screenshot({ timeout: 20_000 })); } catch (e) { warn(`redesign ${name}: ${e.message.split('\n')[0]}`); } };
   const rstep = async (name, fn) => { try { await fn(); } catch (e) { warn(`redesign ${name}: ${e.message.split('\n')[0]}`); } };
+  const rdismiss = async () => {
+    for (const label of ['Later', 'Not now', 'Got it']) {
+      const b = rpage.getByRole('button', { name: label, exact: true });
+      if (await b.count().catch(() => 0)) { await b.last().click({ timeout: 3000 }).catch(() => {}); await sleep(1200); }
+    }
+  };
+  const rnav = async label => { await rdismiss(); await rpage.getByRole('button', { name: label, exact: true }).last().click({ timeout: 8000 }); };
   const adbRun = (...args) => new Promise(res => { const p = spawn('adb', args, { stdio: 'ignore' }); p.on('close', () => res()); p.on('error', () => res()); });
   const importCount = async () => (await device.shell('logcat -d').catch(() => Buffer.from(''))).toString().split('Cherrypic: shared import done').length - 1;
 
@@ -122,21 +132,27 @@ try {
     await dismiss();
   });
 
-  await rstep('azi-rezerva', async () => { await nav('Today'); await sleep(3000); await rshot('azi-rezerva'); });
+  await rstep('reconectare', async () => {
+    await device.shell(`am start -W -n ${PKG}/.MainActivity`); await sleep(4000);
+    const wv = await device.webView({ pkg: PKG }, { timeout: 60_000 });
+    rpage = await wv.page(); await sleep(3000);
+    await rdismiss();
+  });
+  await rstep('azi-rezerva', async () => { await rnav('Today'); await sleep(3000); await rshot('azi-rezerva'); });
   await rstep('sortare', async () => {
-    await page.mouse.wheel(0, 600); await sleep(1200);
-    await page.getByRole('button', { name: 'You decide', exact: true }).first().click({ timeout: 8000 });
+    await rpage.mouse.wheel(0, 600); await sleep(1200);
+    await rpage.getByRole('button', { name: 'You decide', exact: true }).first().click({ timeout: 8000 });
     await sleep(3500); await rshot('sortare');
-    const keep = page.getByRole('button', { name: 'Keep', exact: true });
+    const keep = rpage.getByRole('button', { name: 'Keep', exact: true });
     for (let i = 0; i < 3; i++) { await keep.last().click({ timeout: 6000 }); await sleep(2200); }
     await device.shell('input keyevent 4'); await sleep(2000);
   });
-  await rstep('azi-erou', async () => { await nav('Today'); await sleep(3000); await rshot('azi-erou'); });
-  await rstep('galerie', async () => { await nav('Gallery'); await sleep(3000); await rshot('galerie'); });
-  await rstep('curatenie', async () => { await nav('Clean up'); await sleep(3000); await rshot('curatenie'); });
-  await rstep('creatii', async () => { await nav('Create'); await sleep(3000); await rshot('creatii'); });
+  await rstep('azi-erou', async () => { await rnav('Today'); await sleep(3000); await rshot('azi-erou'); });
+  await rstep('galerie', async () => { await rnav('Gallery'); await sleep(3000); await rshot('galerie'); });
+  await rstep('curatenie', async () => { await rnav('Clean up'); await sleep(3000); await rshot('curatenie'); });
+  await rstep('creatii', async () => { await rnav('Create'); await sleep(3000); await rshot('creatii'); });
   await rstep('setari', async () => {
-    await page.getByRole('button', { name: 'Settings', exact: true }).first().click({ timeout: 8000 });
+    await rpage.getByRole('button', { name: 'Settings', exact: true }).first().click({ timeout: 8000 });
     await sleep(3000); await rshot('setari');
     await device.shell('input keyevent 4'); await sleep(1500);
   });
