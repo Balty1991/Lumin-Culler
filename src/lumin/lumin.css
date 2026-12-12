@@ -2280,8 +2280,28 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-hero-badge { display: inline-block; width: auto; max-width: 100%; white-space: normal; line-height: 1.25; font-size: 10.5px; letter-spacing: .06em; color: #06070a; }
 /* Prima carte „Alese de AI” nu mai stă lipită de marginea ecranului. */
 .lx-picks { scroll-padding-inline: 18px; }
-/* Tema deschisă: textul alb pe butonul principal (contrast AA) și plăcile Studio cu margini vizibile. */
-:root[data-theme="light"] .lx-btn.primary { color: #fff; }
+/* Tema deschisă: butonul principal e pastila pastel din redesignul v2, deci textul
+   lui e închis — albul dădea 1,4–1,8:1 pe pastel (măsurat; butonul dispărea în soare).
+   Înainte de v2 fundalul era gradientul închis al mărcii și albul trecea; regula a
+   rămas în urmă după schimbarea fundalului. Plus plăcile Studio cu margini vizibile. */
+:root[data-theme="light"] .lx-btn.primary { color: #0a0616; }
+/* Tema deschisă: culorile de verdict (--pick/--review/--reject) sunt calibrate ca
+   umpleri; ca TEXT pe suprafețe deschise cad sub AA (măsurat: verde 3,3:1 pe alb,
+   3,1:1 pe tenta proprie; chihlimbar 4,1:1, pe tentă 3,7:1; roșu-aurora 4,4:1).
+   Pe lumină, textul de verdict e aceeași nuanță întunecată spre negru (rezultat
+   măsurat 4,9–6,2:1); umplerile (puncte, margini, insigne) nu se schimbă. */
+:root[data-theme="light"] .lx-pill.ok,
+:root[data-theme="light"] .lx-stats b.ok,
+:root[data-theme="light"] .lx-chip.good,
+:root[data-theme="light"] .lx-twin-text .lx-twin-trend { color: color-mix(in srgb, var(--pick) 76%, #000); }
+:root[data-theme="light"] .lx-cleanup-size { color: color-mix(in srgb, var(--pick) 76%, #000) !important; }
+:root[data-theme="light"] .lx-pill.warm { color: color-mix(in srgb, var(--review) 78%, #000); }
+:root[data-theme="light"] .lx-row.danger b,
+:root[data-theme="light"] .lx-btn.danger-ghost,
+:root[data-theme="light"] .lx-btn.danger-soft { color: color-mix(in srgb, var(--reject) 82%, #000); }
+/* Tema deschisă: legăturile luau --accent crud (pe aurora 3,8:1 pe alb, sub AA);
+   tokenul făcut pentru text e --accent-text (5,1:1 aurora, 7,9:1 cherry). */
+:root[data-theme="light"] .lx-link { color: var(--accent-text); }
 :root[data-theme="light"] .lx-studio-tile { background: var(--surface); border-color: var(--line); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 6px 18px -10px rgb(0 0 0 / .18); }
 :root[data-theme="light"] .lx-studio-tile::after { opacity: .35; }
 /* Ținte de atingere de cel puțin 44 px. */
