@@ -278,6 +278,13 @@ export function LuminApp() {
     const id = window.setTimeout(() => { void import('../core/libraryHashBackfill').then(m => m.backfillLibraryHashes()).catch(() => undefined); }, 30_000);
     return () => window.clearTimeout(id);
   }, [booted]);
+  // Fusul capturii pentru biblioteca veche (pozele de călătorie pe ziua
+  // greșită): aceeași disciplină — fundal, o dată pe zi, buget de timp.
+  useEffect(() => {
+    if (!booted) return;
+    const id = window.setTimeout(() => { void import('../core/libraryExifBackfill').then(m => m.backfillLibraryExifTz()).catch(() => undefined); }, 45_000);
+    return () => window.clearTimeout(id);
+  }, [booted]);
   // Memento-ul de sfârșit de probă se reface la fiecare pornire (Android pierde alarmele la repornire).
   useEffect(() => {
     if (!booted) return;

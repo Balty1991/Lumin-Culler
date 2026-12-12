@@ -75,6 +75,17 @@ export interface PhotoRecord {
    * prezenta metadatelor de aparat (o poza cu `cameraMake`/`iso` a avut EXIF).
    */
   capturedAtExact?: boolean;
+  /**
+   * Decalajul fusului orar al capturii (minute la est de UTC), din
+   * OffsetTimeOriginal — prezent doar cand aparatul l-a scris. Cu el,
+   * capturedAt e momentul adevarat (UTC) si ziua pozei se calculeaza in
+   * fusul ei (vezi core/todayDigest.dayKeyFor), nu in fusul curent al
+   * telefonului: o poza de calatorie nu mai cade pe ziua gresita.
+   * ABSENT = poze vechi sau fara tag-ul EXIF; pentru ele, gruparea ramane
+   * cea istorica. Camp neindexat, fara bump de schema. Umplut treptat si
+   * de core/libraryExifBackfill.ts, din originalele pastrate in baza.
+   */
+  capturedOffsetMin?: number;
   importedAt: number;
   width: number;
   height: number;
