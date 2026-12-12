@@ -20,14 +20,18 @@
  * localStorage (deci sunt izolate per-browser, spre deosebire de Dexie care
  * e cel putin per-profil): sortarea grilei, presetarile de culling, genul
  * activ etc. — plus, din valul „prudentul" (11 dec.), tema, paleta si
- * strictețea triajului din aplicatia Lumin (vezi BackupSettings). Fara ele, doi fotografi care lucreaza alternativ din Brave si
+ * strictețea triajului din aplicatia Lumin (vezi BackupSettings).
+ *
+ * v3 (12 dec., decizia lui Alin) adauga ce lipsea la schimbarea telefonului:
+ * corecțiile de fețe (cine e / cine NU e fiecare față, din analize), colecțiile
+ * omului (membrii prin amprentă), jurnalul AI si coșul (fără miniaturi). Fara ele, doi fotografi care lucreaza alternativ din Brave si
  * Chrome (sau doua profiluri) vedeau ordini de sortare si praguri de
  * Auto-Cull diferite, desi modelul AI si persoanele erau restaurate corect —
  * acesta e motivul principal pentru care rezultatele de culling pareau sa
  * difere intre browsere (modelul ContextEngine, cold-start intr-un browser
  * nou, scoreaza altfel decat unul deja antrenat in celalalt).
  */
-import { db, type KnownPerson, type ContextModelRecord, type PhotoRecord, type EmbeddingMemoryRecord, type TagMemoryRecord } from './db';
+import { db, type KnownPerson, type ContextModelRecord, type PhotoRecord, type EmbeddingMemoryRecord, type TagMemoryRecord, type AiJournalRecord, type CollectionRecord, type TrashedRecord } from './db';
 import { contextEngine } from './learning/ContextEngine';
 import { analysisPool } from './workerPool';
 import { readGridSort, writeGridSort, type GridSort } from '../state/gridSort';
@@ -44,7 +48,7 @@ import { readStoredPalette, applyPalette, PALETTES, type Palette } from '../stat
 import { readCullingStrictness, writeCullingStrictness, isCullingStrictness } from '../state/cullingStrictness';
 import { type CullingStrictness } from './scoreThresholds';
 
-const BACKUP_VERSION = 2;
+const BACKUP_VERSION = 3;
 
 const CULLING_PRESETS_KEY = 'lumin-culling-presets';
 const PROJECT_METADATA_KEY = 'lumin-project-metadata';
@@ -85,8 +89,40 @@ export interface BackupSettings {
   cullingStrictness?: CullingStrictness;
 }
 
+/**
+ * O corecție de față, pe amprenta pozei (v3): cine e și cine NU e fiecare față
+ * pe care omul a numit-o sau a respins-o. Fără ele, un telefon nou pierdea
+ * toate „Nu e X" învățate — exact munca de corectare a omului (raport
+ * val2-10: golul cerea formatul v3). Doar fețele cu o decizie a omului intră
+ * aici; restul analizei se regenerează la reimport.
+ */
+export interface BackupFaceCorrection {
+  fileName: string;
+  capturedAt?: number;
+  faces: { faceIndex: number; personId?: string | null; personName?: string | null; notPersonIds?: string[] }[];
+}
+
+/**
+ * O colecție a omului (v3): membrii sunt amprente de poze, nu id-uri —
+ * id-urile (UUID) nu supraviețuiesc unui reimport, ca la decizii.
+ */
+export interface BackupCollection {
+  name: string;
+  createdAt: number;
+  /** Dosarul privat (vault) își păstrează steagul, să rămână dosar privat și după restaurare. */
+  isPrivate?: boolean;
+  members: { fileName: string; capturedAt?: number }[];
+}
+
+/** O intrare din coș (v3): fără miniatură (Blob nereproductibil în JSON; se regenerează). */
+export interface BackupTrashed {
+  uri: string;
+  at: number;
+  capturedAt?: number;
+}
+
 export interface BackupData {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: number;
   persons: KnownPerson[];
   contextModels: ContextModelRecord[];
@@ -102,6 +138,11 @@ export interface BackupData {
   tagMemory?: TagMemoryRecord;
   /** Absent pe backup-uri v1 (compatibilitate cu fisiere exportate inainte de acest camp). */
   settings?: BackupSettings;
+  /** Secțiunile v3 — absente pe backup-urile v1/v2: restaurarea le sare, ca pe restul câmpurilor opționale. */
+  faceCorrections?: BackupFaceCorrection[];
+  collections?: BackupCollection[];
+  aiJournal?: Omit<AiJournalRecord, 'id'>[];
+  trashed?: BackupTrashed[];
 }
 
 function readProjectMetadataAll(): Record<string, ProjectMetadata> {
@@ -176,23 +217,56 @@ export function backupFileName(): string {
 }
 
 export async function buildBackup(): Promise<BackupData> {
-  const [persons, contextModels, photos, embeddingMemory, tagMemory] = await Promise.all([
+  const [persons, contextModels, photos, embeddingMemory, tagMemory, analyses, collections, journal, trashed] = await Promise.all([
     db.persons.toArray(),
     db.contextModels.toArray(),
     db.photos.toArray(),
     db.embeddingMemory.get('current'),
-    db.tagMemory.get('current')
+    db.tagMemory.get('current'),
+    db.analyses.toArray(),
+    db.collections.toArray(),
+    db.aiJournal.toArray(),
+    db.trashed.toArray()
   ]);
   // doar pozele cu o decizie reala (status diferit de "pending") sau cu rating —
   // restul (poze inca nedecise) nu au nimic de "restaurat"
   const photoDecisions: BackupPhotoDecision[] = photos
     .filter(p => p.status !== 'pending' || (p.rating ?? 0) > 0)
     .map(p => ({ fileName: p.fileName, capturedAt: p.capturedAt, status: p.status, rating: p.rating }));
+
+  // Secțiunile v3: toate se leagă de poze prin amprentă (nume + data capturii).
+  const byId = new Map(photos.map(p => [p.id, p]));
+  const printOf = (photoId: string) => {
+    const p = byId.get(photoId);
+    return p ? { fileName: p.fileName, capturedAt: p.capturedAt } : null;
+  };
+  const faceCorrections: BackupFaceCorrection[] = [];
+  for (const a of analyses) {
+    const faces = a.faces
+      .map((f, faceIndex) => ({ faceIndex, personId: f.personId, personName: f.personName, notPersonIds: f.notPersonIds }))
+      .filter(f => f.personId !== null && f.personId !== undefined || (f.notPersonIds?.length ?? 0) > 0);
+    if (!faces.length) continue;
+    const print = printOf(a.photoId);
+    if (print) faceCorrections.push({ ...print, faces });
+  }
+  const backupCollections: BackupCollection[] = collections.map(c => ({
+    name: c.name,
+    createdAt: c.createdAt,
+    ...(c.isPrivate ? { isPrivate: true } : {}),
+    members: c.memberIds.flatMap(id => { const print = printOf(id); return print ? [print] : []; })
+  }));
+  const backupJournal = journal.map(({ id: _id, ...rest }) => rest);
+  const backupTrashed: BackupTrashed[] = trashed.map(t => ({ uri: t.uri, at: t.at, ...(t.capturedAt !== undefined ? { capturedAt: t.capturedAt } : {}) }));
+
   return {
     version: BACKUP_VERSION, exportedAt: Date.now(), persons, contextModels, photoDecisions,
     settings: buildSettings(),
     ...(embeddingMemory ? { embeddingMemory } : {}),
-    ...(tagMemory ? { tagMemory } : {})
+    ...(tagMemory ? { tagMemory } : {}),
+    ...(faceCorrections.length ? { faceCorrections } : {}),
+    ...(backupCollections.length ? { collections: backupCollections } : {}),
+    ...(backupJournal.length ? { aiJournal: backupJournal } : {}),
+    ...(backupTrashed.length ? { trashed: backupTrashed } : {})
   };
 }
 
@@ -205,12 +279,18 @@ export async function parseBackupFile(file: File): Promise<BackupData> {
   }
   if (
     !parsed || typeof parsed !== 'object' ||
-    // v1 (fara `settings`) si v2 sunt ambele acceptate la import — un backup mai
-    // vechi tot restaureaza persoanele/modelele/deciziile, doar fara setari de UI.
-    ((parsed as BackupData).version !== 1 && (parsed as BackupData).version !== BACKUP_VERSION) ||
+    // v1 (fara `settings`), v2 si v3 sunt toate acceptate la import — un backup mai
+    // vechi tot restaureaza persoanele/modelele/deciziile, doar fara sectiunile noi.
+    ((parsed as BackupData).version !== 1 && (parsed as BackupData).version !== 2 && (parsed as BackupData).version !== BACKUP_VERSION) ||
     !Array.isArray((parsed as BackupData).persons) ||
     !Array.isArray((parsed as BackupData).contextModels) ||
-    !Array.isArray((parsed as BackupData).photoDecisions)
+    !Array.isArray((parsed as BackupData).photoDecisions) ||
+    // Secțiunile v3, când există, trebuie să fie liste — altfel fișierul e stricat,
+    // nu „parțial": aceeași strictețe ca la listele de bază.
+    ((parsed as BackupData).faceCorrections !== undefined && !Array.isArray((parsed as BackupData).faceCorrections)) ||
+    ((parsed as BackupData).collections !== undefined && !Array.isArray((parsed as BackupData).collections)) ||
+    ((parsed as BackupData).aiJournal !== undefined && !Array.isArray((parsed as BackupData).aiJournal)) ||
+    ((parsed as BackupData).trashed !== undefined && !Array.isArray((parsed as BackupData).trashed))
   ) {
     throw new Error('Fisier de backup nerecunoscut sau dintr-o versiune incompatibila.');
   }
@@ -231,6 +311,11 @@ export interface RestoreResult {
   personsSkipped?: number;
   modelsSkipped?: number;
   decisionsSkipped?: number;
+  /** Secțiunile v3 (prezente doar când backup-ul le avea): câte s-au aplicat efectiv. */
+  correctionsApplied?: number;
+  collectionsRestored?: number;
+  journalRestored?: number;
+  trashedRestored?: number;
 }
 
 /**
@@ -312,6 +397,49 @@ function fingerprint(p: { fileName: string; capturedAt?: number }): string {
   return `${p.fileName}|${p.capturedAt ?? 0}`;
 }
 
+function isValidFaceCorrection(v: unknown): v is BackupFaceCorrection {
+  if (!v || typeof v !== 'object') return false;
+  const c = v as Record<string, unknown>;
+  return typeof c.fileName === 'string'
+    && (c.capturedAt === undefined || isFiniteNumber(c.capturedAt))
+    && Array.isArray(c.faces) && c.faces.length > 0
+    && c.faces.every(f => {
+      if (!f || typeof f !== 'object') return false;
+      const face = f as Record<string, unknown>;
+      return Number.isInteger(face.faceIndex) && (face.faceIndex as number) >= 0
+        && (face.personId === undefined || face.personId === null || typeof face.personId === 'string')
+        && (face.personName === undefined || face.personName === null || typeof face.personName === 'string')
+        && (face.notPersonIds === undefined || (Array.isArray(face.notPersonIds) && face.notPersonIds.every(id => typeof id === 'string')));
+    });
+}
+
+function isValidBackupCollection(v: unknown): v is BackupCollection {
+  if (!v || typeof v !== 'object') return false;
+  const c = v as Record<string, unknown>;
+  return typeof c.name === 'string' && c.name.length > 0 && isFiniteNumber(c.createdAt)
+    && (c.isPrivate === undefined || typeof c.isPrivate === 'boolean')
+    && Array.isArray(c.members)
+    && c.members.every(m => !!m && typeof m === 'object'
+      && typeof (m as Record<string, unknown>).fileName === 'string'
+      && ((m as Record<string, unknown>).capturedAt === undefined || isFiniteNumber((m as Record<string, unknown>).capturedAt)));
+}
+
+function isValidJournalEntry(v: unknown): v is Omit<AiJournalRecord, 'id'> {
+  if (!v || typeof v !== 'object') return false;
+  const e = v as Record<string, unknown>;
+  return isFiniteNumber(e.at) && (e.kind === 'redecide' || e.kind === 'series')
+    && (e.photoId === undefined || typeof e.photoId === 'string')
+    && (e.count === undefined || isFiniteNumber(e.count))
+    && (e.changed === undefined || isFiniteNumber(e.changed));
+}
+
+function isValidTrashed(v: unknown): v is BackupTrashed {
+  if (!v || typeof v !== 'object') return false;
+  const t = v as Record<string, unknown>;
+  return typeof t.uri === 'string' && t.uri.length > 0 && isFiniteNumber(t.at)
+    && (t.capturedAt === undefined || isFiniteNumber(t.capturedAt));
+}
+
 /**
  * Bug real gasit de auditul QA (atomicitate): scrierile de mai jos (persons +
  * contextModels + bucla de decizii per-poza) rulau in afara oricarei
@@ -325,13 +453,21 @@ function fingerprint(p: { fileName: string; capturedAt?: number }): string {
  */
 export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
   let decisionsMatched = 0;
+  let correctionsApplied = 0;
+  let collectionsRestored = 0;
+  let journalRestored = 0;
+  let trashedRestored = 0;
   // Vezi isValidContextModel/isValidPerson/isValidDecision mai sus pentru ce
   // anume strica o singura inregistrare nevalidata ajunsa in IndexedDB.
   const persons = data.persons.filter(isValidPerson);
   const contextModels = data.contextModels.filter(isValidContextModel);
   const decisions = data.photoDecisions.filter(isValidDecision);
+  const corrections = (data.faceCorrections ?? []).filter(isValidFaceCorrection);
+  const backupCollections = (data.collections ?? []).filter(isValidBackupCollection);
+  const journalEntries = (data.aiJournal ?? []).filter(isValidJournalEntry);
+  const trashedEntries = (data.trashed ?? []).filter(isValidTrashed);
 
-  await db.transaction('rw', [db.persons, db.contextModels, db.photos, db.embeddingMemory, db.tagMemory], async () => {
+  await db.transaction('rw', [db.persons, db.contextModels, db.photos, db.embeddingMemory, db.tagMemory, db.analyses, db.collections, db.aiJournal, db.trashed], async () => {
     if (persons.length) await db.persons.bulkPut(persons);
     if (contextModels.length) await db.contextModels.bulkPut(contextModels);
     if (data.embeddingMemory) await db.embeddingMemory.put(data.embeddingMemory);
@@ -360,6 +496,81 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
         decisionsMatched++;
       }
     }
+
+    // ——— Secțiunile v3, în aceeași tranzacție (aceeași politică de atomicitate). ———
+    if (corrections.length) {
+      const analyses = await db.analyses.toArray();
+      const analysisByPhoto = new Map(analyses.map(a => [a.photoId, a]));
+      for (const c of corrections) {
+        const matches = byFingerprint.get(fingerprint(c)) ?? [];
+        for (const match of matches) {
+          const analysis = analysisByPhoto.get(match.id);
+          if (!analysis) continue;
+          let touched = false;
+          for (const f of c.faces) {
+            const face = analysis.faces[f.faceIndex];
+            if (!face) continue;
+            if (f.personId !== undefined && face.personId !== f.personId) { face.personId = f.personId; touched = true; }
+            if (f.personName !== undefined && face.personName !== f.personName) { face.personName = f.personName; touched = true; }
+            if (f.notPersonIds !== undefined
+              && JSON.stringify(face.notPersonIds ?? []) !== JSON.stringify(f.notPersonIds)) {
+              face.notPersonIds = f.notPersonIds; touched = true;
+            }
+          }
+          if (touched) { await db.analyses.put(analysis); correctionsApplied++; }
+        }
+      }
+    }
+
+    if (backupCollections.length) {
+      const existing = await db.collections.toArray();
+      for (const c of backupCollections) {
+        const memberIds = [...new Set(
+          c.members.flatMap(m => (byFingerprint.get(fingerprint(m)) ?? []).map(p => p.id))
+        )];
+        // Aceeași colecție (același nume + aceeași zi de creare) nu se dublează
+        // la o restaurare repetată — membrii se unesc.
+        const same = existing.find(e => e.name === c.name && e.createdAt === c.createdAt);
+        if (same) {
+          const merged = [...new Set([...same.memberIds, ...memberIds])];
+          if (merged.length !== same.memberIds.length) {
+            await db.collections.update(same.id, { memberIds: merged });
+            collectionsRestored++;
+          }
+          continue;
+        }
+        const record: CollectionRecord = {
+          id: `restored-${c.createdAt}-${Math.abs([...c.name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7))}`,
+          name: c.name,
+          createdAt: c.createdAt,
+          memberIds,
+          ...(c.isPrivate ? { isPrivate: true } : {})
+        };
+        await db.collections.put(record);
+        existing.push(record);
+        collectionsRestored++;
+      }
+    }
+
+    if (journalEntries.length) {
+      const existing = await db.aiJournal.toArray();
+      const seen = new Set(existing.map(e => `${e.at}|${e.kind}|${e.photoId ?? ''}|${e.count ?? ''}`));
+      for (const e of journalEntries) {
+        const key = `${e.at}|${e.kind}|${e.photoId ?? ''}|${e.count ?? ''}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        await db.aiJournal.add(e as AiJournalRecord);
+        journalRestored++;
+      }
+    }
+
+    if (trashedEntries.length) {
+      for (const t of trashedEntries) {
+        const record: TrashedRecord = { uri: t.uri, at: t.at, ...(t.capturedAt !== undefined ? { capturedAt: t.capturedAt } : {}) };
+        await db.trashed.put(record);
+        trashedRestored++;
+      }
+    }
   });
 
   // ContextEngine tine modelele in cache, in memorie — fara reload() ar continua
@@ -381,6 +592,10 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
     settingsRestored: !!data.settings,
     personsSkipped: data.persons.length - persons.length,
     modelsSkipped: data.contextModels.length - contextModels.length,
-    decisionsSkipped: data.photoDecisions.length - decisions.length
+    decisionsSkipped: data.photoDecisions.length - decisions.length,
+    ...(data.faceCorrections ? { correctionsApplied } : {}),
+    ...(data.collections ? { collectionsRestored } : {}),
+    ...(data.aiJournal ? { journalRestored } : {}),
+    ...(data.trashed ? { trashedRestored } : {})
   };
 }
