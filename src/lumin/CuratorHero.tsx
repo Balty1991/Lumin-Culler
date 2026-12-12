@@ -13,7 +13,8 @@ import { useLx } from './lxStore';
  * tale (gemănul digital, aceeași măsurătoare ca pe pagina „AI-ul tău");
  * fără destule hotărâri măsurate, inelul e doar cadru și în mijloc stă
  * numărul de poze sortate. Fără activitate recentă nu se randează nimic.
- * Butonul duce pe pagina „AI-ul tău", unde fiecare faptă se poate verifica.
+ * Rândul plat de jos duce pe pagina „AI-ul tău", unde fiecare faptă se poate
+ * verifica (val 3: fără buton principal propriu — card de stare, nu de acțiune).
  */
 const RING_R = 30;
 const RING_C = 2 * Math.PI * RING_R;
@@ -56,30 +57,25 @@ export function CuratorHero() {
           <span className="lx-ring-num">{pct !== null ? `${pct}%` : data.photos}</span>
         </div>
         <div className="lx-curator-text">
-          <span className="lx-eyebrow">{tr('lx.curator.eyebrow')}</span>
+          {/* Schița r3-1, exact: fără antet mic, titlul cardului de stare și linia cu
+              numărul real de poze puse în ordine săptămâna asta. Fără procent măsurat,
+              titlul rămâne numărul de poze sortate (nu inventăm procente). Dalele bento
+              au ieșit: detaliile lor (serii, re-hotărâri) stau în jurnalul din pagina AI. */}
           <h2 className="lx-curator-title">
-            {pct !== null ? tr('lx.curator.agree', { percent: pct }) : tr(plural(data.photos, 'lx.curator.sorted.one', 'lx.curator.sorted'), { count: data.photos })}
+            {pct !== null ? tr('lx.curator.knowsYou') : tr(plural(data.photos, 'lx.curator.sorted.one', 'lx.curator.sorted'), { count: data.photos })}
           </h2>
-          <p className="lx-sub">{tr('lx.curator.sub')}</p>
+          <p className="lx-sub">{pct !== null
+            ? tr(plural(data.photos, 'lx.curator.weekLine.one', 'lx.curator.weekLine'), { count: data.photos })
+            : tr('lx.curator.sub')}</p>
         </div>
       </div>
-      {(data.lastSeries || data.redecided > 0) && (
-        <div className="lx-bento">
-          {data.lastSeries && (
-            <div className="lx-tile">
-              <span className="lx-tile-big">{data.lastSeries.count} → {data.lastSeries.kept}</span>
-              <span className="lx-tile-label">{tr('lx.hero.seriesTile')}</span>
-            </div>
-          )}
-          {data.redecided > 0 && (
-            <div className="lx-tile">
-              <span className="lx-tile-big">{data.redecided}</span>
-              <span className="lx-tile-label">{tr('lx.hero.redecidedTile')}</span>
-            </div>
-          )}
-        </div>
-      )}
-      <button className="lx-btn primary" onClick={() => setTab('ai')}>{tr('lx.curator.see')}</button>
+      {/* Val 3 (schița r3): cardul de stare nu are buton principal propriu — acțiunea
+          principală a ecranului stă în cardul zilei. Aici doar un rând plat de
+          navigare, cu săgeată, ca în schiță. */}
+      <button className="lx-curator-see" onClick={() => setTab('ai')}>
+        <span>{tr('lx.curator.see')}</span>
+        <span className="lx-chev" aria-hidden="true">›</span>
+      </button>
     </section>
   );
 }

@@ -47,12 +47,13 @@ export function AiPage() {
       </header>
       <div className="lx-view-head">
         <span className="lx-eyebrow">{tr('lx.ai.eyebrow')}</span>
-        <h1 className="lx-h1">{tr('lx.brain.title')}</h1>
+        <h1 className="lx-h1">{tr('lx.ai.title')}</h1>
       </div>
       <PageIntro textKey="lx.page.ai.sub" />
       <section className="lx-card lx-auto-card">
         <span className="lx-eyebrow">{tr('lx.autonomy.eyebrow')}</span>
-        <h2 className="lx-auto-title">{tr('lx.autonomy.title')}</h2>
+        <h2 className="lx-auto-title">{tr('lx.ai.knowsTitle')}</h2>
+        <p className="lx-sub">{tr('lx.ai.knowsSub', { count: twin?.decisions ?? 0 })}</p>
         {pct !== null ? (
           <>
             <div className="lx-progress" role="img" aria-label={`${pct}%`}>

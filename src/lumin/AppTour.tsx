@@ -15,12 +15,11 @@ import { analysisPool } from '../core/workerPool';
 interface Step {
   key: string;
   /**
-   * Al câtelea buton din bara de jos se luminează (bara redesign v2:
-   * 0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Oameni, 4 Mai mult). Curățenia și
-   * Creațiile NU mai au buton propriu în bară — se deschid din foaia
-   * „Mai mult” — deci pașii lor nu luminează nimic: înainte de v2 aveau
-   * dock 3/4, iar gaura cădea peste „Oameni”/„Mai mult”, altceva decât
-   * spunea textul pasului.
+   * Al câtelea buton din bara de jos se luminează (bara redesign v4:
+   * 0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Curățenie, 4 Mai mult). Curățenia
+   * are iar buton propriu (3); Creațiile se deschid din foaia „Mai mult”,
+   * deci pasul lor luminează butonul 4. AI-ul tău și Setările nu au buton
+   * de bară, deci pașii lor nu luminează nimic.
    */
   dock?: number;
   /** Ecranul arătat dedesubt cât ține pasul. */
@@ -91,7 +90,7 @@ export function AppTour({ onClose }: { onClose: () => void }) {
         {step.swipe && (
           <div className="lx-tour-swipe" aria-hidden="true">
             <span className="no">{tr('lx.tour.no')}</span>
-            <div className="lx-tour-photo" />
+            <div className="lx-tour-photo"><span className="lx-tour-photo-mark">✦</span></div>
             <span className="yes">{tr('lx.tour.yes')}</span>
           </div>
         )}

@@ -67,16 +67,16 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
   };
 
   const learning = faceProgress && faceProgress.total > 0 && (
-    <div className="lx-face-learning" role="status">
+    <div className="lx-people-learning" role="status">
       <span>{tr('lx.people.learning', { done: faceProgress.done, total: faceProgress.total })}</span>
-      <div className="lx-progress small"><i style={{ width: `${Math.round((faceProgress.done / faceProgress.total) * 100)}%` }} /></div>
+      <div className="lx-people-bar"><i style={{ width: `${Math.round((faceProgress.done / faceProgress.total) * 100)}%` }} /></div>
     </div>
   );
   if (!people.length && !unknown.length && !loose.length) return (
     <>
       {learning}
-      <div className="lx-empty-card">
-        <span className="lx-empty-icon" aria-hidden="true">👨‍👩‍👧</span>
+      <div className="lx-people-empty">
+        <span className="lx-people-empty-icon" aria-hidden="true">👨‍👩‍👧</span>
         <b>{tr('lx.people.emptyTitle')}</b>
         <p>{tr('lx.brain.peopleNone')}</p>
       </div>
@@ -102,11 +102,11 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
         </div>
       )}
       {people.length > 0 && (
-        <div className="lx-faces">
+        <div className="lx-people-grid">
           {people.filter(p => !group || groups[p.name] === group).map(p => (
-            <button key={p.name} className={picked.size ? 'lx-face target' : 'lx-face'} disabled={busy}
+            <button key={p.name} className={picked.size ? 'lx-person target' : 'lx-person'} disabled={busy}
               onClick={() => (picked.size ? void namePicked(p.name) : onOpen?.(p.name))}>
-              <FaceCropThumb photoId={p.photoId} box={p.box} size={72} className="lx-face-img" />
+              <FaceCropThumb photoId={p.photoId} box={p.box} size={72} className="lx-person-img" />
               <b>{p.name}</b>
               <span>{picked.size ? tr('lx.people.addHere') : tr('lx.brain.photos', { count: p.photoIds.length })}</span>
             </button>
@@ -114,10 +114,10 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
         </div>
       )}
       {unknown.length > 0 && (
-        <div className="lx-faces">
+        <div className="lx-people-grid">
           {unknown.map((c, i) => (
-            <button key={`c-${c.members[0].photoId}-${i}`} className="lx-face unknown" disabled={busy} onClick={() => void nameCluster(c)}>
-              <FaceCropThumb photoId={c.members[0].photoId} box={c.members[0].box} size={72} className="lx-face-img" />
+            <button key={`c-${c.members[0].photoId}-${i}`} className="lx-person unknown" disabled={busy} onClick={() => void nameCluster(c)}>
+              <FaceCropThumb photoId={c.members[0].photoId} box={c.members[0].box} size={72} className="lx-person-img" />
               <b>{tr('lx.brain.whoIs')}</b>
               <span>{tr('lx.brain.photos', { count: c.members.length })}</span>
             </button>
@@ -127,19 +127,19 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
       {loose.length > 0 && (
         <>
           <p className="lx-hint">{tr('lx.people.pickHint')}</p>
-          <div className="lx-faces small">
+          <div className="lx-people-grid small">
             {loose.map(f => (
-              <button key={key(f)} className={picked.has(key(f)) ? 'lx-face pick on' : 'lx-face pick'} disabled={busy}
+              <button key={key(f)} className={picked.has(key(f)) ? 'lx-person pick on' : 'lx-person pick'} disabled={busy}
                 onClick={() => toggle(f)} aria-pressed={picked.has(key(f))}>
-                <FaceCropThumb photoId={f.photoId} box={f.box} size={64} className="lx-face-img" />
-                {picked.has(key(f)) && <span className="lx-face-check">✓</span>}
+                <FaceCropThumb photoId={f.photoId} box={f.box} size={64} className="lx-person-img" />
+                {picked.has(key(f)) && <span className="lx-person-check">✓</span>}
               </button>
             ))}
           </div>
         </>
       )}
       {picked.size > 0 && (
-        <div className="lx-pickbar" role="region" aria-live="polite">
+        <div className="lx-people-pickbar" role="region" aria-live="polite">
           <span>{tr(picked.size === 1 ? 'lx.people.picked.one' : 'lx.people.picked', { count: picked.size })}</span>
           <button className="lx-btn ghost small" onClick={() => setPicked(new Map())}>{tr('lx.people.clear')}</button>
           <button className="lx-btn primary small" disabled={busy} onClick={() => void namePicked()}>{tr('lx.people.name')}</button>
