@@ -109,7 +109,7 @@ function useReveal(): (el: HTMLElement | null) => void {
  */
 type Density = 2 | 3 | 4 | 5;
 const DENSITY_KEY = 'lumin-wall-density';
-const GAP = 2;
+const GAP = 4;
 
 function readDensity(): Density {
   try { const n = Number(localStorage.getItem(DENSITY_KEY)); if (n >= 2 && n <= 5) return n as Density; } catch { /* fără stocare */ }

@@ -19,37 +19,43 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 .rc {
-  --rc-bg: #000000;
-  --rc-surface: #121212;
-  --rc-raised: #1c1c1c;
-  --rc-ink: #ffffff;
-  --rc-dim: #9a9a9a;
-  --rc-pill-bg: #ffffff;
-  --rc-pill-ink: #000000;
-  --rc-accent: #ff6b81;
+  /* Direcția „Album de familie” (13 dec., aleasă de Claude după a treia filmare a lui
+     Alin): cald în loc de negru-gri rece — cafeniu-negru, crem, cireașă adevărată;
+     titluri serif (Fraunces), ca într-un album tipărit. Toate ecranele se trag din
+     variabilele de aici. */
+  --rc-bg: #100d0b;
+  --rc-surface: #1b1714;
+  --rc-raised: #27211d;
+  --rc-ink: #f6efe5;
+  --rc-dim: #ab9f92;
+  --rc-pill-bg: #c92f47;
+  --rc-pill-ink: #ffffff;
+  --rc-accent: #ec5a6f;
   --rc-accent-ink: #2a0a10;
-  --rc-accent-dim: #5c1a26; /* text secundar PE cireașă (contrast verificat în test) */
-  --rc-dock-bg: rgb(0 0 0 / .92);
-  --rc-orb-bg: #ffffff;
-  --rc-orb-ink: #000000;
+  --rc-accent-dim: #3a0c16; /* text secundar PE cireașă (contrast verificat în test) */
+  --rc-dock-bg: rgb(27 23 20 / .94);
+  --rc-orb-bg: #c92f47;
+  --rc-orb-ink: #ffffff;
   --rc-font: "Inter Variable", Inter, system-ui, sans-serif;
-  --rc-font-display: "Inter Variable", Inter, system-ui, sans-serif; /* înlocuitor Inter Tight */
+  --rc-font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --rc-hair: rgb(246 239 229 / .08);
   background: var(--rc-bg);
   color: var(--rc-ink);
   font-family: var(--rc-font);
 }
 
 :root[data-theme="light"] .rc {
-  --rc-bg: #ffffff;
-  --rc-surface: #f2f2f4;
-  --rc-raised: #e6e6ea;
-  --rc-ink: #111111;
-  --rc-dim: #666666;
-  --rc-pill-bg: #000000;
+  --rc-bg: #f7f2ea;
+  --rc-surface: #ffffff;
+  --rc-raised: #efe6da;
+  --rc-ink: #1d1714;
+  --rc-dim: #6b5f55;
+  --rc-pill-bg: #c92f47;
   --rc-pill-ink: #ffffff;
-  --rc-dock-bg: rgb(255 255 255 / .92);
-  --rc-orb-bg: #000000;
+  --rc-dock-bg: rgb(255 253 249 / .94);
+  --rc-orb-bg: #c92f47;
   --rc-orb-ink: #ffffff;
+  --rc-hair: rgb(29 23 20 / .08);
   /* Cireașa și textul ei rămân aceleași pe ambele teme. */
 }
 
@@ -259,97 +265,99 @@
    ecranelor), valorile de aici le umbresc pe cele de pe :root pentru tot
    ce e înăuntru, indiferent de specificitatea regulilor vechi. */
 .rc {
-  --rc-line: rgb(255 255 255 / .09);
-  --rc-btn2-line: #2a2a2a;
-  --bg: #000000;
-  --surface: #121212;
-  --surface-2: #121212;
-  --surface-3: #1c1c1c;
-  --line: rgb(255 255 255 / .09);
-  --line-strong: rgb(255 255 255 / .18);
-  --text: #ffffff;
-  --text-dim: #9a9a9a;
-  --text-faint: #9a9a9a;
-  --accent: #ffffff;
-  --accent-2: #ffffff;
-  --accent-rgb: 255 255 255;
-  --accent-2-rgb: 255 255 255;
-  --accent-text: #ffffff;
-  --accent-2-text: #ffffff;
-  --on-accent: #000000;
-  --on-grad: #000000;
-  --accent-gradient: #ffffff;
-  --brand-grad: #ffffff;
-  --glass-bg: #121212;
-  --glass-border: rgb(255 255 255 / .09);
-  --lx-glass: #121212;
-  --lx-line: rgb(255 255 255 / .09);
-  --lx-r: 20px;
-  --radius-lg: 20px;
+  --rc-line: var(--rc-hair);
+  --rc-btn2-line: rgb(246 239 229 / .16);
+  --bg: var(--rc-bg);
+  --surface: var(--rc-surface);
+  --surface-2: var(--rc-surface);
+  --surface-3: var(--rc-raised);
+  --line: var(--rc-hair);
+  --line-strong: rgb(246 239 229 / .18);
+  --text: var(--rc-ink);
+  --text-dim: var(--rc-dim);
+  --text-faint: var(--rc-dim);
+  --accent: #ec5a6f;
+  --accent-2: #e9b872;
+  --accent-rgb: 236 90 111;
+  --accent-2-rgb: 233 184 114;
+  --accent-text: #ec5a6f;
+  --accent-2-text: #e9b872;
+  --on-accent: #2a0a10;
+  --on-grad: #ffffff;
+  --accent-gradient: #c92f47;
+  --brand-grad: #c92f47;
+  --glass-bg: var(--rc-surface);
+  --glass-border: var(--rc-hair);
+  --lx-glass: var(--rc-surface);
+  --lx-line: var(--rc-hair);
+  --lx-r: 22px;
+  --radius-lg: 22px;
   --elev-1: none;
   --elev-2: none;
-  --glow: 0 0 0 1px rgb(255 255 255 / .25);
-  --orb-hi: #ffffff;
-  --orb-1: #ffffff;
-  --orb-2: #ffffff;
-  --orb-3: #ffffff;
-  --grid-line: rgb(255 255 255 / .02);
-  --atelier-canvas: #000000;
-  --atelier-panel: #121212;
-  --atelier-panel-raised: #1c1c1c;
-  --atelier-line: rgb(255 255 255 / .09);
-  --atelier-line-strong: rgb(255 255 255 / .18);
-  --atelier-ink: #ffffff;
-  --atelier-muted: #9a9a9a;
-  --atelier-teal: #ffffff;
-  --atelier-violet: #ffffff;
+  --glow: 0 0 0 1px rgb(246 239 229 / .18);
+  --orb-hi: #ffd7dd;
+  --orb-1: #c92f47;
+  --orb-2: #ec5a6f;
+  --orb-3: #8f1f31;
+  --grid-line: transparent;
+  --atelier-canvas: var(--rc-bg);
+  --atelier-panel: var(--rc-surface);
+  --atelier-panel-raised: var(--rc-raised);
+  --atelier-line: var(--rc-hair);
+  --atelier-line-strong: rgb(246 239 229 / .18);
+  --atelier-ink: var(--rc-ink);
+  --atelier-muted: var(--rc-dim);
+  --atelier-teal: #e9b872;
+  --atelier-violet: #ec5a6f;
 }
 /* Aceeași stingere, în oglindă, pe tema luminoasă: stinge blocurile
    :root[data-theme="light"]… din palettes.css și design/system.css
    (fundal roz-hârtie #fbf6f8, accent #d6194d, gradient la fel). */
 :root[data-theme="light"] .rc {
-  --rc-line: rgb(17 17 17 / .1);
-  --rc-btn2-line: #d9d9de;
-  --bg: #ffffff;
-  --surface: #f2f2f4;
-  --surface-2: #f2f2f4;
-  --surface-3: #e6e6ea;
-  --line: rgb(17 17 17 / .1);
-  --line-strong: rgb(17 17 17 / .2);
-  --text: #111111;
-  --text-dim: #666666;
-  --text-faint: #666666;
-  --accent: #111111;
-  --accent-2: #111111;
-  --accent-rgb: 17 17 17;
-  --accent-2-rgb: 17 17 17;
-  --accent-text: #111111;
-  --accent-2-text: #111111;
+  --rc-line: var(--rc-hair);
+  --rc-btn2-line: rgb(29 23 20 / .16);
+  --bg: var(--rc-bg);
+  --surface: var(--rc-surface);
+  --surface-2: var(--rc-surface);
+  --surface-3: var(--rc-raised);
+  --line: var(--rc-hair);
+  --line-strong: rgb(29 23 20 / .18);
+  --text: var(--rc-ink);
+  --text-dim: var(--rc-dim);
+  --text-faint: var(--rc-dim);
+  --accent: #c92f47;
+  --accent-2: #9a6a1c;
+  --accent-rgb: 201 47 71;
+  --accent-2-rgb: 154 106 28;
+  --accent-text: #c92f47;
+  --accent-2-text: #9a6a1c;
   --on-accent: #ffffff;
   --on-grad: #ffffff;
-  --accent-gradient: #111111;
-  --brand-grad: #111111;
-  --glass-bg: #f2f2f4;
-  --glass-border: rgb(17 17 17 / .1);
-  --lx-glass: #f2f2f4;
-  --lx-line: rgb(17 17 17 / .1);
-  --elev-1: none;
-  --elev-2: none;
-  --glow: 0 0 0 1px rgb(17 17 17 / .3);
-  --orb-hi: #111111;
-  --orb-1: #111111;
-  --orb-2: #111111;
-  --orb-3: #111111;
-  --grid-line: rgb(17 17 17 / .03);
-  --atelier-canvas: #ffffff;
-  --atelier-panel: #f2f2f4;
-  --atelier-panel-raised: #e6e6ea;
-  --atelier-line: rgb(17 17 17 / .1);
-  --atelier-line-strong: rgb(17 17 17 / .2);
-  --atelier-ink: #111111;
-  --atelier-muted: #666666;
-  --atelier-teal: #111111;
-  --atelier-violet: #111111;
+  --accent-gradient: #c92f47;
+  --brand-grad: #c92f47;
+  --glass-bg: var(--rc-surface);
+  --glass-border: var(--rc-hair);
+  --lx-glass: var(--rc-surface);
+  --lx-line: var(--rc-hair);
+  --lx-r: 22px;
+  --radius-lg: 22px;
+  --elev-1: 0 1px 2px rgb(60 40 20 / .05), 0 10px 28px -16px rgb(60 40 20 / .22);
+  --elev-2: 0 1px 2px rgb(60 40 20 / .05), 0 10px 28px -16px rgb(60 40 20 / .22);
+  --glow: 0 0 0 1px rgb(29 23 20 / .18);
+  --orb-hi: #ffd7dd;
+  --orb-1: #c92f47;
+  --orb-2: #ec5a6f;
+  --orb-3: #8f1f31;
+  --grid-line: transparent;
+  --atelier-canvas: var(--rc-bg);
+  --atelier-panel: var(--rc-surface);
+  --atelier-panel-raised: var(--rc-raised);
+  --atelier-line: var(--rc-hair);
+  --atelier-line-strong: rgb(29 23 20 / .18);
+  --atelier-ink: var(--rc-ink);
+  --atelier-muted: var(--rc-dim);
+  --atelier-teal: #9a6a1c;
+  --atelier-violet: #c92f47;
 }
 
 /* ── (2a) Fundalul aplicației ─────────────────────────────────────────────
@@ -740,3 +748,149 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 .rc .premium-plan-body { justify-items: center; }
 .rc .premium-plan-price { font-size: 15px; font-weight: 700; color: var(--rc-ink); }
 .rc .premium-plan-save { color: var(--rc-ink); border: 1px solid color-mix(in srgb, var(--rc-ink) 30%, transparent); background: none; border-radius: 99px; }
+/* Meniul „⋯” al Galeriei: unul singur, cu fundal invizibil care îl închide la atingere. */
+.rc .rc-menu-backdrop { position: fixed; inset: 0; z-index: 39; background: transparent; border: none; padding: 0; }
+.rc .rc-gal-menu { z-index: 41; min-width: 250px; }
+.rc .rc-gal-menu .lx-gal-more-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; }
+.rc .rc-gal-menu .lx-gal-more-item small { color: var(--rc-dim); font-size: 12px; font-weight: 400; }
+.rc .rc-menu-sep { display: block; height: 1px; margin: 4px 10px; background: color-mix(in srgb, var(--rc-ink) 10%, transparent); }
+.rc .rc-gal-menu-sort .lx-btn { justify-content: flex-start; text-align: left; background: none; border: none; padding: 12px 14px; font-weight: 500; height: auto; }
+/* Sortarea: coloana de jos stă mereu lipită de marginea de jos, iar verdictul AI e în flux,
+   deasupra butoanelor (în filmarea lui Alin, cardul AI — rămas „absolut” din stilul vechi —
+   acoperea butoanele ✕/♥ și urca peste poză în modul „Antrenament”). */
+.rc .lx-sort .rc-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; gap: 10px; }
+.rc .lx-sort .rc-shade .lx-card-ai { position: static; inset: auto; background: none; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; border-radius: 0; }
+.rc .lx-sort .rc-shade .lx-sort-series { padding: 0; flex: none; }
+.rc .lx-sort .rc-shade .lx-sort-actions { flex: none; margin-top: 4px; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   DIRECȚIA „ALBUM DE FAMILIE” (13 dec., Claude) — ce dă caracter.
+   Variabilele de sus fac culorile; aici: tipografia serif a titlurilor, cardurile
+   cu chenar fin, pozele cu colțuri de album, bara de jos plutitoare.
+   ════════════════════════════════════════════════════════════════════════════ */
+/* Titlurile mari: serif cald (Fraunces), greutate medie, ca un album tipărit. */
+.rc :is(.lx-title, .lx-h1, .rc-gal-title, .lx-greet > b, .premium-lead, .lx-wall-head > span, .lx-story-caption h2, .lx-story-caption .lx-story-title, .lx-section-head h2, .lx-studio-cat h3, .rc-filter-sheet h2, .lx-sheet h2) {
+  font-family: var(--rc-font-display); font-weight: 560; letter-spacing: -0.015em; font-optical-sizing: auto;
+}
+.rc :is(.lx-title, .rc-gal-title) { font-size: 32px; line-height: 1.08; }
+.rc .lx-greet > b { font-size: 30px; line-height: 1.1; }
+.rc .lx-h1 { font-weight: 520; }
+/* Cifrele mari (plăci, „87%”, GB eliberați): tot serif, subțire. */
+.rc :is(.rc-num, .lx-big, .lx-freed-num) { font-family: var(--rc-font-display); font-weight: 420; letter-spacing: -0.02em; }
+/* Titlurile mici de secțiune („Alese de AI azi”, „Filme și colaje”): sans, sentence case. */
+.rc .lx-studio-cat h3 { font-size: 20px; text-transform: none; letter-spacing: -0.01em; color: var(--rc-ink); margin: 18px 0 10px; }
+.rc .lx-section-head h2 { font-size: 21px; }
+.rc .lx-eyebrow { color: var(--rc-dim); letter-spacing: .08em; font-size: 11px; }
+
+/* Cardurile: chenar fin cald + (pe luminos) o umbră moale de hârtie. */
+.rc :is(.lx-card, .lx-hero.compact, .lx-clean-how, .premium-group, .rc-filter-sheet, details.rc-disclose, .lx-burst-tidy, .lx-engines-intro, .lx-month) {
+  border: 1px solid var(--rc-hair); border-radius: 22px; box-shadow: var(--elev-1);
+}
+.rc .lx-btn.primary, .rc .btn-accent { background: var(--rc-pill-bg); color: var(--rc-pill-ink); border: none; border-radius: 999px; font-weight: 600; }
+.rc .lx-btn.ghost { border: 1px solid var(--rc-btn2-line); background: transparent; color: var(--rc-ink); border-radius: 999px; }
+
+/* Pozele în Galerie: colțuri de album și spații mici, nu tăiate de la margine la margine. */
+.rc .lx-bento { gap: 4px; }
+.rc .lx-bento .lx-tile, .rc .lx-wall .lx-tile { border-radius: 10px; overflow: hidden; }
+.rc .lx-hero-tile { border-radius: 22px; margin-left: 0; margin-right: 0; width: 100%; overflow: hidden; }
+.rc .lx-tile-star { color: #e9b872; }
+/* Dalele din Creații și pozele „Alese de AI”: aceleași colțuri. */
+.rc .lx-studio-tile.rc-photo-tile { border-radius: 20px; }
+.rc .lx-today .lx-pick { border-radius: 20px; }
+
+/* Bara de jos: pastilă care plutește deasupra marginii, cu chenar fin. */
+.rc .lx-dock {
+  left: 12px; right: 12px; bottom: calc(8px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  height: 64px; padding: 0 6px; border-radius: 26px;
+  border: 1px solid var(--rc-hair);
+  box-shadow: 0 14px 34px -14px rgb(0 0 0 / .55);
+}
+.rc .lx-dock > button.on:not(.lx-dock-add) { color: var(--rc-ink); }
+.rc .lx-dock > button.on:not(.lx-dock-add) svg { color: var(--accent); }
+.rc .lx-dock-add { box-shadow: 0 8px 20px -6px rgb(201 47 71 / .55); }
+/* Filele și segmentele active: pastilă plină în culoarea textului (calm), nu cireașă. */
+.rc .lx-gal-tabs .lx-seg button.on { background: var(--rc-ink); color: var(--rc-bg); }
+
+/* ── Creații: fiecare dală arată REZULTATUL uneltei, din pozele omului ─────
+   Sus previzualizarea (colaj, bandă de film, ecran vertical, 12 luni…), jos
+   titlul și fraza, pe suprafață — text lizibil, nu peste poze. */
+.rc .lx-studio-tile.rc-preview-tile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; padding: 8px 8px 12px; text-align: left; background: var(--rc-surface); border: 1px solid var(--rc-hair); border-radius: 22px; min-height: 0; color: var(--rc-ink); }
+.rc .lx-studio-tile.rc-preview-tile .lx-studio-glyph { display: none; }
+.rc .lx-studio-tile.rc-preview-tile > b { padding: 6px 6px 0; font-size: 15px; color: var(--rc-ink); }
+.rc .lx-studio-tile.rc-preview-tile > small { padding: 0 6px; font-size: 12.5px; color: var(--rc-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rc .lx-studio-tile-wrap .lx-studio-info { top: 14px; right: 14px; }
+.rc .rc-pv { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 11; border-radius: 16px; overflow: hidden; background: var(--rc-raised); }
+.rc .rc-pv-ph { display: block; overflow: hidden; background: var(--rc-bg); }
+.rc .rc-pv-ph img, .rc .rc-pv-ph .lx-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Reel: ecran vertical de telefon, cu „play” și punctele poveștii. */
+.rc .rc-pv-phone { position: relative; height: 88%; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; border: 3px solid var(--rc-ink); }
+.rc .rc-pv-phone .rc-pv-ph { position: absolute; inset: 0; }
+.rc .rc-pv-play { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: rgb(255 255 255 / .9); }
+.rc .rc-pv-play::after { content: ""; position: absolute; left: 8px; top: 6px; border: 5px solid transparent; border-left: 8px solid #111; }
+.rc .rc-pv-dots { position: absolute; left: 6px; right: 6px; top: 5px; display: flex; gap: 3px; }
+.rc .rc-pv-dots i { flex: 1; height: 2px; border-radius: 2px; background: rgb(255 255 255 / .85); }
+/* Colaj: una mare + două mici. */
+.rc .rc-pv-collage { width: 100%; height: 100%; display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: 1fr 1fr; gap: 3px; padding: 6px; box-sizing: border-box; }
+.rc .rc-pv-collage .big { grid-row: span 2; border-radius: 10px; }
+.rc .rc-pv-collage .rc-pv-ph { border-radius: 10px; }
+/* Luna pentru bunici: poze tipărite, în evantai, cu margine albă. */
+.rc .rc-pv-prints { position: relative; width: 100%; height: 100%; }
+.rc .rc-pv-prints .rc-pv-ph { position: absolute; width: 42%; aspect-ratio: 4 / 5; top: 14%; left: 29%; border: 4px solid #fffaf3; border-bottom-width: 12px; border-radius: 3px; box-shadow: 0 6px 14px -6px rgb(0 0 0 / .5); }
+.rc .rc-pv-prints .p1 { transform: rotate(-3deg); }
+.rc .rc-pv-prints .p2 { transform: translateX(-34%) rotate(-12deg); }
+.rc .rc-pv-prints .p3 { transform: translateX(34%) rotate(10deg); }
+.rc .rc-pv-heart { position: absolute; right: 12%; bottom: 10%; color: var(--accent); font-style: normal; font-size: 18px; }
+/* Mini-film: bandă de film cu perforații. */
+.rc .rc-pv-strip { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 14px 6px; background: #14110f; box-sizing: border-box; position: relative; }
+.rc .rc-pv-strip::before, .rc .rc-pv-strip::after { content: ""; position: absolute; left: 0; right: 0; height: 6px; background: repeating-linear-gradient(90deg, #f6efe5 0 6px, transparent 6px 14px); opacity: .55; }
+.rc .rc-pv-strip::before { top: 4px; } .rc .rc-pv-strip::after { bottom: 4px; }
+.rc .rc-pv-strip .rc-pv-ph { aspect-ratio: 1; border-radius: 3px; }
+/* Un an într-un minut: 12 luni. */
+.rc .rc-pv-months { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3px; padding: 6px; box-sizing: border-box; }
+.rc .rc-pv-months .rc-pv-ph { border-radius: 5px; }
+/* Cum a crescut: patru portrete în creștere. */
+.rc .rc-pv-growth { display: flex; align-items: flex-end; gap: 6px; height: 70%; }
+.rc .rc-pv-growth .rc-pv-ph { border-radius: 50%; }
+.rc .rc-pv-growth .s1 { width: 24px; height: 24px; } .rc .rc-pv-growth .s2 { width: 32px; height: 32px; } .rc .rc-pv-growth .s3 { width: 42px; height: 42px; } .rc .rc-pv-growth .s4 { width: 54px; height: 54px; }
+/* Cu cine semeni / Profil: fețe rotunde. */
+.rc .rc-pv-pair { display: flex; align-items: center; gap: 8px; }
+.rc .rc-pv-ph.face { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--rc-surface); }
+.rc .rc-pv-pct, .rc .rc-pv-badge, .rc .rc-pv-vs { font-family: var(--rc-font-display); font-weight: 600; }
+.rc .rc-pv-pct { font-size: 15px; color: var(--accent); }
+/* Premierele: poza cu „1” mare. */
+.rc .rc-pv-first { position: relative; width: 100%; height: 100%; }
+.rc .rc-pv-first .rc-pv-ph { position: absolute; inset: 0; }
+.rc .rc-pv-badge { position: absolute; left: 10px; bottom: 6px; font-size: 44px; line-height: 1; color: #fff; text-shadow: 0 2px 12px rgb(0 0 0 / .6); }
+/* Legăturile familiei: rețea în jurul unei fețe. */
+.rc .rc-pv-web { position: relative; width: 100%; height: 100%; }
+.rc .rc-pv-web .rc-pv-ph { position: absolute; border-radius: 50%; border: 2px solid var(--rc-surface); }
+.rc .rc-pv-web .center { width: 56px; height: 56px; left: calc(50% - 28px); top: calc(50% - 28px); }
+.rc .rc-pv-web .n1 { width: 34px; height: 34px; left: 14%; top: 14%; } .rc .rc-pv-web .n2 { width: 30px; height: 30px; right: 14%; top: 18%; } .rc .rc-pv-web .n3 { width: 32px; height: 32px; left: 42%; bottom: 6%; }
+/* Aleși împreună: două poze suprapuse. */
+.rc .rc-pv-together { position: relative; width: 100%; height: 100%; }
+.rc .rc-pv-together .rc-pv-ph { position: absolute; width: 46%; aspect-ratio: 1; top: 16%; border-radius: 14px; border: 3px solid var(--rc-surface); }
+.rc .rc-pv-together .l { left: 14%; transform: rotate(-5deg); } .rc .rc-pv-together .r { right: 14%; transform: rotate(6deg); }
+/* Rezumate: trei carduri în teanc. */
+.rc .rc-pv-cards { position: relative; width: 100%; height: 100%; }
+.rc .rc-pv-cards .rc-pv-ph { position: absolute; width: 62%; height: 64%; left: 19%; border-radius: 12px; border: 2px solid var(--rc-surface); }
+.rc .rc-pv-cards .c3 { top: 8%; transform: scale(.86); opacity: .6; } .rc .rc-pv-cards .c2 { top: 14%; transform: scale(.93); opacity: .8; } .rc .rc-pv-cards .c1 { top: 22%; }
+/* Anul în zâmbete: calendar colorat. */
+.rc .rc-pv-joy { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 12px; box-sizing: border-box; }
+.rc .rc-pv-joy i { border-radius: 4px; background: var(--accent); }
+/* Capsula timpului: poza „sigilată”. */
+.rc .rc-pv-capsule { position: relative; width: 100%; height: 100%; }
+.rc .rc-pv-capsule .rc-pv-ph { position: absolute; inset: 0; filter: blur(3px) saturate(.8); }
+.rc .rc-pv-seal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-style: normal; font-size: 22px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--rc-pill-bg); }
+/* Coperta lunii: poză cu titlu de revistă. */
+.rc .rc-pv-mag { position: relative; width: 100%; height: 100%; }
+.rc .rc-pv-mag .rc-pv-ph { position: absolute; inset: 0; }
+.rc .rc-pv-mast { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font-family: var(--rc-font-display); font-weight: 600; font-size: 17px; letter-spacing: .02em; color: #fff; text-shadow: 0 2px 10px rgb(0 0 0 / .5); white-space: nowrap; }
+/* Profilul foto: față + bare de statistică. */
+.rc .rc-pv-profile { display: flex; align-items: center; gap: 12px; width: 80%; }
+.rc .rc-pv-bars { flex: 1; display: grid; gap: 6px; }
+.rc .rc-pv-bars i { display: block; height: 7px; border-radius: 9px; background: var(--accent); }
+.rc .rc-pv-bars i:nth-child(2) { background: var(--accent-2); } .rc .rc-pv-bars i:nth-child(3) { background: var(--rc-dim); }
+/* Duelul: două poze, „vs” între ele. */
+.rc .rc-pv-duel { width: 100%; height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; position: relative; }
+.rc .rc-pv-duel .rc-pv-ph { height: 100%; }
+.rc .rc-pv-vs { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--rc-pill-bg); color: var(--rc-pill-ink); font-size: 14px; }

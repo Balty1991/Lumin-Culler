@@ -139,32 +139,21 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
   const tr = useTr();
   const view = useLx(s => s.galleryView);
   const setView = useLx(s => s.setGalleryView);
-  const [more, setMore] = useState(false);
-  // Patru file la vedere, restul sub „⋯” (auditul de interfață: 7 file, ultimele ascunse).
+  // Patru file la vedere; vederile rare (Capturi, Cât e sortat, Hartă) sunt în „⋯” din antet
+  // (redesign C: un singur meniu — două meniuri „⋯” se deschideau unul peste altul, filmarea lui Alin).
   const inMore = MORE_VIEWS.includes(view);
   return (
     <div className="lx-gal-tabs">
       <div className="lx-seg scroll" role="tablist">
         {MAIN_VIEWS.map(v => (
           <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''}
-            onClick={() => { setMore(false); setView(v); }}>
+            onClick={() => setView(v)}>
             {tr(`lx.days.view.${v}`)}
           </button>
         ))}
-        <button role="tab" aria-selected={inMore} aria-expanded={more} aria-label={inMore ? undefined : tr('lx.days.moreViews')} className={inMore ? 'on' : ''} onClick={() => setMore(m => !m)}>
-          {inMore ? tr(`lx.days.view.${view}`) : '⋯'}
-        </button>
+        {/* Pe o vedere rară, ea apare ca filă activă, ca omul să știe unde e. */}
+        {inMore && <button role="tab" aria-selected className="on">{tr(`lx.days.view.${view}`)}</button>}
       </div>
-      {more && (
-        <div className="lx-gal-more wide" role="menu">
-          {MORE_VIEWS.map(v => (
-            <button key={v} role="menuitem" className={view === v ? 'on lx-gal-more-item' : 'lx-gal-more-item'} onClick={() => { setMore(false); setView(v); }}>
-              <span>{tr(`lx.days.view.${v}`)}</span>
-              <small>{tr(`lx.days.viewSub.${v}`)}</small>
-            </button>
-          ))}
-        </div>
-      )}
       {/* Filtrul pe dată: pe „Poze” stă în foaia „Filtre”; pe celelalte file rămâne o pastilă.
           Galeria 3D s-a mutat în „⋯” din antet. */}
       {view !== 'wall' && <div className="lx-gal-when-row"><WhenPill when={when} setWhen={setWhen} /></div>}
@@ -206,10 +195,18 @@ function GalleryHead({ pick }: { pick: () => void }) {
         {view === 'wall' && <button className="rc-icon" onClick={() => window.dispatchEvent(new Event('cherrypic-gal-filters'))} aria-label={tr('lx.gallery.filters')}>{FILTER_ICON}</button>}
         <button className="rc-icon" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(m => !m)} aria-label={tr('lx.wall.more')}>⋯</button>
       </div>
+      {menu && <button className="rc-menu-backdrop" aria-label={tr('lx.close')} onClick={() => setMenu(false)} />}
       {menu && (
         <div className="lx-gal-more rc-gal-menu" role="menu">
+          {MORE_VIEWS.map(v => (
+            <button key={v} role="menuitem" className={view === v ? 'on lx-gal-more-item' : 'lx-gal-more-item'} onClick={() => { setMenu(false); setView(v); }}>
+              <span>{tr(`lx.days.view.${v}`)}</span>
+              <small>{tr(`lx.days.viewSub.${v}`)}</small>
+            </button>
+          ))}
+          <span className="rc-menu-sep" aria-hidden="true" />
           <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); pick(); }}><span>{tr('lx.addPhotos')}</span></button>
-          {Capacitor.isNativePlatform() && <div className="rc-gal-menu-sort"><SortAllButton small /></div>}
+          {Capacitor.isNativePlatform() && <div className="rc-gal-menu-sort" onClick={() => setMenu(false)}><SortAllButton small /></div>}
           <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); onWall('cherrypic-open-3d'); }}><span>{tr('lx.tunnel.title')}</span></button>
           <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); useLx.getState().setTab('settings'); }}><span>{tr('lx.nav.settings')}</span></button>
         </div>

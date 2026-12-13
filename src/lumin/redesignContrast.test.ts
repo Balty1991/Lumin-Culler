@@ -19,14 +19,27 @@ function blockVars(selector: RegExp): Record<string, string> {
   const out: Record<string, string> = {};
   for (const m of blocks) {
     for (const v of m[1].matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[v[1]] = v[2];
+    // Direcția „Album”: variabilele vechi trimit la cele noi (--bg: var(--rc-bg)) —
+    // se păstrează trimiterea și se rezolvă după ce toate blocurile sunt citite.
+    for (const v of m[1].matchAll(/(--[a-z0-9-]+):\s*var\((--[a-z0-9-]+)\)\s*;/g)) out[v[1]] = `var(${v[2]})`;
   }
   return out;
 }
 
-const dark = blockVars(/^\.rc \{([^}]*)\}/m);
+function resolveVars(vars: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of Object.keys(vars)) {
+    let v = vars[k];
+    for (let i = 0; i < 5 && v.startsWith('var('); i++) v = vars[v.slice(4, -1)] ?? v;
+    out[k] = v;
+  }
+  return out;
+}
+
+const dark = resolveVars(blockVars(/^\.rc \{([^}]*)\}/m));
 // Blocul luminos redefinește doar o parte din variabile; restul (cireașa și
 // textul ei) se moștenesc din blocul de bază — la fel ca în CSS-ul real.
-const light = { ...dark, ...blockVars(/:root\[data-theme="light"\] \.rc \{([^}]*)\}/) };
+const light = resolveVars({ ...blockVars(/^\.rc \{([^}]*)\}/m), ...blockVars(/:root\[data-theme="light"\] \.rc \{([^}]*)\}/) });
 
 function luminance(hex: string): number {
   const ch = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -86,7 +99,9 @@ describe('redesign C+D — contrast ≥ 4,5:1', () => {
     // Permise: .rc-shade (negrul peste poze, pentru lizibilitate) și
     // inelele de progres (forma lor e un degrade conic, cu cireașa).
     // .rc .rc-tile-shade: negru peste pozele dalelor din Creații (etapa 1) — aceeași familie ca .rc-shade.
-    const allowed = ['.rc-shade', '.rc :is(.lx-story-ring, .lx-twin-ring)', '.rc .rc-tile-shade', '.rc .rc-pro-shade'];
+    const allowed = ['.rc-shade', '.rc :is(.lx-story-ring, .lx-twin-ring)', '.rc .rc-tile-shade', '.rc .rc-pro-shade',
+      // perforațiile benzii de film din previzualizarea „Mini-film” (Creații): formă, nu decor de culoare
+      '.rc .rc-pv-strip::before, .rc .rc-pv-strip::after'];
     const offenders = rules
       .filter(r => r.body.includes('gradient(') && !allowed.includes(r.selector))
       .map(r => r.selector);

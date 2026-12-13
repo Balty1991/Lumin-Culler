@@ -155,15 +155,55 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   );
 }
 
-function Tile({ tool, onOpen, compact, cover }: { tool: Tool; onOpen: () => void; compact?: boolean; /** Redesign C: o poză reală din galerie ca fundal al dalei. */ cover?: PhotoView }) {
+/**
+ * Previzualizarea rezultatului fiecărei unelte, desenată din pozele omului
+ * (cerut de Alin: „nu poze ca iconiță — la fiecare ceva semnificativ”): colajul
+ * arată ca un colaj, filmul ca o bandă de film, reelul ca un ecran vertical,
+ * anul ca 12 luni, „Cu cine semeni” ca două fețe față în față etc.
+ */
+function ToolPreview({ id, shots }: { id: string; shots: PhotoView[] }) {
+  const locale = useStore(st => st.locale);
+  const month = new Date().toLocaleDateString(locale === 'en' ? 'en-GB' : 'ro-RO', { month: 'long' });
+  const ph = (i: number, cls = '') => {
+    const p = shots[i % shots.length];
+    return <span key={i} className={`rc-pv-ph ${cls}`}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>;
+  };
+  const kind: Record<string, string> = {
+    reel: 'phone', collage: 'collage', family: 'prints', film: 'strip', yearMin: 'months',
+    growth: 'growth', look: 'pair', firsts: 'first', links: 'web', together: 'together',
+    recaps: 'cards', joy: 'joy', capsule: 'capsule', cover: 'magazine', profile: 'profile', duel: 'duel'
+  };
+  const k = kind[id] ?? 'collage';
+  let body: ReactNode;
+  switch (k) {
+    case 'phone': body = <span className="rc-pv-phone">{ph(0)}<i className="rc-pv-play" /><span className="rc-pv-dots"><i /><i /><i /></span></span>; break;
+    case 'collage': body = <span className="rc-pv-collage">{ph(0, 'big')}{ph(1)}{ph(2)}</span>; break;
+    case 'prints': body = <span className="rc-pv-prints">{ph(2, 'p3')}{ph(1, 'p2')}{ph(0, 'p1')}<i className="rc-pv-heart">♥</i></span>; break;
+    case 'strip': body = <span className="rc-pv-strip">{ph(0)}{ph(1)}{ph(2)}</span>; break;
+    case 'months': body = <span className="rc-pv-months">{Array.from({ length: 12 }, (_, i) => ph(i))}</span>; break;
+    case 'growth': body = <span className="rc-pv-growth">{ph(0, 's1')}{ph(1, 's2')}{ph(2, 's3')}{ph(3, 's4')}</span>; break;
+    case 'pair': body = <span className="rc-pv-pair">{ph(0, 'face')}<b className="rc-pv-pct">87%</b>{ph(1, 'face')}</span>; break;
+    case 'first': body = <span className="rc-pv-first">{ph(0)}<b className="rc-pv-badge">1</b></span>; break;
+    case 'web': body = <span className="rc-pv-web">{ph(0, 'center')}{ph(1, 'n1')}{ph(2, 'n2')}{ph(3, 'n3')}</span>; break;
+    case 'together': body = <span className="rc-pv-together">{ph(0, 'l')}{ph(1, 'r')}</span>; break;
+    case 'cards': body = <span className="rc-pv-cards">{ph(2, 'c3')}{ph(1, 'c2')}{ph(0, 'c1')}</span>; break;
+    case 'joy': body = <span className="rc-pv-joy">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ opacity: 0.18 + ((i * 37) % 10) / 12 }} />)}</span>; break;
+    case 'capsule': body = <span className="rc-pv-capsule">{ph(0)}<i className="rc-pv-seal">🔒</i></span>; break;
+    case 'magazine': body = <span className="rc-pv-mag">{ph(0)}<b className="rc-pv-mast">{month.charAt(0).toUpperCase() + month.slice(1)}</b></span>; break;
+    case 'profile': body = <span className="rc-pv-profile">{ph(0, 'face')}<span className="rc-pv-bars"><i style={{ width: '80%' }} /><i style={{ width: '55%' }} /><i style={{ width: '68%' }} /></span></span>; break;
+    case 'duel': body = <span className="rc-pv-duel">{ph(0)}<b className="rc-pv-vs">vs</b>{ph(1)}</span>; break;
+  }
+  return <span className="rc-pv" aria-hidden="true">{body}</span>;
+}
+
+function Tile({ tool, onOpen, compact, shots }: { tool: Tool; onOpen: () => void; compact?: boolean; /** Pozele omului din care se desenează previzualizarea rezultatului. */ shots?: PhotoView[] }) {
   const tr = useTr();
   const [info, setInfo] = useState(false);
   return (
     <>
       <div className={`lx-studio-tile-wrap${compact ? ' compact' : ''}`}>
-        <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}${cover ? ' rc-photo-tile' : ''}`} onClick={onOpen}>
-          {cover && <span className="rc-tile-cover" aria-hidden="true"><Thumb id={cover.id} lqip={cover.lqip} edits={cover.edits} /></span>}
-          {cover && <span className="rc-tile-shade" aria-hidden="true" />}
+        <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}${shots?.length ? ' rc-preview-tile' : ''}`} onClick={onOpen}>
+          {shots?.length ? <ToolPreview id={tool.id} shots={shots} /> : null}
           <span className="lx-studio-glyph" aria-hidden="true">{tool.glyph}</span>
           <b>{tr(`lx.studio.t.${tool.id}`)}</b>
           {!compact && <small>{tr(`lx.studio.d.${tool.id}`)}</small>}
@@ -222,7 +262,12 @@ export function StudioTab() {
     .filter(p => p.status === 'selected' && !p.aside)
     .sort((a, b) => Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
     .slice(0, 40), [photos]);
-  const coverFor = (id: string) => covers.length ? covers[tools.findIndex(t => t.id === id) % covers.length] : undefined;
+  // Fiecare unealtă primește alte poze (deplasare pe index), ca dalele să nu repete aceeași poză.
+  const shotsFor = (id: string) => {
+    if (!covers.length) return undefined;
+    const k = tools.findIndex(t => t.id === id) * 3;
+    return Array.from({ length: 12 }, (_, i) => covers[(k + i) % covers.length]);
+  };
   return (
     <div className="lx-screen lx-studio-page">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.studio.title')}</h1></header>
@@ -234,7 +279,7 @@ export function StudioTab() {
           <section key={c} className="lx-studio-cat">
             <h3>{tr(`lx.studio.cat.${c}`)}</h3>
             <div className="lx-studio-grid">
-              {list.map(t => <Tile key={t.id} tool={t} cover={coverFor(t.id)} onOpen={() => setOpen(t)} />)}
+              {list.map(t => <Tile key={t.id} tool={t} shots={shotsFor(t.id)} onOpen={() => setOpen(t)} />)}
             </div>
           </section>
         );
