@@ -59,8 +59,13 @@ export function FolderClean() {
   };
 
   return (
-    <section className="lx-section">
-      <div className="lx-section-head"><h2>{tr('lx.folders.title')}</h2></div>
+    // Strâns într-un rând (raportat cu captură: lista de dosare era cât jumătate de ecran,
+    // „aici am un haos”). Se deschide la atingere; sus, câte dosare și cât se poate elibera.
+    <details className="lx-section lx-folders-box">
+      <summary className="lx-folders-sum">
+        <b>{tr('lx.folders.title')}</b>
+        <span>{tr('lx.folders.summary', { count: rows.length, size: formatBytes(rows.reduce((s, f) => s + (f.removable.length ? f.bytes : 0), 0), locale) })}</span>
+      </summary>
       <div className="lx-folder-list">
         {rows.map(f => {
           const unread = Math.max(0, f.inGallery - f.read);
@@ -86,6 +91,6 @@ export function FolderClean() {
           );
         })}
       </div>
-    </section>
+    </details>
   );
 }

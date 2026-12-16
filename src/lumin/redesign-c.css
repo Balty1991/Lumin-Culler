@@ -935,3 +935,16 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 .rc .lx-grid.lx-aside-grid .lx-grid-cell img { object-fit: contain; }
 /* Rândul de file: loc la capăt, ca ultima filă să nu se lipească de marginea ecranului. */
 .rc .lx-gal-tabs .lx-seg.scroll { scroll-padding-inline: 16px; padding-right: 16px; }
+
+/* Curățenie: „Pe dosare” și „Coș, istoric și siguranță” strânse într-un rând fiecare. */
+.rc details.lx-folders-box > summary.lx-folders-sum { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--rc-surface); }
+.rc details.lx-folders-box > summary.lx-folders-sum::-webkit-details-marker { display: none; }
+.rc details.lx-folders-box > summary.lx-folders-sum b { font-size: 16px; color: var(--rc-ink); }
+.rc details.lx-folders-box > summary.lx-folders-sum span { grid-column: 1; font-size: 13px; color: var(--rc-dim); }
+.rc details.lx-folders-box > summary.lx-folders-sum::after { content: '›'; grid-column: 2; grid-row: 1 / span 2; color: var(--rc-dim); font-size: 22px; transform: rotate(90deg); transition: transform .15s; }
+.rc details.lx-folders-box[open] > summary.lx-folders-sum::after { transform: rotate(-90deg); }
+.rc details.lx-folders-box[open] > summary.lx-folders-sum { margin-bottom: 10px; }
+/* Rândul unui dosar: textul în stânga, butoanele în dreapta, nu unul sub altul pe mijloc. */
+.rc .lx-folder-row { display: flex; align-items: center; gap: 10px; }
+.rc .lx-folder-row .lx-folder-text { flex: 1 1 auto; min-width: 0; }
+.rc .lx-folder-row .lx-folder-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }

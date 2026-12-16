@@ -104,31 +104,37 @@ export function CleanScreen() {
         </div>
       )}
 
-      {/* Plăcile uneltelor (Housekeeping + Poze neclare) stau imediat sub placa
-          mare; restul uneltelor rămân sub ele, ca listă, în ordinea de azi. */}
+      {/* Ordinea, de la ce faci acum la ce cauți rar (raportat cu captură: „aici am un haos”,
+          opt carduri și o listă de dosare cât jumătate de ecran):
+          1) ce a găsit AI-ul și poți curăța acum; 2) ritualurile; 3) pe dosare și clipuri,
+          strânse; 4) coșul, istoricul și siguranța, strânse la final. */}
       <Housekeeping />
+      <CleanupCard photos={visible} />
+      <BurstTidy photos={visible} />
       {/* Pozele neclare, unealtă separată (val 4): prag conservator, propune — nu șterge singură. */}
       <BlurryClean />
       <WeeklyClean daily />
       <WeeklyClean />
-      <BurstTidy photos={visible} />
-      {/* Un singur card pentru serii (erau două, „79” și „85 în plus”, și nu se înțelegea
-          diferența): BurstTidy arată fiecare serie cu ziua ei și alegi ce rămâne. */}
-      <CleanupCard photos={visible} />
       <FolderClean />
       <VideoCleanup />
-      <RecentlyTrashed />
-      <FreedCard />
-      {/* Dovezile, lângă „Cum se șterge”: ce a făcut AI-ul și cum te-a protejat (trustReport.ts). */}
-      <TrustReport />
-      {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
-      <details className="lx-clean-how rc-disclose">
-        <summary><b>{tr('lx.clean.how.title')}</b></summary>
-        <ol>
-          <li>{tr('lx.clean.how.step1')}</li>
-          <li>{tr('lx.clean.how.step2')}</li>
-          <li>{tr('lx.clean.how.step3')}</li>
-        </ol>
+      <details className="lx-section lx-folders-box lx-clean-more">
+        <summary className="lx-folders-sum">
+          <b>{tr('lx.clean.moreTitle')}</b>
+          <span>{tr('lx.clean.moreSub')}</span>
+        </summary>
+        <RecentlyTrashed />
+        <FreedCard />
+        {/* Dovezile, lângă „Cum se șterge”: ce a făcut AI-ul și cum te-a protejat (trustReport.ts). */}
+        <TrustReport />
+        {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
+        <details className="lx-clean-how rc-disclose">
+          <summary><b>{tr('lx.clean.how.title')}</b></summary>
+          <ol>
+            <li>{tr('lx.clean.how.step1')}</li>
+            <li>{tr('lx.clean.how.step2')}</li>
+            <li>{tr('lx.clean.how.step3')}</li>
+          </ol>
+        </details>
       </details>
     </div>
   );
