@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { db } from '../core/db';
 import { RenderQueue } from './renderQueue';
 import { analysisPool } from '../core/workerPool';
+import { onBackgroundRelease } from '../core/backgroundMemory';
 
 /**
  * lumin/sharp.ts
@@ -28,6 +29,30 @@ const urls = new Map<string, Promise<string | null>>();
 const queue = new RenderQueue<string | null>(2, 400);
 /** Ce s-a terminat deja, citibil pe loc (fără așteptare): poza clară apare din primul cadru. */
 const ready = new Map<string, string>();
+/**
+ * Plafon (Muse val 11, K2-4): hărțile creșteau fără limită toată sesiunea, iar URL-urile `blob:`
+ * de pe calea de rezervă nu se eliberau niciodată. Cele mai vechi pleacă (Map ține ordinea inserării).
+ */
+export const SHARP_MAX = 300;
+function evict(): void {
+  while (ready.size > SHARP_MAX) {
+    const [k, u] = ready.entries().next().value as [string, string];
+    ready.delete(k);
+    urls.delete(k);
+    if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+  }
+}
+/** Golirea la granițele de sesiune, ca la miniaturi și previzualizări. */
+export function clearSharpUrls(): void {
+  for (const u of ready.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+  ready.clear();
+  urls.clear();
+}
+onBackgroundRelease(clearSharpUrls);
+/** Doar pentru teste: pune direct o randare gata. */
+export function _rememberSharpForTest(key: string, url: string): void { ready.set(key, url); urls.set(key, Promise.resolve(url)); evict(); }
+export function _sharpSizesForTest(): { ready: number; urls: number } { return { ready: ready.size, urls: urls.size }; }
+
 export function peekSharpUrl(photoId: string, size: number): string | null {
   return ready.get(`${photoId}@${size}`) ?? null;
 }
@@ -101,7 +126,7 @@ export function sharpUrl(photoId: string, size: number, urgent = false): Promise
       return preload(URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })));
     }, urgent || size >= SCREEN_SIZE).catch(() => null);
     trackSharp(p);
-    p.then(u => { if (!u) urls.delete(k); else ready.set(k, u); });
+    p.then(u => { if (!u) urls.delete(k); else { ready.set(k, u); evict(); } });
     urls.set(k, p);
   }
   return p;

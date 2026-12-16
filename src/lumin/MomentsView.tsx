@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLxPhotos } from './useLxPhotos';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { PhotoRange, useLxPhotos, usePacedPhotos } from './useLxPhotos';
+import { useArchive } from './archive';
 import { cachedWrite, cloudEnabled, cloudWrite } from './cloud';
 import { useStore } from '../state/store';
 import { bestSpread, buildEvents, buildMomentAlbums, type MomentAlbum } from './momentAlbums';
@@ -20,13 +21,31 @@ import { intlTag, baseLocale } from '../i18n';
  * mare (cea mai bună poză păstrată), cu numele momentului; o atingere îl
  * deschide, de unde se sortează sau se trimit alegerile.
  */
+/**
+ * Momentele depind doar de lista de poze: calculate o dată și ținute între vizite (Muse val 11, K1-5 —
+ * la 30.000 de poze, fiecare intrare în filă costa 12–18 s). Cheia: aceleași obiecte din care se
+ * face lista vizibilă (pozele, dosarul privat, arhiva, intervalul) și limba.
+ */
+let momentsCache: { key: readonly unknown[]; albums: MomentAlbum<PhotoView>[]; events: MomentAlbum<PhotoView>[] } | null = null;
+export function cachedMoments(key: readonly unknown[], photos: readonly PhotoView[], locale: 'ro' | 'en') {
+  if (momentsCache && momentsCache.key.length === key.length && momentsCache.key.every((k, i) => k === key[i])) return momentsCache;
+  momentsCache = { key, albums: buildMomentAlbums(photos, locale), events: buildEvents(photos, locale) };
+  return momentsCache;
+}
+
 export function MomentsView() {
   const photos = useLxPhotos();
+  const paced = usePacedPhotos();
+  const collections = useStore(s => s.collections);
+  const archived = useArchive(s => s.ids);
+  const range = useContext(PhotoRange);
   const locale = useStore(s => s.locale);
   const tr = useTr();
   const [open, setOpen] = useState<string | null>(null);
-  const albums = useMemo(() => buildMomentAlbums(photos, baseLocale(locale)), [photos, locale]);
-  const rawEvents = useMemo(() => buildEvents(photos, baseLocale(locale)), [photos, locale]);
+  const { albums, events: rawEvents } = useMemo(
+    () => cachedMoments([paced, collections, archived, range?.[0], range?.[1], locale], photos, baseLocale(locale)),
+    [paced, collections, archived, range, locale, photos]
+  );
   // Vacanțele cu numele locului din poze („Vacanță · Grecia · 12–18 aug.”).
   const events = useTripPlaces(rawEvents, photos, locale);
   const album = open ? (events.find(a => a.id === open) ?? albums.find(a => a.id === open)) : undefined;

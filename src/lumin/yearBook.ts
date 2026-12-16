@@ -112,9 +112,12 @@ export async function shareYearBook(blob: Blob, name: string): Promise<void> {
     return;
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  const href = URL.createObjectURL(blob);
+  a.href = href;
   a.download = name;
   a.click();
+  // Eliberat după descărcare (Muse val 11, K2-5): altfel blob-ul rămânea viu până la reîncărcare.
+  setTimeout(() => URL.revokeObjectURL(href), 30_000);
 }
 
 /**

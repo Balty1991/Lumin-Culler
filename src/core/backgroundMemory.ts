@@ -65,9 +65,14 @@ export function resetBackgroundMemory(): void {
   }
 }
 
+/** Alte cache-uri (din straturile de sus) se înscriu aici, fără ca nucleul să le importe. */
+const extra = new Set<() => void>();
+export function onBackgroundRelease(fn: () => void): void { extra.add(fn); }
+
 function elibereaza(): void {
   clearPreviewUrlCache();
   clearThumbUrlCache();
+  for (const fn of extra) { try { fn(); } catch { /* o golire nu oprește celelalte */ } }
 }
 
 export function watchBackgroundMemory(): void {

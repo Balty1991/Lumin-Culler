@@ -286,9 +286,12 @@ async function sendFunnel(): Promise<void> {
       await Share.share({ files: [written.uri], title: name, text: 'Cherrypic — cifre anonime ale ofertei' });
     } else {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+      const href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+      a.href = href;
       a.download = name;
       a.click();
+      // Eliberat după descărcare (Muse val 11, K2-5): altfel blob-ul rămânea viu până la reîncărcare.
+      setTimeout(() => URL.revokeObjectURL(href), 30_000);
     }
   } catch { /* închisă de om */ }
 }
@@ -318,9 +321,12 @@ async function sendReport(): Promise<void> {
       await Share.share({ files: [written.uri], title: name, text: 'Cherrypic — raport de probleme' });
     } else {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      const href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.href = href;
       a.download = name;
       a.click();
+      // Eliberat după descărcare (Muse val 11, K2-5): altfel blob-ul rămânea viu până la reîncărcare.
+      setTimeout(() => URL.revokeObjectURL(href), 30_000);
     }
   } catch { /* închisă de om */ }
 }

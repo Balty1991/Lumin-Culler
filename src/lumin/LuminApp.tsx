@@ -204,6 +204,19 @@ function TabIcon({ name }: { name: string }) {
  * Motorul e cel care exista (state/store.ts: import, analiză pe telefon,
  * învățare, decizii); interfața veche nu mai e montată deloc.
  */
+/**
+ * Așteaptă o fereastră liniștită: întâi ~1,5 s, apoi momentul în care browserul e liber
+ * (requestIdleCallback, cel mult 10 s), ca munca de fundal să nu cadă peste atingeri.
+ */
+function afterQuiet(): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) ric(() => resolve(), { timeout: 10_000 }); else setTimeout(resolve, 0);
+    }, 1500);
+  });
+}
+
 export function LuminApp() {
   const workModeOn = useLx(s => s.workMode);
   const boot = useStore(s => s.boot);
@@ -298,13 +311,20 @@ export function LuminApp() {
       markReaderStartedIfLegacy();
       setBooted(true);
       void offerRestoreOrBackup();
-      // Arhiva automată (dacă e pornită): o dată pe săptămână, pozele vechi și slabe pleacă din drum.
-      autoArchiveIfDue(visiblePhotos());
-      // Galeria sortată din prea puține lecții (raportat: 295 la „Nu azi” după 4 alegeri):
-      // refuzurile AI-ului revin la „de văzut” până la antrenament (trainingGate.ts).
-      void holdRejectsUntilTrained(useStore.getState().photos.map(p => p.id)).catch(() => 0);
-      // Bibliotecile de dinainte de „momente” (raportat: 8 păstrate din 9 aproape la fel).
-      void useStore.getState().applyMoments().catch(() => {});
+      // Munca grea de după pornire așteaptă liniștea, pe rând, nu imediat peste primul Azi: la
+      // 30.000 de poze bloca primele atingeri ~34 s (Muse val 11, K1-3). Rezultatul e același.
+      void (async () => {
+        await afterQuiet();
+        // Arhiva automată (dacă e pornită): o dată pe săptămână, pozele vechi și slabe pleacă din drum.
+        autoArchiveIfDue(visiblePhotos());
+        await afterQuiet();
+        // Galeria sortată din prea puține lecții (raportat: 295 la „Nu azi” după 4 alegeri):
+        // refuzurile AI-ului revin la „de văzut” până la antrenament (trainingGate.ts).
+        await holdRejectsUntilTrained(useStore.getState().photos.map(p => p.id)).catch(() => 0);
+        await afterQuiet();
+        // Bibliotecile de dinainte de „momente” (raportat: 8 păstrate din 9 aproape la fel).
+        await useStore.getState().applyMoments().catch(() => {});
+      })();
     });
   }, [boot]);
 
