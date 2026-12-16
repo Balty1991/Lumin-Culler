@@ -307,6 +307,13 @@ export function TodayScreen() {
 
       <TrialEndCard />
       <PaymentIssueCard />
+      {/* UN SINGUR PAS PRINCIPAL (filmarea lui Alin, 16 dec.: șapte carduri unul sub altul —
+          antrenament, „Cine e?”, două idei, luna de terminat — și omul nu știa ce să facă întâi).
+          Antrenamentul, cât e nevoie de el, e pasul; altfel cea mai bună idee a zilei. Restul
+          („Cine e în poze?”, celelalte idei) stă la „Mai multe”. Imediat sub erou și sub cardurile
+          de cont, înaintea raportului de dimineață și a lui „Te-am ghicit?” (Muse val 5, V1-2). */}
+      {!sortingActive && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0) && <TrainingCard />}
+      {!sortingActive && !beginner && !trainingShown && <LumiFeed limit={1} />}
       {!sortingActive && !focusSample && <AutonomyOfferCard />}
       {/* Redesign (video 13 nov.: 6–7 carduri care spuneau același lucru): câte unul, pe rând.
           Raportul de dimineață doar dimineața și nu peste rezultatul citirii. */}
@@ -423,12 +430,6 @@ export function TodayScreen() {
       {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
       {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && decideCard}
 
-      {/* UN SINGUR PAS PRINCIPAL (filmarea lui Alin, 16 dec.: șapte carduri unul sub altul —
-          antrenament, „Cine e?”, două idei, luna de terminat — și omul nu știa ce să facă întâi).
-          Antrenamentul, cât e nevoie de el, e pasul; altfel cea mai bună idee a zilei. Restul
-          („Cine e în poze?”, celelalte idei) stă la „Mai multe”. */}
-      {!sortingActive && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0) && <TrainingCard />}
-      {!sortingActive && !beginner && !trainingShown && <LumiFeed limit={1} />}
       {/* Redesign: Azi scurt — poza zilei, ce te așteaptă, o amintire. Studio are fila lui;
           poza uitată și cifrele zilei stau la „Mai multe”. */}
       {!showStories && !beginner && <OnThisDay heroCoversFirst={!busy} />}
