@@ -175,20 +175,27 @@ class FolderExportPlugin : Plugin() {
             return
         }
         Thread {
-            var copied = 0
-            var skipped = 0
-            val used = HashSet<String>()
-            for (i in uris.indices) {
-                val raw = uris[i]
-                val name = uniqueName(sanitizeFileName(names.getOrNull(i) ?: "poza.jpg"), used)
-                val source = try {
-                    Uri.parse(raw)
-                } catch (_: Exception) {
-                    null
+            // Firul se încheie mereu (Muse val 11, K3-5): o excepție pe o poză o sare; una în afara
+            // buclei respinge apelul — altfel exportul rămânea „în lucru” la nesfârșit.
+            try {
+                var copied = 0
+                var skipped = 0
+                val used = HashSet<String>()
+                for (i in uris.indices) {
+                    val raw = uris[i]
+                    val name = uniqueName(sanitizeFileName(names.getOrNull(i) ?: "poza.jpg"), used)
+                    val source = try {
+                        Uri.parse(raw)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val ok = source != null && runCatching { copyOne(source, album, name) }.getOrDefault(false)
+                    if (ok) copied++ else skipped++
                 }
-                if (source == null || !copyOne(source, album, name)) skipped++ else copied++
+                call.resolve(JSObject().put("copied", copied).put("skipped", skipped))
+            } catch (e: Exception) {
+                call.reject("Nu am putut copia albumul: ${e.message}", e)
             }
-            call.resolve(JSObject().put("copied", copied).put("skipped", skipped))
         }.start()
     }
 

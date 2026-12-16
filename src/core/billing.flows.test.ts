@@ -91,3 +91,18 @@ describe('starea de după o plată pending', () => {
     await expect(queryPremiumStatusAnswer()).resolves.toEqual({ answered: false, active: false });
   });
 });
+
+describe('o singură cumpărare odată (Muse val 11, K3-8)', () => {
+  it('a doua cumpărare suprapusă se încheie imediat, prima normal; după ea se poate cumpăra iar', async () => {
+    let finish!: (v: unknown) => void;
+    plugin.subscribe.mockImplementationOnce(() => new Promise(r => { finish = r; }));
+    const first = startSubscription('lumin_premium_monthly');
+    await expect(startSubscription('lumin_premium_monthly')).resolves.toBe('cancelled');
+    expect(plugin.subscribe).toHaveBeenCalledTimes(1);
+    finish({ purchased: true });
+    await expect(first).resolves.toBe('purchased');
+    plugin.subscribe.mockResolvedValueOnce({ cancelled: true });
+    await expect(startSubscription('lumin_premium_monthly')).resolves.toBe('cancelled');
+    expect(plugin.subscribe).toHaveBeenCalledTimes(2);
+  });
+});

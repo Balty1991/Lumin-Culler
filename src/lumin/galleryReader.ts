@@ -284,6 +284,8 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   if (running) return;
   running = true;
   const myGeneration = ++generation;
+  // Pauza legitimă e semn de viață; o generație preluată iese din orice buclă de pauză (Muse val 11, K3-3).
+  const live = (): boolean => { if (generation !== myGeneration) return false; alive(); return true; };
   alive();
   stopRequested = false;
   let holding = false;
@@ -348,28 +350,28 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       // Editorul deschis: pachetul următor așteaptă, ca tragerea de reglaje să rămână fluidă.
       // Editorul deschis ține citirea doar cât aplicația e pe ecran: plecat din aplicație cu o poză
       // deschisă, citirea stătea pe loc la nesfârșit (raportat: „în fundal tot nu a mers”).
-      while (!stopRequested && analysisPool.uiHeld() && document.visibilityState === 'visible') await sleep(700);
+      while (!stopRequested && live() && analysisPool.uiHeld() && document.visibilityState === 'visible') await sleep(700);
       // Cu aplicația pe ecran, un pachet întreg (citirea fișierelor, salvarea, seriile) pornește
       // abia după 8 s fără atingeri, nu doar analiza din el (video 12 nov.: derularea greoaie și
       // poza care abia se deschidea, cât citea galeria). Cu ecranul stins merge ca până acum.
-      while (!stopRequested && !sampling && !useLx.getState().workMode && document.visibilityState === 'visible' && (userActive(8_000) || analysisPool.uiHeld())) await sleep(600);
-      while (!stopRequested && (importBusy() || await lowBattery())) {
+      while (!stopRequested && live() && !sampling && !useLx.getState().workMode && document.visibilityState === 'visible' && (userActive(8_000) || analysisPool.uiHeld())) await sleep(600);
+      while (!stopRequested && live() && (importBusy() || await lowBattery())) {
         // Alt import (ales de om) are întâietate; cititorul spune că așteaptă, nu pare blocat.
         const paused = importBusy() ? 'import' as const : await lowBattery() ? 'battery' as const : undefined;
         useLx.getState().setReader({ done: base + done, total: all, ...(paused ? { paused } : {}) });
         await sleep(4000);
       }
-      if (stopRequested) break;
+      if (stopRequested || generation !== myGeneration) break;
       if (slowPhone && missing[i].capturedAt < yearAgo) {
         if (!yearAnnounced) {
           yearAnnounced = true;
           useStore.getState().setNotice(t(useStore.getState().locale, 'lx.reader.yearDone', { left: missing.length - i }));
         }
-        while (!stopRequested && !(await isCharging())) {
+        while (!stopRequested && live() && !(await isCharging())) {
           useLx.getState().setReader({ done: base + done, total: all, paused: 'charging' });
           await sleep(15_000);
         }
-        if (stopRequested) break;
+        if (stopRequested || generation !== myGeneration) break;
       }
       // Prima privire și ecranul „Lucrez la galeria ta”: viteză maximă, omul se uită la progres.
       const focus = sampling || useLx.getState().workMode;
@@ -438,11 +440,12 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); } catch { /* fără stocare */ }
         skipTraining = false;
         analysisPool.setGentle(false);
-        while (!stopRequested && !skipTraining && !readTasteQuizDone() && !(await trainedEnough())) {
+        while (!stopRequested && live() && !skipTraining && !readTasteQuizDone() && !(await trainedEnough())) {
           useLx.getState().setReader({ done: base + done, total: all, paused: 'training' });
           await sleep(1200);
         }
         analysisPool.setGentle(true);
+        if (generation !== myGeneration) return;
         useLx.getState().setReader({ done: base + done, total: all });
       }
       // Cu ecranul la vedere, telefonul respiră între pachete (aplicația rămâne fluidă);
