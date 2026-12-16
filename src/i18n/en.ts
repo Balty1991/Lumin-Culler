@@ -3132,7 +3132,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.funnel.title": "Send anonymous offer numbers",
   "lx.funnel.sub": "Optional: how often you saw the Pro offer, per week. No photos, no names. It helps us make Cherrypic better.",
   "lx.payIssue.title": "Your Pro subscription has paused",
-  "lx.payIssue.sub": "Google Play couldn’t take the payment. Update your payment method and Pro comes back. Your photos and choices are untouched.",
+  "lx.payIssue.sub": "Google Play no longer confirms your subscription. If you didn't cancel it, it's usually the payment: check your payment method in Google Play and Pro turns back on. Your photos and choices are untouched.",
   "lx.payIssue.fix": "Fix it in Google Play",
   "lx.today.more": "More",
   "premium.cp.weekly.title": "The weekly clean-up",

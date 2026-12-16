@@ -26,6 +26,7 @@
  */
 
 import { isBillingAvailable, queryPremiumStatusAnswer, queryPremiumPriceAnswer } from './billing';
+import { cancelTrialReminder, clearTrialCancelled } from '../lumin/trialReminder';
 
 const PREMIUM_FLAG_KEY = 'lumin-premium';
 /** Play a confirmat cel putin o data ca abonamentul chiar poate fi cumparat — vezi isPurchasable(). */
@@ -36,6 +37,7 @@ const NO_PRODUCT_KEY = 'lumin-billing-absent';
 const USAGE_LOG_KEY = 'lumin-export-log';
 /** Când a pierdut omul Premium (era abonat, Play spune acum „nu”): plată eșuată, cont suspendat. */
 const LOST_KEY = 'cp.premium.lost';
+const RENEW_KEY = 'cp.premium.autoRenew';
 /** O plată PENDING cunoscută (numerar, transfer): ține minte între sesiuni (Muse val 3, T6-2). */
 const PENDING_KEY = 'cp.premium.pending';
 const PENDING_DONE_KEY = 'cp.premium.pendingDone';
@@ -123,8 +125,14 @@ export async function refreshEntitlementAnswer(): Promise<EntitlementAnswer> {
     if (statusAnswer.answered) {
       // Pierderea accesului nu e tăcută: o plată respinsă (account hold) scoate abonamentul din
       // lista lui Play, iar omul trebuie să afle de ce și unde o repară (premiumLostAt, pe Azi).
-      if (before.premium && !statusAnswer.active) localStorage.setItem(LOST_KEY, String(Date.now()));
+      // O anulare a omului, ajunsă la capăt, nu e o plată picată (Muse val 5, V5-2): cardul „plata
+      // n-a putut fi încasată” afirma o cauză falsă. Ultima stare de reînnoire știută decide.
+      if (before.premium && !statusAnswer.active && localStorage.getItem(RENEW_KEY) !== '0') localStorage.setItem(LOST_KEY, String(Date.now()));
+      if (statusAnswer.active && typeof statusAnswer.autoRenewing === 'boolean') localStorage.setItem(RENEW_KEY, statusAnswer.autoRenewing ? '1' : '0');
       if (statusAnswer.active) localStorage.removeItem(LOST_KEY);
+      // Proba sau abonamentul nu se mai reînnoiesc (anulate de om): mementoul de probă tace (V2-2).
+      if (statusAnswer.active && statusAnswer.autoRenewing === false) cancelTrialReminder();
+      else if (statusAnswer.active && statusAnswer.autoRenewing === true) clearTrialCancelled();
       // Plata în curs s-a încheiat: un anunț, o singură dată (takePendingResolved).
       if (statusAnswer.active && localStorage.getItem(PENDING_KEY)) {
         localStorage.removeItem(PENDING_KEY);

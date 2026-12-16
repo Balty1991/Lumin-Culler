@@ -33,7 +33,7 @@ interface BillingPluginApi {
    * `productId`: produsul activ, cand partea nativa il raporteaza. OPTIONAL si
    * deocamdata NETRIMIS de BillingPlugin.kt — vezi queryActiveProductAnswer().
    */
-  status(): Promise<{ active: boolean; productId?: string }>;
+  status(): Promise<{ active: boolean; productId?: string; autoRenewing?: boolean }>;
   price(): Promise<{ price?: string }>;
   plans(): Promise<{ plans: RawPlan[] }>;
   subscribe(options?: { productId?: string }): Promise<{ purchased: boolean; cancelled: boolean; pending?: boolean }>;
@@ -52,6 +52,8 @@ export interface PremiumStatusAnswer {
   answered: boolean;
   /** Valoarea are sens numai cand `answered` este true. */
   active: boolean;
+  /** Abonamentul activ se mai reînnoiește? Lipsește la Pro pe viață și la pluginuri vechi. */
+  autoRenewing?: boolean;
 }
 
 /**
@@ -61,7 +63,8 @@ export interface PremiumStatusAnswer {
 export async function queryPremiumStatusAnswer(): Promise<PremiumStatusAnswer> {
   if (!isBillingAvailable()) return { answered: false, active: false };
   try {
-    return { answered: true, active: (await BillingNative.status()).active };
+    const r = await BillingNative.status();
+    return { answered: true, active: r.active, ...(typeof r.autoRenewing === 'boolean' ? { autoRenewing: r.autoRenewing } : {}) };
   } catch (err) {
     console.error('Nu am putut verifica abonamentul:', err);
     return { answered: false, active: false };

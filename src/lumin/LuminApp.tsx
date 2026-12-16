@@ -103,11 +103,18 @@ async function offerRestoreOrBackup(): Promise<void> {
 
 /** „Acum un an” din notificarea de dimineață: poza trimisă direct, sau amintirile deschise. */
 async function openMemoryAction(action: 'share_memory' | 'see_memory'): Promise<void> {
-  const m = onThisDay(visiblePhotos())[0];
-  if (!m?.photos.length) return;
-  if (action === 'see_memory') { useLx.getState().openViewer(m.photos.map(p => p.id), 0); return; }
-  await useStore.getState().exportSelection('apps', [m.photos[0].id]);
-  void learnFromShare([m.photos[0]]);
+  // Aceeași regulă ca memoryPicks (poza arătată în notificare): primul grup cu fișier,
+  // prima poză cu fișier — atingerea deschide/trimite exact poza văzută (Muse val 5, V4-4).
+  const m = onThisDay(visiblePhotos()).find(g => g.photos.some(p => p.mediaUri));
+  const shown = m?.photos.find(p => p.mediaUri);
+  if (!m || !shown) return;
+  if (action === 'see_memory') {
+    const ordered = [shown, ...m.photos.filter(p => p.id !== shown.id)];
+    useLx.getState().openViewer(ordered.map(p => p.id), 0);
+    return;
+  }
+  await useStore.getState().exportSelection('apps', [shown.id]);
+  void learnFromShare([shown]);
 }
 
 /** Pozele de „Acum un an” pentru următoarele 14 dimineți, alese ca pe Azi (păstrate, apoi scor). */

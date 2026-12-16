@@ -178,6 +178,9 @@ class DailyDigestReceiver : BroadcastReceiver() {
         val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (!enabled || !permitted) return
+        // O singură chemare pe zi (Muse val 5, V2-1): dacă a vorbit deja capsula sau proba, seara tace.
+        if (NotificationDay.taken(context)) return
+        NotificationDay.take(context, "evening")
 
         val title = aiTitle ?: (prefs.getString("title", null) ?: "{n} photos today").replace("{n}", count.toString())
         val body = if (aiTitle != null) {

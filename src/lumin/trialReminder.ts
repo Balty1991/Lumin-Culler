@@ -16,6 +16,7 @@ const DAYS_BEFORE_END = 2;
 
 interface AlarmApi {
   scheduleCapsule(o: { id: number; at: number; title: string; body: string }): Promise<void>;
+  cancelCapsule(o: { id: number }): Promise<void>;
 }
 const Native = registerPlugin<AlarmApi>('Notifications');
 const nativeOk = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('Notifications');
@@ -39,8 +40,28 @@ export function scheduleTrialReminder(
 ): number | null {
   const start = log.find(e => e.event === 'trial_started');
   if (!start) return null;
+  // Proba anulată de om (nu se mai reînnoiește): fără memento „începe plata” (V2-2).
+  if (trialCancelled()) return null;
   const at = trialReminderTime(start.at, trialLength(start));
   if (at <= now) return null;
   if (nativeOk()) void Native.scheduleCapsule({ id: TRIAL_REMINDER_ID, at, ...text }).catch(() => {});
   return at;
+}
+
+const CANCELLED_KEY = 'cp.trial.cancelled';
+function trialCancelled(): boolean {
+  try { return localStorage.getItem(CANCELLED_KEY) === '1'; } catch { return false; }
+}
+
+/**
+ * Play spune că abonamentul nu se mai reînnoiește (proba anulată) sau că nu mai e activ:
+ * mementoul „După aceea începe abonamentul ales” ar minți, deci se anulează (Muse val 5, V2-2).
+ */
+export function cancelTrialReminder(): void {
+  try { localStorage.setItem(CANCELLED_KEY, '1'); } catch { /* fără stocare */ }
+  if (nativeOk()) void Native.cancelCapsule({ id: TRIAL_REMINDER_ID }).catch(() => {});
+}
+/** S-a reînnoit din nou (omul a reactivat): mementoul poate fi programat iar. */
+export function clearTrialCancelled(): void {
+  try { localStorage.removeItem(CANCELLED_KEY); } catch { /* fără stocare */ }
 }

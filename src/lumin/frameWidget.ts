@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { withoutHidden } from './hiddenPeople';
 
 /**
  * lumin/frameWidget.ts
@@ -6,11 +7,12 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
  * poze păstrate cu oameni, câte una pe lună (ca rama să plimbe prin ani, nu prin
  * aceeași zi), amestecate, fiecare cu o etichetă scurtă.
  */
-export interface FramePhoto { id: string; mediaUri?: string; capturedAt?: number; status: string; faceCount: number; aiScore: number; aside?: string }
+export interface FramePhoto { id: string; mediaUri?: string; capturedAt?: number; status: string; faceCount: number; aiScore: number; aside?: string; personNames?: readonly string[] }
 
 export function framePicks<P extends FramePhoto>(photos: readonly P[], max = 48): P[] {
   const byMonth = new Map<number, P>();
-  for (const p of photos) {
+  // Rama de pe ecranul telefonului nu arată oamenii ascunși din amintiri (Muse val 5, V4-1).
+  for (const p of withoutHidden(photos)) {
     if (p.status !== 'selected' || !p.mediaUri || p.aside || p.faceCount === 0 || p.capturedAt === undefined) continue;
     const d = new Date(p.capturedAt);
     const k = d.getFullYear() * 12 + d.getMonth();
