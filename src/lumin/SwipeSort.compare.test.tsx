@@ -27,7 +27,8 @@ describe('sortatorul zilnic: anulări, verdict AI, pachet curat', () => {
     useStore.setState({ photos: [mine], setStatus, locale: 'ro' } as never);
     act(() => { useLx.getState().openSort(['u']); });
     render(<SwipeSort />);
-    expect(await screen.findByText(/nu sunt sigur/)).toBeTruthy();
+    // Verdictul vizibil (anunțul pentru TalkBack repetă același text, val 11 K4-2).
+    expect((await screen.findAllByText(/nu sunt sigur/)).some(el => el.classList.contains('lx-verdict'))).toBe(true);
     expect(screen.queryByText(/aș păstra-o/)).toBeNull();
   });
 

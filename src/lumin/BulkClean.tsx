@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useLayerA11y } from '../ui/useLayerA11y';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
 import { formatBytes } from '../core/freedSpace';
@@ -77,6 +78,9 @@ export function BulkCleanButton() {
 
 function BulkCleanSheet({ onClose }: { onClose: () => void }) {
   const tr = useTr();
+  const layerRef = useLayerA11y<HTMLDivElement>();
+  // Foaia își numește dialogul după titlu (Muse val 11, K4-7).
+  const titleId = useId();
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
   const trashPhotos = useStore(s => s.trashPhotos);
@@ -118,9 +122,9 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
     } finally { setBusy(false); settleFreeCleanup(used); }
   };
   return createPortal(
-    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
+    <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
-        <h2>{tr('lx.bulk.title')}</h2>
+        <h2 id={titleId}>{tr('lx.bulk.title')}</h2>
         <form className="lx-say" onSubmit={e => { e.preventDefault(); apply(); }}>
           <input value={said} onChange={e => { setSaid(e.target.value); setUnderstood(null); }} placeholder={tr('lx.bulk.sayPlaceholder')} aria-label={tr('lx.bulk.sayPlaceholder')} />
           <button className="lx-btn primary small" type="submit" disabled={!said.trim()}>{tr('lx.bulk.sayGo')}</button>

@@ -1186,3 +1186,24 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 .rc .lx-album-actions:has(> .lx-btn.primary) > :last-child:nth-child(even) { grid-column: 1 / -1; }
 /* Înapoi, vizibil peste orice poză. */
 .rc .lx-album-back { width: 44px; height: 44px; border-radius: 999px; background: rgb(6 7 10 / .62); color: #fff; font-size: 26px; display: grid; place-items: center; z-index: 2; }
+
+/* ── Valul 11, accesibilitate ─────────────────────────────────────────────── */
+/* Textul mărit din Android (atributul pus de MainActivity): aceleași adaptări ca la „Text mare”
+   din aplicație, plus motivul din sortare întreg (Muse val 11, K4-10). */
+@media (max-width: 480px) {
+  html[data-sysfont-large] .lx-dock { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 68px minmax(0, 1fr) minmax(0, 1fr); padding-left: 4px; padding-right: 4px; }
+  html[data-sysfont-large] .lx .lx-dock > button:not(.lx-dock-add) { font-size: 10.5px; padding: 0 2px; }
+  html[data-sysfont-large] .lx-seg:not(.scroll) { flex-wrap: wrap; }
+  html[data-sysfont-large] .lx-seg:not(.scroll) button { flex: 1 1 0; min-width: min-content; height: auto; min-height: 44px; padding: 4px 6px; white-space: normal; line-height: 1.15; }
+  html[data-sysfont-large] .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 2px; }
+  html[data-sysfont-large] .lx-wall-seg button { flex-direction: row; gap: 4px; min-height: 44px; padding: 0 4px; }
+  html[data-sysfont-large] .lx-wall-seg button span { overflow: visible; }
+}
+html[data-sysfont-large] .rc .lx-sort .rc-shade .lx-why, html[data-text-scale] .rc .lx-sort .rc-shade .lx-why { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* Ținte de 44 px (K4-11, K4-12, K4-13). */
+.rc .rc-icon { width: 44px; height: 44px; }
+.rc .lx-sheet-handle { height: 44px; margin: -20px 0 -18px; }
+.rc .lx-aside-bar .lx-icon-btn { width: 44px; height: 44px; }
+/* Cipurile din detaliile pozei, lizibile pe tema luminoasă (K4-14). */
+:root[data-theme="light"] .rc .lx-chip.good { color: var(--pick-text, #0a7a3d); }
+:root[data-theme="light"] .rc .lx-chip.info { color: var(--text-dim); }

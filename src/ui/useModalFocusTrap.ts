@@ -66,7 +66,7 @@ function isTabbable(el: HTMLElement): boolean {
  * la ascundere tot ecranul de acasa, cu tot cu butoanele lui de decizie.
  * Elementele deja ascunse raman ascunse la restaurare.
  */
-function hideBackgroundFromScreenReaders(container: HTMLElement): () => void {
+export function hideBackgroundFromScreenReaders(container: HTMLElement): () => void {
   const touched: HTMLElement[] = [];
   let node: HTMLElement | null = container;
   while (node && node !== document.body && node.parentElement) {

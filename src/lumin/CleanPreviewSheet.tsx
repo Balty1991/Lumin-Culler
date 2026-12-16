@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useLayerA11y } from '../ui/useLayerA11y';
+import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatBytes } from '../core/freedSpace';
 import { useStore, type PhotoView } from '../state/store';
@@ -33,6 +34,9 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
   onTrash: (goingIds: string[]) => void;
 }) {
   const tr = useTr();
+  const layerRef = useLayerA11y<HTMLDivElement>();
+  // Foaia își numește dialogul după titlu (Muse val 11, K4-7).
+  const titleId = useId();
   const locale = useStore(s => s.locale);
   // Motivele și „păstreaz-o”, ca în previzualizarea coșului (val 9, Y1-5).
   const [keep, setKeep] = useState<Set<string>>(() => new Set());
@@ -51,9 +55,9 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
     onTrash(going.map(p => p.id));
   };
   return createPortal(
-    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
+    <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <b>{tr('lx.bulk.count', { count: going.length, size: formatBytes(size, locale) })}</b>
         <TrashReasonGrid list={list} keep={keep} onToggleKeep={toggle} onOpen={i => useLx.getState().openViewer(list.map(x => x.id), i)} />
         {keep.size > 0 && <p className="lx-hint">{tr('lx.trashCheck.keeping', { count: keep.size })}</p>}

@@ -1,3 +1,4 @@
+import { useLayerA11y } from '../ui/useLayerA11y';
 import { usePacedPhotos } from './useLxPhotos';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
@@ -60,6 +61,7 @@ export function SwipeSort() {
   const setStatus = useStore(s => s.setStatus);
   const restoreDecisions = useStore(s => s.restoreDecisions);
   const tr = useTr();
+  const layerRef = useLayerA11y<HTMLDivElement>();
   const why = useWhyContext();
 
   const [index, setIndex] = useState(0);
@@ -427,7 +429,7 @@ export function SwipeSort() {
   if (offer) {
     const left = remainingOf(offer).length;
     return (
-      <div className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+      <div ref={layerRef} className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
         <header className="lx-sort-top">
           <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>✕</button>
           <div className="lx-sort-title">
@@ -445,7 +447,7 @@ export function SwipeSort() {
   }
 
   return (
-    <div className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+    <div ref={layerRef} className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
       {shown?.lqip && <div className="lx-sort-ambient" aria-hidden="true" style={{ backgroundImage: `linear-gradient(rgb(4 5 10 / .35), rgb(4 5 10 / .84)), url("${shown.lqip}")` }} />}
       {current && shown && (
           <div className="lx-deck rc-stage">
@@ -463,9 +465,9 @@ export function SwipeSort() {
               {/* Poza întreagă (raportat: „nu o văd în întregime”), pe un fundal estompat din ea. */}
               <Thumb key={`bg-${shown.id}`} id={shown.id} lqip={shown.lqip} edits={shown.edits} className="lx-card-img lx-card-bg" />
               <Thumb key={shown.id} id={shown.id} lqip={shown.lqip} edits={shown.edits} full className="lx-card-img lx-card-whole" />
-              <span className={`lx-stamp keep${intent === 'keep' ? ' on' : ''}`}>{tr('lx.keep')}</span>
-              <span className={`lx-stamp drop${intent === 'drop' ? ' on' : ''}`}>{tr('lx.notToday')}</span>
-              <span className={`lx-stamp later${intent === 'later' ? ' on' : ''}`}>{tr('lx.sort.later')}</span>
+              <span aria-hidden="true" className={`lx-stamp keep${intent === 'keep' ? ' on' : ''}`}>{tr('lx.keep')}</span>
+              <span aria-hidden="true" className={`lx-stamp drop${intent === 'drop' ? ' on' : ''}`}>{tr('lx.notToday')}</span>
+              <span aria-hidden="true" className={`lx-stamp later${intent === 'later' ? ' on' : ''}`}>{tr('lx.sort.later')}</span>
             </div>
           </div>
       )}
@@ -485,6 +487,8 @@ export function SwipeSort() {
         {/* „Înapoi” scris, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere. */}
         <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}>↺ {tr('lx.sort.back')}</button>
       </header>
+      {/* Pentru TalkBack: după fiecare decizie se aude unde ești și ce crede AI-ul (Muse val 11, K4-2). */}
+      <p className="sr-only" aria-live="polite">{current && shown ? tr('lx.sort.a11yNow', { index: index + 1, total: queue.length, verdict: tr(`lx.ai.${ai}`) }) : ''}</p>
       {current && (
         <div className="rc-progress" aria-hidden="true"><i style={{ width: `${(index / queue.length) * 100}%` }} /></div>
       )}
@@ -502,8 +506,8 @@ export function SwipeSort() {
                   <Icon name="duel" size={16} /> {series.length > 2 ? tr('lx.sort.pickSeries', { count: series.length }) : tr('lx.sort.compare')}
                 </button>
               )}
-              {series.slice(0, 8).map(p => (
-                <button key={p.id} type="button" className={p.id === shown.id ? 'on' : ''} onClick={() => showFrame(p.id)} aria-label={tr('lx.sort.seriesPick')}>
+              {series.slice(0, 8).map((p, fi) => (
+                <button key={p.id} type="button" className={p.id === shown.id ? 'on' : ''} onClick={() => showFrame(p.id)} aria-pressed={p.id === shown.id} aria-label={tr('lx.sort.frameN', { index: fi + 1, count: Math.min(8, series.length) })}>
                   <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
                 </button>
               ))}
@@ -583,6 +587,7 @@ export function SwipeSort() {
  */
 function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; aiPick: string | null; onPick: (winner: string, loser: string) => void; onClose: () => void }) {
   const tr = useTr();
+  const layerRef = useLayerA11y<HTMLDivElement>();
   const photos = usePacedPhotos();
   const pa = photos.find(p => p.id === a), pb = photos.find(p => p.id === b);
   // Orientarea din înregistrări (lista de pe ecran n-are dimensiunile): late → una sub alta.
@@ -596,7 +601,7 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
   }, [a, b]);
   if (!pa || !pb) return null;
   return createPortal(
-    <div className="lx lx-compare rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
+    <div ref={layerRef} className="lx lx-compare rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
       <header className="lx-sort-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <b>{tr('lx.sort.compareTitle')}</b>
@@ -625,6 +630,7 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
  */
 function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]; aiPick: string | null; onPick: (id: string) => void; onClose: () => void }) {
   const tr = useTr();
+  const layerRef = useLayerA11y<HTMLDivElement>();
   const photos = usePacedPhotos();
   const byId = new Map(photos.map(p => [p.id, p]));
   const list = ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
@@ -639,7 +645,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   if (big !== null && list[big]) {
     const p = list[big];
     return createPortal(
-      <div className="lx lx-compare lx-series-big rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}
+      <div ref={layerRef} className="lx lx-compare lx-series-big rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}
         onPointerDown={e => { startX.current = e.clientX; }}
         onPointerUp={e => { if (startX.current !== null) { const dx = e.clientX - startX.current; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); } startX.current = null; }}>
         <header className="lx-sort-top">
@@ -650,8 +656,8 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
         <div className="lx-series-big-stage">
           <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} full className="lx-series-big-img" />
           {p.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
-          {list.length > 1 && <button className="lx-series-nav prev" onClick={() => step(-1)} aria-label="‹">‹</button>}
-          {list.length > 1 && <button className="lx-series-nav next" onClick={() => step(1)} aria-label="›">›</button>}
+          {list.length > 1 && <button className="lx-series-nav prev" onClick={() => step(-1)} aria-label={tr('lx.sort.framePrev')}>‹</button>}
+          {list.length > 1 && <button className="lx-series-nav next" onClick={() => step(1)} aria-label={tr('lx.sort.frameNext')}>›</button>}
         </div>
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={() => setBig(null)}>{tr('lx.sort.pickAll')}</button>
@@ -662,7 +668,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
     );
   }
   return createPortal(
-    <div className="lx lx-compare lx-series-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
+    <div ref={layerRef} className="lx lx-compare lx-series-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
       <header className="lx-sort-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <b>{tr('lx.sort.pickTitle')}</b>
@@ -712,7 +718,7 @@ function DayRecap({ ids, seconds }: { ids: readonly string[]; seconds: number | 
       <span className="lx-kicker">{tr('lx.ritual60.recap')}{seconds ? ` · ${tr('lx.ritual60.time', { seconds })}` : ''}</span>
       <div className={`lx-recap-grid n${top.length}`}>
         {top.map((p, i) => (
-          <button key={p.id} onClick={() => useLx.getState().openViewer(top.map(x => x.id), i)}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
+          <button key={p.id} aria-label={tr('lx.sort.recapOpen', { index: i + 1, count: top.length })} onClick={() => useLx.getState().openViewer(top.map(x => x.id), i)}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
         ))}
       </div>
       <button className="lx-btn ghost small lx-recap-share" disabled={sharing} onClick={() => {

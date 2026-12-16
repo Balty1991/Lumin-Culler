@@ -147,8 +147,10 @@ export function CapsuleOpen({ capsule, onClose }: { capsule: Capsule; onClose: (
   const tr = useTr();
   const locale = useStore(s => s.locale);
   const photos = usePacedPhotos();
-  const [stage, setStage] = useState<0 | 1 | 2>(0);
-  const [typed, setTyped] = useState(0);
+  // Mișcare redusă (Muse val 11, K4-15): mesajul întreg din prima, fără scriere literă cu literă.
+  const [reduced] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [stage, setStage] = useState<0 | 1 | 2>(reduced ? 2 : 0);
+  const [typed, setTyped] = useState(reduced ? capsule.message.length : 0);
   const [film, setFilm] = useState(false);
   const ids = capsule.photoIds.filter(id => photos.some(p => p.id === id));
   useEffect(() => { markSeen(capsule.id); }, [capsule.id]);

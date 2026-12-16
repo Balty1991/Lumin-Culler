@@ -299,6 +299,8 @@ export function PremiumPanel() {
                 void startSubscription(picked?.id)
                   .then(async outcome => {
                     if (outcome === 'purchased') {
+                      // Anunțat și pentru cititorul de ecran: butonul apăsat dispare (Muse val 11, K4-8).
+                      useStore.getState().setNotice(tr('premium.a11y.active'));
                       if (picked?.trialDays) {
                         logPaywall('trial_started', picked.id, Date.now(), picked.trialDays);
                         scheduleTrialReminder({ title: tr('lx.trialEnd.title', { count: 2 }), body: tr('lx.trialEnd.sub') });

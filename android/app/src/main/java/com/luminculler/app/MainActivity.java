@@ -298,17 +298,30 @@ public class MainActivity extends BridgeActivity {
         // Valoarea necoordonată, pusă imediat: prima randare nu așteaptă
         // citirea din pagină, iar dacă citirea pică rămânem pe ea.
         webView.getSettings().setTextZoom(coordinatedTextZoom(fontScale, 1f));
-        if (fontScale < 1.3f) return;
+        // Pagina află că textul e mărit din sistem, ca regulile de așezare pentru text mare să se
+        // aplice și aici, nu doar la setarea din aplicație (Muse val 11, K4-10).
+        publishFontScale(webView, fontScale);
         if (!fontScaleListenerRegistered) {
             fontScaleListenerRegistered = true;
             getBridge().addWebViewListener(new WebViewListener() {
                 @Override
                 public void onPageLoaded(WebView wv) {
+                    float fs = getResources().getConfiguration().fontScale;
+                    MainActivity.this.publishFontScale(wv, fs);
                     MainActivity.this.coordinateWithAppTextScale(wv);
                 }
             });
         }
+        if (fontScale < 1.3f) return;
         coordinateWithAppTextScale(webView);
+    }
+
+    /** Atributul `data-sysfont-large` pe <html> când textul de sistem e mărit (≥ 1,25). */
+    private void publishFontScale(final WebView webView, float fontScale) {
+        String js = fontScale >= 1.25f
+            ? "try{document.documentElement.setAttribute('data-sysfont-large','1')}catch(e){}"
+            : "try{document.documentElement.removeAttribute('data-sysfont-large')}catch(e){}";
+        webView.evaluateJavascript(js, null);
     }
 
     /** Recitește setarea „Text mare" din pagină și reaplică zoom-ul coordonat. */

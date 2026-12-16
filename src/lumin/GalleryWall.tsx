@@ -1,3 +1,4 @@
+import { useLayerA11y } from '../ui/useLayerA11y';
 import { useHoldAnalysis } from './useHoldAnalysis';
 import { recordTwinDecision } from './twin';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/scoreThresholds';
@@ -831,6 +832,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   // „Vinde”: poza produsului pe fundal alb, gata pentru Vinted/OLX (doar unde decupajul rulează pe telefon).
   const [comparing, setComparing] = useState(false);
   const tr = useTr();
+  const layerRef = useLayerA11y<HTMLDivElement>();
   const why = useWhyContext();
   const locale = useStore(s => s.locale);
   const setStatus = useStore(s => s.setStatus);
@@ -1050,13 +1052,13 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   const date = new Date(photoTime(p)).toLocaleString(intlTag(locale), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
   return createPortal(
-    <div className="lx lx-viewer rc" ref={rootRef} role="dialog" aria-modal="true">
+    <div className="lx lx-viewer rc" ref={el => { (rootRef as { current: HTMLDivElement | null }).current = el; layerRef(el); }} role="dialog" aria-modal="true" aria-label={tr('lx.viewer.a11yName', { date })}>
       {/* Fundal „ambient”: culorile pozei, din miniatura ei mică (deja în memorie, fără filtru). */}
       <div className="lx-viewer-bg" aria-hidden="true" style={p.lqip ? { backgroundImage: `linear-gradient(rgb(4 5 10 / .28), rgb(4 5 10 / .78)), url("${p.lqip}")` } : undefined} />
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{date}</span>
-        <span className="lx-viewer-count">{index + 1}/{list.length}</span>
+        <span className="lx-viewer-count" aria-live="polite">{index + 1}/{list.length}</span>
       </header>
       <div className="lx-viewer-stage" ref={stageRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div key={p.id} ref={photoRef} className={`lx-viewer-photo ${dir ?? ''}${zoom.s > 1 ? ' zoomed' : ''}`}
@@ -1162,10 +1164,10 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
           </div>
         )}
         <div className="lx-viewer-decide">
-          <button className={p.status === 'rejected' ? 'lx-dbtn drop on' : 'lx-dbtn drop'} onClick={() => { noteTwin(p, false); void setStatus(p.id, 'rejected'); }}>
+          <button aria-pressed={p.status === 'rejected'} className={p.status === 'rejected' ? 'lx-dbtn drop on' : 'lx-dbtn drop'} onClick={() => { noteTwin(p, false); void setStatus(p.id, 'rejected'); }}>
             <span><Icon name="x" /></span>{tr('lx.notToday')}
           </button>
-          <button className={p.status === 'selected' ? 'lx-dbtn keep on' : 'lx-dbtn keep'} onClick={() => { noteTwin(p, true); void setStatus(p.id, 'selected'); }}>
+          <button aria-pressed={p.status === 'selected'} className={p.status === 'selected' ? 'lx-dbtn keep on' : 'lx-dbtn keep'} onClick={() => { noteTwin(p, true); void setStatus(p.id, 'selected'); }}>
             <span><Icon name="check" /></span>{tr('lx.keep')}
           </button>
         </div>

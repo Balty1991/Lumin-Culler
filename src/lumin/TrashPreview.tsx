@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayerA11y } from '../ui/useLayerA11y';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { setTrashGuard, type TrashGuardOpts, type TrashVerdict } from '../state/lastTrash';
 import { useStore } from '../state/store';
@@ -20,6 +21,9 @@ const MIN_PREVIEW = 10;
 
 export function TrashPreviewHost() {
   const tr = useTr();
+  const layerRef = useLayerA11y<HTMLDivElement>();
+  // Foaia își numește dialogul după titlu (Muse val 11, K4-7).
+  const titleId = useId();
   const locale = useStore(s => s.locale);
   const [req, setReq] = useState<{ ids: string[]; always: boolean; resolve: (v: TrashVerdict) => void } | null>(null);
   const [keep, setKeep] = useState<Set<string>>(() => new Set());
@@ -66,9 +70,9 @@ export function TrashPreviewHost() {
     setReq(null);
   };
   return createPortal(
-    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={() => answer(false)}>
+    <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={() => answer(false)}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
-        <h2>🗑 {tr('lx.trashCheck.title', { count: going.length })}</h2>
+        <h2 id={titleId}>🗑 {tr('lx.trashCheck.title', { count: going.length })}</h2>
         <div className="lx-chips lx-trash-why" aria-label={tr('lx.trashCheck.whyLabel')}>
           {view.groups.map(g => (
             <span key={g.kind} className="lx-chip">{tr(`lx.trashCheck.kind.${g.kind}`, { count: g.count })}</span>
