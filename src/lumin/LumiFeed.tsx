@@ -86,7 +86,8 @@ export function seriesExtras(photos: readonly PhotoView[]): { sets: number; extr
   return { sets, extras };
 }
 
-export function LumiFeed() {
+/** `limit`: câte idei arată. Pe Azi, una singură (un singur pas principal pe ecran). */
+export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
   const [lessons, setLessons] = useState(0);
   const photoCount = useStore(st => st.photos.length);
   useEffect(() => { void countLessons().then(setLessons); }, [photoCount]);
@@ -392,7 +393,7 @@ export function LumiFeed() {
     return out.filter(i => !(snoozed[i.id] > now));
   }, [canPin, photos, lessons, locale, premiumLocked, why, tr, exportSelection, exportBackup, trashPhotos, gatePremium, askConfirm, openSort, openViewer, setTab, setView]);
 
-  const shown = ideas.slice(0, 3);
+  const shown = ideas.slice(0, limit);
   if (!shown.length || reader) return null;
 
   const act = async (fn: () => void | Promise<unknown>) => { setBusy(true); try { await fn(); } finally { setBusy(false); bump(x => x + 1); } };

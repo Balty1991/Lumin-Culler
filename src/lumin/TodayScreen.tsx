@@ -434,16 +434,12 @@ export function TodayScreen() {
       {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
       {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && decideCard}
 
-      {/* Antrenamentul doar când nu e deja altceva de făcut aici (citirea, rezultatul, pozele de azi). */}
+      {/* UN SINGUR PAS PRINCIPAL (filmarea lui Alin, 16 dec.: șapte carduri unul sub altul —
+          antrenament, „Cine e?”, două idei, luna de terminat — și omul nu știa ce să facă întâi).
+          Antrenamentul, cât e nevoie de el, e pasul; altfel cea mai bună idee a zilei. Restul
+          („Cine e în poze?”, celelalte idei) stă la „Mai multe”. */}
       {!sortingActive && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0) && <TrainingCard />}
-
-      {!sortingActive && !beginner && (
-        <>
-          <WhoIsThis />
-          <IsItThem />
-          <LumiFeed />
-        </>
-      )}
+      {!sortingActive && !beginner && !trainingShown && <LumiFeed limit={1} />}
       {/* Redesign: Azi scurt — poza zilei, ce te așteaptă, o amintire. Studio are fila lui;
           poza uitată și cifrele zilei stau la „Mai multe”. */}
       {!showStories && !beginner && <OnThisDay heroCoversFirst={!busy} />}
@@ -464,6 +460,8 @@ export function TodayScreen() {
       {/* Restul stă strâns: Azi rămâne scurt (cerut de audit: peste 20 de blocuri). */}
       {!beginner && <details className="lx-more">
         <summary>{tr('lx.today.more')}</summary>
+        {!sortingActive && <WhoIsThis />}
+        {!sortingActive && <IsItThem />}
         <Suspense fallback={null}><StudioStrip /></Suspense>
         {!showStories && <ForgottenCard />}
         {/* Cifrele zilei („serii / nu păstrez / bonuri”) repetau, în alte cuvinte, rândul de sus. */}
