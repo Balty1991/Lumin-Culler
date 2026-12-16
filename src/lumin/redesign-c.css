@@ -1020,3 +1020,10 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 .lx-series-pick.rc .lx-series-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .lx-series-pick.rc .lx-series-check { position: absolute; right: 8px; bottom: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #000; font-weight: 800; }
 .lx-series-pick.rc .lx-compare-ai { left: 8px; top: 8px; font-size: 12px; padding: 5px 9px; }
+
+/* Sortarea: lecția și „De ce?” în flux, în panoul de jos — niciodată peste poză; chips-urile ≥44 px
+   (Muse val 7, X3-3). Finalul ritualului se derulează când e mai înalt decât ecranul (X3-5). */
+.rc .lx-sort .lx-sort-feedback .lx-lesson, .rc .lx-sort .lx-sort-feedback .lx-reason { position: static; inset: auto; transform: none; top: auto; left: auto; max-width: 100%; }
+.rc .lx-sort .lx-reason-chip { min-height: 44px; padding: 0 14px; }
+.rc .lx-sort .lx-sort-done { justify-content: flex-start; overflow-y: auto; padding: 16px 16px calc(16px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); max-height: 100%; }
+.rc .lx-sort .lx-sort-done > .lx-btn.primary { position: sticky; bottom: 0; }

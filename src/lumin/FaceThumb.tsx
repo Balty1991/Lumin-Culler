@@ -12,7 +12,12 @@ import { faceCropRect } from '../ui/FaceCropThumb';
  * Aici: întâi miniatura (imediat), apoi, pe telefon, aceeași față din poza
  * clară de 1440 px; pânza la densitatea reală a ecranului.
  */
-const SOURCE_SIZE = 1440;
+/**
+ * 768, nu 1440 (Muse val 7, X6-5): 1440 intra pe coada urgentă și cerea câte o randare completă
+ * pe față — ~80 la deschiderea grilei Oameni. La 768 o față are destui pixeli pentru pânza de
+ * ~216 px și cererea merge pe coada dalelor, fără să țină pe loc poza deschisă.
+ */
+const SOURCE_SIZE = 768;
 
 export function FaceThumb({ photoId, box, size = 72, className }: {
   photoId: string;

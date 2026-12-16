@@ -84,7 +84,9 @@ export const Thumb = memo(function Thumb({ id, lqip, full = false, sharp = true,
       if (sharp === true && el) {
         const r = el.getBoundingClientRect();
         const long = Math.max(r.width, r.height);
-        if (long > 0 && long < 90) return; // mică: miniatura ajunge
+        // Miniatura (~384 px) acoperă dala: nicio randare clară (Muse val 7, X6-6 — la derulare se
+        // adunau sute de decodări de originale pentru dale pe care miniatura le acoperea deja).
+        if (long > 0 && long * Math.min(3, window.devicePixelRatio || 1) <= 400) return;
         if (long > 0) size = sizeFor(long * 1.15);
       }
       void sharpUrl(id, size, urgent).then(url => { if (alive && url) setSrc(url, 2); });
