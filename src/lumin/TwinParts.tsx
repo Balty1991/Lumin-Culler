@@ -5,6 +5,7 @@ import { useTr } from './context';
 import { Orb } from './Orb';
 import { formatBytes, freedSummary, readAutonomy, readSafety, readTwin, writeAutonomy, type Autonomy } from './twin';
 import { renderFreedCard, shareCard } from './shareCards';
+import { paywallSilenced } from './paywallMoment';
 
 /**
  * lumin/Twin.tsx
@@ -85,7 +86,8 @@ export function AutonomyOfferCard() {
       autonomy: readAutonomy(), snoozedUntil: readOfferSnooze(), now: Date.now(),
     });
   }, []);
-  if (!offer || hidden) return null;
+  // Cardul care duce la ofertă tace și el după un refuz (Muse val 3, T2-7, regula R4).
+  if (!offer || hidden || (offer.pro && premiumLocked && paywallSilenced())) return null;
   const accept = () => {
     const st = useStore.getState();
     // „Decid tot” e Pro: fără abonament se deschide ecranul Pro și cardul rămâne.

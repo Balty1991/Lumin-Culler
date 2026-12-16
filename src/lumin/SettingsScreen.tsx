@@ -522,7 +522,7 @@ function PermissionsRow() {
       <button className="lx-row button" onClick={() => { if (!ok) void fix(); }} disabled={ok}>
         <span>
           <b>{ok ? tr('menu.permissions.allGranted') : tr('menu.permissions.some', { date, total })}</b>
-          {!ok && <small>{tr('menu.permissions.title')}</small>}
+          {!ok && <small>{tr(stare.galerie === 'limited' ? 'menu.permissions.limitedSub' : 'menu.permissions.title')}</small>}
         </span>
         <span className={ok ? 'lx-pill ok' : 'lx-pill warm'}>{ok ? '✓' : '!'}</span>
       </button>

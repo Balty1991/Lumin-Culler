@@ -13,7 +13,7 @@ import { en } from '../i18n/en';
  * cineva care tocmai a scos banii. De-aia fiecare motiv e verificat individual,
  * nu "o data, generic".
  */
-const REASONS: Exclude<PremiumReason, 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup'>[] = ['locations', 'vault', 'contactSheet', 'presentation', 'xmp', 'persons', 'cap'];
+const REASONS: Exclude<PremiumReason, 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup' | 'album'>[] = ['locations', 'vault', 'contactSheet', 'presentation', 'xmp', 'persons', 'cap'];
 
 function spyStore(): ResumeStore & { calls: string[] } {
   const calls: string[] = [];
@@ -42,13 +42,17 @@ describe('resumeFor', () => {
     expect(resumeFor('acceptAll')).toBeNull();
   });
 
+  it('albumul nu reia planșa de contact (Muse val 3, T1-5)', () => {
+    expect(resumeFor('album')).toBeNull();
+  });
+
   it('deschis din meniu (fara motiv) nu propune nicio reluare', () => {
     // N-a cerut nimic anume, deci n-avem unde sa-l ducem inapoi.
     expect(resumeFor(null)).toBeNull();
   });
 
   it('fiecare motiv cheama exact actiunea lui, nu alta', () => {
-    const expected: Record<Exclude<PremiumReason, 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup'>, string> = {
+    const expected: Record<Exclude<PremiumReason, 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup' | 'album'>, string> = {
       contactSheet: 'contactSheet', presentation: 'presentation', locations: 'locations',
       vault: 'vault', persons: 'persons', xmp: 'xmp',
       // Plafonul e singurul care nu poate relua chiar actiunea: foaia de export

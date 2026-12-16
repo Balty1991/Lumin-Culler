@@ -16,7 +16,7 @@ export async function learnFromShare(photos: readonly PhotoView[]): Promise<numb
   let moved = 0;
   for (const p of photos) {
     recordPersonDecision(p.personNames, true);
-    if (p.status !== 'selected') { await setStatus(p.id, 'selected'); moved++; }
+    if (p.status !== 'selected') { await setStatus(p.id, 'selected', { implicit: true }); moved++; }
   }
   return moved;
 }

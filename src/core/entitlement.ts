@@ -36,6 +36,9 @@ const NO_PRODUCT_KEY = 'lumin-billing-absent';
 const USAGE_LOG_KEY = 'lumin-export-log';
 /** Când a pierdut omul Premium (era abonat, Play spune acum „nu”): plată eșuată, cont suspendat. */
 const LOST_KEY = 'cp.premium.lost';
+/** O plată PENDING cunoscută (numerar, transfer): ține minte între sesiuni (Muse val 3, T6-2). */
+const PENDING_KEY = 'cp.premium.pending';
+const PENDING_DONE_KEY = 'cp.premium.pendingDone';
 
 /**
  * Abonati la schimbarile de drepturi.
@@ -122,6 +125,11 @@ export async function refreshEntitlementAnswer(): Promise<EntitlementAnswer> {
       // lista lui Play, iar omul trebuie să afle de ce și unde o repară (premiumLostAt, pe Azi).
       if (before.premium && !statusAnswer.active) localStorage.setItem(LOST_KEY, String(Date.now()));
       if (statusAnswer.active) localStorage.removeItem(LOST_KEY);
+      // Plata în curs s-a încheiat: un anunț, o singură dată (takePendingResolved).
+      if (statusAnswer.active && localStorage.getItem(PENDING_KEY)) {
+        localStorage.removeItem(PENDING_KEY);
+        if (!before.premium) localStorage.setItem(PENDING_DONE_KEY, '1');
+      }
       localStorage.setItem(PREMIUM_FLAG_KEY, statusAnswer.active ? '1' : '0');
     }
     // Doar cand chiar am primit un pret. Un pret absent poate insemna "n-am
@@ -450,6 +458,25 @@ export function canEnrollAnotherPersonFree(currentPersonCount: number): boolean 
 }
 
 /** Momentul în care s-a pierdut Premium (de arătat omului), sau null. */
+export function markPaymentPending(now = Date.now()): void {
+  try { localStorage.setItem(PENDING_KEY, String(now)); } catch { /* fără stocare */ }
+}
+/** Există o plată PENDING cunoscută, încă neîncheiată (după 14 zile o socotim abandonată). */
+export function paymentPending(now = Date.now()): boolean {
+  try {
+    const at = Number(localStorage.getItem(PENDING_KEY));
+    return at > 0 && now - at < 14 * 86_400_000 && !isPremium();
+  } catch { return false; }
+}
+/** O dată: plata în curs tocmai s-a încheiat și Pro s-a aprins. */
+export function takePendingResolved(): boolean {
+  try {
+    if (localStorage.getItem(PENDING_DONE_KEY) !== '1') return false;
+    localStorage.removeItem(PENDING_DONE_KEY);
+    return true;
+  } catch { return false; }
+}
+
 export function premiumLostAt(): number | null {
   try {
     const v = Number(localStorage.getItem(LOST_KEY));

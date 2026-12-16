@@ -1,6 +1,5 @@
 import { usePacedPhotos } from './useLxPhotos';
 import { devUnlimitedAvailable } from '../core/entitlement';
-import { isBeginner } from './beginner';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
@@ -15,7 +14,7 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { haptic } from '../core/device';
-import { claimPaywall, markActivation, setPaywallContext } from './paywallMoment';
+import { claimPaywall, markActivation, setPaywallContext, sortEarnedOffer } from './paywallMoment';
 import { clearSortSession, matchSortSession, readSortSession, remainingOf, writeSortSession, type SortSession } from './sortSession';
 import { plural, t } from '../i18n';
 import { useHoldAnalysis } from './useHoldAnalysis';
@@ -185,9 +184,10 @@ export function SwipeSort() {
     if (current || decisions < 7 || !useStore.getState().premiumLocked) return;
     const timer = window.setTimeout(() => {
       const st = useStore.getState();
-      // Nu în primele zile: omul încă învață aplicația (auditul pe persoane).
-      if (!st.premiumLocked || isBeginner(st.photos) || !claimPaywall()) return;
+      // Oferta vine după valoare, nu după vechime (Muse val 3, T2-1): o sortare cu AI-ul
+      // ghicit des (≥70%) sau lungă (≥15 decizii), și pentru omul nou.
       const percent = readTwin().percent;
+      if (!st.premiumLocked || !sortEarnedOffer(decisions, percent) || !claimPaywall()) return;
       setPaywallContext(percent === null
         ? t(st.locale, 'lx.paywall.afterSortPlain', { count: decisions })
         : t(st.locale, 'lx.paywall.afterSort', { percent }));

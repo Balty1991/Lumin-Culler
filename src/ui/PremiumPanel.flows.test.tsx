@@ -64,4 +64,24 @@ describe('PremiumPanel — plata în curs (PENDING) nu acordă Pro', () => {
 
     await waitFor(() => expect(refreshSpy).toHaveBeenCalled());
   });
+
+  it('plata în curs rămâne spusă la redeschidere (T6-2)', async () => {
+    mockPlay('pending');
+    const { unmount } = render(<PremiumPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abonează-te — 19,99 lei' }));
+    expect(await screen.findByText(/Plata e în curs la Google Play/)).toBeInTheDocument();
+    unmount();
+    render(<PremiumPanel />);
+    expect(await screen.findByText(/Plata e în curs la Google Play/)).toBeInTheDocument();
+  });
+
+  it('eșec după deschiderea fluxului, dar Play spune că e activ: nu arată eșecul (T6-1)', async () => {
+    mockPlay('unavailable');
+    render(<PremiumPanel />);
+    const buy = await screen.findByRole('button', { name: 'Abonează-te — 19,99 lei' });
+    refreshSpy.mockResolvedValue(true);
+    fireEvent.click(buy);
+    await waitFor(() => expect(refreshSpy).toHaveBeenCalled());
+    expect(screen.queryByText(/Plata nu s-a încheiat cum trebuie/)).toBeNull();
+  });
 });

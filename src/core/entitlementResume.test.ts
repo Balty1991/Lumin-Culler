@@ -39,3 +39,17 @@ describe('reîntrebarea la revenire', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+import { markPaymentPending, paymentPending, takePendingResolved, refreshEntitlement } from './entitlement';
+describe('plata PENDING încheiată în afara aplicației (Muse val 3, T6-2)', () => {
+  it('se ține minte, iar la aprinderea Pro anunțul vine o singură dată', async () => {
+    localStorage.clear(); statusMock.mockReset();
+    markPaymentPending();
+    expect(paymentPending()).toBe(true);
+    statusMock.mockResolvedValue({ answered: true, active: true });
+    await refreshEntitlement();
+    expect(paymentPending()).toBe(false);
+    expect(takePendingResolved()).toBe(true);
+    expect(takePendingResolved()).toBe(false);
+  });
+});
