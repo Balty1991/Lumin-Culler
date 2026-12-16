@@ -115,6 +115,6 @@ describe('frânele pilotului (Muse val 6, W7-1/W7-2)', () => {
     const state = { proposals: [], stats: { series: { agreed: 50, disagreed: 0, recent: Array(50).fill(true), firstVerdictAt: 1 } }, lastRunAt: 0 } as never;
     const next = recordAutoUndone(state, 'series' as never, 2) as unknown as { stats: Record<string, { disagreed: number; recent: boolean[] }> };
     expect(next.stats.series.disagreed).toBe(1);
-    expect(next.stats.series.recent.at(-1)).toBe(false);
+    expect(next.stats.series.recent[next.stats.series.recent.length - 1]).toBe(false);
   });
 });
