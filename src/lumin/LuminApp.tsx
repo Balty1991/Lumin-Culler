@@ -32,7 +32,7 @@ import { PaneActive, usePacedPhotos, visiblePhotos } from './useLxPhotos';
 import { autoBackupIfDue, markRestoreAsked, restorableBackup, setAutoBackup } from './autoBackup';
 import { superviseUnsure } from './cloud';
 import { autoSortToday, decideRestIfAllowed, summarizeToday } from './autoSort';
-import { markReaderStartedIfLegacy, readWholeGallery, readerStarted, readerStopped } from './galleryReader';
+import { markReaderStartedIfLegacy, readWholeGallery, readerRunning, readerStarted, readerStopped } from './galleryReader';
 import { ENGINES_READY_EVENT } from './engines';
 import { syncPeopleAlbums } from './phoneAlbums';
 import { autoNameFaces, canEmbedFaces, embedMissingFaces } from './faceIdentity';
@@ -359,7 +359,10 @@ export function LuminApp() {
       // Cererea de recenzie, o singură dată, după un câștig vizibil (1 GB eliberat sau 100 de poze hotărâte).
       const all = visiblePhotos();
       // Doar deciziile omului: cele ale AI-ului vin singure la prima citire, înainte ca omul să fi văzut ceva.
-      maybeAskForReviewAfterWin({ freedBytes: freedSummary().total, decided: all.filter(p => (p.status === 'selected' || p.status === 'rejected') && !p.aiDecided).length });
+      // Nu în timpul citirii, al unui import sau al sortării (Muse val 4, U5-2): pragul e o stare,
+      // deci putea trage exact când omul e ocupat.
+      const busyNow = readerRunning() || !!useStore.getState().progress || useLx.getState().sortIds !== null;
+      if (!busyNow) maybeAskForReviewAfterWin({ freedBytes: freedSummary().total, decided: all.filter(p => (p.status === 'selected' || p.status === 'rejected') && !p.aiDecided).length });
       // Fără poză bună azi: widgetul nu rămâne gol, ci arată o amintire din aceeași zi
       // a anilor trecuți, altfel una dintre cele mai bune poze din ultima lună (alta în fiecare zi).
       if (best?.mediaUri) {
