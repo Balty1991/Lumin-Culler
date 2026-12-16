@@ -914,9 +914,11 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 .rc details.lx-person-tools > summary { font-size: 15px; font-family: inherit; }
 .rc details.lx-person-tools[open] { display: flex; flex-direction: column; gap: 8px; }
 .rc .lx-person-make { margin: 14px 0 6px; }
-.rc .lx-person-make .lx-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
-.rc .lx-person-make .lx-chips::-webkit-scrollbar { display: none; }
-.rc .lx-person-make .lx-chips > * { flex: 0 0 auto; }
+/* Grilă pe două coloane, totul la vedere (raportat cu captură: „Cu cine seamănă Angi?” ieșea din ecran
+   în rândul derulat). Textele lungi trec pe două rânduri în buton, nu ies din el. */
+.rc .lx-person-make .lx-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; padding-bottom: 4px; }
+.rc .lx-person-make .lx-chips > * { width: 100%; min-width: 0; min-height: 48px; height: auto; margin: 0; padding: 8px 12px; white-space: normal; line-height: 1.25; text-align: center; justify-content: center; }
+.rc .lx-person-make .lx-chips > :only-child, .rc .lx-person-make .lx-chips > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .rc .lx-cluster-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .rc .lx-cluster-head h2 { margin: 0; }
 
