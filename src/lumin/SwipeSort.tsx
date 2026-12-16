@@ -74,6 +74,7 @@ export function SwipeSort() {
   const [flying, setFlying] = useState<'left' | 'right' | 'up' | null>(null);
   /** Comparare: două cadre din aceeași serie, unul lângă altul. */
   const [comparing, setComparing] = useState<[string, string] | null>(null);
+  const [pickingSeries, setPickingSeries] = useState<string[] | null>(null);
   /** Poze hotărâte din comparare: pachetul trece peste ele. */
   const doneIds = useRef(new Set<string>());
   /** Reluarea sortării: sesiunea salvată care se potrivește cu lotul deschis (oferta
@@ -298,6 +299,21 @@ export function SwipeSort() {
     window.setTimeout(() => { setFlying(null); resetCard(); advance(); }, FLY_MS);
   };
   /** Comparare: omul alege cadrul mai bun; acela rămâne, celălalt iese. Perechea se notează. */
+  // O serie lungă se alege dintr-o privire, nu două câte două (raportat de Alin: „o serie lungă
+  // nu poți s-o compari cum ar trebui”): toate cadrele într-o grilă, atingi pe cel bun.
+  const pickFromSeries = (winner: string, all: readonly string[]) => {
+    haptic('success');
+    const others = all.filter(id => id !== winner);
+    remember(index, [winner, ...others], { counted: true });
+    passed.current.add(winner);
+    void setStatus(winner, 'selected');
+    for (const id of others) { passed.current.add(id); void setStatus(id, 'rejected'); recordPair(winner, id); doneIds.current.add(id); }
+    doneIds.current.add(winner);
+    setDecisions(n => n + 1);
+    setPickingSeries(null);
+    setPeek(null);
+    if (current && doneIds.current.has(current.id)) advance();
+  };
   const pickInCompare = (winner: string, loser: string) => {
     haptic('success');
     remember(index, [winner, loser], { counted: true });
@@ -455,7 +471,8 @@ export function SwipeSort() {
       )}
 
       <header className="rc-topbar">
-        <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>‹</button>
+        {/* ✕, nu ‹: ieșirea din toată sortarea, la vedere (raportat: „nu ai un buton de închidere”). */}
+        <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>✕</button>
         <div className="rc-topbar-title">
           <b>{title ?? tr('lx.sort.title')}</b>
           {ritual && showTimer && current && (
@@ -477,8 +494,12 @@ export function SwipeSort() {
           {series.length > 1 && (
             <div className="lx-sort-series" onPointerDown={e => e.stopPropagation()}>
               {compareMate && (
-                <button type="button" className="lx-compare-btn" onClick={() => { if (pending === null) setComparing([shown.id, compareMate.id]); }}>
-                  <Icon name="duel" size={16} /> {tr('lx.sort.compare')}
+                <button type="button" className="lx-compare-btn" onClick={() => {
+                  if (pending !== null) return;
+                  if (series.length > 2) setPickingSeries(series.map(p => p.id));
+                  else setComparing([shown.id, compareMate.id]);
+                }}>
+                  <Icon name="duel" size={16} /> {series.length > 2 ? tr('lx.sort.pickSeries', { count: series.length }) : tr('lx.sort.compare')}
                 </button>
               )}
               {series.slice(0, 8).map(p => (
@@ -510,6 +531,7 @@ export function SwipeSort() {
             )}
           </div>
 
+          {pickingSeries && <SeriesPicker ids={pickingSeries} aiPick={seriesBest?.id ?? null} onPick={id => pickFromSeries(id, pickingSeries)} onClose={() => setPickingSeries(null)} />}
           {comparing && <CompareView a={comparing[0]} b={comparing[1]} aiPick={seriesBest?.id ?? null} onPick={pickInCompare} onClose={() => setComparing(null)} />}
           {/* Lecția și „De ce?” într-un rând al lor, deasupra butoanelor: plutind, ieșeau din ecran
               sub butoane (raportat: „informația din spate nu se vede”). */}
@@ -592,6 +614,40 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
         ))}
       </div>
       <p className="lx-hint">{tr('lx.sort.compareHint')}</p>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Toată seria într-o grilă: atingi cadrul bun, apoi „Păstrez asta”; restul trec la
+ * „Nu păstrez” (nu se șterge nimic).
+ */
+function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]; aiPick: string | null; onPick: (id: string) => void; onClose: () => void }) {
+  const tr = useTr();
+  const photos = usePacedPhotos();
+  const byId = new Map(photos.map(p => [p.id, p]));
+  const list = ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
+  const [chosen, setChosen] = useState<string | null>(aiPick);
+  return createPortal(
+    <div className="lx lx-compare lx-series-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
+      <header className="lx-sort-top">
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <b>{tr('lx.sort.pickTitle')}</b>
+        <span className="rc-count">{list.length}</span>
+      </header>
+      <div className="lx-series-grid">
+        {list.map(p => (
+          <button key={p.id} className={p.id === chosen ? 'lx-series-cell on' : 'lx-series-cell'} onClick={() => setChosen(p.id)}
+            aria-pressed={p.id === chosen}>
+            <Thumb id={p.id} lqip={p.lqip} edits={p.edits} full className="lx-series-img" />
+            {p.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
+            {p.id === chosen && <span className="lx-series-check" aria-hidden="true">✓</span>}
+          </button>
+        ))}
+      </div>
+      <p className="lx-hint">{tr('lx.sort.pickHint')}</p>
+      <button className="lx-btn primary wide" disabled={!chosen} onClick={() => chosen && onPick(chosen)}>{tr('lx.sort.pickGo')}</button>
     </div>,
     document.body,
   );

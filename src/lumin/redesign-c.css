@@ -948,3 +948,75 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 .rc .lx-folder-row { display: flex; align-items: center; gap: 10px; }
 .rc .lx-folder-row .lx-folder-text { flex: 1 1 auto; min-width: 0; }
 .rc .lx-folder-row .lx-folder-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SORTAREA ȘI ANTRENAMENTUL, REFĂCUTE (filmările lui Alin, 16 dec.: „aici clar merită
+   îmbunătățiri majore”, apoi „nu sunt aduse suficiente îmbunătățiri”).
+   Structura, nu doar stilul: antetul pe un rând; poza mare, întreagă, cu colțuri de album,
+   fără nimic peste ea; dedesubt un panou al lui — verdictul AI, motivul, seria — și trei
+   butoane mari, cu etichete care se citesc. Gesturile și deciziile rămân aceleași.
+   ════════════════════════════════════════════════════════════════════════════ */
+.rc .lx-sort { padding: 0; display: flex; flex-direction: column; background: var(--rc-bg); }
+.rc .lx-sort .lx-sort-ambient { display: none; }
+.rc .lx-sort .rc-topbar {
+  order: 1; flex: none; color: var(--rc-ink);
+  padding: calc(8px + var(--safe-top, env(safe-area-inset-top, 0px))) 12px 6px;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+}
+.rc .lx-sort .rc-topbar .rc-topbar-title { min-width: 0; }
+.rc .lx-sort .rc-topbar .rc-topbar-title b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc .lx-sort .rc-topbar .rc-count { color: var(--rc-dim); opacity: 1; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rc .lx-sort .rc-topbar .lx-sort-undo { width: auto; padding: 0 12px; height: 36px; border-radius: 99px; font-size: 13px; white-space: nowrap; background: var(--rc-surface); color: var(--rc-ink); }
+.rc .lx-sort .rc-topbar .lx-sort-undo:disabled { opacity: .35; }
+.rc .lx-sort .rc-progress { order: 2; flex: none; margin: 2px 16px 10px; background: color-mix(in srgb, var(--rc-ink) 14%, transparent); }
+.rc .lx-sort .rc-progress > i { background: var(--rc-ink); }
+.rc .lx-sort .rc-stage { order: 3; position: relative; inset: auto; flex: 1 1 auto; min-height: 0; margin: 0 12px; }
+.rc .lx-sort .rc-stage .lx-card-photo { border-radius: 22px; border: 0; background: #000; box-shadow: none; display: grid; place-items: center; }
+.rc .lx-sort .rc-stage .lx-card-photo .lx-card-img.lx-card-bg { display: none; }
+.rc .lx-sort .rc-stage .lx-card-photo .lx-card-img.lx-card-whole { width: 100%; height: 100%; object-fit: contain; }
+.rc .lx-sort .rc-stage .lx-card-photo.under { opacity: 0; }
+/* Panoul de jos: al lui, nu peste poză; se citește pe orice poză și în ambele teme. */
+.rc .lx-sort .rc-shade {
+  order: 4; position: static; inset: auto; flex: none;
+  background: var(--rc-bg); justify-content: flex-start; gap: 10px;
+  padding: 12px 16px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+}
+.rc .lx-sort .rc-shade .lx-why, .rc .lx-sort .rc-shade .lx-series-note { color: var(--rc-ink); opacity: 1; text-shadow: none; }
+.rc .lx-sort .rc-shade .lx-why { font-size: 15px; line-height: 1.4; margin: 4px 0 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rc .lx-sort .rc-shade .lx-series-note { color: var(--rc-dim); font-size: 13px; }
+.rc .lx-sort .rc-shade .lx-verdict { font-size: 13px; }
+/* Seria: cadrele mici și „Compară” pe un rând, deasupra textului. */
+.rc .lx-sort .rc-shade .lx-sort-series { order: -1; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.rc .lx-sort .rc-shade .lx-sort-series::-webkit-scrollbar { display: none; }
+.rc .lx-sort .rc-shade .lx-sort-series > button:not(.lx-compare-btn) { flex: none; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; padding: 0; border: 2px solid transparent; }
+.rc .lx-sort .rc-shade .lx-sort-series > button.on { border-color: var(--rc-ink); }
+.rc .lx-sort .rc-shade .lx-compare-btn { color: var(--rc-ink); background: var(--rc-surface); border: 1px solid var(--rc-line, transparent); height: 40px; }
+/* Trei butoane mari, cu eticheta dedesubt, lizibilă. */
+.rc .lx-sort .rc-shade .lx-sort-actions { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; justify-items: center; gap: 8px; margin-top: 6px; }
+.rc .lx-sort .rc-shade .rc-round { width: 64px; height: 64px; background: var(--rc-surface); color: var(--rc-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc-ink) 14%, transparent); display: flex; flex-direction: column; gap: 2px; position: relative; overflow: visible; }
+.rc .lx-sort .rc-shade .rc-round > span { font-size: 24px; line-height: 1; }
+.rc .lx-sort .rc-shade .rc-round > small { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--rc-ink); }
+.rc .lx-sort .rc-shade .rc-round.later { width: 48px; height: 48px; margin-top: 8px; }
+.rc .lx-sort .rc-shade .rc-round.later > span { font-size: 18px; }
+.rc .lx-sort .rc-shade .rc-round.later > small { color: var(--rc-dim); font-weight: 500; }
+.rc .lx-sort .rc-shade .rc-round.big.keep { width: 64px; height: 64px; background: var(--rc-ink); color: var(--rc-bg); box-shadow: none; }
+.rc .lx-sort .rc-shade .rc-round.drop > span { color: #e0566b; }
+.rc .lx-sort .rc-shade .lx-sort-actions { margin-bottom: 22px; }
+
+/* „Care e mai bună?”: pozele mari, iar „Alegerea AI” și „Asta” lipite de poză, nu de cutia goală. */
+.lx-compare.rc .lx-compare-panes { align-items: center; justify-content: center; }
+.lx-compare.rc .lx-compare-pane { flex: 1 1 0; height: auto; align-self: center; background: none; border-radius: 16px; }
+.lx-compare.rc .lx-compare-img { width: 100%; height: auto; max-height: calc(100dvh - 200px); object-fit: contain; border-radius: 14px; }
+.lx-compare.rc .lx-compare-panes.stack .lx-compare-pane { flex: 0 1 auto; width: 100%; }
+.lx-compare.rc .lx-compare-panes.stack .lx-compare-img { max-height: calc((100dvh - 230px) / 2); width: auto; max-width: 100%; margin: 0 auto; }
+
+/* Verdictul AI lizibil în ambele teme; rama pozei în culoarea suprafeței. */
+.rc .lx-sort .rc-shade .lx-verdict { color: var(--rc-ink); }
+.rc .lx-sort .rc-stage .lx-card-photo { background: var(--rc-raised); }
+/* „Care rămâne din serie?”: toată seria într-o grilă, cadrul ales cu chenar și bifă. */
+.lx-series-pick.rc .lx-series-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.lx-series-pick.rc .lx-series-cell { position: relative; padding: 0; border: 3px solid transparent; border-radius: 14px; overflow: hidden; background: #0d0b0a; aspect-ratio: 3 / 4; }
+.lx-series-pick.rc .lx-series-cell.on { border-color: #fff; }
+.lx-series-pick.rc .lx-series-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.lx-series-pick.rc .lx-series-check { position: absolute; right: 8px; bottom: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #000; font-weight: 800; }
+.lx-series-pick.rc .lx-compare-ai { left: 8px; top: 8px; font-size: 12px; padding: 5px 9px; }
