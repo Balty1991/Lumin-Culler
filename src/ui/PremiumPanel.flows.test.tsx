@@ -23,7 +23,7 @@ const LUNAR: billing.PremiumPlan = {
 
 function mockPlay(outcome: billing.SubscribeOutcome) {
   vi.spyOn(billing, 'isBillingAvailable').mockReturnValue(true);
-  vi.spyOn(billing, 'queryPremiumPrice').mockResolvedValue('19,99 lei');
+  vi.spyOn(billing, 'queryPremiumPriceAnswer').mockResolvedValue({ answered: true, price: '19,99 lei' });
   vi.spyOn(billing, 'queryPlansAnswer').mockResolvedValue({ answered: true, plans: [LUNAR] });
   return vi.spyOn(billing, 'startSubscription').mockResolvedValue(outcome);
 }

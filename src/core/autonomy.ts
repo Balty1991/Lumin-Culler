@@ -41,7 +41,7 @@ import {
   readShadowState, writeShadowState, shadowProgress,
   type ShadowCategory, type ShadowProposal, type ShadowState
 } from './shadowMode';
-import { favoriteNativePhotos } from './nativeMediaLibrary';
+import { favoriteNativePhotosChecked } from './nativeMediaLibrary';
 
 export type { ShadowCategory };
 
@@ -152,10 +152,16 @@ async function gatherProtections(candidateIds: readonly string[]): Promise<Prote
     const uriToId = new Map<string, string>();
     for (const p of photos) if (p?.mediaUri) uriToId.set(p.mediaUri, p.id);
     if (uriToId.size) {
-      const favs = await favoriteNativePhotos([...uriToId.keys()]);
-      for (const uri of favs) { const id = uriToId.get(uri); if (id) nativeFavorite.add(id); }
+      const favs = await favoriteNativePhotosChecked([...uriToId.keys()]);
+      // Necunoscut = toate candidatele din galerie sunt tratate ca favorite: autonomia nu
+      // atinge nimic din galerie decât când știe sigur (raport Muse val 1, R1-1).
+      if (favs === null) { for (const id of uriToId.values()) nativeFavorite.add(id); }
+      else for (const uri of favs) { const id = uriToId.get(uri); if (id) nativeFavorite.add(id); }
     }
-  } catch { /* nativul nu răspunde: nu blocăm pe o bănuială */ }
+  } catch {
+    // Orice eroare aici: aceeași cădere închisă — nicio poză din galerie nu se atinge.
+    for (const id of candidateIds) nativeFavorite.add(id);
+  }
 
   return { inCollection, solePersonPhoto, nativeFavorite };
 }

@@ -3,7 +3,7 @@ import { useStore } from '../state/store';
 import { useModalFocusTrap } from './useModalFocusTrap';
 import { XIcon, StarIcon, CheckIcon } from './icons';
 import { FREE_PHOTOS_PER_MONTH, FREE_ENROLLED_PERSONS, refreshEntitlement, refreshEntitlementAnswer, isExportCapEnforced } from '../core/entitlement';
-import { isBillingAvailable, queryPremiumPrice, queryPlansAnswer, queryActiveProductAnswer, startSubscription, type PremiumPlan } from '../core/billing';
+import { isBillingAvailable, queryPremiumPriceAnswer, queryPlansAnswer, queryActiveProductAnswer, startSubscription, type PremiumPlan } from '../core/billing';
 import { annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan, planSwitchOffer } from '../core/premiumPlans';
 import { t, plural } from '../i18n';
 import { LifetimeProof } from './LifetimeProof';
@@ -113,16 +113,24 @@ export function PremiumPanel() {
    * planSwitchOffer nu ofera nicio trecere, si asta e raspunsul corect.
    */
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
+  // Play n-a răspuns nici la preț, nici la planuri (fără internet, serviciul Play oprit):
+  // nu e „nu există plată pe telefon” — e „nu am putut ajunge la Google Play”, cu reîncercare
+  // (raport Muse val 1, R10-2: oferta mințea exact în momentul intenției de cumpărare).
+  const [playSilent, setPlaySilent] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!open) { setFailed(false); setPending(false); setRestored(null); return; }
     let alive = true;
-    void queryPremiumPrice().then(p => { if (alive) setPrice(p); });
+    setPlaySilent(false);
+    const priceAnswer = queryPremiumPriceAnswer();
+    void priceAnswer.then(({ price: p }) => { if (alive) setPrice(p); });
     void queryActiveProductAnswer().then(({ answered, productId }) => {
       if (alive && answered) setActiveProductId(productId);
     });
-    void queryPlansAnswer().then(({ plans: list }) => {
+    void Promise.all([queryPlansAnswer(), priceAnswer]).then(([{ answered, plans: list }, pa]) => {
       if (!alive) return;
+      setPlaySilent(!answered && !pa.answered);
       setPlans(list);
       // Bifarea se reface la fiecare deschidere, nu se pastreaza intre ele: un
       // plan retras din Play Console sau o oferta expirata ar fi lasat butonul
@@ -134,7 +142,7 @@ export function PremiumPanel() {
     // asta e exact ecranul pe care utilizatorul vine sa afle care e situatia.
     void refreshEntitlement();
     return () => { alive = false; };
-  }, [open]);
+  }, [open, reload]);
 
   useEffect(() => {
     if (!open) return;
@@ -312,6 +320,12 @@ export function PremiumPanel() {
                   : tr(picked.periodDays === 0 ? 'premium.renewal.once' : picked.periodDays > 31 ? 'premium.renewal.yearly' : 'premium.renewal.monthly',
                       { price: picked.price })}
               </p>
+            )}
+            {/* Starea de rezervă: Play a dat doar prețul (al lunarului, vezi
+                BillingPlugin.price), nu și planurile. Butonul cumpără lunarul,
+                deci condițiile lunarului rămân lipite de el (Muse val 1, R15-1). */}
+            {!picked && price && (
+              <p className="premium-terms">{tr('premium.renewal.monthly', { price })}</p>
             )}
             <button className="ghost premium-restore" onClick={() => { logPaywall('paywall_dismissed', 'not_now'); setOpen(false); }}>{tr('premium.notNow')}</button>
           </div>
@@ -517,7 +531,12 @@ export function PremiumPanel() {
             </button>
             {restored === 'none' && <p className="premium-soon" role="status">{tr('premium.restore.none')}</p>}
             {restored === 'error' && <p className="premium-soon" role="alert">{tr('premium.restore.error')}</p>}
-            {!(picked ?? price) && <p className="premium-soon">{tr('premium.soon')}</p>}
+            {!(picked ?? price) && (playSilent ? (
+              <div className="premium-soon" role="alert">
+                <p>{tr('premium.offline')}</p>
+                <button className="ghost" onClick={() => setReload(n => n + 1)}>{tr('premium.retry')}</button>
+              </div>
+            ) : <p className="premium-soon">{tr('premium.soon')}</p>)}
             <p className="premium-soon">{tr('premium.cp.indie')}</p>
           </>
         ) : (

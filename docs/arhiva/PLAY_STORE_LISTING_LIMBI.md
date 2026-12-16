@@ -1,5 +1,7 @@
 # Fișa Play Store: Cherrypic în DE, ES, FR, IT
 
+> **Arhivat (dec. 2026):** aplicația oferă doar română și engleză, iar editorul de stiluri a fost anulat. Fișa asta NU se mai lipește în Play Console.
+
 Texte gata de lipit în Play Console → Prezentarea în magazin → Gestionează traducerile.
 Aplicația are deja aceste patru limbi; până acum fișa exista doar în română și engleză.
 Limitele Play: nume 30 de caractere, descriere scurtă 80, descriere completă 4000.

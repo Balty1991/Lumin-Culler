@@ -30,10 +30,25 @@ const ANUAL: billing.PremiumPlan = {
 
 function mockPlay(plans: billing.PremiumPlan[], price: string | null = '19,99 lei') {
   vi.spyOn(billing, 'isBillingAvailable').mockReturnValue(true);
-  vi.spyOn(billing, 'queryPremiumPrice').mockResolvedValue(price);
+  vi.spyOn(billing, 'queryPremiumPriceAnswer').mockResolvedValue({ answered: true, price: price });
   vi.spyOn(billing, 'queryPlansAnswer').mockResolvedValue({ answered: true, plans });
   return vi.spyOn(billing, 'startSubscription').mockResolvedValue('cancelled');
 }
+
+describe('PremiumPanel — Google Play nu răspunde (raport Muse val 1, R10-2)', () => {
+  beforeEach(() => { vi.restoreAllMocks(); useStore.setState({ locale: 'ro', premiumOpen: true, premium: false } as never); });
+  it('spune că n-a putut ajunge la Play (nu „nu există plată”) și reîncearcă la cerere', async () => {
+    vi.spyOn(billing, 'isBillingAvailable').mockReturnValue(true);
+    const price = vi.spyOn(billing, 'queryPremiumPriceAnswer').mockResolvedValue({ answered: false, price: null });
+    vi.spyOn(billing, 'queryPlansAnswer').mockResolvedValue({ answered: false, plans: [] });
+    render(<PremiumPanel />);
+    expect(await screen.findByText(/Nu am putut ajunge la Google Play/)).toBeInTheDocument();
+    expect(screen.queryByText(/nu există \(încă\) o cale de plată/)).toBeNull();
+    const before = price.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    await waitFor(() => expect(price.mock.calls.length).toBeGreaterThan(before));
+  });
+});
 
 describe('PremiumPanel — alegerea planului', () => {
   beforeEach(() => {
@@ -144,12 +159,14 @@ describe('PremiumPanel — alegerea planului', () => {
     // `answered: false` — fara aceasta cale, ecranul Premium ar fi ramas fara
     // buton exact la utilizatorii care au deja aplicatia instalata.
     vi.spyOn(billing, 'isBillingAvailable').mockReturnValue(true);
-    vi.spyOn(billing, 'queryPremiumPrice').mockResolvedValue('19,99 lei');
+    vi.spyOn(billing, 'queryPremiumPriceAnswer').mockResolvedValue({ answered: true, price: '19,99 lei' });
     vi.spyOn(billing, 'queryPlansAnswer').mockResolvedValue({ answered: false, plans: [] });
     const subscribe = vi.spyOn(billing, 'startSubscription').mockResolvedValue('cancelled');
     render(<PremiumPanel />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Abonează-te — 19,99 lei' }));
+    // R15-1: condițiile de reînnoire rămân lipite de buton și în starea de rezervă.
+    expect(screen.getByText(/se reînnoiește automat cu 19,99 lei în fiecare lună/)).toBeTruthy();
     // `undefined` = "planul implicit", pe care partea nativa il rezolva la lunar.
     await waitFor(() => expect(subscribe).toHaveBeenCalledWith(undefined));
   });
