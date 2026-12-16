@@ -87,6 +87,11 @@ export async function undoAiAutoEntry(entryId: number): Promise<boolean> {
       await db.photos.update(item.id, { status: item.prev as PhotoRecord['status'] });
     }
     await db.aiJournal.put({ ...entry, undoneAt: Date.now() } as AiJournalRecord);
+    // Anularea omului contează ca dezacord în statistica categoriei (frâna pilotului, W7-1).
+    if (entry.category) {
+      const shadow = await import('./shadowMode');
+      shadow.writeShadowState(shadow.recordAutoUndone(shadow.readShadowState(), entry.category as import('./shadowMode').ShadowCategory, Date.now()));
+    }
     return true;
   } catch {
     return false;

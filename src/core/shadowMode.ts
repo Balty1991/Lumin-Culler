@@ -177,11 +177,16 @@ export interface ShadowProgress {
   agreement: number | null;
   /** Pragul umbrei din foaia de parcurs: ≥14 zile, ≥50 decizii, acord ≥95%. */
   ready: boolean;
+  /** Acordul pe ultimele 20 de verdicte (coada), null sub 10 — frâna rapidă (Muse val 6, W7-2). */
+  recentAgreement: number | null;
 }
 
 export const SHADOW_MIN_DAYS = 14;
 export const SHADOW_MIN_DECISIONS = 50;
 export const SHADOW_MIN_AGREEMENT = 95;
+/** Coada privită de frâna rapidă: 10 dezacorduri la rând după 95 de acorduri nu mai trec neobservate. */
+export const RECENT_WINDOW = 20;
+export const RECENT_AGREEMENT_FLOOR = 80;
 
 export function shadowProgress(stats: ShadowStats, now: number): ShadowProgress {
   const decisions = stats.agreed + stats.disagreed;
@@ -189,9 +194,25 @@ export function shadowProgress(stats: ShadowStats, now: number): ShadowProgress 
   const agreement = stats.recent.length >= 10
     ? Math.round((stats.recent.filter(Boolean).length / stats.recent.length) * 100)
     : null;
+  const tail = stats.recent.slice(-RECENT_WINDOW);
+  const recentAgreement = tail.length >= 10 ? Math.round((tail.filter(Boolean).length / tail.length) * 100) : null;
   return {
-    decisions, days, agreement,
+    decisions, days, agreement, recentAgreement,
     ready: days >= SHADOW_MIN_DAYS && decisions >= SHADOW_MIN_DECISIONS
       && agreement !== null && agreement >= SHADOW_MIN_AGREEMENT
+  };
+}
+
+/**
+ * Anularea unei fapte a pilotului din jurnal e un dezacord (Muse val 6, W7-1): propunerile
+ * categoriei pornite sunt consumate de autonomie înainte ca omul să le judece, deci fără asta
+ * statistica rămânea înghețată la valoarea de la activare și frâna nu se putea declanșa.
+ */
+export function recordAutoUndone(state: ShadowState, category: ShadowCategory, now: number): ShadowState {
+  const prev = state.stats[category];
+  if (!prev) return state;
+  return {
+    ...state,
+    stats: { ...state.stats, [category]: { ...prev, disagreed: prev.disagreed + 1, recent: [...prev.recent, false].slice(-100), firstVerdictAt: prev.firstVerdictAt ?? now } }
   };
 }

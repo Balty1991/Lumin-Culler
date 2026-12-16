@@ -38,7 +38,9 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today'):
   if (readAutonomy() !== 'all' || store.premiumLocked) return 0;
   // Frâna de siguranță: „decide tot” doar cât AI-ul s-a dovedit sigur pe alegerile omului.
   const safety = readSafety();
-  if (safety.rejectPrecision !== null && !safety.safe) return 0;
+  // Cădere închisă (Muse val 6, W7-3): fără precizie măsurată (sub 15 respingeri ferme), „decide tot” nu
+  // pornește — înainte trecea exact când n-aveam nicio dovadă.
+  if (!safety.safe) return 0;
   const pool = scope === 'library'
     ? store.photos.filter(p => !p.aside && p.status === 'review')
     : (groupDays(store.photos).find(d => d.start === startOfDay())?.waiting.filter(p => p.status === 'review') ?? []);

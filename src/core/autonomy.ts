@@ -38,7 +38,7 @@
 import { db, type AiJournalRecord, type PhotoRecord } from './db';
 import { recordAiActivity, type AiActivityInput } from './aiJournal';
 import {
-  readShadowState, writeShadowState, shadowProgress,
+  readShadowState, writeShadowState, shadowProgress, RECENT_AGREEMENT_FLOOR,
   type ShadowCategory, type ShadowProposal, type ShadowState
 } from './shadowMode';
 import { favoriteNativePhotosChecked } from './nativeMediaLibrary';
@@ -201,8 +201,8 @@ export async function applyAutonomousDecisions(): Promise<{ applied: number; ids
   // propuneri ar avea deschise — și faptul se scrie în jurnal.
   const active: ShadowCategory[] = [];
   for (const category of onCategories) {
-    const { agreement } = shadowProgress(shadow.stats[category], now);
-    if (agreement !== null && agreement < AUTO_AGREEMENT_FLOOR) {
+    const { agreement, recentAgreement } = shadowProgress(shadow.stats[category], now);
+    if ((agreement !== null && agreement < AUTO_AGREEMENT_FLOOR) || (recentAgreement !== null && recentAgreement < RECENT_AGREEMENT_FLOOR)) {
       writeAutonomyState({ ...readAutonomyState(), [category]: false });
       await recordAuto({ kind: 'autoOff', category });
     } else {
