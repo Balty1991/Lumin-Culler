@@ -179,7 +179,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
             {native && (
               <div className="fr-permission" aria-hidden="true">
                 <span>{tr('welcome.permission.limited')}</span>
-                <span className="recommended"><CheckIcon />{tr('welcome.permission.all')}</span>
+                <span>{tr('welcome.permission.all')}</span>
                 <span>{tr('welcome.permission.deny')}</span>
               </div>
             )}

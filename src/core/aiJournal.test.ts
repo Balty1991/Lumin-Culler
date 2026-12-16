@@ -26,6 +26,7 @@ vi.mock('./db', () => ({
       }
     },
     photos: {
+      get: async (id: string) => (photoStatuses.has(id) ? { id, status: photoStatuses.get(id) } : undefined),
       update: async (id: string, changes: { status?: string }) => {
         if (changes.status !== undefined) photoStatuses.set(id, changes.status);
         return 1;
@@ -34,7 +35,7 @@ vi.mock('./db', () => ({
   }
 }));
 
-import { aiWeekSummary, recordAiActivity, recentAiActivity, undoAiAutoEntry } from './aiJournal';
+import { aiWeekSummary, canUndoJournalEntry, recordAiActivity, recentAiActivity, undoAiAutoEntry, undoAiJournalEntry } from './aiJournal';
 
 beforeEach(() => { rows.length = 0; nextId = 1; photoStatuses.clear(); });
 
@@ -133,5 +134,70 @@ describe('aiWeekSummary', () => {
 
   it('jurnal gol: zero peste tot', () => {
     expect(aiWeekSummary([], now)).toEqual({ decisions: 0, photos: 0, series: 0, redecided: 0 });
+  });
+});
+
+describe('undoAiJournalEntry (val 9, Y3-4)', () => {
+  const last = async () => (await recentAiActivity(1))[0];
+
+  it('anulează o re-hotărâre: poza revine la starea from, intrarea e marcată, a doua anulare e imposibilă', async () => {
+    photoStatuses.set('p1', 'rejected');
+    await recordAiActivity({ kind: 'redecide', photoId: 'p1', from: 'candidate', to: 'rejected' });
+    const e = await last();
+    expect(canUndoJournalEntry(e)).toBe(true);
+    const r = await undoAiJournalEntry(e.id!);
+    expect(r).toEqual({ undone: true, restoredIds: ['p1'], skipped: 0 });
+    expect(photoStatuses.get('p1')).toBe('candidate');
+    expect((await last()).undoneAt).toBeTypeOf('number');
+    expect((await undoAiJournalEntry(e.id!)).undone).toBe(false);
+  });
+
+  it('nu anulează o re-hotărâre învechită: starea curentă nu mai e cea scrisă de faptă', async () => {
+    photoStatuses.set('p1', 'selected');
+    await recordAiActivity({ kind: 'redecide', photoId: 'p1', from: 'candidate', to: 'rejected' });
+    const e = await last();
+    const r = await undoAiJournalEntry(e.id!);
+    expect(r.undone).toBe(false);
+    expect(r.skipped).toBe(1);
+    expect(photoStatuses.get('p1')).toBe('selected');
+    expect((await last()).undoneAt).toBeUndefined();
+  });
+
+  it('anulează o serie: cadrele schimbate revin la stările anterioare, cadrul păstrat e neatins', async () => {
+    photoStatuses.set('keep', 'selected');
+    photoStatuses.set('a', 'rejected');
+    photoStatuses.set('b', 'review');
+    await recordAiActivity({ kind: 'series', photoId: 'keep', count: 3, changed: 2, seriesUndo: [
+      { id: 'a', prev: 'selected', to: 'rejected' }, { id: 'b', prev: 'candidate', to: 'review' }
+    ] });
+    const r = await undoAiJournalEntry((await last()).id!);
+    expect(r.undone).toBe(true);
+    expect(photoStatuses.get('a')).toBe('selected');
+    expect(photoStatuses.get('b')).toBe('candidate');
+    expect(photoStatuses.get('keep')).toBe('selected');
+  });
+
+  it('seriile vechi, fără seriesUndo, nu se anulează', async () => {
+    photoStatuses.set('keep', 'selected');
+    await recordAiActivity({ kind: 'series', photoId: 'keep', count: 3, changed: 2 });
+    const e = await last();
+    expect(canUndoJournalEntry(e)).toBe(false);
+    expect((await undoAiJournalEntry(e.id!)).undone).toBe(false);
+  });
+
+  it('o poză dispărută din serie nu oprește anularea celorlalte', async () => {
+    photoStatuses.set('a', 'rejected');
+    await recordAiActivity({ kind: 'series', photoId: 'keep', count: 3, changed: 2, seriesUndo: [
+      { id: 'gone', prev: 'selected', to: 'rejected' }, { id: 'a', prev: 'selected', to: 'rejected' }
+    ] });
+    const r = await undoAiJournalEntry((await last()).id!);
+    expect(r).toEqual({ undone: true, restoredIds: ['a'], skipped: 1 });
+  });
+
+  it('nu anulează faptele auto — rămân pe undoAiAutoEntry', async () => {
+    photoStatuses.set('p1', 'rejected');
+    await recordAiActivity({ kind: 'auto', count: 1, autoUndo: [{ id: 'p1', prev: 'candidate' }] });
+    expect((await undoAiJournalEntry((await last()).id!)).undone).toBe(false);
+    expect(photoStatuses.get('p1')).toBe('rejected');
   });
 });

@@ -45,4 +45,35 @@ describe('previzualizarea coșului', () => {
     fireEvent.click(await screen.findByText('Nu, stai'));
     await expect(verdict).resolves.toBe(false);
   });
+
+  it('cu always, și un lot de 3 poze deschide previzualizarea (val 9, Y3-2)', async () => {
+    const photos = Array.from({ length: 3 }, (_, i) => photo(`s${i}`));
+    useStore.setState({ photos, collections: [], setStatus: vi.fn(), locale: 'ro' } as never);
+    render(<TrashPreviewHost />);
+    let verdict: Promise<TrashVerdict> = Promise.resolve(true);
+    act(() => { verdict = passTrashGuard(photos.map(p => p.id), { always: true }); });
+    expect(await screen.findAllByRole('button', { name: 'Păstreaz-o pe asta' })).toHaveLength(3);
+    fireEvent.click(screen.getByText('Nu, stai'));
+    await expect(verdict).resolves.toBe(false);
+  });
+
+  it('fără always, un lot de 3 poze trece fără previzualizare (pragul vechi rămâne)', async () => {
+    const photos = Array.from({ length: 3 }, (_, i) => photo(`t${i}`));
+    useStore.setState({ photos, collections: [], setStatus: vi.fn(), locale: 'ro' } as never);
+    render(<TrashPreviewHost />);
+    await expect(passTrashGuard(photos.map(p => p.id))).resolves.toBe(true);
+    expect(screen.queryByText('Nu, stai')).toBeNull();
+  });
+
+  it('pozele din albume au insigna 📁 și linia de albume, iar cruțarea o scade din linie (val 9, Y3-7)', async () => {
+    const photos = [photo('m0', { personNames: ['Mama'] }), ...Array.from({ length: 10 }, (_, i) => photo(`n${i}`))];
+    useStore.setState({ photos, collections: [{ id: 'a1', name: 'Familie', createdAt: 0, memberIds: ['m0'] }], setStatus: vi.fn(async () => undefined), locale: 'ro' } as never);
+    render(<TrashPreviewHost />);
+    act(() => { void passTrashGuard(photos.map(p => p.id)); });
+    expect(await screen.findByText(/1 sunt în albumele tale\. Dacă pleacă, ies și din albume\./)).toBeTruthy();
+    const cells = screen.getAllByRole('button', { name: 'Păstreaz-o pe asta' });
+    expect(cells[0].textContent).toContain('📁');
+    fireEvent.click(cells[0]);
+    expect(screen.queryByText(/sunt în albumele tale/)).toBeNull();
+  });
 });

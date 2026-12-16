@@ -4,6 +4,8 @@ import { formatBytes, recordFreed } from '../core/freedSpace';
 import { deleteNativePhotos, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { findVideoCleanup, listGalleryVideos, saveBestVideoFrame, videoBytes, videoThumbUrl, type GalleryVideo } from '../core/nativeVideos';
 import { useStore } from '../state/store';
+import { db } from '../core/db';
+import { base64ToBlob } from '../core/base64';
 import { setLastTrash } from '../state/lastTrash';
 import { useTr } from './context';
 import { markActivation } from './paywallMoment';
@@ -156,8 +158,22 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
       onRemoved(gone.map(v => v.uri));
       recordFreed(videoBytes(gone));
       if (gone.length) markActivation('first_cleanup');
-      setLastTrash(gone.map(v => v.uri));
-      setNotice(tr('lx.videos.done', { count: gone.length, size: formatBytes(videoBytes(gone), locale) }));
+      if (gone.length) {
+        // „Șterse recent” (val 9, Y3-3): și clipurile se pot pune înapoi din aplicație, 30 de zile.
+        try {
+          const at = Date.now();
+          const thumbs = await Promise.all(gone.map(async v => {
+            const url = await videoThumbUrl(v.uri).catch(() => null);
+            const prefix = 'data:image/jpeg;base64,';
+            return url?.startsWith(prefix) ? base64ToBlob(url.slice(prefix.length), 'image/jpeg') : undefined;
+          }));
+          await db.trashed.bulkPut(gone.map((v, k) => ({ uri: v.uri, at, capturedAt: v.capturedAt, kind: 'video' as const, thumb: thumbs[k] })));
+          await db.trashed.where('at').below(at - 30 * 86_400_000).delete();
+        } catch { /* doar lista de recuperare — ștergerea a reușit oricum */ }
+      }
+      setLastTrash(gone.map(v => v.uri), 'video');
+      const done = tr('lx.videos.done', { count: gone.length, size: formatBytes(videoBytes(gone), locale) });
+      setNotice(gone.length ? done + ' ' + tr('lx.trash.restoreHint') : done);
       onClose();
     } catch {
       setNotice(tr('lx.videos.failed'));

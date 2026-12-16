@@ -35,6 +35,16 @@ export function trashKind(p: TrashPhoto): TrashKind {
   return 'other';
 }
 
+/**
+ * Pozele aflate în cel puțin un album al omului (val 9, Y3-7). Dosarul privat nu se numără:
+ * apartenența la el nu se semnalează nicăieri.
+ */
+export function inAlbumIds(collections: readonly { isPrivate?: boolean; memberIds: readonly string[] }[]): Set<string> {
+  const out = new Set<string>();
+  for (const c of collections) if (!c.isPrivate) for (const id of c.memberIds) out.add(id);
+  return out;
+}
+
 /** Are oameni în cadru (fețe văzute sau oameni numiți)? Acestea se arată primele. */
 export function hasPeople(p: TrashPhoto): boolean {
   return p.faceCount > 0 || (p.personNames?.length ?? 0) > 0;

@@ -1731,7 +1731,14 @@ export async function importFiles(
       updates.push(next);
     }
     // Jurnalul AI: seria a hotărât singură care cadru rămâne.
-    if (outcome?.changes.size) void recordAiActivity({ kind: 'series', photoId: g.bestId, count: g.memberIds.length, changed: outcome.changes.size });
+    if (outcome?.changes.size) {
+      // Ce era fiecare cadru înainte: baza anulării din jurnal (val 9, Y3-4).
+      const seriesUndo = [...outcome.changes].flatMap(([id, to]) => {
+        const prev = recordById.get(id)?.status;
+        return prev && prev !== to ? [{ id, prev, to }] : [];
+      });
+      void recordAiActivity({ kind: 'series', photoId: g.bestId, count: g.memberIds.length, changed: outcome.changes.size, seriesUndo });
+    }
   }
   const dbWrite = performance.now();
   if (updates.length) await db.photos.bulkPut(updates);
