@@ -320,7 +320,6 @@
 .fr-option-text span { font-size: 13px; color: var(--text-dim); line-height: 1.4; }
 .fr-permission { display: grid; gap: 6px; }
 .fr-permission span { padding: 11px 14px; border-radius: 12px; border: 1px solid var(--glass-border); color: var(--text-faint); font-size: 13px; display: flex; gap: 8px; align-items: center; }
-.fr-permission span.recommended { border-color: rgb(var(--accent-rgb) / 0.6); color: var(--text); background: rgb(var(--accent-rgb) / 0.08); }
 .fr-permission svg { width: 15px; height: 15px; color: var(--accent); }
 
 /* ── Antrenamentul AI (ui/TasteQuiz.tsx) ──────────────────────────────── */

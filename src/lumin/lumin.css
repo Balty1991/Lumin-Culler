@@ -2771,6 +2771,7 @@ img.lx-lqip { filter: blur(14px) saturate(1.15); transform: scale(1.12); }
 .lx-trashed-grid button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2); cursor: pointer; }
 .lx-trashed-grid button img, .lx-trashed-grid .lx-thumb-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Conturul peste poză (umbra „inset” rămânea sub imagine și nu se vedea ce ai ales). */
+.lx-trashed-grid .lx-trashed-video { position: absolute; left: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: rgb(6 7 10 / .6); color: #fff; }
 .lx-trashed-grid button.on { outline: 3px solid var(--pick, #4ade80); outline-offset: -3px; }
 .lx-trashed-grid button.on img { opacity: .82; }
 .lx-trashed-grid button i { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; background: var(--pick, #4ade80); color: #062; }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { db } from '../core/db';
-import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity, undoAiAutoEntry, type AiJournalEntry } from '../core/aiJournal';
+import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity, canUndoJournalEntry, undoAiAutoEntry, undoAiJournalEntry, type AiJournalEntry } from '../core/aiJournal';
 import { seriesPhotoIds } from '../core/journalSeries';
 import { formatRelativeTime } from '../core/relativeTime';
 import { baseLocale } from '../i18n';
@@ -51,6 +51,16 @@ export function AiJournal() {
   // intrarea rămâne în jurnal, marcată ca anulată — dovada rămâne completă.
   const onUndo = async (entry: AiJournalEntry) => {
     if (entry.id == null) return;
+    if (entry.kind === 'redecide' || entry.kind === 'series') {
+      const r = await undoAiJournalEntry(entry.id);
+      if (r.restoredIds.length) {
+        await syncPhotoStatuses(r.restoredIds);
+        setTick(t => t + 1);
+      } else {
+        useStore.getState().setNotice(tr('lx.activity.undoStale'));
+      }
+      return;
+    }
     if (await undoAiAutoEntry(entry.id)) {
       // Baza s-a schimbat sub ecran: pozele readuse trebuie să apară și în store.
       await syncPhotoStatuses((entry.autoUndo ?? []).map(u => u.id));
@@ -107,11 +117,11 @@ export function AiJournal() {
                   <span className="lx-journal-when">{when(r.at)}</span>
                 </span>
               </button>
-              {r.kind === 'auto' && (r.undoneAt
+              {r.undoneAt
                 ? <p className="lx-journal-sub">{tr('lx.activity.undone')}</p>
-                : r.autoUndo && r.autoUndo.length > 0 && (
+                : canUndoJournalEntry(r) && (
                   <button className="lx-btn ghost small" onClick={() => void onUndo(r)}>{tr('lx.activity.undo')}</button>
-                ))}
+                )}
             </Fragment>
           ))}
         </div>
