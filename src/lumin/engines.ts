@@ -221,7 +221,7 @@ export async function downloadEssentialEngines(): Promise<boolean> {
  * Restul motoarelor, în liniște, după esențiale: cele mici pe rețeaua aleasă, cele mari doar
  * pe Wi-Fi (pe date mobile vin la prima folosire). O singură trecere pe pornire.
  */
-async function onRealWifi(): Promise<boolean> {
+export async function onRealWifi(): Promise<boolean> {
   try { return !!(await ClipNative.available()).wifi; } catch { return false; }
 }
 let restStarted = false;
@@ -241,7 +241,10 @@ export async function fetchRemainingEngines(): Promise<void> {
       const { useLx } = await import('./lxStore');
       while (useLx.getState().reader || useLx.getState().workMode) await new Promise(r => setTimeout(r, 5000));
       if (!(await syncDownloadGate())) return;
-      if ((LARGE_ENGINES.has(e.id) || e.lang) && !(await onRealWifi())) continue;
+      // Doar pe Wi-Fi real, toate cele neesențiale (Muse val 2, S3-2): fereastra promite ≈90 MB,
+      // iar pe date mobile prima sesiune trăgea până la ~308 MB fără altă întrebare. Pe date
+      // mobile, omul le ia din Setări când vrea; trecerea pe Wi-Fi le aduce singură.
+      if (!(await onRealWifi())) continue;
       await downloadEngine(e.id);
     }
   } finally { restStarted = false; }

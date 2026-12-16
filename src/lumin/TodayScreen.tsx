@@ -67,6 +67,7 @@ import { TodayStories, useStories } from './TodayStories';
 import { pickDayPhoto, type DayPick } from './dayPhoto';
 import type { Day } from './days';
 import type { PhotoView } from '../state/store';
+import { FirstMinuteCard } from './FirstMinuteCard';
 
 export function TodayScreen() {
   const tr = useTr();
@@ -351,6 +352,7 @@ export function TodayScreen() {
           <BatteryHint />
         </section>
       )}
+      <FirstMinuteCard />
       {!reader && readerStopped() && readerStarted() && <ReaderStopped />}
       <SampleResultCard />
       <GuessCard />

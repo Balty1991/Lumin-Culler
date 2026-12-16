@@ -6,6 +6,7 @@ import { findVideoCleanup, listGalleryVideos, saveBestVideoFrame, videoBytes, vi
 import { useStore } from '../state/store';
 import { setLastTrash } from '../state/lastTrash';
 import { useTr } from './context';
+import { markActivation } from './paywallMoment';
 
 /**
  * lumin/VideoCleanup.tsx
@@ -154,6 +155,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
       const gone = chosen.filter(v => !r.skippedUris.includes(v.uri));
       onRemoved(gone.map(v => v.uri));
       recordFreed(videoBytes(gone));
+      if (gone.length) markActivation('first_cleanup');
       setLastTrash(gone.map(v => v.uri));
       setNotice(tr('lx.videos.done', { count: gone.length, size: formatBytes(videoBytes(gone), locale) }));
       onClose();

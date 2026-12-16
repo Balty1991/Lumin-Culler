@@ -16,6 +16,9 @@ import { BurstTidy } from './BurstTidy';
 import { PageIntro } from './PageHead';
 import { autopilotKeeps } from '../state/batchOps';
 import { TrustReport } from './TrustReport';
+import { useLx } from './lxStore';
+import { readerStarted } from './galleryReader';
+import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 
 /**
  * lumin/CleanScreen.tsx
@@ -50,6 +53,12 @@ export function CleanScreen() {
   // de dedesubt primesc ACELAȘI tablou (înainte, fiecare filtrare din JSX făcea un tablou
   // nou la fiecare randare, iar memorările din carduri porneau de la zero de fiecare dată).
   const visible = useMemo(() => photos.filter(p => !p.aside), [photos]);
+  // Galeria necitită sau în citire: „Galeria e curată” ar fi o minciună — n-am căutat încă
+  // (Muse val 2, S5-1). Pe web, fără galerie nativă, placa rămâne ca înainte.
+  const reader = useLx(s => s.reader);
+  const setTab = useLx(s => s.setTab);
+  const importing = useStore(s => !!s.progress && s.progress.phase !== 'finalizat');
+  const notRead = isNativeMediaLibraryAvailable() && (!!reader || importing || (photos.length === 0 && !readerStarted()));
 
   // Pastila plăcii mari: ecranul nu are o acțiune unică „începe curățenia"
   // (totalul de sus adună poze din mai multe unelte, fiecare cu confirmarea
@@ -66,7 +75,15 @@ export function CleanScreen() {
       {/* Redesign C+D, etapa 0 (P4): totalul eliberabil e placa mare de accent
           (.rc-tile.span.accent), cu aceleași cifre și texte ca vechiul hero.
           Pastila apare doar când e ceva de curățat și derulează la unelte. */}
-      {(sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && (
+      {notRead && sum.count === 0 ? (
+        <div className="rc-tiles">
+          <div className="rc-tile span">
+            <span className="rc-num">{tr('lx.clean.notRead')}</span>
+            <span className="rc-sub">{tr('lx.clean.notReadSub')}</span>
+            <button type="button" className="rc-pill" onClick={() => setTab('today')}>{tr('lx.clean.seeReading')}</button>
+          </div>
+        </div>
+      ) : (sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && (
         <div className="rc-tiles">
           {/* Cireașa doar când e ceva de făcut; „Galeria e curată” e o placă liniștită. */}
           <div className={sum.count > 0 ? 'rc-tile span accent' : 'rc-tile span rc-tile-calm'}>

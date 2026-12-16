@@ -130,4 +130,20 @@ describe('lanțul import → sortare → coș', () => {
       useStore.setState({ deleteRejectedPhotos: original } as never);
     }
   });
+
+  it('pâlnia: decizia omului aprinde first_sort, ștergerea aprinde first_cleanup (S10-2, S10-4)', async () => {
+    const midA = analysis('mid', { faceCount: 1, aiScore: 50, sceneType: 'portrait', sceneTags: ['person'] });
+    const rec = importedRecord('mid', midA);
+    await db.photos.bulkPut([rec]);
+    await db.analyses.bulkPut([midA]);
+    useStore.setState({ photos: [view(rec, midA)] });
+    const { readFunnel } = await import('../lumin/paywallMoment');
+    expect(readFunnel()).toEqual([]);
+    await useStore.getState().setStatus('mid', 'rejected');
+    expect(readFunnel().some(w => w.first_sort === 1)).toBe(true);
+    deleteNativePhotosMock.mockResolvedValue({ cancelled: false, skippedUris: [] });
+    const r = await useStore.getState().deleteRejectedPhotos(['mid'], { anyStatus: true });
+    expect(r.deleted).toBe(1);
+    expect(readFunnel().some(w => w.first_cleanup === 1)).toBe(true);
+  });
 });

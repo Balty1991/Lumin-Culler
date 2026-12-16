@@ -45,6 +45,9 @@ interface LxState {
   setAutoResult: (r: AutoSortResult | null) => void;
   /** Cititorul galeriei în fundal (lumin/galleryReader.ts); null = nu rulează. */
   reader: { done: number; total: number; paused?: 'battery' | 'import' | 'training' | 'charging'; fast?: boolean } | null;
+  /** Copiile identice găsite până acum în citirea galeriei (cifra din primul minut). */
+  wow: import('../core/quickDuplicateScan').QuickScanResult | null;
+  setWow: (w: import('../core/quickDuplicateScan').QuickScanResult | null) => void;
   setReader: (r: { done: number; total: number; paused?: 'battery' | 'import' | 'training' | 'charging'; fast?: boolean } | null) => void;
   /** „Am citit toată galeria”, arătat o dată pe Azi. */
   readerResult: { total: number; kept: number; waiting: number } | null;
@@ -89,6 +92,8 @@ export const useLx = create<LxState>((set, get) => ({
   autoResult: null,
   setAutoResult: r => set({ autoResult: r }),
   reader: null,
+  wow: null,
+  setWow: wow => set({ wow }),
   // „fast” se păstrează între actualizările de progres; se schimbă doar când e dat explicit.
   setReader: r => set(s => ({ reader: r && r.fast === undefined && s.reader?.fast && !r.paused ? { ...r, fast: true } : r })),
   readerResult: null,

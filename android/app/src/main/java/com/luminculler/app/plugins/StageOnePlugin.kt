@@ -16,7 +16,12 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -38,11 +43,60 @@ class StageOnePlugin : Plugin() {
     // Două fire, cu prioritate de fundal: un fir Java nou pornește cu prioritatea normală
     // (nu o moștenește pe a executorului), iar 4 fire la egalitate cu firul care desenează
     // țineau ecranul ocupat la fiecare 8 poze (auditul de performanță).
-    private val pool = Executors.newFixedThreadPool(2) { runnable ->
+    @Volatile private var pool: ExecutorService = newPool()
+
+    private fun newPool(): ExecutorService = Executors.newFixedThreadPool(2) { runnable ->
         Thread({
             if (!AnalysisPriority.plina) android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
             runnable.run()
         }, "Lumin-StageOne-batch").apply { isDaemon = true }
+    }
+
+    // O poză al cărei decodor nativ nu se mai întoarce (raportul Muse val 2, S8-1) ținea pe
+    // loc lotul întreg și, cu pool-ul de 2 fire ocupat, toate loturile de după. Acum fiecare
+    // poză are un plafon; la expirare poza e ținută minte (cererile următoare pentru ea pică
+    // imediat) și pool-ul blocat e înlocuit cu unul nou.
+    private val poisoned: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private fun replacePool(stuck: ExecutorService) {
+        synchronized(this) {
+            if (pool === stuck) {
+                pool = newPool()
+                // Sarcinile care n-au apucat să pornească sunt anulate explicit: altfel
+                // get() pe ele ar aștepta la nesfârșit după un pool oprit.
+                stuck.shutdownNow().forEach { (it as? Future<*>)?.cancel(false) }
+            }
+        }
+    }
+
+    /** Momentul în care a pornit efectiv fiecare poză (nu cel în care a intrat în coadă). */
+    private val startedAt = ConcurrentHashMap<String, Long>()
+
+    private fun submitFingerprint(owner: ExecutorService, raw: String): Future<JSObject> =
+        owner.submit<JSObject> {
+            startedAt[raw] = System.nanoTime()
+            try { fingerprintUri(Uri.parse(raw)) } finally { startedAt.remove(raw) }
+        }
+
+    /**
+     * Amprenta unei poze cu plafon de timp, socotit de când a pornit decodarea ei: pe un
+     * telefon lent, o poză care așteaptă la coadă după altele nu e o poză blocată.
+     * Aruncă la eșec sau la expirare.
+     */
+    private fun fingerprintBounded(raw: String, task: Future<JSObject>, owner: ExecutorService): JSObject {
+        val limitNs = TimeUnit.SECONDS.toNanos(PER_PHOTO_TIMEOUT_S)
+        while (true) {
+            try {
+                return task.get(1, TimeUnit.SECONDS)
+            } catch (_: TimeoutException) {
+                val started = startedAt[raw] ?: continue
+                if (System.nanoTime() - started < limitNs) continue
+                task.cancel(true)
+                poisoned.add(raw)
+                replacePool(owner)
+                throw IllegalStateException("Poza a blocat decodarea: $raw")
+            }
+        }
     }
 
     override fun handleOnDestroy() {
@@ -58,8 +112,14 @@ class StageOnePlugin : Plugin() {
             call.reject("imageUri lipsește")
             return
         }
+        if (raw in poisoned) {
+            call.reject("Poza a blocat decodarea mai devreme")
+            return
+        }
         executor.ruleaza(call, "Stage one failed") {
-            call.resolve(fingerprintUri(Uri.parse(raw)))
+            val owner = pool
+            val task = submitFingerprint(owner, raw)
+            call.resolve(fingerprintBounded(raw, task, owner))
         }
     }
 
@@ -76,9 +136,27 @@ class StageOnePlugin : Plugin() {
             if (value.isNotBlank()) uris.add(value)
         }
         executor.ruleaza(call, "Stage one batch failed") {
-            val tasks = uris.map { raw -> pool.submit<JSObject> { fingerprintUri(Uri.parse(raw)) } }
+            // O poză care pică sau expiră lasă un element gol (fără dHash): partea TS o
+            // reîncearcă singură, pe drumul per poză, iar restul lotului intră normal.
+            var owner = pool
+            val tasks = uris.map { raw -> if (raw in poisoned) null else submitFingerprint(owner, raw) }.toMutableList()
             val items = JSArray()
-            for (task in tasks) items.put(task.get())
+            for (i in uris.indices) {
+                var task = tasks[i]
+                if (task != null && task.isCancelled && uris[i] !in poisoned) {
+                    // Pool-ul vechi a fost înlocuit după o expirare: poza n-a apucat să ruleze.
+                    owner = pool
+                    task = submitFingerprint(owner, uris[i])
+                    tasks[i] = task
+                }
+                val item = try {
+                    if (task == null) JSObject() else fingerprintBounded(uris[i], task, owner)
+                } catch (_: Exception) {
+                    JSObject()
+                }
+                if (owner !== pool) owner = pool
+                items.put(item)
+            }
             call.resolve(JSObject().apply { put("items", items) })
         }
     }
@@ -328,6 +406,8 @@ class StageOnePlugin : Plugin() {
 
     companion object {
         private const val PREVIEW_MAX = 480
+        /** Același plafon ca decodarea din JS (DECODE_TIMEOUT_MS). */
+        private const val PER_PHOTO_TIMEOUT_S = 30L
         // 384, nu 256: pe ecranele dese o dală are nevoie de ~300–600 px, iar miniatura mică
         // se vedea moale până venea varianta clară (raportat: „poze neclarificate”).
         private const val THUMB_MAX = 384

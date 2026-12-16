@@ -78,3 +78,14 @@ describe('quickDuplicateScan', () => {
     expect(r.wastedBytes).toBe(1_000_000 + 2 * 2_000_000);
   });
 });
+
+import { createQuickScanAccumulator } from './quickDuplicateScan';
+describe('acumulatorul peste pachete (Muse val 2, S4-2)', () => {
+  it('găsește copia comună a două pachete fără copii interne', async () => {
+    const acc = createQuickScanAccumulator();
+    expect(await acc.add([f('a.jpg', 5000, 'X'), f('b.jpg', 6000, 'Y')])).toEqual(EMPTY_SCAN);
+    const r = await acc.add([f('c.jpg', 7000, 'Z'), f('copie-a.jpg', 5000, 'X')]);
+    expect(r).toEqual({ duplicates: 1, wastedBytes: 5000, groups: 1 });
+    expect(acc.total()).toEqual(r);
+  });
+});

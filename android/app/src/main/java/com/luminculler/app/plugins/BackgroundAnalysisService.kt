@@ -67,9 +67,12 @@ class BackgroundAnalysisService : Service() {
          * inseamna ~82 de minute), si mult sub "am ramas fara baterie".
          */
         private const val WAKE_LOCK_MAX_MS = 3L * 60L * 60L * 1000L
+        private const val RENEW_EVERY_MS = 5L * 60L * 1000L
     }
 
     private var wakeLock: PowerManager.WakeLock? = null
+    private var lastRenewAt = 0L
+    private var lastDone = -1
     private var stopLabel: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -117,7 +120,16 @@ class BackgroundAnalysisService : Service() {
                 setReferenceCounted(false)
                 runCatching { acquire(WAKE_LOCK_MAX_MS) }
             }
+            lastRenewAt = System.currentTimeMillis()
+        } else if (done != lastDone && System.currentTimeMillis() - lastRenewAt >= RENEW_EVERY_MS) {
+            // Citirea avansează: plafonul de 3 ore se socotește de la ultimul progres, nu de la
+            // pornire. O galerie de 20.000 de poze cere ~8 ore; lacătul expira la ora 3 și citirea
+            // se oprea tăcut, cu ecranul stins (raportul Muse val 2, S7-1). Un import blocat, fără
+            // progres, tot pierde lacătul după 3 ore.
+            runCatching { wakeLock?.acquire(WAKE_LOCK_MAX_MS) }
+            lastRenewAt = System.currentTimeMillis()
         }
+        lastDone = done
     }
 
     private fun opresteTot() {
