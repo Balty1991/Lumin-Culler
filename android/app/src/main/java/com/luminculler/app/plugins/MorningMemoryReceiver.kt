@@ -109,9 +109,14 @@ class MorningMemoryReceiver : BroadcastReceiver() {
         val texts = runCatching { JSONObject(prefs.getString("texts", "{}")!!) }.getOrDefault(JSONObject())
         val picks = runCatching { JSONObject(prefs.getString("picks", "{}")!!) }.getOrDefault(JSONObject())
         val today = picks.optJSONObject(dayKey(Calendar.getInstance()))
-        val (uri, years) = if (today != null) today.optString("uri") to today.optInt("years", 1)
-            else fallbackPick(context) ?: return
+        // Fără o alegere a aplicației pentru ziua asta, notificarea tace (Muse val 5, V4-3): rezerva
+        // nativă lua prima poză a zilei din telefon (o captură, un bon, o poză respinsă).
+        if (today == null) return
+        val uri = today.optString("uri")
+        val years = today.optInt("years", 1)
         if (uri.isEmpty()) return
+        // O singură chemare pe zi (V2-1): amintirea cedează locul capsulei, probei și serii.
+        if (!NotificationDay.memoryAllowed(context)) return
 
         val title = (if (years == 1) texts.optString("title1", "1 year ago today") else texts.optString("titleN", "{years} years ago today"))
             .replace("{years}", years.toString())
@@ -141,5 +146,6 @@ class MorningMemoryReceiver : BroadcastReceiver() {
         // Ce poză a arătat notificarea: „Trimite” trimite exact poza asta.
         prefs.edit().putString("shown", uri).apply()
         runCatching { manager.notify(NOTIFICATION_ID, builder.build()) }
+        NotificationDay.take(context, "memory")
     }
 }

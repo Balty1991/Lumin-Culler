@@ -105,3 +105,18 @@ describe('buildEvents', () => {
     expect(trips[0].title).toContain('feb');
   });
 });
+
+import { onThisDay as otd } from './momentAlbums';
+import { setPersonHidden } from './hiddenPeople';
+describe('amintirile respectă omul (Muse val 5, V4-1/V4-2)', () => {
+  const now = new Date(2026, 11, 16, 12).getTime();
+  const at = new Date(2025, 11, 16, 12).getTime();
+  const ph = (id: string, o: Record<string, unknown> = {}) => ({ id, capturedAt: at, status: 'selected', aiScore: 50, personNames: [] as string[], ...o });
+  it('fără poze respinse și fără oamenii ascunși', () => {
+    localStorage.clear();
+    setPersonHidden('Ex', true);
+    const r = otd([ph('a'), ph('b', { status: 'rejected' }), ph('c', { personNames: ['Ex'] })], now);
+    expect(r[0].photos.map(p => p.id)).toEqual(['a']);
+    setPersonHidden('Ex', false);
+  });
+});
