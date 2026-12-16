@@ -4,6 +4,15 @@
  * content://. Fișierul original nu trece puntea Capacitor.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { withTimeout } from './workerPool';
+
+/**
+ * Plafoanele etapei 1 (raportul Muse val 2, S8-1). Partea nativă are propriul plafon
+ * de 30 s pe poză; aici e plasa de deasupra, pentru cazul în care puntea însăși nu
+ * mai răspunde. Lotul primește timp după mărime: pozele lui rulează pe 2 fire.
+ */
+export const SINGLE_TIMEOUT_MS = 35_000;
+export function batchTimeoutMs(count: number): number { return 35_000 + count * 3_000; }
 
 export interface StageOneNativeResult {
   dHash: string;
@@ -34,7 +43,7 @@ export async function fingerprintUri(imageUri: string): Promise<StageOneNativeRe
   if (!isStageOneAvailable()) {
     throw new Error('Etapa 1 nativă există doar în aplicația Android.');
   }
-  return StageOneNative.fingerprint({ imageUri });
+  return withTimeout(StageOneNative.fingerprint({ imageUri }), SINGLE_TIMEOUT_MS, 'Amprenta pozei a durat prea mult.');
 }
 
 /** Mai multe poze, decodate în paralel pe telefon. Nu trece prin 1280 px. */
@@ -42,7 +51,7 @@ export async function fingerprintBatch(imageUris: string[]): Promise<StageOneNat
   if (!isStageOneAvailable()) {
     throw new Error('Etapa 1 nativă există doar în aplicația Android.');
   }
-  const result = await StageOneNative.fingerprintBatch({ imageUris });
+  const result = await withTimeout(StageOneNative.fingerprintBatch({ imageUris }), batchTimeoutMs(imageUris.length), 'Amprenta lotului a durat prea mult.');
   return result.items ?? [];
 }
 

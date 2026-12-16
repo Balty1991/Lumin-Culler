@@ -81,7 +81,8 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     void engines.fetchRemainingEngines();
     engines.wireEngineRetry();
     // Rețeaua a fost verificată deja; prepare() nu mai are voie să refuze Wi-Fi-ul real.
-    await downloadModels(true);
+    // Pe date mobile, doar ce e deja pe telefon: căutarea (136 MB) vine pe Wi-Fi (S3-2).
+    await downloadModels(await engines.onRealWifi());
     if (!getModelsState().visionReady && !(await prepareClip(true))) return;
     // Lista se reface până nu mai rămâne nimic: pozele citite DUPĂ ce trecerea a pornit (citirea
     // galeriei merge în paralel) rămâneau fără CLIP, iar cardul arăta „Gata” (raportat: „fără CLIP”

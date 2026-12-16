@@ -105,3 +105,46 @@ export async function quickDuplicateScan(files: ScannableFile[]): Promise<QuickS
 
   return { duplicates, wastedBytes, groups };
 }
+
+/**
+ * Varianta cu memorie, pentru citirea galeriei pe pachete (raportul Muse val 2, S4-2).
+ *
+ * Cititorul cheamă importul separat pentru fiecare pachet de 8–64 de poze, iar
+ * scanarea de mai sus vedea doar pachetul curent: cifra afișată era a ultimelor
+ * câteva poze, iar copiile dintre pachete nu existau pentru ea. Acumulatorul ține
+ * minte, pentru fiecare fișier văzut, doar mărimea și amprenta feliilor (un șir
+ * scurt) — nu și fișierul, ca memoria să nu crească cu octeții pozelor.
+ */
+export interface QuickScanAccumulator {
+  add(files: ScannableFile[]): Promise<QuickScanResult>;
+  total(): QuickScanResult;
+}
+
+export function createQuickScanAccumulator(): QuickScanAccumulator {
+  const counts = new Map<string, { size: number; count: number }>();
+  const summarize = (): QuickScanResult => {
+    let duplicates = 0, wastedBytes = 0, groups = 0;
+    for (const { size, count } of counts.values()) {
+      if (count < 2) continue;
+      groups++;
+      duplicates += count - 1;
+      wastedBytes += size * (count - 1);
+    }
+    return { duplicates, wastedBytes, groups };
+  };
+  return {
+    async add(files) {
+      if (typeof crypto === 'undefined' || !crypto.subtle) return summarize();
+      for (const f of files) {
+        if (!f.size) continue;
+        const digest = await sampleDigest(f);
+        if (!digest) continue;
+        const key = `${f.size}:${digest}`;
+        const prev = counts.get(key);
+        if (prev) prev.count++; else counts.set(key, { size: f.size, count: 1 });
+      }
+      return summarize();
+    },
+    total: summarize
+  };
+}

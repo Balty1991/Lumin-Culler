@@ -66,6 +66,7 @@ import { openTasteQuiz } from '../state/tasteQuiz';
 import { TodayStories, useStories } from './TodayStories';
 import { beautyScore } from './beauty';
 import { coverable } from './coverable';
+import { FirstMinuteCard } from './FirstMinuteCard';
 
 export function TodayScreen() {
   const tr = useTr();
@@ -310,6 +311,7 @@ export function TodayScreen() {
           <BatteryHint />
         </section>
       )}
+      <FirstMinuteCard />
       {!reader && readerStopped() && readerStarted() && <ReaderStopped />}
       <SampleResultCard />
       <GuessCard />

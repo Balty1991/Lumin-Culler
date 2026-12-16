@@ -257,6 +257,9 @@ export interface GalleryReadResult {
  */
 const READ_CONCURRENCY = 8;
 
+/** Cât poate dura citirea unui singur fișier din galerie înainte să fie sărit. */
+export const FILE_READ_TIMEOUT_MS = 30_000;
+
 /** Poze ilizibile individual sunt ignorate, nu opresc tot lotul. */
 async function toFiles(
   raw: { uri: string; name: string; capturedAt: number }[],
@@ -273,8 +276,17 @@ async function toFiles(
         if (i >= raw.length) break;
         const p = raw[i];
         try {
-          const response = await fetch(Capacitor.convertFileSrc(p.uri));
-          const blob = await response.blob();
+          // Plafon pe fiecare fișier (Muse val 2, S8-1): un fetch care nu se mai
+          // întoarce ținea pe loc toată citirea, fără mesaj.
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), FILE_READ_TIMEOUT_MS);
+          let blob: Blob;
+          try {
+            const response = await fetch(Capacitor.convertFileSrc(p.uri), { signal: ctrl.signal });
+            blob = await response.blob();
+          } finally {
+            clearTimeout(timer);
+          }
           photos.push({ uri: p.uri, name: p.name, capturedAt: p.capturedAt, file: new File([blob], p.name, { type: blob.type, ...(p.capturedAt > 0 ? { lastModified: p.capturedAt } : {}) }) });
         } catch (err) {
           console.warn('Poza ilizibila, ignorata:', err);
