@@ -99,7 +99,11 @@ function eyesRatio(c: GroupCandidate): number {
 
 function fixedScore(c: GroupCandidate): number {
   const eyes = eyesRatio(c);
-  const exposureBalance = 1 - Math.abs(c.exposure - 50) / 50;
+  // Contra-lumină (val 9, C1): cu scena luminoasă (brightLevel ≥ 60), fața întunecată e alegere, nu
+  // defect — deficitul sub 50 contează pe jumătate. Excesul peste 50 rămâne întreg.
+  const deficit = Math.max(0, 50 - c.exposure);
+  const backlit = (c.brightLevel ?? 0) >= 60 ? deficit / 2 : 0;
+  const exposureBalance = 1 - (Math.abs(c.exposure - 50) - backlit) / 50;
   // Expresia: zambet + ochi deschisi, minus momentele prinse la mijlocul
   // vorbirii. Scaderea, nu media: o expresie stanjenitoare e un DEFECT al
   // cadrului, nu inca o calitate care se mediaza cu celelalte — un cadru cu
