@@ -104,14 +104,15 @@ export function readFunnel(): FunnelWeek[] {
   }
 }
 
-function countFunnel(event: PaywallEvent, now: number): void {
+function countFunnel(event: PaywallEvent, now: number): boolean {
   try {
     const raw = JSON.parse(localStorage.getItem(FUNNEL_KEY) ?? '{}') as Record<string, Partial<Record<PaywallEvent, number>>>;
     const w = isoWeek(now);
     raw[w] = { ...raw[w], [event]: (raw[w]?.[event] ?? 0) + 1 };
     const keep = Object.keys(raw).sort().slice(-MAX_WEEKS);
     localStorage.setItem(FUNNEL_KEY, JSON.stringify(Object.fromEntries(keep.map(k => [k, raw[k]]))));
-  } catch { /* fără stocare */ }
+    return true;
+  } catch { return false; }
 }
 
 export type ActivationEvent = 'first_import' | 'first_sort' | 'first_cleanup';
@@ -126,11 +127,13 @@ export function markActivation(event: ActivationEvent, now = Date.now()): void {
   const flag = `cp.act.${event}`;
   try {
     if (localStorage.getItem(flag)) return;
-    localStorage.setItem(flag, '1');
   } catch {
     return;
   }
-  countFunnel(event, now);
+  // Întâi numărătoarea, apoi steagul (Muse val 2, S10-7): o numărătoare picată (cota
+  // plină) lăsa steagul pus, iar evenimentul se pierdea definitiv.
+  if (!countFunnel(event, now)) return;
+  try { localStorage.setItem(flag, '1'); } catch { /* fără stocare */ }
 }
 
 /** Rezumatul de trimis (opțional): doar numărători pe săptămână, nimic despre poze sau om. */

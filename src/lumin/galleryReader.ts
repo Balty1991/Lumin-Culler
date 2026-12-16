@@ -11,6 +11,7 @@ import { autoNameFaces, canEmbedFaces, embedMissingFaces } from './faceIdentity'
 import { holdRejectsUntilTrained, holdUntilLearned, keepBestOfDays, protectNamedPeople, trainedEnough } from './trainingGate';
 import { readTasteQuizDone } from '../state/tasteQuiz';
 import { holdBackgroundAnalysis, releaseBackgroundAnalysis, updateHeldBackground } from '../core/backgroundAnalysis';
+import { createQuickScanAccumulator } from '../core/quickDuplicateScan';
 
 /**
  * lumin/galleryReader.ts
@@ -148,6 +149,38 @@ function writeSkipped(uris: string[]): void {
   try { localStorage.setItem(SKIPPED_KEY, JSON.stringify([...new Set(uris)].slice(-5000))); } catch { /* fără stocare */ }
 }
 
+/**
+ * Jurnalul încercărilor eșuate, scris după fiecare pachet (raportul Muse val 2, S8-3).
+ * Lista de sărite se scria doar la capătul unei citiri complete: o citire întreruptă
+ * (oprită de sistem, sau agățată) relua la fiecare pornire aceleași poze stricate.
+ * Acum o poză care n-a intrat de două ori e sărită; butonul omului o reîncearcă.
+ */
+const ATTEMPTS_KEY = 'lumin-gallery-read-attempts.v1';
+export const MAX_FAILED_ATTEMPTS = 2;
+function readAttempts(): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem(ATTEMPTS_KEY) ?? '{}') as Record<string, number>; } catch { return {}; }
+}
+/** Notează pozele din pachet care n-au intrat; întoarce cele care au atins pragul. */
+export function noteChunkOutcome(chunkUris: string[], known: Set<string>): string[] {
+  const attempts = readAttempts();
+  const exhausted: string[] = [];
+  for (const uri of chunkUris) {
+    if (known.has(uri)) { delete attempts[uri]; continue; }
+    const n = (attempts[uri] ?? 0) + 1;
+    attempts[uri] = n;
+    if (n >= MAX_FAILED_ATTEMPTS) exhausted.push(uri);
+  }
+  const keys = Object.keys(attempts);
+  // Plafon, ca jurnalul să nu crească la nesfârșit.
+  if (keys.length > 5000) for (const k of keys.slice(0, keys.length - 5000)) delete attempts[k];
+  try { localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts)); } catch { /* fără stocare */ }
+  if (exhausted.length) {
+    const prev = (() => { try { return JSON.parse(localStorage.getItem(SKIPPED_KEY) ?? '[]') as string[]; } catch { return []; } })();
+    writeSkipped([...prev, ...exhausted]);
+  }
+  return exhausted;
+}
+
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 interface BatteryLike { level: number; charging: boolean }
@@ -207,7 +240,24 @@ export function lastReaderBlock(): ReaderBlock { return readerBlock; }
 let readerStage = '';
 export function lastReaderStage(): string { return readerStage; }
 
+/**
+ * Ultimul semn de viață al citirii. Butonul „Pornește citirea” de pe ecranul „Durează mai
+ * mult decât de obicei” era mort cât prima încercare stătea agățată (Muse val 2, S8-2):
+ * acum, cerut de om și fără progres de un minut, citirea veche e lăsată deoparte
+ * (generația ei expiră, iar ea iese la primul pas) și pornește una nouă.
+ */
+let lastAliveAt = 0;
+let generation = 0;
+export const STALE_READER_MS = 60_000;
+function alive(): void { lastAliveAt = Date.now(); }
+
 export async function readWholeGallery(byUser = false): Promise<void> {
+  if (running && byUser && Date.now() - lastAliveAt > STALE_READER_MS) {
+    generation++;
+    running = false;
+    void releaseBackgroundAnalysis();
+    useStore.getState().cancelImport();
+  }
   readerStage = running ? 'deja pornită' : 'start';
   if (running || !isNativeMediaLibraryAvailable()) return;
   // Modelele de analiză se încarcă în paralel cu verificarea motoarelor și lista galeriei:
@@ -216,7 +266,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   // Cerut de om: se reîncearcă și pozele sărite data trecută.
   if (byUser) allowGalleryPrompt();
   readerBlock = null;
-  if (byUser) { try { localStorage.removeItem(STOPPED_KEY); localStorage.removeItem(SKIPPED_KEY); localStorage.setItem(STARTED_KEY, '1'); } catch { /* fără stocare */ } }
+  if (byUser) { try { localStorage.removeItem(STOPPED_KEY); localStorage.removeItem(SKIPPED_KEY); localStorage.removeItem(ATTEMPTS_KEY); localStorage.setItem(STARTED_KEY, '1'); } catch { /* fără stocare */ } }
   else if (readerStopped() || !readerStarted()) { readerBlock = 'stopped'; return; }
   // După prima privire, restul galeriei pornește doar la cererea omului.
   if (!byUser && sampleDone() && !fullReadAccepted()) { readerBlock = 'stopped'; return; }
@@ -233,6 +283,8 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   }
   if (running) return;
   running = true;
+  const myGeneration = ++generation;
+  alive();
   stopRequested = false;
   let holding = false;
   // Cât citește în fundal, analiza lasă loc ecranului (vezi AnalysisPool.setGentle).
@@ -269,6 +321,9 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     // Câteva poze (ex. una salvată din editor) se citesc fără notificare: raportat
     // „a apărut 0 din o poză citite, deși nu era nimic”.
     if (missing.length >= 5) { await holdBackgroundAnalysis(all, bgText(0)); holding = true; }
+    // Cifra din primul minut: copiile identice, adunate peste toate pachetele (S4-1/S4-2).
+    const wowScan = createQuickScanAccumulator();
+    useLx.getState().setWow(null);
     let done = 0;
     let lastNotified = 0;
     let recentAnnounced = false;
@@ -286,7 +341,8 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       // 64, bara stătea la 0% și la 69% cât se pregătea tot pachetul, raportat cu video).
       size = chunkSizeAt(i, sampling || useLx.getState().workMode ? 16 : CHUNK);
       // Așteaptă: alt import, aplicația în spate, bateria slabă.
-      if (stopRequested) break;
+      if (stopRequested || generation !== myGeneration) break;
+      alive();
       // Nu mai așteaptă cât aplicația e în spate: serviciul din fundal (cu notificarea
       // lui) ține analiza pornită, cât îi permite telefonul — vezi Setări → Lucru în fundal.
       // Editorul deschis: pachetul următor așteaptă, ca tragerea de reglaje să rămână fluidă.
@@ -324,6 +380,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       useLx.getState().setReader({ done: base + done, total: all, fast });
       const files = await jankSpan('citire-fisiere', () => readPhotoFiles(missing.slice(i, i + size)));
       if (files.length) {
+        try { useLx.getState().setWow(await wowScan.add(files.map(f => f.file))); } catch { /* doar o cifră în plus */ }
         const notice = useStore.getState().notice;
         // Bara urcă poză cu poză, nu din 24 în 24: altfel pare blocată.
         const chunkStart = i;
@@ -331,6 +388,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
           const p = s.progress;
           if (p && p.total > 0 && p.phase !== 'finalizat') {
             const d = Math.min(missing.length, chunkStart + Math.round((p.done / p.total) * files.length));
+            alive();
             useLx.getState().setReader({ done: base + d, total: all });
             // Notificarea urmează cifra din aplicație (raportat: 985 în aplicație, 936 în notificare),
             // cel mult o dată la 2 s, ca să nu încarce telefonul.
@@ -357,6 +415,11 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         // Cine are nume nu e scos de AI singur (vezi trainingGate.protectNamedPeople).
         if (momentsNow) { await protectNamedPeople().catch(() => 0); await keepBestOfDays().catch(() => 0); }
       }
+      if (generation !== myGeneration) return;
+      {
+        const knownNow = new Set(useStore.getState().photos.map(p => p.mediaUri).filter(Boolean) as string[]);
+        noteChunkOutcome(missing.slice(i, i + size).map(p => p.uri), knownNow);
+      }
       done = Math.min(missing.length, i + size);
       // Ultimele 3 luni sunt gata (primele citite): omul află că le poate folosi deja.
       const recentEdge = Date.now() - 90 * 86_400_000;
@@ -364,6 +427,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         recentAnnounced = true;
         useStore.getState().setNotice(t(useStore.getState().locale, 'lx.reader.recentDone', { left: missing.length - done }));
       }
+      alive();
       useLx.getState().setReader({ done: base + done, total: all });
       if (holding) void updateHeldBackground(base + done, all, bgText(done));
       // Primele ~40 de poze sunt gata: pauză, ca omul să-l antreneze pe ele înainte de
@@ -389,6 +453,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       if (document.visibilityState === 'visible') await sleep(800);
     }
 
+    if (generation !== myGeneration) return;
     if (stopRequested) { void useStore.getState().applyMoments().catch(() => {}); return; } // oprit de om: fără rezumat
     // Pozele citite care tot n-au intrat (aceeași poză deja în Cherrypic sub alt fișier,
     // un fișier stricat): ținute minte, altfel se recitesc la fiecare revenire în aplicație
@@ -433,13 +498,16 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   } catch {
     // o citire eșuată nu oprește aplicația; data viitoare reia de unde a rămas
   } finally {
-    if (holding) void releaseBackgroundAnalysis();
-    analysisPool.setGentle(false);
-    analysisPool.setBackground(false);
-    analysisPool.setFocus(false);
-    useLx.getState().setSampling(false);
-    running = false;
-    useLx.getState().setReader(null);
+    // O citire lăsată deoparte (S8-2) nu strică starea celei care a preluat.
+    if (generation === myGeneration) {
+      if (holding) void releaseBackgroundAnalysis();
+      analysisPool.setGentle(false);
+      analysisPool.setBackground(false);
+      analysisPool.setFocus(false);
+      useLx.getState().setSampling(false);
+      running = false;
+      useLx.getState().setReader(null);
+    }
   }
 }
 

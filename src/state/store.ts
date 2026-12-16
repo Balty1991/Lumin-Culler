@@ -3393,6 +3393,9 @@ export const useStore = create<AppState>((set, get) => ({
         progress: null,
         notice: t(get().locale, 'store.import.failed', { error: err instanceof Error ? err.message : String(err) })
       });
+      // Pozele scrise înainte de eroare au intrat în bibliotecă: pentru pâlnie, primul
+      // import a avut loc (Muse val 2, S10-1).
+      try { if ((await db.photos.count()) > 0) markActivation('first_import'); } catch { /* bază indisponibilă */ }
       return;
     } finally {
       // flush necesar pe ORICE cale de iesire (succes, eroare, anulare) — altfel
@@ -3609,6 +3612,10 @@ export const useStore = create<AppState>((set, get) => ({
     if (isRealChange) {
       vibrate(status === 'selected' ? 14 : status === 'candidate' ? [10, 30, 10] : [12, 40, 12]);
     }
+    // Prima decizie a omului, pe orice suprafață (cardul de sortare, vizualizatorul,
+    // gemenele): setStatus e doar a omului, AI-ul și autonomia nu trec pe aici
+    // (Muse val 2, S10-2/S10-3).
+    if (isRealChange && (status === 'selected' || status === 'rejected')) markActivation('first_sort');
     // `aiDecided: false` — de aici incolo eticheta e A OMULUI, si nicio
     // operatie automata (severitate, re-scorare) n-o mai atinge. Vezi
     // core/aiDecision.ts.
@@ -4472,6 +4479,9 @@ export const useStore = create<AppState>((set, get) => ({
       multiSelectIds: new Set([...state.multiSelectIds].filter(id => !idSet.has(id))),
       notice: deletedNotice + skippedNotice + favNotice
     }));
+    // Chiuveta comună a ștergerilor (coșul, rândul „pe lună”, vizualizatorul): prima
+    // curățenie se numără oricare ar fi drumul (Muse val 2, S10-4).
+    if (ids.length > 0) markActivation('first_cleanup');
     return { deleted: ids.length, skipped: totalSkipped, cancelled: false };
   },
 

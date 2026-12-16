@@ -16,6 +16,9 @@ import { BurstTidy } from './BurstTidy';
 import { PageIntro } from './PageHead';
 import { autopilotKeeps } from '../state/batchOps';
 import { TrustReport } from './TrustReport';
+import { useLx } from './lxStore';
+import { readerStarted } from './galleryReader';
+import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 
 /**
  * lumin/CleanScreen.tsx
@@ -47,12 +50,24 @@ export function CleanScreen() {
   // de dedesubt primesc ACELAȘI tablou (înainte, fiecare filtrare din JSX făcea un tablou
   // nou la fiecare randare, iar memorările din carduri porneau de la zero de fiecare dată).
   const visible = useMemo(() => photos.filter(p => !p.aside), [photos]);
+  // Galeria necitită sau în citire: „Galeria e curată” ar fi o minciună — n-am căutat încă
+  // (Muse val 2, S5-1). Pe web, fără galerie nativă, placa rămâne ca înainte.
+  const reader = useLx(s => s.reader);
+  const setTab = useLx(s => s.setTab);
+  const importing = useStore(s => !!s.progress && s.progress.phase !== 'finalizat');
+  const notRead = isNativeMediaLibraryAvailable() && (!!reader || importing || (photos.length === 0 && !readerStarted()));
 
   return (
     <div className="lx-screen lx-clean">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.clean.title')}</h1></header>
       <PageIntro textKey="lx.page.clean.sub" />
-      {(sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && <section className="lx-clean-hero">
+      {notRead && sum.count === 0 ? (
+        <section className="lx-clean-hero">
+          <b>{tr('lx.clean.notRead')}</b>
+          <span>{tr('lx.clean.notReadSub')}</span>
+          <button type="button" className="btn-accent" onClick={() => setTab('today')}>{tr('lx.clean.seeReading')}</button>
+        </section>
+      ) : (sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && <section className="lx-clean-hero">
         {sum.count > 0 && <span className="lx-eyebrow">{tr('lx.clean.heroEyebrow')}</span>}
         {sum.count > 0 ? (
           <>

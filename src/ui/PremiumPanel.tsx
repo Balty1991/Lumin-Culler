@@ -150,6 +150,9 @@ export function PremiumPanel() {
    * poarta ramasa dintr-o stare veche — atunci e tot calea corecta inainte.
    */
   const resume = premium ? resumeFor(premiumReason) : null;
+  // Toate cele patru căi de închidere (X, fundal, Escape, „Nu acum”) se numără ca respingere
+  // a ofertei; înainte, X-ul și fundalul nu lăsau nicio urmă (Muse val 2, S6-7).
+  const dismiss = () => { if (!premium) logPaywall('paywall_dismissed', premiumReason ?? 'menu'); setOpen(false); };
   /**
    * Trecerea pe anual, oferita DOAR abonatului lunar activ (planSwitchOffer
    * decide; aici doar o citim). Butonul ei cere anualul prin acelasi
@@ -163,14 +166,14 @@ export function PremiumPanel() {
   if (!open) return null;
 
   return (
-    <div className="detail" onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}>
+    <div className="detail" onClick={e => { if (e.target === e.currentTarget) dismiss(); }}>
       <div
         className="detail-inner narrow" ref={containerRef}
         role="dialog" aria-modal="true" aria-label={tr('premium.title')} tabIndex={-1}
       >
         <header className="detail-head">
           <span>{tr('premium.title')}</span>
-          <button className="ghost icon-btn" onClick={() => setOpen(false)} aria-label={tr('detail.close')}>
+          <button className="ghost icon-btn" onClick={dismiss} aria-label={tr('detail.close')}>
             <XIcon />
           </button>
         </header>

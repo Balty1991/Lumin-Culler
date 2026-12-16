@@ -31,6 +31,7 @@ import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } 
 import { autoBackupAvailable, autoBackupOn, lastAutoBackupAt, readAutoBackupFile, setAutoBackup } from './autoBackup';
 import { canMakePhoneAlbums, organizeKeptByMonth, organizeKeptByPeople, peopleAlbumsAuto, setPeopleAlbumsAuto, syncPeopleAlbums } from './phoneAlbums';
 import { funnelReport, readFunnel, readPaywallLog } from './paywallMoment';
+import { numaraPermisiuni, openAppSettings, permisiuniRelevante, readAppPermissions, requestMissingPermissions, toatePermisiunileDate, type StarePermisiuni } from '../core/appPermissions';
 
 const STRICTNESS: CullingStrictness[] = ['lax', 'balanced', 'strict'];
 const THEMES: Theme[] = ['dark', 'light', 'auto'];
@@ -177,6 +178,7 @@ export function SettingsScreen() {
           </button>
         </section>
       )}
+      <PermissionsRow />
       <BackgroundWork />
       <AiModelsSection />
       <section className="lx-group">
@@ -488,6 +490,46 @@ function AutoBackupRestoreRow() {
  * blocat în fundal”, 7 din 46 în notificare. Aici se vede starea și drumul
  * direct spre setarea care o deblochează.
  */
+/**
+ * Drumul înapoi pentru cine a refuzat sau a sărit permisiunile la instalare (Muse val 2,
+ * S2-1). Logica era gata în core/appPermissions.ts, dar niciun ecran n-o folosea.
+ */
+function PermissionsRow() {
+  const tr = useTr();
+  const setNotice = useStore(st => st.setNotice);
+  const [stare, setStare] = useState<StarePermisiuni | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = () => { void readAppPermissions().then(s => { if (alive) setStare(s); }); };
+    read();
+    document.addEventListener('visibilitychange', read);
+    return () => { alive = false; document.removeEventListener('visibilitychange', read); };
+  }, []);
+  if (!stare || !permisiuniRelevante(stare)) return null;
+  const ok = toatePermisiunileDate(stare);
+  const { date, total } = numaraPermisiuni(stare);
+  const fix = async () => {
+    const r = await requestMissingPermissions();
+    setStare(r.stare);
+    if (!r.complet) {
+      setNotice(tr('menu.permissions.openingSettings'));
+      await openAppSettings().catch(() => undefined);
+    }
+  };
+  return (
+    <section className="lx-group">
+      <h2>{tr('menu.permissions')}</h2>
+      <button className="lx-row button" onClick={() => { if (!ok) void fix(); }} disabled={ok}>
+        <span>
+          <b>{ok ? tr('menu.permissions.allGranted') : tr('menu.permissions.some', { date, total })}</b>
+          {!ok && <small>{tr('menu.permissions.title')}</small>}
+        </span>
+        <span className={ok ? 'lx-pill ok' : 'lx-pill warm'}>{ok ? '✓' : '!'}</span>
+      </button>
+    </section>
+  );
+}
+
 function BackgroundWork() {
   const tr = useTr();
   const [state, setState] = useState<BatteryRestriction>('unknown');

@@ -34,3 +34,17 @@ describe('oldPhoneMode', () => {
     expect(oldPhoneMode(4, 3_000)).toBe(false);
   });
 });
+
+import { noteChunkOutcome, MAX_FAILED_ATTEMPTS } from './galleryReader';
+describe('jurnalul încercărilor eșuate (Muse val 2, S8-3)', () => {
+  it('o poză care n-a intrat de două ori e sărită; cele intrate sunt uitate', () => {
+    localStorage.clear();
+    expect(noteChunkOutcome(['a', 'b', 'c'], new Set(['a']))).toEqual([]);
+    expect(MAX_FAILED_ATTEMPTS).toBe(2);
+    expect(noteChunkOutcome(['b', 'c'], new Set(['c']))).toEqual(['b']);
+    const skipped = JSON.parse(localStorage.getItem('lumin-gallery-read-skipped.v2') ?? '[]');
+    expect(skipped).toEqual(['b']);
+    const attempts = JSON.parse(localStorage.getItem('lumin-gallery-read-attempts.v1') ?? '{}');
+    expect(attempts).toEqual({ b: 2 });
+  });
+});

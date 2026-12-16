@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { claimPaywall, logPaywall, purchaseEvent, readPaywallLog, resetPaywallSession } from './paywallMoment';
 
 describe('paywall contextual', () => {
@@ -53,5 +53,21 @@ describe('pâlnia pe săptămâni (audit 11 dec.)', () => {
     markActivation('first_import', t + 1000);
     markActivation('first_sort', t);
     expect(readFunnel()).toEqual([{ week: '2026-W50', first_import: 1, first_sort: 1 }]);
+  });
+
+  it('o numărătoare picată nu pune steagul: evenimentul se numără data viitoare (S10-7)', async () => {
+    localStorage.clear();
+    const { markActivation, readFunnel } = await import('./paywallMoment');
+    const t = new Date(2026, 11, 10, 12).getTime();
+    const orig = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k === 'cp.funnel.v1') throw new Error('QuotaExceededError');
+      return orig.call(this, k, v);
+    });
+    markActivation('first_cleanup', t);
+    expect(localStorage.getItem('cp.act.first_cleanup')).toBeNull();
+    spy.mockRestore();
+    markActivation('first_cleanup', t);
+    expect(readFunnel()).toEqual([{ week: '2026-W50', first_cleanup: 1 }]);
   });
 });

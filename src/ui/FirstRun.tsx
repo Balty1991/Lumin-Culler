@@ -76,7 +76,9 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
     stopGalleryReader();
     allowGalleryPrompt();
     dismissWelcome();
-    askNotifications();
+    // Notificările se cer DUPĂ estimare, chiar înainte de citire (Muse val 2, S6-1): omul
+    // a citit pe ecran de ce (fr.photos.notify) și a acceptat citirea; ordinea devine
+    // explicație → estimare → notificări → poze.
     // Nu mai așteaptă o săptămână întreagă (raportat: 297 de poze, „simt
     // așteptarea”): Lumi citește galeria de la cele mai noi poze, câte puțin,
     // iar primele apar pe Azi după câteva secunde. Restul vine în fundal.
@@ -88,6 +90,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
       const ok = await useStore.getState().askConfirm(tr('fr.estimate.ask', { count: est.count, time }), { confirmLabel: tr('fr.estimate.go'), cancelLabel: tr('fr.estimate.later') });
       if (!ok) { stopGalleryReader(); return; }
     }
+    askNotifications();
     void readWholeGallery(true);
   };
   // „Mai târziu” înseamnă chiar mai târziu (raportat: „am dat mai târziu și a început să
@@ -181,6 +184,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
               </div>
             )}
             {native && <p className="fr-hint">{tr('fr.photos.permission')}</p>}
+            {native && isNativeNotificationsAvailable() && <p className="fr-hint">{tr('fr.photos.notify')}</p>}
             {/* Pe telefon, principalul e citirea galeriei (de la cele noi, în fundal); alegerea manuală rămâne a doua. */}
             {native ? (
               <>
