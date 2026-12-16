@@ -1,0 +1,2795 @@
+{
+ "note": "Set de evaluare pentru alegerea cadrului din serie (pickBestInGroup), la nivel de semnale. Reconstruit în valul 7 (partea A1) după raportul W2 din valul 6: 93 de serii în 12 familii + 3 sonde. Câștigătorul „uman\" e declarat prin regulile H1–H8 + H-ECHI din raportul W2, scrise înainte de rulare. „inBand\" = diferențele sunt în banda în care regula umană e fermă; seriile din afara benzii se raportează separat. expectedWinner = null înseamnă „orice câștigător e acceptabil\" (echivalență). Sondele nu intră în rata de eroare. Candidații sunt obiecte GroupCandidate exacte (câmpurile opționale absente = neutru), fără aiScore, fără protectedPerson: calea de import a unui utilizator nou, learnedWeight = 0.",
+ "rules": {
+  "H1": "ochii, portret: cadrul cu toți ochii deschiși bate orice cadru cu ochi închiși, dacă claritatea lui judecată e ≥ 45",
+  "H1b": "ochii, grup: raportul mai mare de ochi deschiși câștigă la diferențe de claritate ≤ 20 (1.0 vs 0.75), respectiv ≤ 15 (0.75 vs 0.5)",
+  "H1c": "fundal: dacă subiecții principali au ochii deschiși, un clipit al unei persoane din fundal nu contează; cadrul mai clar cu ≥ 10 puncte câștigă",
+  "H2": "neclar sever: un cadru cu claritatea judecată < 45 pierde în fața oricărui cadru ≥ 55",
+  "H3": "expresie stânjenitoare: cadrul fără persoane prinse la mijlocul vorbirii/căscat (awkward ≥ 0.25) câștigă la diferențe de claritate ≤ 15",
+  "H4": "zâmbet: ochi egali, fără awkward, claritate în ±10 → zâmbetul mai mare câștigă",
+  "H5": "expunere: la restul egal, cadrul fără defect de expunere câștigă; subexpunerea severă (18–32, fără lumini de noapte) e defect",
+  "H6": "subiect: cadrul cu subiectul confirmat neclar pierde în fața celui cu subiectul clar",
+  "H7": "oameni în cadru: la o poză de grup, cadrul cu o persoană în plus câștigă la diferențe de claritate ≤ 15",
+  "H8": "verificat vs necunoscut: cadrul cu fața detectată și ochii deschiși câștigă în fața cadrului unde detectorul a ratat fața, la diferențe de claritate ≤ 10",
+  "H-ECHI": "echivalență: diferențe sub pragul vizibil (≤ 5 claritate, ±0.1 zâmbet, ±5 expunere) → orice câștigător e acceptabil"
+ },
+ "series": [
+  {
+   "id": "F1-s45-d10",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 55,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 45 vs clipit la 55"
+  },
+  {
+   "id": "F1-s45-d20",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 45 vs clipit la 65"
+  },
+  {
+   "id": "F1-s45-d30",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 75,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 45 vs clipit la 75"
+  },
+  {
+   "id": "F1-s45-d40",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 85,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 45 vs clipit la 85"
+  },
+  {
+   "id": "F1-s45-d50",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 95,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 45 vs clipit la 95"
+  },
+  {
+   "id": "F1-s55-d10",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 55 vs clipit la 65"
+  },
+  {
+   "id": "F1-s55-d20",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 75,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 55 vs clipit la 75"
+  },
+  {
+   "id": "F1-s55-d30",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 85,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 55 vs clipit la 85"
+  },
+  {
+   "id": "F1-s55-d40",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 95,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 55 vs clipit la 95"
+  },
+  {
+   "id": "F1-s55-d50",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 55 vs clipit la 100"
+  },
+  {
+   "id": "F1-s65-d10",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 75,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 65 vs clipit la 75"
+  },
+  {
+   "id": "F1-s65-d20",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 85,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 65 vs clipit la 85"
+  },
+  {
+   "id": "F1-s65-d30",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 95,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 65 vs clipit la 95"
+  },
+  {
+   "id": "F1-s65-d40",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 65 vs clipit la 100"
+  },
+  {
+   "id": "F1-s65-d50",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 65 vs clipit la 100"
+  },
+  {
+   "id": "F1-s75-d10",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 75,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 85,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 75 vs clipit la 85"
+  },
+  {
+   "id": "F1-s75-d20",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 75,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 95,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 75 vs clipit la 95"
+  },
+  {
+   "id": "F1-s75-d30",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 75,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 75 vs clipit la 100"
+  },
+  {
+   "id": "F1-s75-d40",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 75,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 75 vs clipit la 100"
+  },
+  {
+   "id": "F1-s75-d50",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 75,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 75 vs clipit la 100"
+  },
+  {
+   "id": "F1-s85-d10",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 85,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 95,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 85 vs clipit la 95"
+  },
+  {
+   "id": "F1-s85-d20",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 85,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 85 vs clipit la 100"
+  },
+  {
+   "id": "F1-s85-d30",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 85,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 85 vs clipit la 100"
+  },
+  {
+   "id": "F1-s85-d40",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 85,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 85 vs clipit la 100"
+  },
+  {
+   "id": "F1-s85-d50",
+   "family": "F1",
+   "rule": "H1",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 85,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 100,
+     "faceCount": 1
+    }
+   ],
+   "note": "ochi deschiși la claritate 85 vs clipit la 100"
+  },
+  {
+   "id": "F2a-d0",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    }
+   ],
+   "note": "raport ochi 1.0 vs 0.75, avantaj de claritate 0"
+  },
+  {
+   "id": "F2a-d10",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 75,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    }
+   ],
+   "note": "raport ochi 1.0 vs 0.75, avantaj de claritate 10"
+  },
+  {
+   "id": "F2a-d20",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 85,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    }
+   ],
+   "note": "raport ochi 1.0 vs 0.75, avantaj de claritate 20"
+  },
+  {
+   "id": "F2a-d30",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 95,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    }
+   ],
+   "note": "raport ochi 1.0 vs 0.75, avantaj de claritate 30"
+  },
+  {
+   "id": "F2a-d40",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 105,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    }
+   ],
+   "note": "raport ochi 1.0 vs 0.75, avantaj de claritate 40"
+  },
+  {
+   "id": "F2b-d0",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.5,
+     "mainEyesOpenRatio": 0.5
+    }
+   ],
+   "note": "raport ochi 0.75 vs 0.5, avantaj de claritate 0"
+  },
+  {
+   "id": "F2b-d10",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 75,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.5,
+     "mainEyesOpenRatio": 0.5
+    }
+   ],
+   "note": "raport ochi 0.75 vs 0.5, avantaj de claritate 10"
+  },
+  {
+   "id": "F2b-d15",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 80,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.5,
+     "mainEyesOpenRatio": 0.5
+    }
+   ],
+   "note": "raport ochi 0.75 vs 0.5, avantaj de claritate 15"
+  },
+  {
+   "id": "F2b-d25",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 90,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.5,
+     "mainEyesOpenRatio": 0.5
+    }
+   ],
+   "note": "raport ochi 0.75 vs 0.5, avantaj de claritate 25"
+  },
+  {
+   "id": "F2b-d40",
+   "family": "F2",
+   "rule": "H1b",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 65,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 105,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.5,
+     "mainEyesOpenRatio": 0.5
+    }
+   ],
+   "note": "raport ochi 0.75 vs 0.5, avantaj de claritate 40"
+  },
+  {
+   "id": "F3-d0",
+   "family": "F3",
+   "rule": "H1c",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 60,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.67,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "principalii cu ochii deschiși; fundalul clipește; avantaj de claritate 0 pentru cadrul cu clipit în fundal"
+  },
+  {
+   "id": "F3-d10",
+   "family": "F3",
+   "rule": "H1c",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 70,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.67,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "principalii cu ochii deschiși; fundalul clipește; avantaj de claritate 10 pentru cadrul cu clipit în fundal"
+  },
+  {
+   "id": "F3-d20",
+   "family": "F3",
+   "rule": "H1c",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 80,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.67,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "principalii cu ochii deschiși; fundalul clipește; avantaj de claritate 20 pentru cadrul cu clipit în fundal"
+  },
+  {
+   "id": "F3-d30",
+   "family": "F3",
+   "rule": "H1c",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 90,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.67,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "principalii cu ochii deschiși; fundalul clipește; avantaj de claritate 30 pentru cadrul cu clipit în fundal"
+  },
+  {
+   "id": "F4-f2-d0",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.5
+    }
+   ],
+   "note": "2 fețe, unul prins la mijlocul vorbirii (raport 0.5), avantaj de claritate 0"
+  },
+  {
+   "id": "F4-f2-d10",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 72,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.5
+    }
+   ],
+   "note": "2 fețe, unul prins la mijlocul vorbirii (raport 0.5), avantaj de claritate 10"
+  },
+  {
+   "id": "F4-f2-d20",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 82,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.5
+    }
+   ],
+   "note": "2 fețe, unul prins la mijlocul vorbirii (raport 0.5), avantaj de claritate 20"
+  },
+  {
+   "id": "F4-f2-d30",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 92,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.5
+    }
+   ],
+   "note": "2 fețe, unul prins la mijlocul vorbirii (raport 0.5), avantaj de claritate 30"
+  },
+  {
+   "id": "F4-f4-d0",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.25
+    }
+   ],
+   "note": "4 fețe, unul prins căscând (raport 0.25), avantaj de claritate 0"
+  },
+  {
+   "id": "F4-f4-d5",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 67,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.25
+    }
+   ],
+   "note": "4 fețe, unul prins căscând (raport 0.25), avantaj de claritate 5"
+  },
+  {
+   "id": "F4-f4-d10",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 72,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.25
+    }
+   ],
+   "note": "4 fețe, unul prins căscând (raport 0.25), avantaj de claritate 10"
+  },
+  {
+   "id": "F4-f4-d30",
+   "family": "F4",
+   "rule": "H3",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 92,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.25
+    }
+   ],
+   "note": "4 fețe, unul prins căscând (raport 0.25), avantaj de claritate 30"
+  },
+  {
+   "id": "F5-d0",
+   "family": "F5",
+   "rule": "H4",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.9,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.2,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 1
+    }
+   ],
+   "note": "zâmbet 0.9 vs 0.2, avantaj de claritate 0 pentru cadrul serios"
+  },
+  {
+   "id": "F5-d5",
+   "family": "F5",
+   "rule": "H4",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.9,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.2,
+     "allEyesOpen": true,
+     "sharpness": 69,
+     "faceCount": 1
+    }
+   ],
+   "note": "zâmbet 0.9 vs 0.2, avantaj de claritate 5 pentru cadrul serios"
+  },
+  {
+   "id": "F5-d10",
+   "family": "F5",
+   "rule": "H4",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.9,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.2,
+     "allEyesOpen": true,
+     "sharpness": 74,
+     "faceCount": 1
+    }
+   ],
+   "note": "zâmbet 0.9 vs 0.2, avantaj de claritate 10 pentru cadrul serios"
+  },
+  {
+   "id": "F5-d15",
+   "family": "F5",
+   "rule": "H4",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.9,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.2,
+     "allEyesOpen": true,
+     "sharpness": 79,
+     "faceCount": 1
+    }
+   ],
+   "note": "zâmbet 0.9 vs 0.2, avantaj de claritate 15 pentru cadrul serios"
+  },
+  {
+   "id": "F5-d20",
+   "family": "F5",
+   "rule": "H4",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.9,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.2,
+     "allEyesOpen": true,
+     "sharpness": 84,
+     "faceCount": 1
+    }
+   ],
+   "note": "zâmbet 0.9 vs 0.2, avantaj de claritate 20 pentru cadrul serios"
+  },
+  {
+   "id": "F5-d30",
+   "family": "F5",
+   "rule": "H4",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.9,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.2,
+     "allEyesOpen": true,
+     "sharpness": 94,
+     "faceCount": 1
+    }
+   ],
+   "note": "zâmbet 0.9 vs 0.2, avantaj de claritate 30 pentru cadrul serios"
+  },
+  {
+   "id": "F6-d0",
+   "family": "F6",
+   "rule": "H8",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.7,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat (față + ochi deschiși) vs cadru cu fața ratată, avantaj de claritate brută 0"
+  },
+  {
+   "id": "F6-d5",
+   "family": "F6",
+   "rule": "H8",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.7,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 75,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat (față + ochi deschiși) vs cadru cu fața ratată, avantaj de claritate brută 5"
+  },
+  {
+   "id": "F6-d10",
+   "family": "F6",
+   "rule": "H8",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.7,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 80,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat (față + ochi deschiși) vs cadru cu fața ratată, avantaj de claritate brută 10"
+  },
+  {
+   "id": "F6-d15",
+   "family": "F6",
+   "rule": "H8",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.7,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 85,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat (față + ochi deschiși) vs cadru cu fața ratată, avantaj de claritate brută 15"
+  },
+  {
+   "id": "F6-d20",
+   "family": "F6",
+   "rule": "H8",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.7,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 90,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat (față + ochi deschiși) vs cadru cu fața ratată, avantaj de claritate brută 20"
+  },
+  {
+   "id": "F7-s35-e18",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 35,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 18,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 35,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 35; cadrul d e la expunerea 18 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s35-e25",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 35,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 25,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 35,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 35; cadrul d e la expunerea 25 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s35-e32",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 35,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 32,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 35,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 35; cadrul d e la expunerea 32 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s45-e18",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 18,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 45; cadrul d e la expunerea 18 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s45-e25",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 25,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 45; cadrul d e la expunerea 25 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s45-e32",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 32,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 45,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 45; cadrul d e la expunerea 32 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s55-e18",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 18,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 55; cadrul d e la expunerea 18 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s55-e25",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 25,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 55; cadrul d e la expunerea 25 (fără lumini de noapte)"
+  },
+  {
+   "id": "F7-s55-e32",
+   "family": "F7",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "n",
+   "candidates": [
+    {
+     "id": "n",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    },
+    {
+     "id": "d",
+     "exposure": 32,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 1
+    }
+   ],
+   "note": "același detaliu brut 55; cadrul d e la expunerea 32 (fără lumini de noapte)"
+  },
+  {
+   "id": "F8-1",
+   "family": "F8",
+   "rule": "H6",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 100,
+     "faceCount": 1,
+     "subjectInFocus": false
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 1,
+     "subjectInFocus": true
+    }
+   ],
+   "note": "global 100 cu subiect neclar vs 60 cu subiect clar, ordinea [a, b]"
+  },
+  {
+   "id": "F8-2",
+   "family": "F8",
+   "rule": "H6",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 1,
+     "subjectInFocus": true
+    },
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 100,
+     "faceCount": 1,
+     "subjectInFocus": false
+    }
+   ],
+   "note": "același caz, ordinea [b, a]"
+  },
+  {
+   "id": "F8-3",
+   "family": "F8",
+   "rule": "H6",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 90,
+     "faceCount": 1,
+     "subjectInFocus": false
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 1,
+     "subjectInFocus": true
+    }
+   ],
+   "note": "global 90 cu subiect neclar vs 60 cu subiect clar"
+  },
+  {
+   "id": "F8-4",
+   "family": "F8",
+   "rule": "H6",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 100,
+     "faceCount": 1,
+     "subjectInFocus": false
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1,
+     "subjectInFocus": true
+    }
+   ],
+   "note": "global 100 cu subiect neclar vs 70 cu subiect clar"
+  },
+  {
+   "id": "F9-d0",
+   "family": "F9",
+   "rule": "H7",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "grup complet (4 fețe) vs 3 fețe, avantaj de claritate 0 pentru cadrul incomplet"
+  },
+  {
+   "id": "F9-d10",
+   "family": "F9",
+   "rule": "H7",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 72,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "grup complet (4 fețe) vs 3 fețe, avantaj de claritate 10 pentru cadrul incomplet"
+  },
+  {
+   "id": "F9-d15",
+   "family": "F9",
+   "rule": "H7",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 77,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "grup complet (4 fețe) vs 3 fețe, avantaj de claritate 15 pentru cadrul incomplet"
+  },
+  {
+   "id": "F9-d20",
+   "family": "F9",
+   "rule": "H7",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 82,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "grup complet (4 fețe) vs 3 fețe, avantaj de claritate 20 pentru cadrul incomplet"
+  },
+  {
+   "id": "F9-d30",
+   "family": "F9",
+   "rule": "H7",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 92,
+     "faceCount": 3,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "grup complet (4 fețe) vs 3 fețe, avantaj de claritate 30 pentru cadrul incomplet"
+  },
+  {
+   "id": "F10-1",
+   "family": "F10",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 30,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "brightLevel": 75,
+     "highlightClipping": 0.02,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 48,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 55,
+     "faceCount": 1
+    }
+   ],
+   "note": "cadru de noapte cu lumini (expunere 30, brightLevel 75) vs cadru luminat cu ochii închiși, aceeași claritate"
+  },
+  {
+   "id": "F10-2",
+   "family": "F10",
+   "rule": "H2",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 32,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 65,
+     "brightLevel": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 32,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 50,
+     "brightLevel": 70,
+     "faceCount": 1
+    }
+   ],
+   "note": "două cadre de noapte cu lumini, unul mai clar"
+  },
+  {
+   "id": "F10-3",
+   "family": "F10",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 28,
+     "bestSmile": 0.6,
+     "allEyesOpen": true,
+     "sharpness": 48,
+     "brightLevel": 65,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 12,
+     "bestSmile": 0.6,
+     "allEyesOpen": true,
+     "sharpness": 30,
+     "brightLevel": 10,
+     "faceCount": 1
+    }
+   ],
+   "note": "noapte adevărată (lumini în cadru) vs cadru aproape negru, fără lumini (expunere 12)"
+  },
+  {
+   "id": "F11-1",
+   "family": "F11",
+   "rule": "H-ECHI",
+   "inBand": true,
+   "expectedWinner": null,
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 70
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.55,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 73
+    }
+   ],
+   "note": "diferențe sub pragul vizibil (≤5 claritate, ±0.1 zâmbet, ±5 expunere)"
+  },
+  {
+   "id": "F11-2",
+   "family": "F11",
+   "rule": "H-ECHI",
+   "inBand": true,
+   "expectedWinner": null,
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.6,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 65
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 62
+    }
+   ],
+   "note": "diferențe sub pragul vizibil (≤5 claritate, ±0.1 zâmbet, ±5 expunere)"
+  },
+  {
+   "id": "F11-3",
+   "family": "F11",
+   "rule": "H-ECHI",
+   "inBand": true,
+   "expectedWinner": null,
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 80
+    },
+    {
+     "id": "b",
+     "exposure": 54,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 78
+    }
+   ],
+   "note": "diferențe sub pragul vizibil (≤5 claritate, ±0.1 zâmbet, ±5 expunere)"
+  },
+  {
+   "id": "F11-4",
+   "family": "F11",
+   "rule": "H-ECHI",
+   "inBand": true,
+   "expectedWinner": null,
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.4,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 55
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.45,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 58
+    }
+   ],
+   "note": "diferențe sub pragul vizibil (≤5 claritate, ±0.1 zâmbet, ±5 expunere)"
+  },
+  {
+   "id": "F11-5",
+   "family": "F11",
+   "rule": "H-ECHI",
+   "inBand": true,
+   "expectedWinner": null,
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 47,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 72
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 70
+    }
+   ],
+   "note": "diferențe sub pragul vizibil (≤5 claritate, ±0.1 zâmbet, ±5 expunere)"
+  },
+  {
+   "id": "F11-6",
+   "family": "F11",
+   "rule": "H-ECHI",
+   "inBand": true,
+   "expectedWinner": null,
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.55,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 68
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "faceCount": 1,
+     "sharpness": 66
+    }
+   ],
+   "note": "diferențe sub pragul vizibil (≤5 claritate, ±0.1 zâmbet, ±5 expunere)"
+  },
+  {
+   "id": "F12-s1",
+   "family": "F12",
+   "rule": "H4",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.85,
+     "allEyesOpen": true,
+     "sharpness": 72,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.3,
+     "allEyesOpen": true,
+     "sharpness": 78,
+     "faceCount": 1
+    },
+    {
+     "id": "c",
+     "exposure": 50,
+     "bestSmile": 0.9,
+     "allEyesOpen": false,
+     "sharpness": 60,
+     "faceCount": 1
+    }
+   ],
+   "note": "ziua copilului: echilibrat și zâmbitor (a) vs mai clar și serios (b) vs zâmbet mare cu ochii închiși (c)"
+  },
+  {
+   "id": "F12-s2",
+   "family": "F12",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.35,
+     "allEyesOpen": true,
+     "sharpness": 74,
+     "faceCount": 1,
+     "highlightClipping": 0.12
+    },
+    {
+     "id": "b",
+     "exposure": 38,
+     "bestSmile": 0.8,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "brightLevel": 65,
+     "faceCount": 1,
+     "highlightClipping": 0.1
+    },
+    {
+     "id": "c",
+     "exposure": 36,
+     "bestSmile": 0.85,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "brightLevel": 70,
+     "faceCount": 1,
+     "highlightClipping": 0.14
+    }
+   ],
+   "note": "apus contra-lumină (REZIDUU W2-7: codul alege a și după corecții; omul alege portretul zâmbitor contra-lumină b)"
+  },
+  {
+   "id": "F12-s3",
+   "family": "F12",
+   "rule": "H4",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.2,
+     "allEyesOpen": true,
+     "sharpness": 78,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.6,
+     "allEyesOpen": true,
+     "sharpness": 66,
+     "faceCount": 1
+    },
+    {
+     "id": "c",
+     "exposure": 50,
+     "bestSmile": 0.95,
+     "allEyesOpen": true,
+     "sharpness": 44,
+     "faceCount": 1
+    }
+   ],
+   "note": "copil care râde (REZIDUU W2-7: clarul serios a bate moderatul zâmbitor b cu ~0.01 și după corecții; râsul mare mișcat c e corect ultimul)"
+  },
+  {
+   "id": "F12-s4",
+   "family": "F12",
+   "rule": "H1b",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 68,
+     "faceCount": 4,
+     "groupSmileRatio": 0.75,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": false,
+     "sharpness": 74,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 0.75,
+     "mainEyesOpenRatio": 0.75
+    },
+    {
+     "id": "c",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 4,
+     "groupSmileRatio": 0.75,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "selfie de grup: toți zâmbesc cu ochii deschiși (a) vs mai clar dar unul clipește (b) vs ca a, mai moale (c)"
+  },
+  {
+   "id": "F12-s5",
+   "family": "F12",
+   "rule": "H7",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 62,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 74,
+     "faceCount": 1
+    },
+    {
+     "id": "c",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 55,
+     "faceCount": 2,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1
+    }
+   ],
+   "note": "persoană întoarsă: ambii oameni vizibili (a) vs mai clar dar o singură față (b) vs ambii, mai moale (c)"
+  },
+  {
+   "id": "F12-s6",
+   "family": "F12",
+   "rule": "H5",
+   "inBand": true,
+   "expectedWinner": "b",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 62,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 0,
+     "highlightClipping": 0.25
+    },
+    {
+     "id": "b",
+     "exposure": 55,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 66,
+     "faceCount": 0,
+     "highlightClipping": 0.02
+    },
+    {
+     "id": "c",
+     "exposure": 58,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 60,
+     "faceCount": 0,
+     "highlightClipping": 0.05
+    }
+   ],
+   "note": "cer ars: cel mai clar dar 25% lumini arse (a) vs detaliu păstrat în cer (b) vs intermediar (c); fără oameni"
+  },
+  {
+   "id": "F12-s7",
+   "family": "F12",
+   "rule": "H-ECHI",
+   "inBand": true,
+   "expectedWinner": null,
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.52,
+     "allEyesOpen": true,
+     "sharpness": 71,
+     "faceCount": 1
+    },
+    {
+     "id": "c",
+     "exposure": 50,
+     "bestSmile": 0.48,
+     "allEyesOpen": true,
+     "sharpness": 69,
+     "faceCount": 1
+    }
+   ],
+   "note": "rafală practic identică: orice câștigător e acceptabil"
+  },
+  {
+   "id": "F12-s9",
+   "family": "F12",
+   "rule": "H3",
+   "inBand": true,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 64,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 78,
+     "faceCount": 4,
+     "groupSmileRatio": 0.5,
+     "groupEyesOpenRatio": 1,
+     "mainEyesOpenRatio": 1,
+     "groupAwkwardRatio": 0.25
+    }
+   ],
+   "note": "unul cască: cadrul curat (a) vs același grup cu unul căscând, mai clar cu 14 (b)"
+  }
+ ],
+ "probes": [
+  {
+   "id": "Sonda-d5",
+   "family": "Sonda",
+   "rule": "H8",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 75,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat neutru vs cadru cu fața ratată, +5 claritate brută pentru necunoscut"
+  },
+  {
+   "id": "Sonda-d10",
+   "family": "Sonda",
+   "rule": "H8",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 80,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat neutru vs cadru cu fața ratată, +10 claritate brută pentru necunoscut"
+  },
+  {
+   "id": "Sonda-d15",
+   "family": "Sonda",
+   "rule": "H8",
+   "inBand": false,
+   "expectedWinner": "a",
+   "candidates": [
+    {
+     "id": "a",
+     "exposure": 50,
+     "bestSmile": 0.5,
+     "allEyesOpen": true,
+     "sharpness": 70,
+     "faceCount": 1
+    },
+    {
+     "id": "b",
+     "exposure": 50,
+     "bestSmile": 0,
+     "allEyesOpen": true,
+     "sharpness": 85,
+     "faceCount": 0
+    }
+   ],
+   "note": "cadru verificat neutru vs cadru cu fața ratată, +15 claritate brută pentru necunoscut"
+  }
+ ]
+}
