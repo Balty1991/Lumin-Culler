@@ -102,3 +102,17 @@ describe('protecții: oameni, decizii, semnale ale omului', () => {
     expect(ids(inGroup(photo({ id: 'x', mediaUri: undefined, sharpness: 2 })))).toEqual([]);
   });
 });
+
+describe('om în cadru fără față găsită (Muse val 6, W3-1)', () => {
+  it('copilul din spate, etichetat „child”, nu e propus la ștergere; controlul fără om, da', () => {
+    const list = [
+      photo({ id: 'om', groupId: 'g', sharpness: 5, sceneTags: ['child'] } as never),
+      photo({ id: 'frate', groupId: 'g', sharpness: 90 }),
+      photo({ id: 'zid', groupId: 'h', sharpness: 5 }),
+      photo({ id: 'zid2', groupId: 'h', sharpness: 90 }),
+    ];
+    const r = ids(list);
+    expect(r).not.toContain('om');
+    expect(r).toContain('zid');
+  });
+});
