@@ -39,3 +39,25 @@ describe('paginile albumului de familie', () => {
     expect(n(30).reduce((a, b) => a + b, 0)).toBe(12);
   });
 });
+
+import { albumEstimate, albumPlan } from './yearBook';
+
+describe('albumEstimate (val 9, Y1-2)', () => {
+  const ph = (y: number, m: number, i: number) => ({ id: `${y}-${m}-${i}`, capturedAt: new Date(y, m, 1 + (i % 27), 12).getTime(), status: 'selected', aiScore: 50, faceCount: 0, personNames: [], sceneTags: [], aiFactors: [] }) as unknown as PhotoView;
+  const months = (y: number, ms: number[], per: number) => ms.flatMap(m => Array.from({ length: per }, (_, i) => ph(y, m, i)));
+
+  it('numărul de pagini e cel al planului real (+ coperta)', () => {
+    const kept = months(2026, [0, 1, 2], 12);
+    expect(albumEstimate(2026, kept)).toEqual({ pages: 1 + albumPlan(2026, kept).length, photos: 36 });
+  });
+  it('plafonat la 60 de pagini, ca generarea', () => {
+    const kept = months(2026, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 20);
+    expect(albumPlan(2026, kept).length).toBeGreaterThan(59);
+    expect(albumEstimate(2026, kept)!.pages).toBe(60);
+  });
+  it('sub 8 poze în an întoarce null; numără doar anul cerut', () => {
+    expect(albumEstimate(2026, months(2026, [0], 7))).toBeNull();
+    expect(albumEstimate(2026, months(2026, [0], 8))).not.toBeNull();
+    expect(albumEstimate(2026, [...months(2026, [0], 8), ...months(2025, [0], 9)])!.photos).toBe(8);
+  });
+});

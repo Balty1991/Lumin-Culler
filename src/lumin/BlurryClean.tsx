@@ -38,14 +38,16 @@ export function BlurryClean() {
   if (!proposals.length) return null;
 
   const size = proposals.reduce((s, p) => s + p.sizeBytes, 0);
-  const go = async () => {
+  // Poarta deschisă lasă foaia deschisă sub panou (val 9, Y1-6).
+  const go = async (ids: string[], onSettled?: () => void) => {
+    if (!ids.length) { onSettled?.(); return; }
     if (useStore.getState().gatePremium('cleanup')) return;
     setBusy(true);
     let used = false;
     try {
-      const r = await trashPhotos(proposals.map(p => p.id));
+      const r = await trashPhotos(ids);
       used = !r.cancelled && r.deleted > 0;
-    } finally { setBusy(false); settleFreeCleanup(used); }
+    } finally { setBusy(false); settleFreeCleanup(used); onSettled?.(); }
   };
 
   return (
@@ -68,7 +70,7 @@ export function BlurryClean() {
           list={proposalPhotos}
           busy={busy}
           onClose={() => setOpen(false)}
-          onTrash={() => { setOpen(false); void go(); }}
+          onTrash={ids => void go(ids, () => setOpen(false))}
         />
       )}
       <p className="lx-hint">{tr('lx.clean.safe')}</p>

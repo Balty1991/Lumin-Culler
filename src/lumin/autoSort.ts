@@ -2,7 +2,7 @@ import { countGalleryPhotosSince, getPhotosAccess, isNativeMediaLibraryAvailable
 import { startOfDay } from '../core/todayDigest';
 import { t } from '../i18n';
 import { autopilotKeeps } from '../state/batchOps';
-import { useStore } from '../state/store';
+import { useStore, type PhotoView } from '../state/store';
 import { groupDays, photoTime } from './days';
 import { readSafety, readAutonomy } from './twin';
 
@@ -28,6 +28,19 @@ export function autoSortEnabled(): boolean {
 }
 
 /**
+ * Pozele nesigure din galerie pe care „Decid tot” le-ar hotărî (val 9, Y1-3): aceeași listă pe
+ * care o folosește pasul, ca cifra arătată să fie exact cea decisă. Familia, oamenii și animalele
+ * rămân mereu ale omului (plasa din core/trustGuard.ts).
+ */
+export function libraryUnsureIds(photos: readonly PhotoView[]): string[] {
+  return unsureOf(photos.filter(p => !p.aside && p.status === 'review'));
+}
+
+function unsureOf(pool: readonly PhotoView[]): string[] {
+  return pool.filter(p => autopilotKeeps(p) !== 'family' && (p.faceCount ?? 0) === 0 && (p.petNames?.length ?? 0) === 0 && !(p.sceneTags ?? []).some(t => /\b(cat|dog|kitten|puppy|pet)\b/i.test(t))).map(p => p.id);
+}
+
+/**
  * Cu autonomia „decide tot” (Pro), și pozele nesigure primesc o decizie: cele
  * alese rămân, restul trec la „Nu azi” (nimic nu se șterge fără tine).
  * `today` = doar ziua asta (la deschidere). `library` = toată galeria deja citită,
@@ -41,13 +54,12 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today'):
   // Cădere închisă (Muse val 6, W7-3): fără precizie măsurată (sub 15 respingeri ferme), „decide tot” nu
   // pornește — înainte trecea exact când n-aveam nicio dovadă.
   if (!safety.safe) return 0;
-  const pool = scope === 'library'
-    ? store.photos.filter(p => !p.aside && p.status === 'review')
-    : (groupDays(store.photos).find(d => d.start === startOfDay())?.waiting.filter(p => p.status === 'review') ?? []);
   // Familia rămâne de hotărât de om, și la ziua de azi, și la toată galeria.
   // Plasa de siguranță (core/trustGuard.ts): nici în „decide tot” nu scot singur o poză cu oameni
   // sau cu un animal, numiți sau nu; pe acelea le hotărăști tu.
-  const unsure = pool.filter(p => autopilotKeeps(p) !== 'family' && (p.faceCount ?? 0) === 0 && (p.petNames?.length ?? 0) === 0 && !(p.sceneTags ?? []).some(t => /\b(cat|dog|kitten|puppy|pet)\b/i.test(t))).map(p => p.id);
+  const unsure = scope === 'library'
+    ? libraryUnsureIds(store.photos)
+    : unsureOf(groupDays(store.photos).find(d => d.start === startOfDay())?.waiting.filter(p => p.status === 'review') ?? []);
   if (!unsure.length) return 0;
   if (scope === 'library') {
     const ok = await store.askConfirm(t(store.locale, 'lx.sortAll.confirm', { count: unsure.length }), { confirmLabel: t(store.locale, 'lx.today.acceptAll') });

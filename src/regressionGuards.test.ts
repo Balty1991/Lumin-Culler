@@ -14,6 +14,16 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('reparații care trebuie să rămână legate', () => {
+  it('chestionarul de gust e pe designul nou, nu pe v3 (val 9, Y6-1)', () => {
+    const quiz = src('./ui/TasteQuiz.tsx');
+    expect(quiz).not.toContain('v3-');
+    expect(quiz).toContain('"rc tq"');
+    expect(src('./lumin/redesign-c.css')).toContain('.rc.tq ');
+  });
+  it('liniile de semnătură duc la poarta filmului, doar pentru neabonați (val 9, Y1-1, Y1-8)', () => {
+    expect(src('./lumin/Story.tsx')).toContain("gatePremium('film')");
+    expect(src('./lumin/CollageCreator.tsx')).toMatch(/premiumLocked && imgs\.length > 0[\s\S]{0,200}gatePremium\('film'\)/);
+  });
   it('ideile din flux care șterg trec mereu prin previzualizare (val 9, Y3-2)', () => {
     expect(src('./lumin/LumiFeed.tsx').match(/previewAlways: true/g)?.length).toBe(3);
   });

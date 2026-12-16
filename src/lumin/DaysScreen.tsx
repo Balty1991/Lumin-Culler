@@ -33,7 +33,7 @@ import { canMakePhoneAlbums, copyToPhoneAlbum } from './phoneAlbums';
 import { MomentsView } from './MomentsView';
 import { AsideView } from './AsideView';
 import { ArchiveEntry } from './ArchiveView';
-import { decideRestIfAllowed } from './autoSort';
+import { decideRestIfAllowed, libraryUnsureIds } from './autoSort';
 import { readWholeGallery } from './galleryReader';
 import type { PhotoView } from '../state/store';
 import { intlTag, plural } from '../i18n';
@@ -766,10 +766,21 @@ function SortAllButton({ count, small }: { count?: number; small?: boolean }) {
   const busy = !!reader || importing || (!!progress && progress.phase !== 'finalizat');
   // Același cititor ca la pornire: pe bucăți, fără toată galeria în memorie.
   const run = () => void readWholeGallery(true).then(() => decideRestIfAllowed('library'));
+  // Pasul Pro care lipsea tăcut, numit cu cifra lui (val 9, Y1-3). „Sortează tot” rămâne gratuit.
+  const premiumLocked = useStore(s => s.premiumLocked);
+  const photos = useStore(s => s.photos);
+  const unsure = useMemo(() => (premiumLocked ? libraryUnsureIds(photos).length : 0), [premiumLocked, photos]);
   return (
-    <button className={small ? 'lx-btn ghost small' : 'lx-btn ghost wide'} disabled={busy} onClick={run}>
-      {busy ? tr('lx.sortAll.busy') : count ? tr('lx.sortAll.count', { count }) : tr('lx.sortAll.short')}
-    </button>
+    <>
+      <button className={small ? 'lx-btn ghost small' : 'lx-btn ghost wide'} disabled={busy} onClick={run}>
+        {busy ? tr('lx.sortAll.busy') : count ? tr('lx.sortAll.count', { count }) : tr('lx.sortAll.short')}
+      </button>
+      {premiumLocked && unsure > 0 && (
+        <button type="button" className="lx-link lx-sortall-pro" onClick={() => useStore.getState().gatePremium('acceptAll')}>
+          {tr('lx.sortAll.proLine', { count: unsure })}
+        </button>
+      )}
+    </>
   );
 }
 

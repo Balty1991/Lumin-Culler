@@ -5,6 +5,7 @@ import { formatBytes } from '../core/freedSpace';
 import { useLxPhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
 import { useTr } from './context';
+import { CleanPreviewSheet } from './CleanPreviewSheet';
 import { summarizeFolders, type FolderInfo, type FolderSummary } from './folderClean';
 
 /**
@@ -22,6 +23,8 @@ export function FolderClean() {
   const importing = useStore(s => s.supervisorImporting);
   const [folders, setFolders] = useState<FolderInfo[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // „Curăță dosarul” arată întâi pozele care pleacă (val 9, Y1-4).
+  const [preview, setPreview] = useState<FolderSummary | null>(null);
 
   useEffect(() => {
     if (!isNativeMediaLibraryAvailable()) return;
@@ -44,18 +47,20 @@ export function FolderClean() {
   const rows = useMemo(() => (folders ? summarizeFolders(folders, photos) : []), [folders, photos]);
   if (!rows.length) return null;
 
-  const clean = async (f: FolderSummary) => {
+  const cleanIds = async (ids: string[], name: string, folderId: string, onSettled?: () => void) => {
+    if (!ids.length) { onSettled?.(); return; }
     const st = useStore.getState();
     // Întâi oferta (dacă s-a folosit curățenia gratuită), apoi confirmarea: altfel omul
     // confirma ștergerea și abia apoi afla că nu se poate (auditul pe persoane).
+    // Poarta deschisă lasă foaia deschisă sub panou (val 9, Y1-6).
     if (st.gatePremium('cleanup')) return;
-    const ok = await st.askConfirm(tr('lx.folders.confirm', { count: f.removable.length, name: f.name }), { confirmLabel: tr('lx.folders.clean') });
-    if (!ok) { settleFreeCleanup(false); return; }
-    setBusy(f.id);
+    const ok = await st.askConfirm(tr('lx.folders.confirm', { count: ids.length, name }), { confirmLabel: tr('lx.folders.clean') });
+    if (!ok) { settleFreeCleanup(false); onSettled?.(); return; }
+    setBusy(folderId);
     try {
-      const r = await st.trashPhotos(f.removable.map(p => p.id));
+      const r = await st.trashPhotos(ids);
       settleFreeCleanup(!r.cancelled && r.deleted > 0);
-    } finally { setBusy(null); }
+    } finally { setBusy(null); onSettled?.(); }
   };
 
   return (
@@ -79,7 +84,7 @@ export function FolderClean() {
                 {f.removable.length > 0 && (
                   <>
                     <button className="lx-btn ghost small" onClick={() => useLx.getState().openSort(f.removable.map(p => p.id), f.name)}>{tr('lx.folders.review')}</button>
-                    <button className="lx-btn primary small" disabled={busy !== null} onClick={() => void clean(f)}>{tr('lx.folders.clean')}{premiumLocked && <b className="lx-pro">PRO</b>}</button>
+                    <button className="lx-btn primary small" disabled={busy !== null} onClick={() => setPreview(f)}>{tr('lx.folders.clean')}{premiumLocked && <b className="lx-pro">PRO</b>}</button>
                   </>
                 )}
                 {f.removable.length === 0 && unread > 0 && (
@@ -91,6 +96,15 @@ export function FolderClean() {
           );
         })}
       </div>
+      {preview && (
+        <CleanPreviewSheet
+          title={preview.name}
+          list={preview.removable}
+          busy={busy === preview.id}
+          onClose={() => setPreview(null)}
+          onTrash={ids => void cleanIds(ids, preview.name, preview.id, () => setPreview(null))}
+        />
+      )}
     </details>
   );
 }

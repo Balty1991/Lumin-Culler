@@ -103,7 +103,9 @@ describe('redesign C+D — contrast ≥ 4,5:1', () => {
       // perforațiile benzii de film din previzualizarea „Mini-film” (Creații): formă, nu decor de culoare
       '.rc .rc-pv-strip::before, .rc .rc-pv-strip::after',
       // umbra de jos a sortării, mai densă: textul AI-ului peste poză (aceeași familie ca .rc-shade)
-      '.rc .lx-sort .rc-shade'];
+      '.rc .lx-sort .rc-shade',
+      // inelul de la finalul chestionarului de gust (val 9, Y6-1): aceeași familie ca inelele de mai sus
+      '.rc.tq .tq-ring'];
     const offenders = rules
       .filter(r => r.body.includes('gradient(') && !allowed.includes(r.selector))
       .map(r => r.selector);
@@ -121,6 +123,13 @@ describe('redesign C+D — contrast ≥ 4,5:1', () => {
       ':root .rc .lx-progress i',
       '.rc .lx-studio-bar i',
       '.rc :is(.lx-story-ring, .lx-twin-ring)',
+      // chestionarul de gust (val 9, Y6-1): inelul, conturul pozei alese, punctele de scor/nimerit
+      // și pastila „Gata” (text --rc-accent-ink, perechea verificată mai sus)
+      '.rc.tq .tq-ring',
+      '.rc.tq .tq-photo.chosen',
+      '.rc.tq .tq-score-dot',
+      '.rc.tq .tq-badge.hit::before',
+      '.rc.tq .tq-chip.accent',
     ];
     const offenders = rules
       .filter(r => r.body.includes('var(--rc-accent)') && !allowed.includes(r.selector))

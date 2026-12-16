@@ -68,6 +68,7 @@ import { pickDayPhoto, type DayPick } from './dayPhoto';
 import type { Day } from './days';
 import type { PhotoView } from '../state/store';
 import { FirstMinuteCard } from './FirstMinuteCard';
+import { ProThisMonth } from '../ui/ProThisMonth';
 
 export function TodayScreen() {
   const tr = useTr();
@@ -429,6 +430,9 @@ export function TodayScreen() {
 
       {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
       {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && decideCard}
+
+      {/* Ce a făcut Pro luna asta — sub pasul zilei, niciodată deasupra (val 9, Y2-4). */}
+      <ProThisMonth variant="today" />
 
       {/* Redesign: Azi scurt — poza zilei, ce te așteaptă, o amintire. Studio are fila lui;
           poza uitată și cifrele zilei stau la „Mai multe”. */}

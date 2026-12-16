@@ -129,14 +129,16 @@ export function Housekeeping() {
   // coș" din foaia de previzualizare a categoriei (etapa 0b): poarta Premium,
   // mutarea în coș prin trashPhotos (cu confirmarea Android înăuntru) și
   // socoteala curățeniei gratuite a lunii.
-  const cleanRow = (ids: string[]) => {
+  // Poarta deschisă lasă foaia deschisă sub panou (val 9, Y1-6): după plată, omul e înapoi în foaie.
+  const cleanRow = (ids: string[], onSettled?: () => void) => {
+    if (!ids.length) { onSettled?.(); return; }
     if (useStore.getState().gatePremium('cleanup')) return;
     void run(async () => {
       let used = false;
       try {
         const r = await trashPhotos(ids);
         used = !r.cancelled && r.deleted > 0;
-      } finally { settleFreeCleanup(used); }
+      } finally { settleFreeCleanup(used); onSettled?.(); }
     });
   };
 
@@ -183,7 +185,7 @@ export function Housekeeping() {
           list={dupePhotos}
           busy={busy}
           onClose={() => setPreview(null)}
-          onTrash={() => { setPreview(null); cleanRow(dupeRow); }}
+          onTrash={ids => cleanRow(ids, () => setPreview(null))}
         />
       )}
       {preview === 'shots' && (
@@ -192,7 +194,7 @@ export function Housekeeping() {
           list={shotPhotos}
           busy={busy}
           onClose={() => setPreview(null)}
-          onTrash={() => { setPreview(null); cleanRow(shotRow); }}
+          onTrash={ids => cleanRow(ids, () => setPreview(null))}
         />
       )}
       {month && month.list.length >= 3 && (

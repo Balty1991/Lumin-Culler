@@ -14,7 +14,8 @@ import { t, baseLocale } from '../i18n';
 
 /** Cât stă pe ecran dezvăluirea „AI-ul a ghicit / ar fi ales-o pe asta”. */
 // Scurt: cât să vezi ce a ghicit AI-ul, fără să aștepți (raportat: tranziția părea greoaie).
-const REVEAL_MS = 420;
+// Cât stă dezvăluirea pe ecran: timp de citit insigna (val 9, Y6-1). Lecția e aceeași oricât.
+const REVEAL_MS = 950;
 
 /**
  * ui/TasteQuiz.tsx
@@ -190,16 +191,17 @@ export function TasteQuiz() {
   const decided = reveal && (reveal.choice === 'a' || reveal.choice === 'b');
 
   return (
-    <div className="v3-screen tq" role="dialog" aria-modal="true" aria-label={tr('taste.title')} ref={containerRef} tabIndex={-1}
+    <div className="rc tq" role="dialog" aria-modal="true" aria-label={tr('taste.title')} ref={containerRef} tabIndex={-1}
       onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); close(); } }}>
-      <div className="v3-screen-inner tq-inner">
+      <div className="tq-inner">
         {summary === null ? (
           <>
-            <div className="v3-screen-head">
-              <span className="v3-kicker">{tr('taste.kickerAgain', { n: index + 1, total: pairs.length })}</span>
-              <button className="ghost icon-btn" onClick={close} aria-label={tr('taste.skip')}><XIcon /></button>
-            </div>
-            <div className="tq-progress" aria-hidden="true">
+            <header className="tq-top">
+              <button className="tq-x" onClick={close} aria-label={tr('taste.skip')}><XIcon /></button>
+              <span className="rc-count">{tr('taste.kickerAgain', { n: index + 1, total: pairs.length })}</span>
+              <span />
+            </header>
+            <div className="rc-progress acc tq-bar" aria-hidden="true">
               <i style={{ width: `${Math.round(((index + (reveal ? 1 : 0)) / pairs.length) * 100)}%` }} />
             </div>
             <div className="tq-score" aria-live="polite">
@@ -234,38 +236,37 @@ export function TasteQuiz() {
               <button className="tq-chip" disabled={busy || !!reveal} onClick={() => void answer('none')}>{tr('taste.none')}</button>
               {canStop && <button className="tq-chip accent" onClick={() => void finish(score)}>{tr('taste.stop')}</button>}
             </div>
-            {busy && !reveal && <p className="v3-kicker v3-center">{tr('taste.learning')}</p>}
+            {busy && !reveal && <p className="tq-learning">{tr('taste.learning')}</p>}
           </>
         ) : (
           <section className="tq-done">
-            <div className="v3-screen-head">
-              <span className="v3-kicker">{tr('taste.done.kicker')}</span>
-              <button className="ghost icon-btn" onClick={leave} aria-label={tr('app.toast.close')}><XIcon /></button>
-            </div>
-            <div className="v3-ring" style={{ ['--p' as string]: `${score.total ? Math.round((score.hits / score.total) * 100) : 0}` }}>
+            <header className="tq-top">
+              <button className="tq-x" onClick={leave} aria-label={tr('app.toast.close')}><XIcon /></button>
+              <span className="rc-count">{tr('taste.done.kicker')}</span>
+              <span />
+            </header>
+            <div className="tq-ring" style={{ ['--p' as string]: `${score.total ? Math.round((score.hits / score.total) * 100) : 0}` }}>
               <span>{score.hits}<small>/{score.total}</small></span>
             </div>
-            <h2 className="fr-title small v3-center">{tr('taste.done.title')}</h2>
+            <h2 className="tq-done-title">{tr('taste.done.title')}</h2>
             {score.total > 0 && (
               <div className="tq-compare">
-                <div><b className="v3-mono">{score.hits}/{score.total}</b><span>{tr('taste.done.yours')}</span></div>
-                <div><b className="v3-mono">{score.genericHits}/{score.total}</b><span>{tr('taste.done.generic')}</span></div>
+                <div><b>{score.hits}/{score.total}</b><span>{tr('taste.done.yours')}</span></div>
+                <div><b>{score.genericHits}/{score.total}</b><span>{tr('taste.done.generic')}</span></div>
               </div>
             )}
-            <p className="fr-lead v3-center">{tr('taste.done.body')}</p>
+            <p className="tq-done-body">{tr('taste.done.body')}</p>
             {summary.length > 0 && (
               <ul className="tq-notes">
                 {summary.map(note => <li key={note}>{note}</li>)}
               </ul>
             )}
             {firstRun && isNativeNotificationsAvailable() && !notifyAsked && (
-              <button className="v3-outline-btn" onClick={() => { setNotifyAsked(true); void requestNotificationAccess().catch(() => {}); }}>
+              <button className="tq-pill" onClick={() => { setNotifyAsked(true); void requestNotificationAccess().catch(() => {}); }}>
                 {tr('taste.done.notify')}
               </button>
             )}
-            <button className="v3-cta" onClick={leave}>
-              <span>{tr('taste.done.cta')}</span><span className="v3-mono">→</span>
-            </button>
+            <button className="tq-cta" onClick={leave}>{tr('taste.done.cta')}</button>
           </section>
         )}
       </div>

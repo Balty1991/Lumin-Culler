@@ -39,6 +39,11 @@ export interface ResumeAction {
   labelKey: string;
   /** Ce se apeleaza pe store. Primeste store-ul ca sa nu importe nimic din UI. */
   run: (store: ResumeStore) => void;
+  /**
+   * Doar drumul înapoi, fără nicio acțiune (val 9, Y1-6): 'albumCard' derulează la cardul anului,
+   * 'closeOnly' doar închide panoul (foaia sau cardul sunt chiar dedesubt).
+   */
+  nav?: 'albumCard' | 'closeOnly';
 }
 
 /** Doar bucata din store de care are nevoie reluarea — tipata minimal, ca testul sa poata da un dublu. */
@@ -77,7 +82,19 @@ const ACTIONS: Record<ResumableReason, ResumeAction> = {
   cap: { labelKey: 'premium.resume.cap', run: s => s.setExportDestinationsOpen(true) }
 };
 
+/**
+ * Reluări de NAVIGARE (val 9, Y1-6): deciziile de mai sus rămân — „Acceptă tot” nu aplică nimic
+ * singur, albumul nu reia planșa de contact. Primesc doar drumul înapoi numit; `run` e gol.
+ */
+const NAV_ACTIONS: Partial<Record<PremiumReason, ResumeAction>> = {
+  album: { labelKey: 'premium.resume.album', nav: 'albumCard', run: () => undefined },
+  acceptAll: { labelKey: 'premium.resume.acceptAll', nav: 'closeOnly', run: () => undefined },
+  cleanup: { labelKey: 'premium.resume.cleanup', nav: 'closeOnly', run: () => undefined }
+};
+
 /** Ce se poate relua pentru motivul dat. `null` cand ecranul a fost deschis din meniu (fara motiv). */
 export function resumeFor(reason: PremiumReason | null): ResumeAction | null {
-  return reason === null || !(reason in ACTIONS) ? null : ACTIONS[reason as ResumableReason] ?? null;
+  if (reason === null) return null;
+  if (reason in ACTIONS) return ACTIONS[reason as ResumableReason] ?? null;
+  return NAV_ACTIONS[reason] ?? null;
 }

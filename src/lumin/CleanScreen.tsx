@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { intlTag } from '../i18n';
+import { readFreeCleanupStatus } from './freeCleanupStatus';
 import { useStore } from '../state/store';
 import { useLxPhotos } from './useLxPhotos';
 import { useTr } from './context';
@@ -34,6 +36,9 @@ export function CleanScreen() {
   const tr = useTr();
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
+  const premiumLocked = useStore(s => s.premiumLocked);
+  // Curățenia gratuită a lunii, vizibilă unde se folosește (val 9, Y1-7) — aceleași texte ca în Setări.
+  const [freeCleanup] = useState(() => readFreeCleanupStatus());
   const sum = useMemo(() => {
     const series = seriesExtras(photos);
     // Doar ce pleacă de fapt: familia scoasă de AI rămâne la o ștergere în bloc (autopilotKeeps),
@@ -108,6 +113,13 @@ export function CleanScreen() {
           opt carduri și o listă de dosare cât jumătate de ecran):
           1) ce a găsit AI-ul și poți curăța acum; 2) ritualurile; 3) pe dosare și clipuri,
           strânse; 4) coșul, istoricul și siguranța, strânse la final. */}
+      {premiumLocked && (
+        <p className="lx-hint lx-free-cleanup">
+          {freeCleanup.state === 'used'
+            ? tr('lx.settings.freeCleanupUsed', { date: freeCleanup.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }) })
+            : tr('lx.settings.freeCleanupAvailable')}
+        </p>
+      )}
       <Housekeeping />
       <CleanupCard photos={visible} />
       <BurstTidy photos={visible} />

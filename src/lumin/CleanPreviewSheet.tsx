@@ -1,8 +1,9 @@
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatBytes } from '../core/freedSpace';
 import { useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
-import { Thumb } from './Thumb';
+import { TrashReasonGrid } from './TrashReasonGrid';
 import { useLx } from './lxStore';
 
 /**
@@ -24,30 +25,44 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
   list: readonly PhotoView[];
   busy?: boolean;
   onClose: () => void;
-  onTrash: () => void;
+  /**
+   * Pozele care pleacă (fără cele păstrate). Foaia NU se închide singură: o închide apelantul
+   * după ce fluxul s-a așezat, ca după poarta Pro omul să revină în aceeași foaie (val 9, Y1-6).
+   * Lista goală = omul le-a păstrat pe toate; apelantul nu mută nimic.
+   */
+  onTrash: (goingIds: string[]) => void;
 }) {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const size = list.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
+  // Motivele și „păstreaz-o”, ca în previzualizarea coșului (val 9, Y1-5).
+  const [keep, setKeep] = useState<Set<string>>(() => new Set());
+  useEffect(() => setKeep(new Set()), [list]);
+  const going = list.filter(p => !keep.has(p.id));
+  const size = going.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
+  const toggle = (id: string) => setKeep(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const act = () => {
+    // Atinsă = „asta rămâne”: decizia omului, ca un „Păstrez” din sortare (și AI-ul învață).
+    const setStatus = useStore.getState().setStatus;
+    for (const id of keep) if (list.some(p => p.id === id)) void setStatus(id, 'selected');
+    onTrash(going.map(p => p.id));
+  };
   return createPortal(
     <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <h2>{title}</h2>
-        <b>{tr('lx.bulk.count', { count: list.length, size: formatBytes(size, locale) })}</b>
-        <div className="lx-video-grid">
-          {/* Fiecare poză se poate deschide mare înainte de ștergere (Muse val 8, Y5-2). */}
-          {list.map((p, i) => (
-            <button key={p.id} type="button" className="lx-video-cell" onClick={() => useLx.getState().openViewer(list.map(x => x.id), i)}>
-              <Thumb id={p.id} lqip={p.lqip} edits={p.edits} sharp={false} />
-            </button>
-          ))}
-        </div>
+        <b>{tr('lx.bulk.count', { count: going.length, size: formatBytes(size, locale) })}</b>
+        <TrashReasonGrid list={list} keep={keep} onToggleKeep={toggle} onOpen={i => useLx.getState().openViewer(list.map(x => x.id), i)} />
+        {keep.size > 0 && <p className="lx-hint">{tr('lx.trashCheck.keeping', { count: keep.size })}</p>}
         <p className="lx-hint">{tr('lx.clean.safe')}</p>
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
-          <button className="lx-btn danger" disabled={!list.length || busy} onClick={onTrash}>
-            🗑 {tr('lx.bulk.go', { count: list.length })}
-          </button>
+          {going.length > 0 || !list.length
+            ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={act}>🗑 {tr('lx.bulk.go', { count: going.length })}</button>
+            : <button className="lx-btn primary" disabled={busy} onClick={act}>{tr('lx.trashCheck.keepAll')}</button>}
         </div>
       </div>
     </div>,

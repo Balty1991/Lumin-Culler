@@ -8,6 +8,7 @@ import { annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan, planSw
 import { t, plural, intlTag } from '../i18n';
 import { LifetimeProof } from './LifetimeProof';
 import { resumeFor } from './premiumResume';
+import { ProThisMonth } from './ProThisMonth';
 import { FREE_DAILY, cloudAvailable } from '../lumin/cloud';
 import { seriesExtras } from '../lumin/LumiFeed';
 import { formatBytes } from '../core/freedSpace';
@@ -230,6 +231,7 @@ export function PremiumPanel() {
         {/* Pro vinde liniștea, nu AI-ul (vezi reports/Abonamentul Pro Cherrypic.md):
             titlul e rezultatul pentru om, subtitlul spune cei doi piloni. */}
         <h3 className="premium-lead">{tr(premium ? 'premium.lead.active' : 'premium.cp.headline')}</h3>
+        {premium && <ProThisMonth variant="panel" />}
         {!premium && <p className="premium-personal">{tr('premium.cp.subhead')}</p>}
         {/* Pe galeria omului, nu o listă de funcții: câte poze ar decide Lumi singură chiar acum. */}
         {!premium && waitingCount >= 5 && <p className="premium-personal">{tr('premium.personal', { count: waitingCount })}</p>}
@@ -473,7 +475,11 @@ export function PremiumPanel() {
             {resume && (
               <button
                 className="btn-accent big premium-resume"
-                onClick={() => { setOpen(false); resume.run(useStore.getState()); }}
+                onClick={() => {
+                  setOpen(false);
+                  resume.run(useStore.getState());
+                  if (resume.nav === 'albumCard') requestAnimationFrame(() => document.getElementById('rc-year-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                }}
               >
                 {tr(resume.labelKey)}
               </button>

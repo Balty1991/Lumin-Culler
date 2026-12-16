@@ -1,3 +1,4 @@
+import { ProThisMonth } from '../ui/ProThisMonth';
 import { usePacedPhotos } from './useLxPhotos';
 import { TastePortrait } from './TastePortrait';
 import { useEffect, useMemo, useState } from 'react';
@@ -91,6 +92,7 @@ export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
       )}
 
       {!embedded && <FreedCard />}
+      {!embedded && <ProThisMonth variant="brain" />}
       <CloudSection />
       {!embedded && <Housekeeping />}
       {!embedded && <VideoCleanup />}

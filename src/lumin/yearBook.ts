@@ -251,23 +251,46 @@ export function albumPages<T>(photos: readonly T[], perMonth = 12): T[][] {
   return out;
 }
 
+export interface AlbumPlanPage { month: number; first: boolean; photos: PhotoView[] }
+
+/** Planul albumului, pagină cu pagină (fără copertă). O singură sursă pentru generare și estimare. */
+export function albumPlan(year: number, kept: readonly PhotoView[]): AlbumPlanPage[] {
+  const inYear = kept.filter(p => new Date(photoTime(p)).getFullYear() === year);
+  const months = new Map<number, PhotoView[]>();
+  for (const p of inYear) { const m = new Date(photoTime(p)).getMonth(); months.set(m, [...(months.get(m) ?? []), p]); }
+  const plan: AlbumPlanPage[] = [];
+  for (const m of [...months.keys()].sort((a, b) => a - b)) {
+    const best = peopleFirst(bestSpread(months.get(m)!, 12)).sort((a, b) => photoTime(a) - photoTime(b));
+    albumPages(best).forEach((photos, i) => plan.push({ month: m, first: i === 0, photos }));
+  }
+  return plan;
+}
+
+/** Câte pagini ar avea albumul (cu coperta) și din câte poze; null sub 8 poze în an (val 9, Y1-2). */
+export function albumEstimate(year: number, kept: readonly PhotoView[]): { pages: number; photos: number } | null {
+  const photos = kept.filter(p => new Date(photoTime(p)).getFullYear() === year).length;
+  if (photos < 8) return null;
+  return { pages: 1 + Math.min(albumPlan(year, kept).length, ALBUM_MAX_PAGES - 1), photos };
+}
+
 /**
  * „Albumul de familie” (Pro): cartea anului pe larg — până la 12 poze pe lună, pe mai multe
  * pagini cu așezări diferite, gata de trimis la tipografie (A4, PDF). Cartea simplă rămâne gratuită.
  */
-export async function makeFamilyAlbum(year: number, kept: readonly PhotoView[], texts: { title: string; subtitle: string; month: (m: number) => string }, onProgress?: (done: number, total: number) => void): Promise<Blob | null> {
+export async function makeFamilyAlbum(
+  year: number,
+  kept: readonly PhotoView[],
+  texts: { title: string; subtitle: string; month: (m: number) => string; sampleNote?: string },
+  onProgress?: (done: number, total: number) => void,
+  opts?: { sample?: boolean }
+): Promise<Blob | null> {
   const inYear = kept.filter(p => new Date(photoTime(p)).getFullYear() === year);
   if (inYear.length < 8) return null;
-  const months = new Map<number, PhotoView[]>();
-  for (const p of inYear) { const m = new Date(photoTime(p)).getMonth(); months.set(m, [...(months.get(m) ?? []), p]); }
-  const order = [...months.keys()].sort((a, b) => a - b);
-  const plan: { month: number; first: boolean; photos: PhotoView[] }[] = [];
-  for (const m of order) {
-    const best = peopleFirst(bestSpread(months.get(m)!, 12)).sort((a, b) => photoTime(a) - photoTime(b));
-    albumPages(best).forEach((photos, i) => plan.push({ month: m, first: i === 0, photos }));
-  }
-  const pagesPlan = plan.slice(0, ALBUM_MAX_PAGES - 1);
-  const total = pagesPlan.length + 1;
+  const plan = albumPlan(year, kept);
+  // Mostra (gratuită): coperta + prima lună + o pagină care spune cât are tot albumul.
+  const pagesPlan = opts?.sample ? plan.filter(pg => pg.month === plan[0]?.month) : plan.slice(0, ALBUM_MAX_PAGES - 1);
+  const withNote = !!(opts?.sample && texts.sampleNote);
+  const total = pagesPlan.length + 1 + (withNote ? 1 : 0);
   const pages: PdfPage[] = [];
   const coverPhoto = [...inYear].sort((a, b) => b.aiScore - a.aiScore)[0];
   const first = await pageJpeg(async ctx => {
@@ -301,6 +324,17 @@ export async function makeFamilyAlbum(year: number, kept: readonly PhotoView[], 
     });
     if (page) pages.push(page);
     onProgress?.(i + 2, total);
+  }
+  if (withNote) {
+    const note = await pageJpeg(async ctx => {
+      ctx.fillStyle = '#2b2620';
+      ctx.font = '400 56px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(texts.sampleNote!, PW / 2, PH / 2, PW - 180);
+      ctx.textAlign = 'left';
+    });
+    if (note) pages.push(note);
+    onProgress?.(total, total);
   }
   return new Blob([makePdf(pages) as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
 }

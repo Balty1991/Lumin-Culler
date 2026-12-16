@@ -64,7 +64,7 @@ export function AutonomyPicker() {
       {LEVELS.map(a => (
         <button key={a} role="radio" aria-checked={value === a} className={value === a ? 'lx-auto-opt on' : 'lx-auto-opt'} onClick={() => choose(a)}>
           <b>{tr(`lx.twin.auto.${a}`)}{a === 'all' && premiumLocked && <span className="lx-pro">PRO</span>}</b>
-          <small>{tr(`lx.twin.auto.${a}.sub`)}</small>
+          <small>{a === 'all' && value === 'all' && premiumLocked ? tr('lx.twin.auto.all.paused') : tr(`lx.twin.auto.${a}.sub`)}</small>
         </button>
       ))}
     </div>

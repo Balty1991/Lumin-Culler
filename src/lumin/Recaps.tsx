@@ -9,7 +9,7 @@ import { makeCollage, shareCollage } from './collage';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { StoryButton } from './Story';
-import { makeCalendar, makeFamilyAlbum, makeYearBook, missingMonths, shareYearBook } from './yearBook';
+import { albumEstimate, makeCalendar, makeFamilyAlbum, makeYearBook, missingMonths, shareYearBook } from './yearBook';
 import { intlTag } from '../i18n';
 import { beautyScore } from './beauty';
 
@@ -119,6 +119,24 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
       useStore.getState().setNotice(tr('lx.recap.failed'));
     } finally { setBusy(null); setBookProgress(''); }
   };
+  // Mostra gratuită (val 9, Y1-2): coperta + prima lună — nu albumul întreg, deci fără poartă.
+  const albumEst = useMemo(() => albumEstimate(year, kept), [year, kept]);
+  const sample = async () => {
+    if (!albumEst) return;
+    setBusy('sample');
+    try {
+      const fmt = (m: number) => new Date(year, m, 1).toLocaleDateString(intlTag(locale), { month: 'long' });
+      const blob = await makeFamilyAlbum(year, kept, {
+        title: tr('lx.book.title'), subtitle: tr('lx.book.subtitle', { count: albumEst.photos }),
+        month: m => fmt(m).charAt(0).toUpperCase() + fmt(m).slice(1),
+        sampleNote: tr('lx.album.sampleNote', { pages: albumEst.pages })
+      }, (d, t) => setBookProgress(`${d}/${t}`), { sample: true });
+      if (blob) await shareYearBook(blob, `cherrypic-album-sample-${year}.pdf`);
+      else useStore.getState().setNotice(tr('lx.recap.failed'));
+    } catch {
+      useStore.getState().setNotice(tr('lx.recap.failed'));
+    } finally { setBusy(null); setBookProgress(''); }
+  };
   const book = async () => {
     setBusy('book');
     try {
@@ -164,7 +182,7 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
   return (
     <>
       {cards.map(c => (
-        <section key={c.kind} className={`lx-recap ${c.kind}${sunday && c.kind === 'week' ? ' hot' : ''}`}>
+        <section key={c.kind} id={c.kind === 'year' ? 'rc-year-card' : undefined} className={`lx-recap ${c.kind}${sunday && c.kind === 'week' ? ' hot' : ''}`}>
           <div className="lx-recap-strip" aria-hidden="true">
             {c.list.slice(0, 5).map((p, i) => <span key={p.id} style={{ ['--i' as string]: i }}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>)}
           </div>
@@ -195,6 +213,14 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
               </button>
             )}
           </div>
+          {c.kind === 'year' && premiumLocked && albumEst && (
+            <div className="lx-recap-album-sample">
+              <p className="lx-hint">{tr('lx.album.structure', { pages: albumEst.pages, count: albumEst.photos, year })}</p>
+              <button className="lx-btn ghost small" disabled={busy !== null} onClick={() => void sample()}>
+                {busy === 'sample' ? `… ${bookProgress}` : tr('lx.album.sample')}
+              </button>
+            </div>
+          )}
           {/* Fără poze din fiecare lună, cartea și calendarul nu se propun singure —
               rămân ca opțiune, cu lunile care lipsesc spuse pe față. */}
           {c.kind === 'year' && (calMissing.length > 0 || bookMissing.length > 0) && (

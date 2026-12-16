@@ -38,12 +38,34 @@ describe('resumeFor', () => {
     }
   });
 
-  it('„Acceptă tot” nu propune reluare', () => {
-    expect(resumeFor('acceptAll')).toBeNull();
+  it('„Acceptă tot” are doar reluare de navigare: run nu atinge store-ul (val 9, Y1-6)', () => {
+    const r = resumeFor('acceptAll')!;
+    expect(r.labelKey).toBe('premium.resume.acceptAll');
+    expect(r.nav).toBe('closeOnly');
+    const store = spyStore();
+    r.run(store);
+    expect(store.calls).toEqual([]);
   });
 
-  it('albumul nu reia planșa de contact (Muse val 3, T1-5)', () => {
-    expect(resumeFor('album')).toBeNull();
+  it('albumul nu reia planșa de contact (Muse val 3, T1-5): doar drumul înapoi la card', () => {
+    const r = resumeFor('album')!;
+    expect(r.labelKey).toBe('premium.resume.album');
+    expect(r.nav).toBe('albumCard');
+    const store = spyStore();
+    r.run(store);
+    expect(store.calls).toEqual([]);
+  });
+
+  it('curățenia are reluare de navigare, fără efect asupra pozelor', () => {
+    const r = resumeFor('cleanup')!;
+    expect(r.nav).toBe('closeOnly');
+    const store = spyStore();
+    r.run(store);
+    expect(store.calls).toEqual([]);
+    for (const k of ['premium.resume.album', 'premium.resume.acceptAll', 'premium.resume.cleanup']) {
+      expect(ro[k as keyof typeof ro]).toMatch(/→$/);
+      expect(en[k as keyof typeof en]).toMatch(/→$/);
+    }
   });
 
   it('deschis din meniu (fara motiv) nu propune nicio reluare', () => {

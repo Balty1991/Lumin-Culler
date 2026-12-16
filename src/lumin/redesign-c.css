@@ -1115,3 +1115,61 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 .lx-series-pick.rc .lx-series-wrap > .lx-series-cell { width: 100%; }
 .lx-series-pick.rc .lx-series-zoom { border: 0; z-index: 1; }
 .lx-bulk-strip .lx-bulk-cell { flex: none; padding: 0; border: 0; background: none; border-radius: 10px; cursor: pointer; }
+/* Foile de curățenie: celula păstrează la atingere, ⤢ deschide mare (val 9, Y1-5). */
+.lx-trash-cellwrap { position: relative; }
+.lx-trash-cellwrap > .lx-video-cell { width: 100%; }
+.lx-trash-zoom { position: absolute; right: 4px; bottom: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgb(6 7 10 / .55); color: #fff; font-size: 18px; z-index: 1; }
+/* „Pro luna asta” (val 9, Y2-4): card de raport — cifre subțiri, fără accent, fără gradient. */
+.pro-month { background: var(--rc-surface, var(--surface-2)); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 0; color: var(--rc-ink, var(--text)); }
+.pro-month-title { font-size: 13px; color: var(--rc-dim, var(--text-dim)); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.pro-month-row { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; }
+.pro-month-row + .pro-month-row { border-top: 1px solid var(--rc-hair, var(--line)); }
+.pro-month-row b { font-family: var(--rc-font, inherit); font-weight: 300; font-size: 26px; font-variant-numeric: tabular-nums; color: var(--rc-ink, var(--text)); white-space: nowrap; }
+.pro-month-row span { font-size: 13.5px; color: var(--rc-dim, var(--text-dim)); display: flex; flex-direction: column; }
+.pro-month-row small { font-size: 12.5px; color: var(--rc-dim, var(--text-dim)); }
+.pro-month-empty { font-size: 13.5px; }
+
+/* ── Chestionarul de gust pe „Album de familie” (val 9, Y6-1) ───────────────
+   Doar prezentare: mecanica (perechi, ghicire, scor, lecții) e neschimbată. */
+.rc.tq { position: fixed; inset: 0; z-index: 75; overflow-y: auto; background: var(--rc-bg); background-image: none; color: var(--rc-ink); }
+.rc.tq .tq-inner { max-width: 560px; min-height: 100%; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px;
+  padding: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 8px) 16px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 16px); }
+.rc.tq .tq-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; }
+.rc.tq .tq-top .rc-count { text-align: center; font-size: 14px; color: var(--rc-dim); font-variant-numeric: tabular-nums; }
+.rc.tq .tq-x { width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--rc-surface); color: var(--rc-ink); display: grid; place-items: center; }
+.rc.tq .tq-bar { flex: none; }
+.rc.tq .tq-bar > i { transition: width .4s cubic-bezier(.2,.8,.2,1); }
+.rc.tq .tq-question { font-family: var(--rc-font-display); font-size: 21px; font-weight: 500; line-height: 1.25; color: var(--rc-ink); margin: 4px 0 0; }
+.rc.tq .tq-score { align-self: flex-start; padding: 0; border: 0; background: none; font-family: var(--rc-font); font-size: 13px; color: var(--rc-dim); }
+.rc.tq .tq-score-dot { background: var(--rc-accent); box-shadow: none; }
+/* Perechea: două scene egale, poza întreagă pe fundalul ei estompat. */
+.rc.tq .tq-pair { flex: 1 1 auto; min-height: 220px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rc.tq .tq-photo { aspect-ratio: auto; height: 100%; min-height: 0; border: 0; border-radius: 22px; background: var(--rc-raised); outline: 2px solid transparent; outline-offset: -2px; }
+.rc.tq .tq-photo img.tq-lqip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(24px) brightness(.7); transform: scale(1.15); }
+.rc.tq .tq-photo img:not(.tq-lqip) { position: relative; width: 100%; height: 100%; object-fit: contain; }
+.rc.tq .tq-photo.chosen { outline-color: var(--rc-accent); transform: none; box-shadow: none; }
+.rc.tq .tq-photo.dim { opacity: .55; filter: none; }
+.rc.tq .tq-badge { left: 8px; right: auto; bottom: 8px; padding: 6px 10px; border-radius: 999px; border: 0; backdrop-filter: none; font-family: var(--rc-font); font-size: 12.5px; font-weight: 600; background: var(--rc-raised); color: var(--rc-ink); }
+.rc.tq .tq-badge.hit::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rc-accent); margin-right: 6px; vertical-align: 1px; }
+.rc.tq .tq-more { flex: none; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.rc.tq .tq-chip { min-height: 44px; height: auto; padding: 0 16px; border-radius: 999px; border: 0; background: var(--rc-surface); color: var(--rc-ink); font-size: 14px; }
+.rc.tq .tq-chip.accent { background: var(--rc-accent); color: var(--rc-accent-ink); }
+.rc.tq .tq-learning { margin: 0; text-align: center; font-size: 12.5px; color: var(--rc-dim); }
+/* Finalul. */
+.rc.tq .tq-done { padding-top: 0; gap: 14px; }
+.rc.tq .tq-ring { align-self: center; width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--rc-accent) calc(var(--p, 0) * 1%), color-mix(in srgb, var(--rc-ink) 14%, transparent) 0); position: relative; }
+.rc.tq .tq-ring::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--rc-bg); }
+.rc.tq .tq-ring span { position: relative; font-family: var(--rc-font-display); font-size: 27px; color: var(--rc-ink); }
+.rc.tq .tq-ring small { font-size: 16px; color: var(--rc-dim); }
+.rc.tq .tq-done-title { margin: 0; text-align: center; font-family: var(--rc-font-display); font-size: 22px; font-weight: 500; }
+.rc.tq .tq-compare { gap: 8px; background: none; border-radius: 0; overflow: visible; }
+.rc.tq .tq-compare > div { background: var(--rc-surface); border-radius: 20px; padding: 14px; }
+.rc.tq .tq-compare b, .rc.tq .tq-compare > div:first-child b { font-family: var(--rc-font); font-weight: 300; font-size: 26px; color: var(--rc-ink); font-variant-numeric: tabular-nums; }
+.rc.tq .tq-compare span { font-size: 13px; color: var(--rc-dim); text-align: center; }
+.rc.tq .tq-done-body { margin: 0; text-align: center; font-family: var(--rc-font-display); font-size: 17px; color: var(--rc-dim); }
+.rc.tq .tq-notes { list-style: none; padding: 0; margin: 0; font-size: 14px; color: var(--rc-ink); }
+.rc.tq .tq-notes li { padding: 10px 0; }
+.rc.tq .tq-notes li + li { border-top: 1px solid var(--rc-hair); }
+.rc.tq .tq-pill { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--rc-surface); color: var(--rc-ink); font-size: 14px; }
+.rc.tq .tq-cta { height: 52px; border-radius: 999px; border: 0; background: var(--rc-ink); color: var(--rc-bg); font-size: 16px; font-weight: 600; width: 100%; }

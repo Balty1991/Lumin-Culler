@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
 import { formatBytes } from '../core/freedSpace';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { blurDefect, lowKeyWithLights } from '../core/qualityJudge';
 import { useTr } from './context';
-import { Thumb } from './Thumb';
+import { TrashReasonGrid } from './TrashReasonGrid';
 import { useLx } from './lxStore';
 import { photoTime } from './days';
 import { useLxPhotos } from './useLxPhotos';
@@ -93,14 +93,26 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
     setUnderstood(r.kinds.length > 0);
   };
   const list = useMemo(() => photos.filter(p => kinds.some(k => matchClean(p, k, months))), [photos, kinds, months]);
-  const size = list.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
+  // Motivele și „păstreaz-o”, ca în celelalte foi (val 9, Y1-5). Alt criteriu = alt lot.
+  const [keep, setKeep] = useState<Set<string>>(() => new Set());
+  useEffect(() => setKeep(new Set()), [kinds, months]);
+  const going = list.filter(p => !keep.has(p.id));
+  const size = going.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
+  const toggleKeep = (id: string) => setKeep(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const kindNames = kinds.map(k => tr(`lx.bulk.kind.${k}`)).join(', ');
   const go = async () => {
-    if (!list.length) return;
+    const setStatus = useStore.getState().setStatus;
+    for (const id of keep) if (list.some(p => p.id === id)) void setStatus(id, 'selected');
+    if (!going.length) { if (keep.size) onClose(); return; }
     if (useStore.getState().gatePremium('cleanup')) return;
     setBusy(true);
     let used = false;
     try {
-      const r = await trashPhotos(list.map(p => p.id));
+      const r = await trashPhotos(going.map(p => p.id));
       used = !r.cancelled && r.deleted > 0;
       onClose();
     } finally { setBusy(false); settleFreeCleanup(used); }
@@ -122,20 +134,19 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
         <div className="lx-chips">
           {AGES.map(m => <button key={m} className={months === m ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setMonths(m)}>{m === 0 ? tr('lx.bulk.any') : tr('lx.bulk.months', { count: m })}</button>)}
         </div>
-        <b>{tr('lx.bulk.count', { count: list.length, size: formatBytes(size, locale) })}</b>
+        <b>{tr('lx.bulk.count', { count: going.length, size: formatBytes(size, locale) })}</b>
+        <p className="lx-hint">{months > 0
+          ? tr('lx.bulk.leavingOlder', { kinds: kindNames, age: tr('lx.bulk.months', { count: months }) })
+          : tr('lx.bulk.leavingAny', { kinds: kindNames })}</p>
         {list.length > 0 && (
-          <div className="lx-bulk-strip">
-            {list.slice(0, 8).map((p, i) => (
-              <button key={p.id} type="button" className="lx-bulk-cell"
-                onClick={() => useLx.getState().openViewer(list.map(x => x.id), i)}>
-                <Thumb id={p.id} lqip={p.lqip} sharp={false} />
-              </button>
-            ))}
-          </div>
+          <TrashReasonGrid list={list} keep={keep} onToggleKeep={toggleKeep} onOpen={i => useLx.getState().openViewer(list.map(x => x.id), i)} />
         )}
+        {keep.size > 0 && <p className="lx-hint">{tr('lx.trashCheck.keeping', { count: keep.size })}</p>}
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
-          <button className="lx-btn danger" disabled={!list.length || busy} onClick={() => void go()}>🗑 {tr('lx.bulk.go', { count: list.length })}</button>
+          {going.length > 0 || !list.length
+            ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={() => void go()}>🗑 {tr('lx.bulk.go', { count: going.length })}</button>
+            : <button className="lx-btn primary" disabled={busy} onClick={() => void go()}>{tr('lx.trashCheck.keepAll')}</button>}
         </div>
         <p className="lx-hint">{tr('lx.clean.safe')}</p>
       </div>

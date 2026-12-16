@@ -33,6 +33,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
   useHoldAnalysis();
   const tr = useTr();
   const locale = useStore(s => s.locale);
+  const premiumLocked = useStore(s => s.premiumLocked);
   const all = useLxPhotos();
   const pool = useMemo(() => {
     // Pe telefon, doar pozele care mai sunt în galerie (au mediaUri); în browser pozele importate
@@ -157,6 +158,12 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
             : <div className="lx-enhance-wait"><span className="lx-spinner" />{tr('lx.cc.loading')}</div>}
       </div>
       <div className="lx-cc-panel">
+        {/* Semnătura de pe pânză, numită (val 9, Y1-8): colajul se face identic; Pro îl scoate fără ea. */}
+        {premiumLocked && imgs.length > 0 && (
+          <button type="button" className="lx-link lx-cc-brand" onClick={() => useStore.getState().gatePremium('film')}>
+            {tr('lx.collage.brandNote')}
+          </button>
+        )}
         <div className="lx-cc-models" role="radiogroup" aria-label={tr('lx.cc.model')}>
           {COLLAGE_MODELS.map(m => (
             <button key={m} role="radio" aria-checked={opts.model === m} className={opts.model === m ? 'on' : ''} onClick={() => set('model', m)}>

@@ -103,8 +103,24 @@ function StoryPreview({ ids, title, subtitle, onClose }: { ids: string[]; title:
             </>
           )}
         </div>
+        {phase === 'ready' && <StoryBrandNote />}
       </div>
     </div>,
     document.body
+  );
+}
+
+/**
+ * Sub o poveste gata, doar pentru neabonați: ce e semnătura de la final și ce schimbă Pro
+ * (val 9, Y1-1). Povestea se face identic pentru toți; linia doar numește diferența.
+ */
+export function StoryBrandNote() {
+  const tr = useTr();
+  const premiumLocked = useStore(s => s.premiumLocked);
+  if (!premiumLocked) return null;
+  return (
+    <button type="button" className="lx-link lx-story-brand" onClick={() => useStore.getState().gatePremium('film')}>
+      {tr('lx.story.brandNote')}
+    </button>
   );
 }
