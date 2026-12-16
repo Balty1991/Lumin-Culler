@@ -1134,3 +1134,6 @@ export interface StageOneCacheRecord {
 }
 
 export const db = new LuminDB();
+// O versiune nouă a bazei (după o actualizare) nu are voie să rămână blocată de conexiunea asta:
+// o închidem, iar următoarea deschidere merge pe versiunea nouă (Muse val 11, K3-7).
+db.on('versionchange', () => { db.close(); });

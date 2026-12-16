@@ -109,10 +109,19 @@ class BackgroundAnalysisService : Service() {
     private fun porneste(done: Int, total: Int, text: String?, determinat: Boolean) {
         creeazaCanalul()
         val notificare = construiesteNotificarea(done, total, text, determinat)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notificare, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(NOTIFICATION_ID, notificare)
+        // Sistemul poate refuza pornirea în prim-plan (Android 12+, pornire întârziată): fără plasă,
+        // excepția închidea aplicația în timpul citirii (Muse val 11, K3-6). Serviciul e doar ținere-de-viu;
+        // citirea continuă în aplicație cât e deschisă.
+        val pornit = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notificare, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(NOTIFICATION_ID, notificare)
+            }
+        }.isSuccess
+        if (!pornit) {
+            runCatching { stopSelf() }
+            return
         }
         if (wakeLock == null) {
             val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager

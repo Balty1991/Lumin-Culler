@@ -76,4 +76,14 @@ describe('previzualizarea coșului', () => {
     fireEvent.click(cells[0]);
     expect(screen.queryByText(/sunt în albumele tale/)).toBeNull();
   });
+
+  it('o a doua cerere suprapusă o încheie pe prima ca anulată (Muse val 11, K3-9)', async () => {
+    const photos = Array.from({ length: 12 }, (_, i) => photo(`d${i}`));
+    useStore.setState({ photos, collections: [], setStatus: vi.fn(), locale: 'ro' } as never);
+    render(<TrashPreviewHost />);
+    let first: Promise<TrashVerdict> = Promise.resolve(true);
+    act(() => { first = passTrashGuard(photos.map(p => p.id)); });
+    act(() => { void passTrashGuard(photos.map(p => p.id)); });
+    await expect(first).resolves.toBe(false);
+  });
 });

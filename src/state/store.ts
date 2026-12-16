@@ -1566,6 +1566,9 @@ async function cleanupOrphanedOriginal(id: string, collectionsAfter: CollectionR
   await db.fileHandles.delete(id);
 }
 
+/** Cât așteptăm deschiderea bazei la pornire înainte să spunem că s-a blocat. */
+const BOOT_OPEN_TIMEOUT_MS = 15_000;
+
 function quotaNotice(locale: Locale): string {
   return t(locale, 'store.quotaNotice');
 }
@@ -3158,6 +3161,12 @@ export const useStore = create<AppState>((set, get) => ({
     }
     if (get().booted) return;
     try {
+      // O deschidere BLOCATĂ nu se rezolvă și nu se respinge niciodată: fără plafon, pornirea rămânea
+      // goală și tăcută (Muse val 11, K3-7). Doar deschiderea are plafon — citirea pozelor durează legitim.
+      await Promise.race([
+        db.open(),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('baza de date nu s-a deschis (blocată)')), BOOT_OPEN_TIMEOUT_MS))
+      ]);
       await repairSeriesOnce().catch(() => undefined);
       const [views, persons, history, collections] = await Promise.all([
         reloadPhotoViews(),
@@ -3629,7 +3638,18 @@ export const useStore = create<AppState>((set, get) => ({
     const wasAiDecided = get().photos.find(p => p.id === id)?.aiDecided;
     const wasAi = wasAiDecided !== false;
     set(state => ({ photos: state.photos.map(p => (p.id === id ? { ...p, status, aiDecided: false } : p)) }));
-    await db.photos.update(id, { status, aiDecided: false });
+    // Disc plin (exact omul care curăță): scrierea pică — ecranul revine la starea veche și omul
+    // află de ce, în loc să piardă tăcut decizia la pornirea următoare (Muse val 11, K3-11).
+    try {
+      await db.photos.update(id, { status, aiDecided: false });
+    } catch (err) {
+      console.error('Decizia nu s-a putut salva:', err);
+      set(state => ({
+        photos: state.photos.map(p => (p.id === id ? { ...p, status: previousStatus ?? p.status, aiDecided: wasAiDecided } : p)),
+        notice: quotaNotice(get().locale)
+      }));
+      return;
+    }
     // Ai salvat o poză scoasă de motor pentru că „e mișcată”: data viitoare e mai îngăduitor.
     if (wasAi && previousStatus === 'rejected' && status === 'selected') {
       void db.analyses.get(id).then(a => { if (a && blurDefect(a)) recordBlurOutcome(true); }).catch(() => {});
@@ -4444,10 +4464,19 @@ export const useStore = create<AppState>((set, get) => ({
     } catch { /* doar lista de recuperare */ }
     // Aceleasi 6 tabele golite la "Goleste sesiunea" (clearAll), dar doar pentru
     // ACESTE id-uri — vezi comentariul de acolo pentru ce contine fiecare.
-    await Promise.all([
-      db.photos.bulkDelete(ids), db.thumbnails.bulkDelete(ids), db.previews.bulkDelete(ids),
-      db.originals.bulkDelete(ids), db.fileHandles.bulkDelete(ids), db.analyses.bulkDelete(ids)
-    ]);
+    // Pozele au plecat deja în coșul Android: dacă baza nu le poate scoate (disc plin, bază închisă),
+    // nu le lăsăm listate în tăcere — reconciliem cu galeria și spunem (Muse val 11, K3-4).
+    try {
+      await Promise.all([
+        db.photos.bulkDelete(ids), db.thumbnails.bulkDelete(ids), db.previews.bulkDelete(ids),
+        db.originals.bulkDelete(ids), db.fileHandles.bulkDelete(ids), db.analyses.bulkDelete(ids)
+      ]);
+    } catch (err) {
+      console.error('Curățarea bazei după ștergere a eșuat:', err);
+      set(state => ({ photos: state.photos.filter(p => !idSet.has(p.id)), notice: t(locale, 'store.deleteRejected.failed', { error: err instanceof Error ? err.message : String(err) }) }));
+      void import('../lumin/gallerySync').then(m => m.syncGalleryDeletions(ids)).catch(() => undefined);
+      return { deleted: ids.length, skipped: skippedCount + nativeSkippedCount, cancelled: false };
+    }
     for (const id of ids) { originalFiles.delete(id); originalHandles.delete(id); }
 
 
