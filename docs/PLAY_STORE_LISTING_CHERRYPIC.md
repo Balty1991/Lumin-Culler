@@ -1,7 +1,7 @@
 # Fișa Play Store: Cherrypic
 
 > **Sursa unică** pentru fișa din Play și pentru declarațiile din Play Console (permisiuni, Data safety, produse).
-> Traducerile DE/ES/FR/IT ale aceleiași fișe: `PLAY_STORE_LISTING_LIMBI.md`. Fișele vechi (Lumin Culler, v3) sunt în `docs/arhiva/`, doar istoric.
+> Doar română și engleză (fișa DE/ES/FR/IT e arhivată în `docs/arhiva/`). Textele de mai jos: valul 4 Muse (ASO), 16 dec. 2026. Fișele vechi (Lumin Culler, v3) sunt în `docs/arhiva/`, doar istoric.
 
 Lumin AI devine **Cherrypic**. Pe Play e o **actualizare** a aceleiași aplicații:
 - pachetul rămâne `com.luminculler.app`;
@@ -9,8 +9,9 @@ Lumin AI devine **Cherrypic**. Pe Play e o **actualizare** a aceleiași aplicaț
 - se schimbă doar textele și imaginile din Play Console → Creștere → Prezența în magazin → Fișa principală a magazinului.
 
 ## Imagini
-- Pictograma aplicației (512×512): `docs/play/icon-512.png`
-- Grafica prezentată (1024×500), tema black rose: `store/screenshots-new/feature-graphic-ro.png` și `feature-graphic-en.png` (fără „cele mai bune”: Play nu promovează fișele cu cuvinte de clasament)
+- **Dosarul unic de încărcare: `store/incarcare/`** (pictograma și grafica prezentată). Marca veche e în `store/arhiva/marca-veche/`, de NU încărcat.
+- Pictograma aplicației (512×512): `store/incarcare/icon-512.png` (cireașa)
+- Grafica prezentată (1024×500), tema black rose: `store/incarcare/feature-graphic-ro.png` și `feature-graphic-en.png` (fără „cele mai bune”: Play nu promovează fișele cu cuvinte de clasament)
 - Capturile (8 pe limbă, 1080×1920): **`store/screenshots-pro/ro/` și `en/`** (setul unic, decembrie 2026; generate de `scripts/store-promo.py`), cu poze generate de AI (fără oameni reali). Seturile mai vechi sunt în `store/arhiva/`.
 
 ## Română (ro-RO), limba implicită
@@ -22,128 +23,130 @@ Cherrypic: Curățare galerie AI
 
 **Descriere scurtă (max. 80):**
 ```
-Îți învață gustul: păstrează pozele reușite, curăță duplicatele și neclarele.
+AI-ul îți învață gustul: ține pozele bune, șterge pozele duplicate și neclare.
 ```
 
 **Descriere completă:**
 ```
 Faci 30 de poze pe zi și păstrezi 4? Cherrypic le alege pentru tine — ca tine.
-
-Cherrypic e AI-ul care îți învață gustul. AI-ul aplicației citește galeria, alege cele mai bune poze din fiecare moment și vine singur cu propuneri: „Am găsit 12 serii de poze aproape la fel — păstrez cea mai bună din fiecare?”
+Îți învață gustul din fiecare „Păstrez" și „Nu păstrez" și îți arată, în procente, cât de des alege exact ca tine.
+Totul se întâmplă pe telefonul tău: nicio poză nu pleacă nicăieri, fără cont, fără reclame.
 
 ★ ALEGE CA TINE
-• Învață din fiecare „Păstrez” și „Nu păstrez” și îți arată cât de des alege ca tine
-• Din fiecare serie de poze aproape identice păstrează una: cea clară, cu toți cu ochii deschiși
-• Îți explică de ce: „Ai păstra-o: e Mia și are lumina caldă de apus”
-• Știe ce e o poză reușită: clară, bine luminată, cu momentul prins; apoi învață ce îți place ție
+• Din fiecare serie de poze aproape la fel, păstrează cea clară, cu ochii deschiși
+• Îți explică fiecare alegere: „Ai păstra-o: e Mia, în lumina caldă de apus"
+• Cu cât sortezi mai mult, cu atât te cunoaște mai bine — și vezi asta în cifre, nu în promisiuni
 
-★ CURĂȚĂ GALERIA
-• Poze duplicate și aproape la fel, poze neclare, întunecate, capturi de ecran vechi
-• Totul trece prin coșul galeriei Android: se poate recupera
-• Pozele cu oamenii tăi (copii, familie) nu se șterg niciodată în bloc
-• Vezi cât spațiu ai eliberat
+★ CURĂȚĂ, FĂRĂ RISC
+• Poze duplicate și aproape la fel, poze neclare sau întunecate, capturi de ecran vechi
+• Nimic nu se șterge definitiv: totul trece prin coș, restaurabil 30 de zile
+• Pozele cu oamenii tăi nu se șterg niciodată în bloc
+• Vezi cât spațiu ai eliberat — și cât mai poți elibera
 
-★ ORGANIZEAZĂ SINGURĂ
-• Citește toată galeria în fundal, de la cele mai noi poze la cele vechi
-• Momente și evenimente făcute singure: Crăciun, Paște, zile de naștere, vacanțe
-• Oameni recunoscuți după față, cu albumul lor
-• Căutare în cuvinte: „Mia și mama”, „mare”, „pisică”, „octombrie”
-• Caută după ce se vede, în română: „copii la mare la apus”, „tort cu lumânări”
-• Bonuri, documente și capturi puse deoparte, în dosare
+★ PILOTUL CARE TE ÎNTREABĂ ÎNTÂI
+• Poate sorta singur, dar numai dacă îl lași tu, categorie cu categorie
+• Tot ce decide singur vezi în jurnalul AI — și poți anula de acolo
+• Nu șterge niciodată singur: ștergerea o confirmi mereu tu, din dialogul Android
 
-★ REEL ȘI TIKTOK DIN POZELE TALE
-• Reel/TikTok 9:16 gata de postat: AI-ul alege cele mai bune poze, sau le alegi tu
-• 8 melodii gratuite, fără drepturi de autor: calmă, veselă, petrecere, vară, copii, romantică, lo-fi, cinematică
-• Colaje în 3 modele (grilă, polaroid), le vezi mari, le salvezi sau le trimiți
+★ SE ORGANIZEAZĂ SINGURĂ
+• Citește toată galeria în fundal, de la cele mai noi la cele vechi
+• Evenimente găsite singure: Crăciun, Paște, zile de naștere, vacanțe
+• Oameni recunoscuți după față, fiecare cu albumul lui
+• Căutare după ce se vede în poză, în română: „copii la mare la apus"
+• Bonuri, documente și capturi, puse deoparte în dosare
 
-★ AMINTIRI ȘI FAMILIE
-• Acum un an, în ziua asta: amintirile te găsesc singure
-• Galerie 3D: un tunel prin anii tăi, lună cu lună, pe fiecare om drag
-• Cum a crescut: un film cu fața copilului, de la bebeluș până azi
-• Cu cine seamănă? Comparat după trăsăturile feței, direct pe telefon
-• Coperta lunii, Capsula timpului, Anul în zâmbete, filme din pozele tale
+★ CREAȚII DIN POZELE TALE
+• Filme 9:16 gata de postat, cu muzică generată pe loc de telefon, în 8 stări — fără probleme de drepturi de autor
+• Colaje în 7 modele, coperta lunii, capsula timpului, anul în zâmbete
+• „Cum a crescut": filmul copilului tău, de la bebeluș până azi
+• „Cu cine seamănă?", comparat după trăsăturile feței, direct pe telefon
+• Galerie 3D: un tunel prin anii tăi, lună cu lună
 
-★ PRIVATĂ
-• Totul se face pe telefon: nicio poză și nicio căutare nu pleacă; motoarele AI se descarcă o singură dată
-• Fără cont, fără reclame
-
-Gratuit, pentru totdeauna: sortarea nelimitată, galeria, căutarea, oamenii, tot Studio, guma și o curățenie mare pe lună. Ce e gratuit azi rămâne gratuit.
-Cherrypic Pro: Pilot automat (AI-ul decide toată galeria, „Acceptă tot”, curățenie nelimitată dintr-o atingere) și filme fără semnătura Cherrypic. Lunar, anual sau o singură dată, pe viață.
+★ CINSTIT, DE LA ÎNCEPUT
+• Gratuit pentru totdeauna: sortarea nelimitată, galeria, căutarea, oamenii, toate Creațiile și o curățenie mare pe lună. Ce e gratuit azi rămâne gratuit.
+• Pro adaugă: pilotul automat pe toată galeria, curățenie nelimitată dintr-o atingere, creații fără semnătura Cherrypic și albumul de familie în PDF, gata de tipărit.
+• Fără plan săptămânal. Lunar, anual (cu probă gratuită de 7 zile) sau o singură plată, pe viață.
+• Anulezi oricând din Google Play; perioada deja plătită rămâne activă până la capăt.
 ```
 
 ## English (en-US)
 
 **App name:**
 ```
-Cherrypic: AI Photo Picker
+Cherrypic: AI Photo Cleaner
 ```
 
 **Short description:**
 ```
-AI that learns your taste: keeps your favorite shots, clears duplicates & blur.
+AI learns your taste: deletes duplicate photos & blurry shots, frees up space.
 ```
 
 **Full description:**
 ```
 Take 30 photos a day and keep 4? Cherrypic picks them for you — the way you would.
-
-Cherrypic is the AI that learns your taste. The in-app AI reads your gallery, picks the best shot of every moment and comes to you with suggestions: "I found 12 sets of near-identical photos — keep the best of each?"
+It learns your taste from every Keep and Don't keep, then shows you, in percent, how often it picks exactly like you.
+Everything happens on your phone: no photo ever leaves it, no account, no ads.
 
 ★ PICKS LIKE YOU
-• Learns from every Keep and Don't keep, and shows how often it agrees with you
-• From every burst keeps the sharp one with everybody's eyes open
-• Tells you why: "You'd keep it: it's Mia, in warm sunset light"
-• Knows what a good photo is: sharp, well lit, the moment caught; then learns what you like
+• From every burst of near-identical shots, it keeps the sharp one, eyes open
+• It explains every pick: "You'd keep it: it's Mia, in warm sunset light"
+• The more you sort, the better it knows you — and you see it in numbers, not promises
 
-★ CLEANS YOUR GALLERY
-• Duplicates and near-duplicates, blurry and dark shots, old screenshots
-• Everything goes to the Android gallery bin — recoverable
-• Photos of your people (kids, family) are never bulk-deleted
-• See how much space you freed
+★ CLEANS UP, WITH NO RISK
+• Duplicate photos and similar shots, blurry or dark ones, old screenshots
+• Nothing is deleted for good: everything goes to the bin, restorable for 30 days
+• Photos of your people are never bulk-deleted
+• See how much space you freed — and how much more you can free
+
+★ AN AUTOPILOT THAT ASKS FIRST
+• It can sort on its own, but only if you allow it, category by category
+• Everything it decides alone is in the AI journal — and you can undo it there
+• It never deletes on its own: you always confirm deletion, in the Android dialog
 
 ★ ORGANIZES ITSELF
-• Reads your whole gallery in the background, newest first
-• Moments and events made automatically: Christmas, Easter, birthdays, trips
-• People recognized by face, each with an album
-• Search in words: "Mia and mom", "beach", "cat", "October"
-• Search by what's in the photo, in your language: "kids at the beach at sunset"
-• Receipts, documents and screenshots set aside, in folders
+• Reads your whole gallery in the background, newest to oldest
+• Events found on their own: Christmas, Easter, birthdays, trips
+• People recognized by face, each with their own album
+• Search by what's in the photo: "kids at the beach at sunset"
+• Receipts, documents and screenshots, set aside in folders
 
-★ REELS AND TIKTOKS FROM YOUR PHOTOS
-• Ready-to-post 9:16 Reel/TikTok: the AI picks the best shots, or you pick them
-• 8 free, royalty-free tracks: calm, happy, party, summer, kids, romantic, lo-fi, cinematic
-• Collages in 3 layouts (grid, polaroid): preview big, save or send
+★ CREATIONS FROM YOUR PHOTOS
+• Ready-to-post 9:16 films, with music generated on the spot by your phone, in 8 moods — no copyright worries
+• Collages in 7 layouts, cover of the month, time capsule, your year in smiles
+• "How they grew": a film of your child, from baby to today
+• "Who do they look like?", compared by facial features, right on your phone
+• 3D gallery: a tunnel through your years, month by month
 
-★ MEMORIES AND FAMILY
-• One year ago, on this day: your memories find you
-• 3D gallery: a tunnel through your years, month by month, for everyone you love
-• How they grew: a film of your child's face, from baby to today
-• Who do they look like? Compared by facial features, right on your phone
-• Cover of the month, Time capsule, Year in smiles, films from your photos
-
-★ PRIVATE
-• Everything runs on your phone: no photo or search ever leaves it; AI engines download once
-• No account, no ads
-
-Free, forever: unlimited sorting, gallery, search, people, all of Studio, the eraser and one big cleanup a month. What's free today stays free.
-Cherrypic Pro: Autopilot (the AI decides your whole gallery, "Accept all", unlimited one-tap cleanup) and films without the Cherrypic signature. Monthly, yearly or once, for life.
+★ HONEST FROM THE START
+• Free forever: unlimited sorting, gallery, search, people, all Creations and one big cleanup a month. What's free today stays free.
+• Pro adds: the autopilot across your whole gallery, unlimited one-tap cleanup, creations without the Cherrypic signature and the family album as a print-ready PDF.
+• No weekly plan. Monthly, yearly (with a 7-day free trial) or one payment, for life.
+• Cancel anytime in Google Play; the period you already paid for stays active until it ends.
 ```
 
 ## Noutăți pentru versiunea următoare (Play Console → „Ce este nou”, max. 500 de caractere)
 
-**ro-RO**
-- Analiza merge și în fundal, mult mai repede; bonurile nu mai încetinesc citirea.
-- AI-ul păstrează momentele frumoase (tort, joacă, râs) și nu mai confundă râsul sau privirea în jos cu ochii închiși.
-- Mâncarea și peisajele așteaptă la „De ales” până îți învață gustul.
-- Nou în Studio: creator de colaje cu 7 modele și „Luna pentru bunici”.
-- Editorul arată efectul clar, în timp real.
+Varianta A din valul 4 Muse (U7). **Primul rând („Aspect nou…” / „A simpler new look…”) doar dacă versiunea iese cu designul „Album de familie”**; altfel se scoate.
 
-**en-US**
-- Analysis keeps going in the background, much faster; receipts no longer slow it down.
-- The AI keeps lovely moments (cake, play, laughter) and no longer mistakes laughing or looking down for closed eyes.
-- Food and landscapes wait under “To decide” until it learns your taste.
-- New in Studio: a collage maker with 7 layouts and “Month for grandparents”.
-- The editor shows each change sharply, in real time.
+**ro-RO** (477 caractere)
+```
+Aspect nou, mai simplu: pe Azi ai un singur pas principal — restul ideilor te așteaptă la „Mai multe".
+Cardul „Primul minut": chiar în timpul citirii vezi câte copii identice ai și cât spațiu ocupă degeaba.
+Citirea nu se mai blochează pe o poză stricată: o sare și merge mai departe.
+Oferta Pro apare doar după ce ai primit ceva de la aplicație — și tace după un „Nu acum".
+Proba gratuită îți arată dinainte data primei plăți.
+Colajele abonaților nu mai au semnătura Cherrypic.
+```
+
+**en-US** (499 caractere)
+```
+A simpler new look: Today shows one main step — the other ideas wait under "More".
+The "First minute" card: during the first read you see how many identical copies you have and how much space they waste.
+Reading no longer gets stuck on a broken photo: it skips it and moves on.
+The Pro offer appears only after the app has done something for you — and stays quiet after a "Not now".
+The free trial shows your first payment date upfront.
+Subscribers' collages no longer carry the Cherrypic signature.
+```
 
 ## Verificare permisiuni (13 nov. 2026; recitit din manifest 11 dec. 2026: 11 în manifest + BILLING din biblioteca Play = 12)
 
@@ -160,10 +163,14 @@ Cherrypic Pro: Autopilot (the AI decides your whole gallery, "Accept all", unlim
 Nu folosim REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Play o respinge la aplicațiile de poze); butonul din aplicație deschide doar pagina de setări.
 
 ## Cuvinte-cheie de urmărit (titlu, descrieri, răspunsuri la recenzii)
-photo cleaner, best photo picker, duplicate photos, similar photos, blurry photos, gallery cleaner, photo organizer, AI photo, cull photos, free up space · curățare galerie, poze duplicate, poze neclare, cele mai bune poze, organizator poze
+Valul 4 Muse (U1), cu locul fiecăruia:
+- **Nume:** RO „curățare galerie”; EN „photo cleaner”, „AI photo”.
+- **Descriere scurtă:** RO „poze duplicate”; EN „duplicate photos”, „free up space”.
+- **Descriere completă:** „similar photos” / „poze aproape la fel”, „free up space” / „eliberează spațiu”, „best shot” / „cele mai bune poze” (doar descriptiv), „poze neclare” / „blurry” o singură dată, în lista de ștergere.
+- **Nicăieri:** editor/enhancer, phone cleaner / curățare telefon, photo vault, AI photo generator, nume de concurenți, „gratuit/free” neprecizat.
 
 ## Data safety (noiembrie 2026)
-Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele și editările rulează pe telefon, iar aplicația nu trimite poze sau identificatori nicăieri. În formularul Data safety:
+Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele rulează pe telefon; aplicația nu trimite poze nicăieri. Două excepții de declarat, mai jos: plăcile hărții (OpenFreeMap) și diagnosticele ML Kit. În formularul Data safety:
 - **Does your app collect or share any of the required user data types? → Yes, doar pentru hartă** (corectat 11 dec. 2026, auditul Ziggy). Ecranul „Locuri” (`src/lumin/PhotoMap.tsx`) încarcă hărțile de la OpenFreeMap (`tiles.openfreemap.org`) exact pentru zona în care sunt pozele, deci serverul lor primește adresa IP și zona privită. Răspuns recomandat:
   - **Location → Approximate location: Collected**, nu „Shared”; procesat **efemer** (nu e păstrat de noi); **opțional** (doar când omul deschide harta); scop: **App functionality**.
   - Coordonatele exacte ale pozelor **nu** pleacă: se cer doar plăcile hărții pentru zona afișată.
@@ -176,7 +183,7 @@ Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele și edităril
 - Singurele descărcări sunt modelele AI (CLIP, căutare, descriere Florence-2, expresii FER+, selecție SlimSAM, gumă MI-GAN/LaMa, Portret, claritate, decupaj, mini-film RIFE, traducere OPUS-MT), toate de la Hugging Face; nu trimit date despre utilizator.
 - Rezultatele (descrieri, expresii, scoruri) rămân în baza de date locală: nu se declară nimic la „Data collected” sau „Data shared”.
 - „Is all of the user data collected by your app encrypted in transit?” → nu se aplică (nu se colectează). „Do you provide a way for users to request that their data is deleted?” → da: datele sunt doar pe telefon; dezinstalarea sau Setări → Șterge datele le elimină.
-- Politica de confidențialitate e actualizată (4 noiembrie 2026): fără Cloud, cu lista completă de modele și licențele lor.
+- Politica de confidențialitate e actualizată (16 decembrie 2026): fără Cloud, cu lista completă de modele și licențele lor și cu paragraful „Google ML Kit”.
 - RIFE: conversia ONNX `edgetools/rife` (MIT, greutățile Practical-RIFE MIT) — licența e în regulă.
 
 ## Permisiunea pentru poze (READ_MEDIA_IMAGES)

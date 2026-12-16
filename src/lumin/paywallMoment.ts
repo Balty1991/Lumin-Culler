@@ -72,10 +72,33 @@ export function paywallSilenced(now = Date.now()): boolean {
   return now < paywallSilencedUntil(now);
 }
 
+/**
+ * Jurnalul comun al „cererilor mari” (raportul Muse val 4, U5-1/U5-6): oferta Pro afișată
+ * și cererea de recenzie. Aceeași curățenie le pornea pe amândouă (1,2 s și 1,5 s), iar
+ * cardul Play cădea peste panoul abia deschis. Acum una o amână pe cealaltă 48 de ore.
+ */
+const BIG_ASK_KEY = 'cp.bigAsk';
+export const BIG_ASK_GAP_MS = 48 * HOUR;
+export function markBigAsk(kind: 'paywall' | 'review', now = Date.now()): void {
+  try { localStorage.setItem(BIG_ASK_KEY, JSON.stringify({ kind, at: now })); } catch { /* fără stocare */ }
+}
+export function lastBigAsk(): { kind: 'paywall' | 'review'; at: number } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(BIG_ASK_KEY) ?? 'null') as { kind: 'paywall' | 'review'; at: number } | null;
+    return v && typeof v.at === 'number' ? v : null;
+  } catch { return null; }
+}
+/** A fost o cerere de alt fel în ultimele 48 de ore? */
+export function bigAskBlocks(kind: 'paywall' | 'review', now = Date.now()): boolean {
+  const last = lastBigAsk();
+  return !!last && last.kind !== kind && now - last.at < BIG_ASK_GAP_MS;
+}
+
 /** Poate apărea o ofertă automată acum? Dacă da, marchează ziua și sesiunea. */
 export function claimPaywall(now = Date.now()): boolean {
   if (sessionUsed) return false;
   if (paywallSilenced(now)) return false;
+  if (bigAskBlocks('paywall', now)) return false;
   try {
     if (localStorage.getItem(DAY_KEY) === dayKey(now)) return false;
     localStorage.setItem(DAY_KEY, dayKey(now));
@@ -109,6 +132,7 @@ export function readPaywallContext(): string {
 }
 
 export function logPaywall(event: PaywallEvent, source: string, now = Date.now(), days?: number): void {
+  if (event === 'paywall_shown') markBigAsk('paywall', now);
   const entry: PaywallLogEntry = { at: now, event, source, ...(days && days > 0 ? { days } : {}) };
   try {
     const prev = readPaywallLog();

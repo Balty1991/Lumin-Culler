@@ -112,3 +112,37 @@ describe('recenzia după o curățenie', () => {
     expect(REVIEW_CLEANED).toBeGreaterThanOrEqual(10);
   });
 });
+
+describe('recenzia și oferta Pro nu se calcă pe picioare (Muse val 4, U5-1/U5-3)', () => {
+  it('oferta afișată acum amână recenzia, fără s-o consume', async () => {
+    const { logPaywall } = await import('../lumin/paywallMoment');
+    const { maybeAskForReview, readReviewAsked, REVIEW_DELAY_MS } = await modul();
+    logPaywall('paywall_shown', 'cleanup');
+    maybeAskForReview(40);
+    await vi.advanceTimersByTimeAsync(REVIEW_DELAY_MS);
+    expect(cerut).not.toHaveBeenCalled();
+    expect(readReviewAsked()).toBe(false);
+  });
+
+  it('Play n-a arătat nimic: încă o șansă, dar abia după 30 de zile', async () => {
+    cerut.mockResolvedValueOnce(false);
+    const { maybeAskForReview, readReviewAsked, REVIEW_DELAY_MS, RETRY_AFTER_MS } = await modul();
+    maybeAskForReview(40);
+    await vi.advanceTimersByTimeAsync(REVIEW_DELAY_MS);
+    expect(cerut).toHaveBeenCalledTimes(1);
+    expect(readReviewAsked()).toBe(true);
+    expect(readReviewAsked(Date.now() + RETRY_AFTER_MS + 1)).toBe(false);
+  });
+
+  it('după o cerere de recenzie, oferta automată tace 48 de ore', async () => {
+    const pm = await import('../lumin/paywallMoment');
+    pm.resetPaywallSession();
+    const { maybeAskForReview, REVIEW_DELAY_MS } = await modul();
+    maybeAskForReview(40);
+    await vi.advanceTimersByTimeAsync(REVIEW_DELAY_MS);
+    expect(pm.claimPaywall()).toBe(false);
+    pm.resetPaywallSession();
+    expect(pm.claimPaywall(Date.now() + 49 * 3_600_000)).toBe(true);
+  });
+});
+

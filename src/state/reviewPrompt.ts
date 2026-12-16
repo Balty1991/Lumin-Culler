@@ -22,6 +22,7 @@
  * nimic.
  */
 import { requestInAppReview, isInAppReviewAvailable } from '../core/inAppReview';
+import { bigAskBlocks, markBigAsk } from '../lumin/paywallMoment';
 
 const ASKED_KEY = 'lumin-review-asked-at';
 
@@ -43,16 +44,39 @@ export const REVIEW_DELAY_MS = 1500;
  * DA: fara memorie, n-am avea cum sa stim ca n-am intrebat deja, iar a intreba
  * la fiecare export e mai rau decat a nu intreba deloc.
  */
-export function readReviewAsked(): boolean {
+export function readReviewAsked(now = Date.now()): boolean {
   try {
-    return localStorage.getItem(ASKED_KEY) !== null;
+    if (localStorage.getItem(ASKED_KEY) !== null) return true;
+    // Încercările în care Play n-a arătat nimic (launched=false): încă o șansă, după 30 de
+    // zile, de cel mult 2 ori (Muse val 4, U5-3). Înainte, singura cerere pe viață se
+    // ardea exact când omul sigur n-a văzut fereastra.
+    const tries = readAttempts();
+    if (!tries.length) return false;
+    return tries.length > MAX_RETRIES || now - tries[tries.length - 1] < RETRY_AFTER_MS;
   } catch {
     return true;
   }
 }
 
+const ATTEMPTS_KEY = 'lumin-review-attempts';
+export const MAX_RETRIES = 2;
+export const RETRY_AFTER_MS = 30 * 24 * 3_600_000;
+function readAttempts(): number[] {
+  try { const v = JSON.parse(localStorage.getItem(ATTEMPTS_KEY) ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'number') : []; } catch { return []; }
+}
+function noteNotShown(now: number): void {
+  try {
+    localStorage.removeItem(ASKED_KEY);
+    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify([...readAttempts(), now]));
+  } catch { /* fără stocare */ }
+}
+
 function markReviewAsked(now: number): void {
   try { localStorage.setItem(ASKED_KEY, String(now)); } catch { /* vezi readReviewAsked */ }
+}
+/** Amânată (nu consumată): următorul câștig poate întreba din nou. */
+function unmarkReviewAsked(): void {
+  try { localStorage.removeItem(ASKED_KEY); } catch { /* fără stocare */ }
 }
 
 export function shouldAskForReview(opts: { available: boolean; asked: boolean; exported: number }): boolean {
@@ -80,11 +104,30 @@ function laUrmatoareaVedere(fn: () => void): void {
   document.addEventListener('visibilitychange', laIntoarcere);
 }
 
-/** De chemat dupa fiecare export reusit. Decide singur daca intreaba. */
-export function maybeAskForReview(exported: number, now: number = Date.now()): void {
-  if (!shouldAskForReview({ available: isInAppReviewAvailable(), asked: readReviewAsked(), exported })) return;
+/**
+ * Cererea propriu-zisă, la momentul afișării: dacă oferta Pro s-a arătat în ultimele 48 de
+ * ore (sau e deschisă acum), cererea se AMÂNĂ — nu se consumă — până la un câștig următor
+ * (U5-1). Dacă Play n-a arătat nimic (launched=false), încercarea se notează (U5-3).
+ */
+async function askNow(): Promise<void> {
+  const now = Date.now();
+  // Oferta Pro abia arătată (sau deschisă acum: PremiumPanel o notează la deschidere).
+  if (bigAskBlocks('review', now)) { unmarkReviewAsked(); return; }
+  markBigAsk('review', now);
+  const launched = await requestInAppReview();
+  if (!launched) noteNotShown(now);
+}
+
+/** Decizia de a întreba, marcată pe loc (anti-dublare); vezi askNow pentru amânare. */
+function decideToAsk(now = Date.now()): void {
   markReviewAsked(now);
-  laUrmatoareaVedere(() => { void requestInAppReview(); });
+  laUrmatoareaVedere(() => { void askNow(); });
+}
+
+/** De chemat dupa fiecare export reusit. Decide singur daca intreaba. */
+export function maybeAskForReview(exported: number): void {
+  if (!shouldAskForReview({ available: isInAppReviewAvailable(), asked: readReviewAsked(), exported })) return;
+  decideToAsk();
 }
 
 /**
@@ -96,9 +139,8 @@ export const REVIEW_FREED_BYTES = 1024 * 1024 * 1024;
 export const REVIEW_DECIDED = 100;
 /** O curățenie făcută acum, cu cel puțin atâtea poze scoase, e un moment bun de cerut recenzia. */
 export const REVIEW_CLEANED = 20;
-export function maybeAskForReviewAfterWin(win: { freedBytes?: number; decided?: number; cleaned?: number }, now: number = Date.now()): void {
+export function maybeAskForReviewAfterWin(win: { freedBytes?: number; decided?: number; cleaned?: number }): void {
   const earned = (win.freedBytes ?? 0) >= REVIEW_FREED_BYTES || (win.decided ?? 0) >= REVIEW_DECIDED || (win.cleaned ?? 0) >= REVIEW_CLEANED;
   if (!earned || !isInAppReviewAvailable() || readReviewAsked()) return;
-  markReviewAsked(now);
-  laUrmatoareaVedere(() => { void requestInAppReview(); });
+  decideToAsk();
 }
