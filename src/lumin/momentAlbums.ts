@@ -6,6 +6,7 @@
  * coperta e cea mai bună poză păstrată.
  */
 import { pickFolderSceneTag, translateSceneTag } from '../core/sceneTagLabels';
+import { hiddenPeople } from './hiddenPeople';
 
 export interface AlbumPhoto {
   id: string;
@@ -98,8 +99,14 @@ export function onThisDay<P extends AlbumPhoto>(photos: readonly P[], now: numbe
   const todayDoy = dayOfYear(thisYear, today.getMonth(), today.getDate());
   const yearLen = dayOfYear(thisYear, 11, 31);
   const byYear = new Map<number, P[]>();
+  // Amintirile respectă omul (Muse val 5, V4-1/V4-2): fără pozele respinse de el și fără
+  // oamenii pe care i-a ascuns („Nu-l arăta în amintiri”), pe ORICE suprafață care trece pe
+  // aici — secțiunea de pe Azi, notificarea de dimineață, acțiunile ei, widgetul.
+  const hidden = hiddenPeople();
   for (const p of photos) {
     if (p.capturedAt === undefined || p.aside) continue;
+    if (p.status === 'rejected') continue;
+    if (hidden.size && p.personNames?.some(n => hidden.has(n))) continue;
     // Cu toleranța circulară, pozele de aseară (31 decembrie) ar intra pe
     // 1 ianuarie ca „acum un an” — o poză de o zi nu e amintire, e doar ieri.
     if (now - p.capturedAt < MIN_MEMORY_AGE_MS) continue;

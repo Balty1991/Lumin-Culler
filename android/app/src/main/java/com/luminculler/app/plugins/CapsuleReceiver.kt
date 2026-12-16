@@ -40,6 +40,7 @@ class CapsuleReceiver : BroadcastReceiver() {
             if (at <= System.currentTimeMillis()) return
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             alarms.set(AlarmManager.RTC_WAKEUP, at, intentFor(context, id, title, body))
+            NotificationDay.reserve(context, at)
         }
 
         fun cancel(context: Context, id: Int) {
@@ -67,5 +68,6 @@ class CapsuleReceiver : BroadcastReceiver() {
             .setContentIntent(LuminWidgetProvider.launch(context, "today", BASE_CODE + 1000 + id))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(BASE_CODE + id, n) }
+        NotificationDay.take(context, "capsule")
     }
 }

@@ -3225,7 +3225,7 @@ export const ro = {
   "lx.funnel.title": "Trimite cifrele anonime ale ofertei",
   "lx.funnel.sub": "Opțional: de câte ori ai văzut oferta Pro, pe săptămână. Fără poze, fără nume. Ne ajută să facem Cherrypic mai bun.",
   "lx.payIssue.title": "Abonamentul Pro s-a oprit",
-  "lx.payIssue.sub": "Google Play n-a putut încasa plata. Actualizează metoda de plată și Pro pornește din nou. Pozele și alegerile tale sunt neatinse.",
+  "lx.payIssue.sub": "Google Play nu mai confirmă abonamentul. Dacă n-ai anulat tu, de obicei e plata: verifică metoda de plată în Google Play și Pro pornește din nou. Pozele și alegerile tale sunt neatinse.",
   "lx.payIssue.fix": "Rezolvă în Google Play",
   "lx.today.more": "Mai multe",
   "premium.cp.weekly.title": "Curățenia săptămânii",

@@ -53,3 +53,37 @@ describe('plata PENDING încheiată în afara aplicației (Muse val 3, T6-2)', (
     expect(takePendingResolved()).toBe(false);
   });
 });
+
+import { scheduleTrialReminder } from '../lumin/trialReminder';
+describe('proba anulată de om (Muse val 5, V2-2)', () => {
+  it('nu se mai reînnoiește: mementoul „începe plata” nu se mai programează', async () => {
+    localStorage.clear(); statusMock.mockReset();
+    statusMock.mockResolvedValue({ answered: true, active: true, autoRenewing: false });
+    await refreshEntitlement();
+    const now = Date.now();
+    expect(scheduleTrialReminder({ title: 't', body: 'b' }, now, [{ at: now, event: 'trial_started', source: 'x', days: 7 }])).toBeNull();
+    statusMock.mockResolvedValue({ answered: true, active: true, autoRenewing: true });
+    await refreshEntitlement();
+    expect(scheduleTrialReminder({ title: 't', body: 'b' }, now, [{ at: now, event: 'trial_started', source: 'x', days: 7 }])).not.toBeNull();
+  });
+});
+
+import { premiumLostAt } from './entitlement';
+describe('pierderea accesului: anulare vs plată picată (Muse val 5, V5-2)', () => {
+  it('o anulare ajunsă la capăt nu arată cardul de plată', async () => {
+    localStorage.clear(); statusMock.mockReset();
+    statusMock.mockResolvedValue({ answered: true, active: true, autoRenewing: false });
+    await refreshEntitlement();
+    statusMock.mockResolvedValue({ answered: true, active: false });
+    await refreshEntitlement();
+    expect(premiumLostAt()).toBeNull();
+  });
+  it('un abonament care se reînnoia și cade: cardul apare', async () => {
+    localStorage.clear(); statusMock.mockReset();
+    statusMock.mockResolvedValue({ answered: true, active: true, autoRenewing: true });
+    await refreshEntitlement();
+    statusMock.mockResolvedValue({ answered: true, active: false });
+    await refreshEntitlement();
+    expect(premiumLostAt()).not.toBeNull();
+  });
+});
