@@ -70,6 +70,9 @@ import type { PhotoView } from '../state/store';
 import { FirstMinuteCard } from './FirstMinuteCard';
 import { ProThisMonth } from '../ui/ProThisMonth';
 
+/** De la câte poze nesigure apare scurtătura Pro „Acceptă tot” pentru neabonați. */
+const ACCEPT_ALL_MIN = 5;
+
 export function TodayScreen() {
   const tr = useTr();
   const { pick } = useLxActions();
@@ -189,7 +192,10 @@ export function TodayScreen() {
         </div>
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
-          <button className="lx-btn ghost" onClick={() => void (async () => {
+          {/* „Acceptă tot” e o scurtătură în bloc. Pentru câteva poze nu are sens s-o vindem ca Pro
+              (raportat: „E ok că «Nu păstrez» să fie Pro?” la o singură poză): neabonații o văd doar
+              de la 5 poze nesigure în sus; sub atât, „Decide tu” e drumul — gratuit, o atingere pe poză. */}
+          {(!premiumLocked || today.waiting.length >= ACCEPT_ALL_MIN) && <button className="lx-btn ghost" onClick={() => void (async () => {
             const ids = today.waiting.filter(p => p.status === 'review').map(p => p.id);
             const st = useStore.getState();
             if (st.premiumLocked) { st.gatePremium('acceptAll'); return; }
@@ -198,7 +204,7 @@ export function TodayScreen() {
             if (ok) await st.acceptDayPicks(ids);
           })()}>
             {tr('lx.today.acceptAll')}{premiumLocked && <b className="lx-pro">PRO</b>}
-          </button>
+          </button>}
         </div>
       </section>
   ) : null;

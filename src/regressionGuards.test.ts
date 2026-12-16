@@ -14,6 +14,11 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('reparații care trebuie să rămână legate', () => {
+  it('„Acceptă tot” nu se vinde ca Pro pentru câteva poze (raportat de Alin)', () => {
+    const today = src('./lumin/TodayScreen.tsx');
+    expect(today).toMatch(/const ACCEPT_ALL_MIN = 5;/);
+    expect(today).toContain('(!premiumLocked || today.waiting.length >= ACCEPT_ALL_MIN)');
+  });
   it('chestionarul de gust e pe designul nou, nu pe v3 (val 9, Y6-1)', () => {
     const quiz = src('./ui/TasteQuiz.tsx');
     expect(quiz).not.toContain('v3-');
