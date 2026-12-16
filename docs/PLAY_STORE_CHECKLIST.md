@@ -51,7 +51,7 @@ Rezultatul (`android/app/build/outputs/bundle/release/app-release.aab`) e fisier
 - Optional: screenshot-uri tableta, video demo.
 
 ### 5. Fisa aplicatiei (Store listing)
-- Titlu, descriere scurta si lunga (RO + EN) — gata scrise in `docs/PLAY_STORE_LISTING.md`, gata de copiat in Play Console.
+- Titlu, descriere scurta si lunga (RO + EN) — gata scrise in `docs/PLAY_STORE_LISTING_CHERRYPIC.md`, gata de copiat in Play Console.
 - Categorie: **Fotografie**.
 - Email de contact: foloseste-l pe cel real de business, nu neaparat cel personal.
 - URL politica de confidentialitate: link-ul de mai sus.
@@ -106,6 +106,35 @@ publicat in Play Console, plafoanele doar informeaza. Un plafon care opreste
 utilizatorul fara sa-i dea cum sa treaca de el nu e freemium, e un perete.
 
 **Ce a mai ramas de facut, si e in AFARA codului:**
+
+> **Corectat 16 dec. 2026 (raportul Muse val 1: R11, R14, R18).** Ce e mai jos
+> are prioritate fata de punctele vechi 1–7 cand se contrazic.
+>
+> - **Trei produse, cu ID-urile exacte din cod** (nu se redenumesc):
+>   `lumin_premium_monthly` (abonament lunar), `lumin_premium_yearly`
+>   (abonament anual) si `cherrypic_pro_forever` (produs **unic**, nu abonament:
+>   Play Console → Produse in aplicatie). `lumin_premium_lifetime` e vechiul ID,
+>   recunoscut doar pentru cine l-a cumparat deja; nu se mai creeaza.
+> - **Perioada de proba se pune pe planul ANUAL**, nu pe lunar: aplicatia
+>   impinge anualul ca plan recomandat, iar butonul scrie singur „Începe
+>   gratuit — apoi …” cand Play trimite oferta. Pe lunar, fara proba.
+> - **Profilul de plati** (Play Console → Configurare → Profil de plati) trebuie
+>   creat si verificat INAINTE de produse; fara el, abonamentele nu se pot
+>   activa si `price()` intoarce gol.
+> - **Testare inchisa obligatorie pentru conturile personale noi:** minim
+>   **12 testeri** inscrisi continuu **14 zile** pe closed testing, inainte ca
+>   butonul de acces la productie sa se deblocheze. Porneste-o cat mai devreme;
+>   e pe drumul critic.
+> - **Declaratii in Play Console → Continutul aplicatiei:**
+>   - *Permisiuni pentru poze si videoclipuri* (READ_MEDIA_IMAGES si
+>     READ_MEDIA_VIDEO): aplicatia e un manager de galerie; acces larg ca functie
+>     de baza. Atasezi un video scurt: importul, sortarea, stergerea in cos.
+>   - *Servicii in prim-plan* (`foregroundServiceType="dataSync"`,
+>     `BackgroundAnalysisService`): analiza locala a pozelor importate, pornita
+>     de om, cu notificare vizibila. Video scurt cu notificarea in timpul
+>     importului.
+> - Fisa de magazin e `docs/PLAY_STORE_LISTING_CHERRYPIC.md` (nu
+>   `PLAY_STORE_LISTING.md`, care nu mai exista), doar RO si EN.
 1. In Play Console, un abonament cu ID-ul **`lumin_premium_monthly`** (exact
    acesta — vezi `monthlyId` in BillingPlugin.kt), cu cel putin un plan de
    baza activ. Fara el, `price()` intoarce gol si butonul de cumparare nici nu
@@ -120,7 +149,7 @@ utilizatorul fara sa-i dea cum sa treaca de el nu e freemium, e un perete.
      de 12 luni, aplicatia n-o mai afiseaza deloc (o reducere de rotunjire nu e
      o oferta). Reperul obisnuit e 2 luni gratuite, adica 10 x pretul lunar.
 3. Optional, dar e cea mai ieftina crestere de conversie: pe planul de baza
-   lunar, o **oferta cu perioada de proba** (Play Console → abonament → plan de
+   ANUAL (corectat dec. 2026; vezi nota de mai sus), o **oferta cu perioada de proba** (Play Console → abonament → plan de
    baza → Adauga oferta → Free trial). Nu cere nicio linie de cod: aplicatia
    citeste faza gratuita si scrie singura "primele 7 zile gratuite" pe card si
    "Începe gratuit — apoi ..." pe buton. Play trimite oferta doar conturilor
@@ -129,7 +158,7 @@ utilizatorul fara sa-i dea cum sa treaca de el nu e freemium, e un perete.
    Play Billing nu raspunde niciodata unui APK de debug instalat cu adb.
 5. Contul de test adaugat ca **licensed tester** in Play Console.
 6. ~~In fisa din Store: mentionarea explicita a abonamentului in descriere.~~
-   GATA in `docs/PLAY_STORE_LISTING.md`, in ambele limbi: sectiunile "CE E
+   GATA in `docs/PLAY_STORE_LISTING_CHERRYPIC.md`, in ambele limbi: sectiunile "CE E
    GRATUIT" (RO) si "FREE AND PREMIUM" (EN) spun ce e gratuit, ce aduce
    Premium, ca se reinnoieste automat si cum se anuleaza. Randul asta a ramas
    invechit dupa ce textele au fost scrise, si m-a pacalit si pe mine o data —

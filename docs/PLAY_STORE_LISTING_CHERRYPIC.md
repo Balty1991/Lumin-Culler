@@ -51,14 +51,6 @@ Cherrypic e AI-ul care îți învață gustul. AI-ul aplicației citește galeri
 • Caută după ce se vede, în română: „copii la mare la apus”, „tort cu lumânări”
 • Bonuri, documente și capturi puse deoparte, în dosare
 
-★ FĂ-O MAI FRUMOASĂ
-• O atingere: lumină, culoare, claritate, cu înainte/după
-• Gumă: atingi obiectul și se selectează singur; îl ștergi gratuit, fără filigran (și pe obiecte mari)
-• Fundal alb pentru Vinted/OLX și Claritate pentru pozele mici sau mișcate
-• Stiluri gratuite: Natural, Vie, Caldă — sau pornești de la original și reglezi tu
-• Cu Pro: Portret (fundal estompat), Clară, Film, Alb-negru, Dramatică
-• Perfectă, Instagram, Facebook, TikTok: rețete dintr-o atingere, fără să strice culorile
-
 ★ REEL ȘI TIKTOK DIN POZELE TALE
 • Reel/TikTok 9:16 gata de postat: AI-ul alege cele mai bune poze, sau le alegi tu
 • 8 melodii gratuite, fără drepturi de autor: calmă, veselă, petrecere, vară, copii, romantică, lo-fi, cinematică
@@ -116,15 +108,6 @@ Cherrypic is the AI that learns your taste. The in-app AI reads your gallery, pi
 • Search in words: "Mia and mom", "beach", "cat", "October"
 • Search by what's in the photo, in your language: "kids at the beach at sunset"
 • Receipts, documents and screenshots set aside, in folders
-
-★ MAKE IT BEAUTIFUL
-• One tap: light, colour, clarity, with before/after
-• Eraser: tap an object and it selects itself; remove it free, no watermark (large objects too)
-• White background for marketplaces, and Clarity for small or soft photos
-• Free styles: Natural, Vivid, Warm — or start from the original and adjust yourself
-• With Pro: Portrait (background blur), Clear, Film, B&W, Dramatic
-• Short story video from the day's photos
-• Perfect, Instagram, Facebook, TikTok: one-tap recipes that never wreck the colors
 
 ★ REELS AND TIKTOKS FROM YOUR PHOTOS
 • Ready-to-post 9:16 Reel/TikTok: the AI picks the best shots, or you pick them
@@ -185,6 +168,10 @@ Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele și edităril
   - **Location → Approximate location: Collected**, nu „Shared”; procesat **efemer** (nu e păstrat de noi); **opțional** (doar când omul deschide harta); scop: **App functionality**.
   - Coordonatele exacte ale pozelor **nu** pleacă: se cer doar plăcile hărții pentru zona afișată.
   - Dacă vreți să nu declarați nimic, harta trebuie făcută fără plăci de pe internet (alt proiect).
+- **ML Kit (corectat 16 dec. 2026, raportul Muse val 1, R12).** Bibliotecile `com.google.mlkit` (etichete, obiecte, text, descriere de imagine) trimit la Google diagnostice și identificatori de dispozitiv, conform „Data disclosure” din documentația ML Kit. Se declară, pe lângă hartă:
+  - **App info and performance → Diagnostics: Collected**, nu „Shared”; scop: **Analytics**; obligatoriu (nu se poate refuza din aplicație).
+  - **Device or other IDs: Collected**, nu „Shared”; scop: **Analytics**.
+  - Pozele și textul recunoscut **nu** pleacă: recunoașterea e pe telefon. Politica de confidențialitate are paragraful „Google ML Kit”.
 - Zone gri, de verificat la fiecare versiune: descărcarea modelelor AI (Hugging Face/CDN, doar fișiere, fără date despre om), backup-ul (fișier local ales de om, fără server). Niciuna nu trimite date despre utilizator.
 - Singurele descărcări sunt modelele AI (CLIP, căutare, descriere Florence-2, expresii FER+, selecție SlimSAM, gumă MI-GAN/LaMa, Portret, claritate, decupaj, mini-film RIFE, traducere OPUS-MT), toate de la Hugging Face; nu trimit date despre utilizator.
 - Rezultatele (descrieri, expresii, scoruri) rămân în baza de date locală: nu se declară nimic la „Data collected” sau „Data shared”.

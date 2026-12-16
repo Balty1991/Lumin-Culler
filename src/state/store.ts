@@ -11,7 +11,7 @@ import { jankMark } from '../core/jankLog';
 import { create } from 'zustand';
 import { recordFreed } from '../core/freedSpace';
 import { db, type AnalysisRecord, type PhotoRecord, type KnownPerson, type ColorLabel, type CollectionRecord } from '../core/db';
-import { recordPhotosUsed, remainingFreePhotos, isPremium, canEnrollAnotherPersonFree, FREE_PHOTOS_PER_MONTH, isCapEnforced, isExportCapEnforced, isPremiumFeatureLocked, FREE_ENROLLED_PERSONS, isPurchasable, photosUsedInRollingMonth, subscribeEntitlement, refreshEntitlementAtStartup } from '../core/entitlement';
+import { recordPhotosUsed, remainingFreePhotos, isPremium, canEnrollAnotherPersonFree, FREE_PHOTOS_PER_MONTH, isCapEnforced, isExportCapEnforced, isPremiumFeatureLocked, FREE_ENROLLED_PERSONS, isPurchasable, photosUsedInRollingMonth, subscribeEntitlement, refreshEntitlementAtStartup, watchEntitlementOnResume } from '../core/entitlement';
 import {
   loadCollections, createCollection as createCollectionRecord, renameCollection as renameCollectionRecord,
   deleteCollection as deleteCollectionRecord, addPhotosToCollection as addPhotosToCollectionRecord,
@@ -3126,6 +3126,7 @@ export const useStore = create<AppState>((set, get) => ({
     // `isPurchasable()` fals o sesiune intreaga, adica toate functiile platite
     // deschise (bug raportat de utilizator). Vezi refreshEntitlementAtStartup.
     void refreshEntitlementAtStartup();
+    watchEntitlementOnResume();
     // Comutatorul "Notificari inteligente" spune ce VREA omul; sistemul spune ce
     // se POATE. Pana acum nimeni nu le punea fata in fata, iar dorinta e PORNIT
     // din start (vezi state/smartNotification.ts) — deci pe un telefon pe care
@@ -5219,7 +5220,16 @@ export const useStore = create<AppState>((set, get) => ({
     // Capturile și documentele de aici le-a ales omul pe ecran (Deoparte, Curățenie): pleacă.
     // Înainte ștergerea în bloc le ocolea (autopilotKeeps) — găsit la QA: „Șterge capturile”
     // nu ștergea nicio captură, doar le muta la „Nu păstrez”. Familia rămâne ocrotită.
-    const r = await get().deleteRejectedPhotos(targets, { includeAside: true });
+    // O excepție aici (pluginul nativ, baza) sărea revenirea de mai jos: pozele rămâneau tăcut
+    // la „Nu păstrez” și plecau la următoarea curățenie generală (raport Muse val 1, R8-1).
+    let r: { deleted: number; cancelled: boolean };
+    try {
+      r = await get().deleteRejectedPhotos(targets, { includeAside: true });
+    } catch (err) {
+      console.error('Mutarea în coș a eșuat:', err);
+      r = { deleted: 0, cancelled: true };
+      set({ notice: t(get().locale, 'lx.trash.failed') });
+    }
     // Ce n-a plecat (fereastra Android închisă, poze inaccesibile, fără galerie) se întoarce exact
     // unde era: altfel rămânea la „Nu păstrez” și pleca la următoarea ștergere, fără întrebare.
     const left = get().photos.filter(p => set_.has(p.id) && p.status === 'rejected');

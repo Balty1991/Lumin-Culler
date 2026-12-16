@@ -7,7 +7,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./nativeMediaLibrary', () => ({
-  favoriteNativePhotos: vi.fn(async (_uris: string[]) => [] as string[])
+  favoriteNativePhotosChecked: vi.fn(async (_uris: string[]) => [] as string[] | null)
 }));
 
 import { db, type AnalysisRecord, type CollectionRecord, type FaceInsight, type PhotoRecord } from './db';
@@ -15,14 +15,14 @@ import {
   emptyShadowState, proposalKey, writeShadowState,
   type ShadowCategory, type ShadowProposal, type ShadowState, type ShadowStats
 } from './shadowMode';
-import { favoriteNativePhotos } from './nativeMediaLibrary';
+import { favoriteNativePhotosChecked } from './nativeMediaLibrary';
 import {
   applyAutonomousDecisions, isAutonomyOn, setAutonomy,
   type AutoJournalEntry
 } from './autonomy';
 
 const DAY = 86_400_000;
-const favMock = vi.mocked(favoriteNativePhotos);
+const favMock = vi.mocked(favoriteNativePhotosChecked);
 
 function makePhoto(overrides: Partial<PhotoRecord> & { id: string }): PhotoRecord {
   return {
@@ -166,6 +166,21 @@ describe('applyAutonomousDecisions', () => {
     expect(applied).toBe(1);
     expect((await db.photos.get('fav'))?.status).toBe('pending');
     expect((await db.photos.get('libera'))?.status).toBe('rejected');
+  });
+
+  it('linie roșie: dacă favoritele nu se pot verifica, nicio poză din galerie nu se aplică (cădere închisă)', async () => {
+    favMock.mockResolvedValue(null);
+    await db.photos.bulkPut([
+      makePhoto({ id: 'g1', mediaUri: 'content://media/g1' }),
+      makePhoto({ id: 'g2', mediaUri: 'content://media/g2' })
+    ]);
+    seedReady('exactDuplicates', [dupProposal(['g1', 'g2'], 'keep')]);
+    setAutonomy('exactDuplicates', true);
+
+    const { applied } = await applyAutonomousDecisions();
+    expect(applied).toBe(0);
+    expect((await db.photos.get('g1'))?.status).toBe('pending');
+    expect((await db.photos.get('g2'))?.status).toBe('pending');
   });
 
   it('linie roșie: poza dintr-un album al omului nu se aplică', async () => {

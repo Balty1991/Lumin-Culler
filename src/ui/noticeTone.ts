@@ -35,7 +35,9 @@ function normalize(message: string): string {
  * — acela ramane un succes cu o precizare, nu un esec. Din acelasi motiv nu
  * cautam "could not" in engleza (apare in exact aceeasi propozitie).
  */
-const ERROR_PATTERNS = [/esuat/, /eroare/, /nu am putut/, /\bfailed\b/, /\berror\b/, /couldn['’]t/];
+// „Niciuna…” / „None of…” (doar la început: mesajele parțiale rămân succes): importul în care TOATE pozele au eșuat
+// ieșea „succes” (bifă verde, dispare în 4,5 s) — raport Muse val 1, R10-1.
+const ERROR_PATTERNS = [/esuat/, /eroare/, /nu am putut/, /^niciuna\b/, /\bfailed\b/, /\berror\b/, /couldn['’]t/, /^none of\b/];
 
 /**
  * Verificat INAINTEA erorilor: mesajul de spatiu plin spune si "originalul nu a
