@@ -121,7 +121,8 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
           : <button className="lx-link" onClick={() => setSelecting(true)}>{tr('lx.aside.select')}</button>}
       </div>
 
-      <div className="lx-grid">
+      {/* Dale înalte, cu captura întreagă (raportat: „nu se vede întreg”, capturile tăiate în pătrate). */}
+      <div className="lx-grid lx-aside-grid">
         {!list.length && <p className="lx-hint lx-aside-month">{tr('lx.aside.when.none')}</p>}
         {page.map((p, i) => (
           <Fragment key={p.id}>

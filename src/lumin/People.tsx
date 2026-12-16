@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Thumb } from './Thumb';
 import { useStore } from '../state/store';
 import { intlTag } from '../i18n';
 import { FaceThumb as FaceCropThumb } from './FaceThumb';
@@ -40,6 +42,8 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
   const groups = readPersonGroups();
   const [group, setGroup] = useState<PersonGroup | null>(null);
 
+  // Grupul deschis în foaia „Cine e?”: întâi vezi pozele, apoi numești (cerut de Alin).
+  const [openCluster, setOpenCluster] = useState<FaceCluster | null>(null);
   const ask = async () => (await askPrompt(tr('lx.brain.namePrompt'), '', { confirmLabel: tr('lx.save') }))?.trim() || null;
   const nameCluster = async (cluster: FaceCluster) => {
     const value = await ask();
@@ -119,18 +123,28 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
         </div>
       )}
       {unknown.length > 0 && (
-        <div className="lx-faces">
-          {unknown.map((c, i) => (
-            <button key={`c-${c.members[0].photoId}-${i}`} className="lx-face unknown" disabled={busy} onClick={() => void nameCluster(c)}>
-              <FaceCropThumb photoId={c.members[0].photoId} box={c.members[0].box} size={72} className="lx-face-img" />
-              <b>{tr('lx.brain.whoIs')}</b>
-              <span>{tr('lx.brain.photos', { count: c.members.length })}</span>
-            </button>
-          ))}
-        </div>
+        <section className="lx-people-sec">
+          <h3 className="lx-people-head">{tr('lx.people.groupsTitle')}</h3>
+          <p className="lx-hint">{tr('lx.people.groupsHint')}</p>
+          <div className="lx-faces">
+            {unknown.map((c, i) => {
+              const cover = coverMember(c);
+              return (
+                <button key={`c-${c.members[0].photoId}-${i}`} className="lx-face unknown" disabled={busy} onClick={() => setOpenCluster(c)}>
+                  <FaceCropThumb photoId={cover.photoId} box={cover.box} size={72} className="lx-face-img" />
+                  <b>{tr('lx.brain.whoIs')}</b>
+                  <span>{tr('lx.brain.photos', { count: c.members.length })}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
       {loose.length > 0 && (
-        <>
+        // Fețele pe care AI-ul nu le-a putut grupa: strânse, ca să nu pară a doua listă de
+        // „necunoscuți” (raportat: „sus și jos persoane necunoscute, puțin confuză treaba”).
+        <details className="lx-people-sec lx-people-loose" open={picked.size > 0 || unknown.length === 0}>
+          <summary className="lx-people-head">{tr('lx.people.looseTitle', { count: loose.length })}</summary>
           <p className="lx-hint">{tr('lx.people.pickHint')}</p>
           <div className="lx-faces small">
             {loose.map(f => (
@@ -142,7 +156,7 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
               </button>
             ))}
           </div>
-        </>
+        </details>
       )}
       {picked.size > 0 && (
         <div className="lx-pickbar" role="region" aria-live="polite">
@@ -151,6 +165,57 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
           <button className="lx-btn primary small" disabled={busy} onClick={() => void namePicked()}>{tr('lx.people.name')}</button>
         </div>
       )}
+      {openCluster && (
+        <ClusterSheet cluster={openCluster} busy={busy} onClose={() => setOpenCluster(null)}
+          onName={() => { const c = openCluster; setOpenCluster(null); void nameCluster(c); }} />
+      )}
     </>
+  );
+}
+
+/**
+ * Coperta unui grup „Cine e?”: o poză în care omul apare singur, dacă există (într-un selfie în
+ * doi nu se înțelegea la cine se referă), altfel fața cea mai mare (cea mai clară).
+ */
+export function coverMember(c: FaceCluster): FaceCluster['members'][number] {
+  const faces = new Map(useStore.getState().photos.map(p => [p.id, p.faceCount ?? 0]));
+  const area = (m: FaceCluster['members'][number]) => m.box[2] * m.box[3];
+  return [...c.members].sort((a, b) =>
+    Number((faces.get(b.photoId) ?? 2) === 1) - Number((faces.get(a.photoId) ?? 2) === 1) || area(b) - area(a)
+  )[0];
+}
+
+/** Pozele unui grup necunoscut, înainte de a-l numi: atingerea unei poze o deschide mare. */
+function ClusterSheet({ cluster, busy, onClose, onName }: { cluster: FaceCluster; busy: boolean; onClose: () => void; onName: () => void }) {
+  const tr = useTr();
+  const photos = useStore(s => s.photos);
+  const ids = [...new Set(cluster.members.map(m => m.photoId))];
+  const byId = new Map(photos.map(p => [p.id, p]));
+  const list = ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
+  const cover = coverMember(cluster);
+  return createPortal(
+    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="lx-sheet" onClick={e => e.stopPropagation()}>
+        <div className="lx-cluster-head">
+          <FaceCropThumb photoId={cover.photoId} box={cover.box} size={56} className="lx-face-img" />
+          <div>
+            <h2>{tr('lx.brain.whoIs')}</h2>
+            <span className="lx-hint">{tr('lx.brain.photos', { count: list.length })}</span>
+          </div>
+        </div>
+        <div className="lx-video-grid">
+          {list.map((p, i) => (
+            <button key={p.id} className="lx-video-cell" onClick={() => useLx.getState().openViewer(list.map(x => x.id), i)}>
+              <Thumb id={p.id} lqip={p.lqip} edits={p.edits} sharp={false} />
+            </button>
+          ))}
+        </div>
+        <div className="lx-decide-actions">
+          <button className="lx-btn ghost" onClick={onClose}>{tr('lx.close')}</button>
+          <button className="lx-btn primary" disabled={busy} onClick={onName}>{tr('lx.people.name')}</button>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }

@@ -101,7 +101,9 @@ describe('redesign C+D — contrast ≥ 4,5:1', () => {
     // .rc .rc-tile-shade: negru peste pozele dalelor din Creații (etapa 1) — aceeași familie ca .rc-shade.
     const allowed = ['.rc-shade', '.rc :is(.lx-story-ring, .lx-twin-ring)', '.rc .rc-tile-shade', '.rc .rc-pro-shade',
       // perforațiile benzii de film din previzualizarea „Mini-film” (Creații): formă, nu decor de culoare
-      '.rc .rc-pv-strip::before, .rc .rc-pv-strip::after'];
+      '.rc .rc-pv-strip::before, .rc .rc-pv-strip::after',
+      // umbra de jos a sortării, mai densă: textul AI-ului peste poză (aceeași familie ca .rc-shade)
+      '.rc .lx-sort .rc-shade'];
     const offenders = rules
       .filter(r => r.body.includes('gradient(') && !allowed.includes(r.selector))
       .map(r => r.selector);

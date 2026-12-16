@@ -27,6 +27,7 @@ import { startOfDay } from '../core/todayDigest';
 import { beautyScore } from './beauty';
 import { recordPair } from '../core/learning/pairs';
 import { featuresOf, reasonsFor, recordReason, type CorrectionReason, type ReasonFeatures } from '../core/learning/reasons';
+import { db } from '../core/db';
 
 type Verdict = 'keep' | 'drop' | 'unsure';
 /** Cât trebuie tras cardul ca să conteze ca decizie. */
@@ -562,6 +563,15 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
   const tr = useTr();
   const photos = usePacedPhotos();
   const pa = photos.find(p => p.id === a), pb = photos.find(p => p.id === b);
+  // Orientarea din înregistrări (lista de pe ecran n-are dimensiunile): late → una sub alta.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([db.photos.get(a), db.photos.get(b)]).then(([ra, rb]) => {
+      if (alive && ra && rb) setWide(ra.width + rb.width > ra.height + rb.height);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [a, b]);
   if (!pa || !pb) return null;
   return createPortal(
     <div className="lx lx-compare rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
@@ -570,7 +580,9 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
         <b>{tr('lx.sort.compareTitle')}</b>
         <span />
       </header>
-      <div className="lx-compare-panes">
+      {/* Pozele întregi, nu tăiate în fâșii (raportat de Alin cu filmare: două fâșii înguste,
+          nu se vedea nici fața, nici ce se compară). Late: una sub alta; înalte: alăturate. */}
+      <div className={wide ? 'lx-compare-panes stack' : 'lx-compare-panes'}>
         {[[pa, pb], [pb, pa]].map(([w, l]) => (
           <button key={w.id} className="lx-compare-pane" onClick={() => onPick(w.id, l.id)}>
             <Thumb id={w.id} lqip={w.lqip} edits={w.edits} full className="lx-compare-img" />

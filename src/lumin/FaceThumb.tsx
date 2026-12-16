@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { db } from '../core/db';
 import { canSharpen, sharpUrl } from './sharp';
+import { faceCropRect } from '../ui/FaceCropThumb';
 
 /**
  * lumin/FaceThumb.tsx
@@ -33,13 +34,11 @@ export function FaceThumb({ photoId, box, size = 72, className }: {
       img.onload = () => {
         const ctx = canvas.getContext('2d');
         if (!cancelled && ctx) {
-          const [bx, by, bw, bh] = box;
-          const side = Math.max(bw * img.width, bh * img.height) * 1.5;
-          const cx = (bx + bw / 2) * img.width, cy = (by + bh / 2) * img.height;
-          const x = Math.max(0, Math.min(img.width - side, cx - side / 2));
-          const y = Math.max(0, Math.min(img.height - side, cy - side / 2));
+          // Pătrat strâns pe fața asta (×1,25): la ×1,5, într-un selfie în doi intra și fața
+          // celuilalt și nu se mai înțelegea la cine se referă „Cine e?” (raportat de Alin).
+          const { x, y, side } = faceCropRect(box, img.width, img.height);
           ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, x, y, Math.min(side, img.width), Math.min(side, img.height), 0, 0, px, px);
+          ctx.drawImage(img, x, y, side, side, 0, 0, px, px);
         }
         resolve();
       };

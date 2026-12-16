@@ -144,7 +144,10 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
   const inMore = MORE_VIEWS.includes(view);
   return (
     <div className="lx-gal-tabs">
-      <div className="lx-seg scroll" role="tablist">
+      <div className="lx-seg scroll" role="tablist" ref={el => {
+        // Fila activă la vedere: „Capturi și documente” ieșea tăiată la marginea ecranului (raportat).
+        el?.querySelector<HTMLElement>('button.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      }}>
         {MAIN_VIEWS.map(v => (
           <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''}
             onClick={() => setView(v)}>
@@ -515,13 +518,26 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
       {!editing && <BirthdayRow name={name} />}
       {!editing && <GrowthStrip name={name} list={list} />}
       {!editing && <GroupRow name={name} />}
-      {!editing && <PersonTimeButtons name={name} list={list} />}
-      {!editing && <FaceCheckButton name={name} />}
-      {!editing && <FindPersonButton name={name} count={list.length} />}
-      {!editing && <SharePersonButton name={name} list={list} />}
-      {!editing && <HidePersonToggle name={name} />}
-      {!editing && canMakePhoneAlbums() && list.some(p => p.status === 'selected') && (
-        <button className="lx-btn ghost wide" onClick={() => void copyToPhoneAlbum(name, list.filter(p => p.status === 'selected'))}>{tr('lx.phone.personAlbum', { name })}</button>
+      {/* Pagina omului, organizată (raportat de Alin cu captură: zece butoane unul sub altul,
+          pozele abia după ele). Sus, ce faci CU pozele lui; uneltele de corectat și de
+          ascuns stau strânse, la „Unelte”; pozele urcă imediat dedesubt. */}
+      {!editing && (
+        <section className="lx-person-make">
+          <h3 className="lx-people-head">{tr('lx.person.makeTitle', { name })}</h3>
+          <PersonTimeButtons name={name} list={list} />
+          <SharePersonButton name={name} list={list} />
+        </section>
+      )}
+      {!editing && (
+        <details className="lx-person-tools">
+          <summary className="lx-people-head">{tr('lx.person.tools')}</summary>
+          <FaceCheckButton name={name} />
+          <FindPersonButton name={name} count={list.length} />
+          <HidePersonToggle name={name} />
+          {canMakePhoneAlbums() && list.some(p => p.status === 'selected') && (
+            <button className="lx-btn ghost wide" onClick={() => void copyToPhoneAlbum(name, list.filter(p => p.status === 'selected'))}>{tr('lx.phone.personAlbum', { name })}</button>
+          )}
+        </details>
       )}
       {!editing && list.length >= 8 && (
         <div className="lx-seg small" role="tablist">

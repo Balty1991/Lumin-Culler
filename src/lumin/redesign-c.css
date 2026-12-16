@@ -800,7 +800,8 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 
 /* Bara de jos: pastilă care plutește deasupra marginii, cu chenar fin. */
 .rc .lx-dock {
-  left: 12px; right: 12px; bottom: calc(8px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  /* Mai jos (cerut de Alin, 16 dec.): aproape lipită de bara sistemului, nu la 8 px deasupra ei. */
+  left: 12px; right: 12px; bottom: max(2px, calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) - 6px));
   height: 64px; padding: 0 6px; border-radius: 26px;
   border: 1px solid var(--rc-hair);
   box-shadow: 0 14px 34px -14px rgb(0 0 0 / .55);
@@ -894,3 +895,43 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 .rc .rc-pv-duel { width: 100%; height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; position: relative; }
 .rc .rc-pv-duel .rc-pv-ph { height: 100%; }
 .rc .rc-pv-vs { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--rc-pill-bg); color: var(--rc-pill-ink); font-size: 14px; }
+
+/* Oameni: secțiunile „Pe cine să numesc?” și „Alte fețe” (raportat: două liste de necunoscuți
+   fără titlu, „puțin confuză treaba”), foaia cu pozele unui grup și pagina omului organizată. */
+.rc .lx-people-sec { margin: 18px 0 6px; }
+.rc .lx-people-head { font-family: var(--rc-serif, 'Fraunces Variable', Georgia, serif); font-size: 20px; font-weight: 600; color: var(--rc-ink); margin: 0 0 4px; }
+.rc .lx-people-sec .lx-hint { margin: 0 0 10px; }
+.rc details.lx-people-loose > summary,
+.rc details.lx-person-tools > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: var(--rc-surface); }
+.rc details.lx-people-loose > summary::after,
+.rc details.lx-person-tools > summary::after { content: '›'; color: var(--rc-dim); transform: rotate(90deg); transition: transform .15s; }
+.rc details.lx-people-loose[open] > summary::after,
+.rc details.lx-person-tools[open] > summary::after { transform: rotate(-90deg); }
+.rc details.lx-people-loose > summary::-webkit-details-marker,
+.rc details.lx-person-tools > summary::-webkit-details-marker { display: none; }
+.rc details.lx-people-loose[open] > .lx-hint { margin-top: 10px; }
+.rc details.lx-person-tools { margin: 12px 0; }
+.rc details.lx-person-tools > summary { font-size: 15px; font-family: inherit; }
+.rc details.lx-person-tools[open] { display: flex; flex-direction: column; gap: 8px; }
+.rc .lx-person-make { margin: 14px 0 6px; }
+.rc .lx-person-make .lx-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.rc .lx-person-make .lx-chips::-webkit-scrollbar { display: none; }
+.rc .lx-person-make .lx-chips > * { flex: 0 0 auto; }
+.rc .lx-cluster-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rc .lx-cluster-head h2 { margin: 0; }
+
+/* „Care e mai bună?”: pozele întregi (contain), late una sub alta. */
+.lx-compare.rc .lx-compare-img { object-fit: contain; }
+.lx-compare.rc .lx-compare-panes.stack { flex-direction: column; }
+.lx-compare.rc .lx-compare-pane { background: #0d0b0a; }
+/* Sortarea: textul AI-ului peste poză se citea greu, iar anunțul „Văd un tipar…” cădea peste el
+   (raportat de Alin cu filmare). Umbra de jos e mai densă, iar anunțurile urcă sus, sub antet. */
+.rc .lx-sort .rc-shade { background: linear-gradient(to top, rgb(0 0 0 / .88) 0%, rgb(0 0 0 / .62) 34%, rgb(0 0 0 / 0) 62%); }
+.rc .lx-sort .lx-why, .rc .lx-sort .lx-series-note { color: #fff; opacity: .92; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 64px); bottom: auto; }
+
+/* Capturi și documente: dale înalte, captura întreagă (contain), nu tăiată în pătrat. */
+.rc .lx-grid.lx-aside-grid .lx-grid-cell { aspect-ratio: 3 / 5; background: #0d0b0a; }
+.rc .lx-grid.lx-aside-grid .lx-grid-cell img { object-fit: contain; }
+/* Rândul de file: loc la capăt, ca ultima filă să nu se lipească de marginea ecranului. */
+.rc .lx-gal-tabs .lx-seg.scroll { scroll-padding-inline: 16px; padding-right: 16px; }
