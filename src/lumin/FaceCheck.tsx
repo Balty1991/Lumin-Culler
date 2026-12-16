@@ -5,38 +5,19 @@
  * la omul ăsta. Raportat de mai multe ori: „încă încurcă persoanele”.
  */
 import { useEffect, useState } from 'react';
-import { getCachedThumbUrl } from '../core/thumbUrlCache';
+import { FaceThumb } from './FaceThumb';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { useLx } from './lxStore';
 import { confirmFace, unsureFaces, type UnsureFace } from './faceIdentity';
 import { vibrate } from '../ui/haptics';
 
-/** Fața decupată din miniatură, cu puțin context în jur. */
+/**
+ * Fața, mare și clară: întâi din miniatură, apoi din poza de 1440 px, la densitatea ecranului
+ * (raportat cu captură: „ar merge niște miniaturi mai clare” — se decupa din miniatura de 256 px).
+ */
 function FaceCrop({ face }: { face: UnsureFace }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    setUrl(null);
-    void (async () => {
-      const src = await getCachedThumbUrl(face.photoId).catch(() => null);
-      if (!src || !alive) return;
-      const img = new Image();
-      img.onload = () => {
-        if (!alive) return;
-        const [x, y, w, h] = face.box;
-        const side = Math.max(w * img.naturalWidth, h * img.naturalHeight) * 1.8;
-        const cx = (x + w / 2) * img.naturalWidth, cy = (y + h / 2) * img.naturalHeight;
-        const c = document.createElement('canvas');
-        c.width = 220; c.height = 220;
-        c.getContext('2d')?.drawImage(img, cx - side / 2, cy - side / 2, side, side, 0, 0, 220, 220);
-        setUrl(c.toDataURL('image/jpeg', 0.85));
-      };
-      img.src = src;
-    })();
-    return () => { alive = false; };
-  }, [face]);
-  return url ? <img className="lx-facecheck-img" src={url} alt="" /> : <span className="lx-facecheck-img" aria-hidden="true" />;
+  return <FaceThumb key={`${face.photoId}:${face.faceIndex}`} photoId={face.photoId} box={face.box} size={160} sourceSize={1440} className="lx-facecheck-img" />;
 }
 
 export function FaceCheckButton({ name }: { name: string }) {

@@ -19,11 +19,13 @@ import { faceCropRect } from '../ui/FaceCropThumb';
  */
 const SOURCE_SIZE = 768;
 
-export function FaceThumb({ photoId, box, size = 72, className }: {
+export function FaceThumb({ photoId, box, size = 72, className, sourceSize = SOURCE_SIZE }: {
   photoId: string;
   box: [number, number, number, number];
   size?: number;
   className?: string;
+  /** Mărimea pozei clare din care se decupează; o față singură, mare (verificarea „E Ami?”), cere 1440. */
+  sourceSize?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dpr = Math.min(3, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
@@ -57,11 +59,11 @@ export function FaceThumb({ photoId, box, size = 72, className }: {
         await draw(blobUrl);
       }
       if (cancelled || !canSharpen()) return;
-      const sharp = await sharpUrl(photoId, SOURCE_SIZE);
+      const sharp = await sharpUrl(photoId, sourceSize);
       if (sharp && !cancelled) await draw(sharp);
     })();
     return () => { cancelled = true; if (blobUrl) URL.revokeObjectURL(blobUrl); };
-  }, [photoId, box, px]);
+  }, [photoId, box, px, sourceSize]);
 
   return <canvas ref={canvasRef} className={className} width={px} height={px} style={{ width: size, height: size }} aria-hidden="true" />;
 }
