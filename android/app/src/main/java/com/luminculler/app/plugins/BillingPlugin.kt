@@ -576,6 +576,11 @@ class BillingPlugin : Plugin() {
                 val flowParams = builder.build()
                 // `call` e tinut deschis pana raspunde listener-ul; setKeepAlive
                 // impiedica Capacitor sa-l elibereze la iesirea din metoda.
+                // O singură cumpărare odată: a doua e respinsă, nu orfanizează prima (Muse val 11, K3-8).
+                if (pendingPurchaseCall != null) {
+                    call.reject("Another purchase is in progress", "BUSY")
+                    return@queryProducts
+                }
                 call.setKeepAlive(true)
                 pendingPurchaseCall = call
                 activity.runOnUiThread {
@@ -602,6 +607,11 @@ class BillingPlugin : Plugin() {
                 val flowParams = BillingFlowParams.newBuilder()
                     .setProductDetailsParamsList(listOf(productParams.build()))
                     .build()
+                // O singură cumpărare odată: a doua e respinsă, nu orfanizează prima (Muse val 11, K3-8).
+                if (pendingPurchaseCall != null) {
+                    call.reject("Another purchase is in progress", "BUSY")
+                    return@queryLifetime
+                }
                 call.setKeepAlive(true)
                 pendingPurchaseCall = call
                 activity.runOnUiThread {

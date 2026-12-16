@@ -237,8 +237,13 @@ export type SubscribeOutcome = 'purchased' | 'pending' | 'cancelled' | 'unavaila
  * BillingPlugin.subscribe/launchSubscription). Stratul TS n-are niciun
  * parametru in plus de trimis: ajunge sa ceara planul dorit.
  */
+/** O cumpărare în curs: a doua, suprapusă, nu pornește (Muse val 11, K3-8 — slot unic și în Kotlin). */
+let purchaseInFlight = false;
+
 export async function startSubscription(productId?: string): Promise<SubscribeOutcome> {
   if (!isBillingAvailable()) return 'unavailable';
+  if (purchaseInFlight) return 'cancelled';
+  purchaseInFlight = true;
   try {
     const result = await BillingNative.subscribe(productId ? { productId } : undefined);
     if (result.purchased) return 'purchased';
@@ -247,5 +252,7 @@ export async function startSubscription(productId?: string): Promise<SubscribeOu
   } catch (err) {
     console.error('Fluxul de cumparare a esuat:', err);
     return 'unavailable';
+  } finally {
+    purchaseInFlight = false;
   }
 }

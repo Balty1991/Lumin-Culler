@@ -103,6 +103,11 @@ class MediaLibraryPlugin : Plugin() {
      * fiecare luna) n-au ce citi — de aceea JS-ul trebuie sa poata spune asta
      * explicit, in loc sa para stricat.
      */
+    /** Acces complet sau limitat (Android 14): interogările MediaStore răspund pe pozele accesibile. */
+    private fun canQueryPhotos(): Boolean =
+        getPermissionState(photosPermissionAlias) == PermissionState.GRANTED ||
+            (Build.VERSION.SDK_INT >= 34 && getPermissionState("photosPartial") == PermissionState.GRANTED)
+
     @PluginMethod
     fun photosAccess(call: PluginCall) {
         val full = getPermissionState(photosPermissionAlias) == PermissionState.GRANTED
@@ -408,12 +413,19 @@ class MediaLibraryPlugin : Plugin() {
             val (pendingIntent, trashable) = request
             val trashableOriginals = trashable.map { it.original }.toSet()
             val skippedOriginals = uriStrings.filter { it !in trashableOriginals }
+            // Un singur dialog de sistem odată: al doilea apel e respins, nu suprascrie slotul (K3-2).
+            if (pendingDeleteCall != null) {
+                call.reject("O altă operațiune cu coșul e în curs", "BUSY")
+                return
+            }
             pendingDeleteCall = call
             pendingDeleteSkippedUris = skippedOriginals
             deleteLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
         } catch (e: Exception) {
-            pendingDeleteCall = null
-            pendingDeleteSkippedUris = emptyList()
+            if (pendingDeleteCall === call) {
+                pendingDeleteCall = null
+                pendingDeleteSkippedUris = emptyList()
+            }
             call.reject("Nu am putut porni cererea de stergere: ${e.message}", e)
         }
     }
@@ -747,9 +759,16 @@ class MediaLibraryPlugin : Plugin() {
      */
     @PluginMethod
     fun favoritePhotos(call: PluginCall) {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
-            getPermissionState(photosPermissionAlias) != PermissionState.GRANTED) {
+        // Sub Android 11 nu există coloana (și nici ștergerea prin dialog): lista goală e adevărată.
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
             call.resolve(JSObject().put("favorites", JSArray()))
+            return
+        }
+        // Fără permisiune NU știm care sunt favorite: respingem, iar JS-ul cade închis (nu șterge).
+        // Înainte: listă goală = „am verificat, niciuna” (Muse val 11, K3-1/K3-10). La acces limitat
+        // interogarea merge pe pozele accesibile — exact cele pe care omul le poate șterge.
+        if (!canQueryPhotos()) {
+            call.reject("Nu pot verifica favoritele fără acces la galerie")
             return
         }
         val uriStrings = call.getArray("uris")?.toList<String>() ?: emptyList()
@@ -771,7 +790,8 @@ class MediaLibraryPlugin : Plugin() {
                 }
                 call.resolve(JSObject().put("favorites", fav))
             } catch (e: Exception) {
-                call.resolve(JSObject().put("favorites", JSArray()))
+                // O eroare trecătoare nu are voie să însemne „nicio favorită” (K3-1).
+                call.reject("Nu am putut verifica favoritele: ${e.message}", e)
             }
         }.apply { isDaemon = true }.start()
     }
@@ -783,8 +803,7 @@ class MediaLibraryPlugin : Plugin() {
      */
     @PluginMethod
     fun trashedPhotos(call: PluginCall) {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
-            getPermissionState(photosPermissionAlias) != PermissionState.GRANTED) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || !canQueryPhotos()) {
             call.resolve(JSObject().put("photos", JSArray()))
             return
         }
@@ -1146,13 +1165,15 @@ class MediaLibraryPlugin : Plugin() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return call.reject("Necesită Android 11+")
         val uris = (call.getArray("uris")?.toList<String>() ?: emptyList()).map { resolveToMediaUri(it) }
         if (uris.isEmpty()) return call.resolve(JSObject().put("cancelled", true).put("skippedUris", JSArray()))
+        if (pendingDeleteCall != null) return call.reject("O altă operațiune cu coșul e în curs", "BUSY")
         try {
             val pending = MediaStore.createTrashRequest(context.contentResolver, uris, false)
             pendingDeleteCall = call
             pendingDeleteSkippedUris = emptyList()
             deleteLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
         } catch (e: Exception) {
-            pendingDeleteCall = null
+            // Doar slotul acestui apel se golește — nu o ștergere aflată în curs (K3-2).
+            if (pendingDeleteCall === call) pendingDeleteCall = null
             call.reject("Nu am putut scoate pozele din coș: ${e.message}", e)
         }
     }

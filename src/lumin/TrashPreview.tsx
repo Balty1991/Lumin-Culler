@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { setTrashGuard, type TrashGuardOpts, type TrashVerdict } from '../state/lastTrash';
 import { useStore } from '../state/store';
@@ -23,13 +23,18 @@ export function TrashPreviewHost() {
   const locale = useStore(s => s.locale);
   const [req, setReq] = useState<{ ids: string[]; always: boolean; resolve: (v: TrashVerdict) => void } | null>(null);
   const [keep, setKeep] = useState<Set<string>>(() => new Set());
+  // Cererea în așteptare, ca o a doua (sau demontarea) s-o încheie: altfel prima ștergere rămânea
+  // agățată înainte de dialog, cu butonul ocupat (Muse val 11, K3-9). `false` = anulată, nu atinge nimic.
+  const pending = useRef<((v: TrashVerdict) => void) | null>(null);
   useEffect(() => {
     // `always`: ideile din flux arată previzualizarea și pentru loturi mici (val 9, Y3-2).
     setTrashGuard((ids, opts?: TrashGuardOpts) => (ids.length <= MIN_PREVIEW && !opts?.always ? Promise.resolve(true) : new Promise(resolve => {
+      pending.current?.(false);
+      pending.current = resolve;
       setKeep(new Set());
-      setReq({ ids, always: !!opts?.always, resolve });
+      setReq({ ids, always: !!opts?.always, resolve: v => { if (pending.current === resolve) pending.current = null; resolve(v); } });
     })));
-    return () => setTrashGuard(null);
+    return () => { setTrashGuard(null); pending.current?.(false); pending.current = null; };
   }, []);
   const view = useMemo(() => {
     if (!req) return null;
