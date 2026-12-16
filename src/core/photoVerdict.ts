@@ -228,13 +228,20 @@ export function decidePhotoStatus(
   const e = analysis.clipEmbedding;
   const peopleSeen = peopleInFrame(analysis);
   if (analysis.faceCount === 0 && !peopleSeen && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t))) {
-    const junk = hasNoRecognizableSubject(analysis) || onlyManufacturedSubject(analysis);
+    const manufactured = onlyManufacturedSubject(analysis);
+    const junk = hasNoRecognizableSubject(analysis) || manufactured;
     if (score <= thresholds.reject && (junk || (!!e && defectConfirmed(analysis))) && !moment) return 'rejected';
-    if (score < thresholds.select && junk) return 'rejected';
+    // Peste pragul de respingere, „nimeni văzut” nu ajunge singur (raportul Muse val 6, W1-1): o
+    // scanare veche sau un copil din spate, cu fața ratată de detector și fără CLIP încă, pleca la
+    // „Nu păstrez” fără niciun cusur. Acum cere și un defect numit — aceeași regulă cu două condiții
+    // ca la pozele cu oameni. Capturile și imaginile fabricate („TOTAL CÂȘTIG”) pleacă în continuare.
+    const named = hasNamedDefect(analysis);
+    if (score < thresholds.select && (manufactured || (junk && named))) return 'rejected';
     // Fără nimeni în poză și cu nota în jumătatea de jos (strada cu mașini, o clădire, un colț
     // oarecare): „Nu păstrez”, nu „de decis” — raportat: „poze nesemnificative păstrate”, „nu a
     // avut curaj să respingă nimic”. Nu se șterge nimic; peisajele frumoase au nota mai mare.
-    if (score < (thresholds.select + thresholds.reject) / 2 && !moment) return 'rejected';
+    // Tot cu un cusur numit (W1-1): fără el, rămâne „de decis”.
+    if (score < (thresholds.select + thresholds.reject) / 2 && named && !moment) return 'rejected';
   }
   // Momentele (tortul, joaca, râsul): păstrate cu o marjă mai largă, cât poza nu e chiar ratată.
   if (

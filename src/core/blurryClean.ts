@@ -34,7 +34,7 @@
  * Funcție pură: primește lista de poze (forma PhotoView din state/store,
  * structural) și întoarce propunerile, cele mai neclare întâi.
  */
-import { judgedSharpness, type QualitySignals } from './qualityJudge';
+import { judgedSharpness, personInFrame, type QualitySignals } from './qualityJudge';
 import type { PhotoStatus } from './db';
 
 /** Sub atât (claritate judecată, 0..100) o poză poate fi PROPUSĂ la ștergere. Vezi antetul. */
@@ -82,6 +82,9 @@ export function findBlurryCleanups(photos: readonly BlurryCleanInput[]): BlurryP
     if (p.status !== 'pending' && p.status !== 'review') continue;
     if ((p.rating ?? 0) > 0) continue;
     if (p.faceCount > 0) continue;
+    // Om în cadru după etichete, fără față găsită (copilul din spate, fața întoarsă, seara):
+    // nu se propune la ștergere. Era singurul drum al unei poze bune cu om spre coș (Muse val 6, W3-1).
+    if (personInFrame(p)) continue;
     if (p.personNames.length > 0) continue;
     if ((p.petNames ?? []).length > 0) continue;
     if (p.subjectInFocus === true) continue;

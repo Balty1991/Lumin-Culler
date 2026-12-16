@@ -102,3 +102,19 @@ describe('recordShadowVerdict + shadowProgress', () => {
     expect(shadowProgress(worse, NOW + 14 * DAY).ready).toBe(false);
   });
 });
+
+import { shadowProgress as sp2, recordAutoUndone, RECENT_AGREEMENT_FLOOR } from './shadowMode';
+describe('frânele pilotului (Muse val 6, W7-1/W7-2)', () => {
+  it('10 dezacorduri la rând după 95 de acorduri: coada cade sub 80%', () => {
+    const recent = [...Array(85).fill(true), ...Array(10).fill(false)] as boolean[];
+    const p = sp2({ agreed: 85, disagreed: 10, recent, firstVerdictAt: 0 }, 30 * 86_400_000);
+    expect(p.agreement).toBeGreaterThanOrEqual(89);
+    expect(p.recentAgreement!).toBeLessThan(RECENT_AGREEMENT_FLOOR);
+  });
+  it('anularea unei fapte a pilotului se numără ca dezacord', () => {
+    const state = { proposals: [], stats: { series: { agreed: 50, disagreed: 0, recent: Array(50).fill(true), firstVerdictAt: 1 } }, lastRunAt: 0 } as never;
+    const next = recordAutoUndone(state, 'series' as never, 2) as unknown as { stats: Record<string, { disagreed: number; recent: boolean[] }> };
+    expect(next.stats.series.disagreed).toBe(1);
+    expect(next.stats.series.recent.at(-1)).toBe(false);
+  });
+});
