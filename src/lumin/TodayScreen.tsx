@@ -80,7 +80,6 @@ export function TodayScreen() {
   const openSort = useLx(s => s.openSort);
   const setTab = useLx(s => s.setTab);
   const setOpenDay = useLx(s => s.setOpenDay);
-  const setGalleryView = useLx(s => s.setGalleryView);
   const autoResult = useLx(s => s.autoResult);
   const reader = useLx(s => s.reader);
   const readerResult = useLx(s => s.readerResult);
@@ -224,7 +223,8 @@ export function TodayScreen() {
           <div className="lx-hero-text">
             <h1 className="lx-h1">{tr('lx.today.onlyAside', { count: today.aside.length })}</h1>
             <p className="lx-sub">{tr('lx.today.onlyAsideSub')}</p>
-            <button className="lx-btn primary" onClick={() => { setTab('days'); setGalleryView('aside'); }}>
+            <button className="lx-btn primary" onClick={() => { if (today) useLx.getState().openViewer(today.aside.map(p => p.id), 0); }}>
+              {/* Doar capturile de AZI (raportat cu filmare: „scrie 5 capturi, dar îmi arată tot folderul”). */}
               {tr('lx.days.view.aside')} ›
             </button>
           </div>
