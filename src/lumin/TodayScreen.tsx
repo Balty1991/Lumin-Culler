@@ -2,7 +2,7 @@ import { buildMorningReport, markMorningSeen, morningSeen } from './morningRepor
 import { useReaderYielding } from './readerYield';
 import { GuessCard, SampleResultCard, useGuessIds } from './SampleFlow';
 import { storedSampleResult } from './galleryReader';
-import { claimPaywall, setPaywallContext, trialDaysLeft } from './paywallMoment';
+import { setPaywallContext, trialDaysLeft } from './paywallMoment';
 import { dismissPremiumLost, premiumLostAt } from '../core/entitlement';
 import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { formatBytes } from '../core/freedSpace';
@@ -112,19 +112,8 @@ export function TodayScreen() {
     const sample = extras.slice(0, 5);
     return { text, before, after, sample, size };
   }, [readerResult, premiumLocked, photos, tr]);
-  // O singură dată, după prima citire mare: oferta se deschide singură, cu „Nu acum” la vedere.
-  useEffect(() => {
-    if (!readOffer || !readerResult || reader || readerResult.total < 100) return;
-    try { if (localStorage.getItem('cherrypic.readOffer.shown') === '1') return; } catch { return; }
-    const timer = window.setTimeout(() => {
-      // Cât e începător, oferta stă doar pe card (înainte/după); nu se deschide singură.
-      if (!useStore.getState().premiumLocked || isBeginner(useStore.getState().photos) || !claimPaywall()) return;
-      try { localStorage.setItem('cherrypic.readOffer.shown', '1'); } catch { /* fără stocare */ }
-      setPaywallContext(readOffer.text);
-      useStore.getState().gatePremium('acceptAll');
-    }, 3500);
-    return () => window.clearTimeout(timer);
-  }, [readOffer, readerResult, reader]);
+  // Citirea nu mai deschide singură oferta (Muse val 3, T2-2, regula R2): venea la 3,5 s după
+  // import, înaintea oricărei valori, și o singură dată pe viață. Rămâne cardul cu buton.
 
   const days = useMemo(() => groupDays(photos), [photos]);
   const todayStart = startOfDay();

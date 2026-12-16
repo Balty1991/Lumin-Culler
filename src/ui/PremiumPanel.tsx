@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { useModalFocusTrap } from './useModalFocusTrap';
 import { XIcon, StarIcon, CheckIcon } from './icons';
-import { FREE_PHOTOS_PER_MONTH, FREE_ENROLLED_PERSONS, refreshEntitlement, refreshEntitlementAnswer, isExportCapEnforced } from '../core/entitlement';
+import { FREE_PHOTOS_PER_MONTH, FREE_ENROLLED_PERSONS, refreshEntitlement, refreshEntitlementAnswer, isExportCapEnforced, markPaymentPending, paymentPending } from '../core/entitlement';
 import { isBillingAvailable, queryPremiumPriceAnswer, queryPlansAnswer, queryActiveProductAnswer, startSubscription, type PremiumPlan } from '../core/billing';
 import { annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan, planSwitchOffer } from '../core/premiumPlans';
-import { t, plural } from '../i18n';
+import { t, plural, intlTag } from '../i18n';
 import { LifetimeProof } from './LifetimeProof';
 import { resumeFor } from './premiumResume';
 import { FREE_DAILY, cloudAvailable } from '../lumin/cloud';
@@ -82,7 +82,7 @@ export function PremiumPanel() {
    * se marcheaza nimic — nu exista un "implicit", fiindca n-a cerut nimic.
    */
   const highlightedPerk: string | null = premiumReason === null ? null : ({
-    acceptAll: 'accept', cloud: 'cloud', film: 'film', styles: 'styles', cleanup: 'cleanup'
+    acceptAll: 'accept', cloud: 'cloud', film: 'film', styles: 'styles', cleanup: 'cleanup', album: 'album'
   } as Partial<Record<string, string>>)[premiumReason] ?? null;
   const photosUsed = useStore(s => s.photosUsedThisWindow);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -99,7 +99,8 @@ export function PremiumPanel() {
   const [pickedPlanId, setPickedPlanId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [pending, setPending] = useState(false);
+  // O plată în curs, cunoscută dintr-o sesiune trecută, rămâne spusă (T6-2).
+  const [pending, setPending] = useState(() => paymentPending());
   /**
    * Rezultatul ultimei restaurari: null = n-a cerut-o inca in sesiunea asta.
    * 'error' e separat de 'none' deliberat: „Play n-a raspuns" nu are voie sa
@@ -245,6 +246,9 @@ export function PremiumPanel() {
         )}
         {/* Variantele de plată, sus: omul vede lunar / anual și butonul fără să
             dea scroll prin beneficii. Condițiile rămân lipite de buton. */}
+        {/* Contextul momentului (ce tocmai a primit omul), DEASUPRA cumpărării: era randat sub
+            ea, deci cea mai personală propoziție venea după buton (Muse val 3, T3-4). */}
+        {readPaywallContext() && !premium && <p className="premium-personal">{readPaywallContext()}</p>}
         {!premium && isBillingAvailable() && (picked ?? price) && (
           <div className="premium-buy">
             {plans.length > 1 && (
@@ -301,8 +305,10 @@ export function PremiumPanel() {
                       if (ev) logPaywall(ev, picked?.id ?? '');
                       await refreshEntitlement();
                     } else if (outcome === 'cancelled') logPaywall('purchase_cancelled', picked?.id ?? '');
-                    else if (outcome === 'pending') setPending(true);
-                    else if (outcome === 'unavailable') setFailed(true);
+                    else if (outcome === 'pending') { markPaymentPending(); setPending(true); }
+                    // Un eșec după deschiderea fluxului (ex. ecranul Play închis de sistem) poate
+                    // ascunde o plată reușită: întâi reîntrebăm Play (Muse val 3, T6-1).
+                    else if (outcome === 'unavailable') { if (!(await refreshEntitlement())) setFailed(true); }
                   })
                   .finally(() => setBusy(false));
               }}
@@ -318,8 +324,12 @@ export function PremiumPanel() {
             {picked && (
               <p className="premium-terms">
                 {picked.trialDays
-                  ? tr(plural(picked.trialDays, 'premium.renewal.trial.one', 'premium.renewal.trial.other'),
-                      { count: picked.trialDays, price: picked.price })
+                  // Perioada prețului și data primei plăți, spuse pe față (Muse val 3, T3-2/T3-3;
+                  // R15-2 din valul 1): „{price}” singur se putea citi ca lunar la planul anual.
+                  ? tr(plural(picked.trialDays,
+                      picked.periodDays > 31 ? 'premium.renewal.trialYear.one' : 'premium.renewal.trialMonth.one',
+                      picked.periodDays > 31 ? 'premium.renewal.trialYear.other' : 'premium.renewal.trialMonth.other'),
+                      { count: picked.trialDays, price: picked.price, date: firstPaymentDate(picked.trialDays, locale) })
                   : tr(picked.periodDays === 0 ? 'premium.renewal.once' : picked.periodDays > 31 ? 'premium.renewal.yearly' : 'premium.renewal.monthly',
                       { price: picked.price })}
               </p>
@@ -341,7 +351,6 @@ export function PremiumPanel() {
             asta, si tocmai de-aia cantareste mai mult decat cele sapte
             beneficii de sub ea. */}
         <LifetimeProof locale={locale} premium={premium} />
-        {readPaywallContext() && !premium && <p className="premium-personal">{readPaywallContext()}</p>}
         {!premium && !(isBillingAvailable() && (picked ?? price)) && (
           <button className="ghost premium-restore" onClick={() => { logPaywall('paywall_dismissed', 'not_now'); setOpen(false); }}>{tr('premium.notNow')}</button>
         )}
@@ -386,7 +395,7 @@ export function PremiumPanel() {
               are încă ecran (setEditAdjustments fără apelanți UI, raport val2-09).
               Pe ecranul de plată apare doar ce omul primește chiar acum. Când
               editorul există, rândul revine (cheile premium.cp.styles.* sunt păstrate). */}
-          <div className="premium-perk">
+          <div className={highlightedPerk === 'album' ? 'premium-perk is-wanted' : 'premium-perk'}>
             <i aria-hidden="true"><Icon name="copy" size={18} /></i>
             <span><b>{tr('premium.cp.album.title')}</b><span>{tr('premium.cp.album.sub')}</span></span>
           </div>
@@ -494,8 +503,8 @@ export function PremiumPanel() {
                           await refreshEntitlement();
                           const again = await queryActiveProductAnswer();
                           if (again.answered) setActiveProductId(again.productId);
-                        } else if (outcome === 'pending') setPending(true);
-                        else if (outcome === 'unavailable') setFailed(true);
+                        } else if (outcome === 'pending') { markPaymentPending(); setPending(true); }
+                        else if (outcome === 'unavailable') { if (!(await refreshEntitlement())) setFailed(true); }
                       })
                       .finally(() => setBusy(false));
                   }}
@@ -548,4 +557,9 @@ export function PremiumPanel() {
       </div>
     </div>
   );
+}
+
+/** Data primei plăți după probă, în limba omului (calculată pe telefon din zilele probei date de Play). */
+export function firstPaymentDate(trialDays: number, locale: string, now = Date.now()): string {
+  return new Intl.DateTimeFormat(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(now + trialDays * 86_400_000));
 }

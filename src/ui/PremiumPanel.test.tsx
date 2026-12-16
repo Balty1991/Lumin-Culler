@@ -139,8 +139,11 @@ describe('PremiumPanel — alegerea planului', () => {
     mockPlay([LUNAR, { ...ANUAL, trialDays: 7 }]);
     render(<PremiumPanel />);
 
-    expect(await screen.findByText(/Cele 7 zile gratuite se transformă automat în abonament plătit, 199,99 lei/))
-      .toBeInTheDocument();
+    // Perioada și data primei plăți (Muse val 3, T3-2/T3-3).
+    const { firstPaymentDate } = await import('./PremiumPanel');
+    const terms = await screen.findByText(/Cele 7 zile gratuite se transformă automat în abonament plătit de 199,99 lei pe an/);
+    expect(terms).toBeInTheDocument();
+    expect(terms.textContent).toContain(`Prima plată: ${firstPaymentDate(7, 'ro')}`);
   });
 
   it('fara niciun plan si fara pret, nu apare niciun buton de plata', async () => {

@@ -6,7 +6,6 @@ import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { plural } from '../i18n';
 import { useTr } from './context';
 import { formatBytes } from '../core/freedSpace';
-import { claimPaywall, setPaywallContext } from './paywallMoment';
 
 /**
  * lumin/Cleanup.tsx
@@ -36,11 +35,8 @@ export function CleanupCard({ photos, compact = false }: { photos: readonly Phot
       if (!r.cancelled) {
         setDone(r.deleted);
         if (r.deleted > 0 && bytes > 0) setFreedLabel(formatBytes(bytes, locale));
-        // Oferta vine după rezultat, nu în locul curățeniei. Cel mult una pe zi.
-        if (r.deleted > 0 && useStore.getState().premiumLocked && claimPaywall()) {
-          setPaywallContext(tr('lx.paywall.afterClean', { size: formatBytes(bytes, locale) }));
-          useStore.setState({ premiumOpen: true, premiumReason: 'cleanup' });
-        }
+        // Oferta de după rezultat o deschide acum chiuveta comună (store.deleteRejectedPhotos),
+        // pe orice drum de curățenie, nu doar de aici (Muse val 3, T2-4).
       }
     } finally { setBusy(false); }
   };

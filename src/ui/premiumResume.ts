@@ -56,7 +56,9 @@ export interface ResumeStore {
  * „Acceptă tot” nu are reluare: după abonare, butonul e la locul lui pe cardul
  * Azi, iar a aplica singuri o decizie în masă fără o nouă atingere ar fi prea mult.
  */
-type ResumableReason = Exclude<PremiumReason, 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup'>;
+// Albumul nu are reluare automată: butonul e la locul lui, iar „contactSheet” relua planșa
+// de contact, alt ecran decât albumul din care plătise omul (Muse val 3, T1-5).
+type ResumableReason = Exclude<PremiumReason, 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup' | 'album'>;
 
 const ACTIONS: Record<ResumableReason, ResumeAction> = {
   contactSheet: { labelKey: 'premium.resume.contactSheet', run: s => s.setContactSheetOpen(true) },

@@ -71,3 +71,34 @@ describe('pâlnia pe săptămâni (audit 11 dec.)', () => {
     expect(readFunnel()).toEqual([{ week: '2026-W50', first_cleanup: 1 }]);
   });
 });
+
+import { paywallSilencedUntil, sortEarnedOffer, claimPaywall as claim2, resetPaywallSession as reset2 } from './paywallMoment';
+describe('tăcerea după refuz (Muse val 3, R4)', () => {
+  const H = 3_600_000, D = 24 * H;
+  const dis = (at: number) => ({ at, event: 'paywall_dismissed' as const, source: 'x' });
+  it('48 h după primul refuz, 7 zile după al doilea în 7 zile, 30 de zile după al treilea în 30', () => {
+    const t = 1_000 * D;
+    expect(paywallSilencedUntil(t, [])).toBe(0);
+    expect(paywallSilencedUntil(t, [dis(t)])).toBe(t + 48 * H);
+    expect(paywallSilencedUntil(t, [dis(t - 3 * D), dis(t)])).toBe(t + 7 * D);
+    expect(paywallSilencedUntil(t, [dis(t - 20 * D), dis(t - 10 * D), dis(t)])).toBe(t + 30 * D);
+    expect(paywallSilencedUntil(t, [dis(t - 10 * D), dis(t)])).toBe(t + 48 * H);
+  });
+  it('după un „Nu acum”, oferta automată nu se mai deschide în aceeași zi', async () => {
+    localStorage.clear(); reset2();
+    const { logPaywall } = await import('./paywallMoment');
+    const t = Date.now();
+    logPaywall('paywall_dismissed', 'not_now', t);
+    expect(claim2(t + H)).toBe(false);
+    reset2();
+    expect(claim2(t + 49 * H)).toBe(true);
+  });
+  it('sortarea câștigă oferta după valoare, nu după vechime (T2-1)', () => {
+    expect(sortEarnedOffer(6, 100)).toBe(false);
+    expect(sortEarnedOffer(7, 70)).toBe(true);
+    expect(sortEarnedOffer(7, 50)).toBe(false);
+    expect(sortEarnedOffer(15, 40)).toBe(true);
+    expect(sortEarnedOffer(10, null)).toBe(false);
+    expect(sortEarnedOffer(15, null)).toBe(true);
+  });
+});
