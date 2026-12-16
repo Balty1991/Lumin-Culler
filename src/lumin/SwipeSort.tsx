@@ -634,6 +634,8 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   const [big, setBig] = useState<number | null>(null);
   const startX = useRef<number | null>(null);
   const step = (d: number) => setBig(b => (b === null ? b : (b + d + list.length) % list.length));
+  // Lista se poate micșora în spate: indexul rămas fără poză nu are voie să redeschidă singur vizualizarea.
+  useEffect(() => { if (big !== null && !list[big]) setBig(null); }, [big, list]);
   if (big !== null && list[big]) {
     const p = list[big];
     return createPortal(
@@ -668,14 +670,16 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
       </header>
       <div className="lx-series-grid">
         {list.map(p => (
-          <button key={p.id} className={p.id === chosen ? 'lx-series-cell on' : 'lx-series-cell'} onClick={() => setChosen(p.id)}
-            aria-pressed={p.id === chosen}>
-            <Thumb id={p.id} lqip={p.lqip} edits={p.edits} full className="lx-series-img" />
-            {p.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
-            {p.id === chosen && <span className="lx-series-check" aria-hidden="true">✓</span>}
-            <span className="lx-series-zoom" role="button" tabIndex={0} aria-label={tr('lx.sort.pickBig')}
-              onClick={e => { e.stopPropagation(); setBig(list.indexOf(p)); }}>⤢</span>
-          </button>
+          <div key={p.id} className="lx-series-wrap">
+            <button className={p.id === chosen ? 'lx-series-cell on' : 'lx-series-cell'} onClick={() => setChosen(p.id)}
+              aria-pressed={p.id === chosen}>
+              <Thumb id={p.id} lqip={p.lqip} edits={p.edits} full className="lx-series-img" />
+              {p.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
+              {p.id === chosen && <span className="lx-series-check" aria-hidden="true">✓</span>}
+            </button>
+            <button type="button" className="lx-series-zoom" aria-label={tr('lx.sort.pickBig')}
+              onClick={() => setBig(list.indexOf(p))}>⤢</button>
+          </div>
         ))}
       </div>
       <p className="lx-hint">{tr('lx.sort.pickHint')}</p>

@@ -80,7 +80,7 @@ function StoryPreview({ ids, title, subtitle, onClose }: { ids: string[]; title:
   const close = () => { cancelled.current = true; onClose(); };
 
   return createPortal(
-    <div className="lx lx-enhance lx-story-preview" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="lx lx-enhance lx-story-preview rc" role="dialog" aria-modal="true" aria-label={title}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{title}</span>

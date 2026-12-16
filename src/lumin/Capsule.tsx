@@ -77,7 +77,7 @@ export function CapsuleCreator({ initialIds, onClose }: { initialIds: string[]; 
     }, 1300);
   };
   return createPortal(
-    <div className="lx lx-enhance lx-fm lx-capsule-make" role="dialog" aria-modal="true" aria-label={tr('lx.capsule.title')}>
+    <div className="lx lx-enhance lx-fm lx-capsule-make rc" role="dialog" aria-modal="true" aria-label={tr('lx.capsule.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.capsule.title')}</span>
@@ -164,7 +164,7 @@ export function CapsuleOpen({ capsule, onClose }: { capsule: Capsule; onClose: (
     return () => window.clearTimeout(t);
   }, [stage, typed, capsule.message]);
   return createPortal(
-    <div className="lx lx-enhance lx-capsule-open" role="dialog" aria-modal="true" aria-label={tr('lx.capsule.title')}>
+    <div className="lx lx-enhance lx-capsule-open rc" role="dialog" aria-modal="true" aria-label={tr('lx.capsule.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.capsule.fromDate', { date: dateLabel(capsule.createdAt, locale) })}</span>

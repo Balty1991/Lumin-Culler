@@ -1038,7 +1038,7 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 /* Y5-3: pastila de pe dala accent se delimitează clar de dală. */
 .rc .rc-tile.accent .rc-pill { background: #fff; color: #c92f47; }
 /* Y5-6: mărimea eliberabilă pe luminos, în verde închis lizibil. */
-:root[data-theme="light"] .rc .lx-freed-burst b, :root[data-theme="light"] .rc .lx-clean-size { color: #0d7a43 !important; }
+:root[data-theme="light"] .rc .lx-freed-burst b, :root[data-theme="light"] .rc .lx-cleanup-size { color: #0d7a43 !important; }
 /* Y4-7: rândul „învăț fețele” lizibil pe luminos. */
 .rc .lx-face-learning { color: var(--rc-dim); }
 /* Y5-4 + Y5-5: panoul Pro la 360 px — sub 520 px, planurile pe două coloane (al treilea pe tot
@@ -1057,11 +1057,11 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 /* Y6-2: „Compară” și „Înapoi” din sortare la 44 px. */
 .rc .lx-sort .rc-shade .lx-compare-btn, .rc .lx-sort .rc-topbar .lx-sort-undo { height: 44px; }
 /* Y6-9: data și contorul din vizualizator pe o pastilă, lizibile pe orice poză. */
-.lx-viewer-top .lx-viewer-date, .lx-viewer-top .lx-viewer-count { background: rgb(6 7 10 / .5); padding: 4px 10px; border-radius: 999px; color: #fff; }
+.lx-viewer-top .lx-viewer-date, .lx-viewer-top .lx-viewer-count, .lx-viewer.rc .lx-viewer-top .lx-viewer-date, .lx-viewer.rc .lx-viewer-top .lx-viewer-count { background: rgb(6 7 10 / .5); padding: 4px 10px; border-radius: 999px; color: #fff; }
 /* Y4-4: bara de selecție multiplă nu mai iese din ecran: acțiunile se derulează pe orizontală. */
-.rc .lx-select-bar { max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; }
-.rc .lx-select-bar::-webkit-scrollbar { display: none; }
-.rc .lx-select-bar > * { flex: none; }
+.lx-select-bar.rc { flex-wrap: wrap; justify-content: center; row-gap: 2px; height: auto; padding-top: 6px; padding-bottom: 6px; background: var(--rc-dock-bg); color: var(--rc-ink); }
+.lx-select-bar.rc b { flex: 1 1 100%; order: -1; text-align: center; }
+.lx-select-bar.rc > button { flex: none; }
 /* Vizualizatorul deschis dintr-o foaie (previzualizarea curățeniei, „Cine e?”) apare deasupra ei. */
 body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 /* „Care e mai bună?” și „Care rămâne din serie?”: marginile sigure prin variabilele aplicației,
@@ -1082,3 +1082,36 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 .lx-series-big.rc .lx-series-nav.prev { left: 4px; }
 .lx-series-big.rc .lx-series-nav.next { right: 4px; }
 .lx-series-big.rc .lx-decide-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+
+/* ── Valul 9 ─────────────────────────────────────────────────────────────── */
+/* Suprafețele mereu-închise (comparația, seria, previzualizările de film/poveste/scut, gemenii):
+   pe tema luminoasă își păstrează valorile întunecate, altfel textul închis moștenit cade pe negru
+   (A4/C1/Y6-8 din raportul valului 9). */
+:root[data-theme="light"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare) {
+  --rc-bg: #100d0b;
+  --rc-surface: #1b1714;
+  --rc-raised: #27211d;
+  --rc-ink: #f6efe5;
+  --rc-dim: #ab9f92;
+  --rc-hair: rgb(246 239 229 / .08);
+  --rc-btn2-line: rgb(246 239 229 / .22);
+  --line-strong: rgb(246 239 229 / .2);
+  color: #f6efe5;
+}
+/* Fundalul lor rămâne cel aproape-negru propriu, nu cafeniul .rc. */
+.lx.rc:is(.lx-enhance, .lx-twin-compare), html:root[data-palette] .lx.rc:is(.lx-enhance, .lx-twin-compare) { background: #07070b; }
+.lx-viewer.rc .lx-viewer-top .lx-viewer-date, .lx-viewer.rc .lx-viewer-top .lx-viewer-count,
+:root[data-theme="light"] .lx-viewer.rc .lx-viewer-top .lx-viewer-date, :root[data-theme="light"] .lx-viewer.rc .lx-viewer-top .lx-viewer-count { color: #fff; }
+/* Textul de așteptare din foaia de descrieri (B1): în foaie urmează tema. */
+.lx-sheet-wrap.rc .lx-enhance-wait { color: var(--rc-dim); }
+/* Insigna „Alegerea AI” pe cireașă: text alb (Y6-17). */
+.rc .lx-compare-ai { background: #c92f47; color: #fff; }
+/* Câmpul de nume nou din foaia de dosare la 44 px; titlurile foilor la aceeași mărime (B2). */
+.rc .lx-sheet-new input { height: 44px; }
+.lx-sheet-wrap.rc .lx-sheet h2 { font-size: 20px; }
+.lx-sheet-wrap.rc .lx-studio-glyph { background: var(--glyph, #c92f47); }
+/* ⤢ e acum buton frate al celulei, nu imbricat. */
+.lx-series-pick.rc .lx-series-wrap { position: relative; }
+.lx-series-pick.rc .lx-series-wrap > .lx-series-cell { width: 100%; }
+.lx-series-pick.rc .lx-series-zoom { border: 0; z-index: 1; }
+.lx-bulk-strip .lx-bulk-cell { flex: none; padding: 0; border: 0; background: none; border-radius: 10px; cursor: pointer; }

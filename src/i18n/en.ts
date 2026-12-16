@@ -575,7 +575,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.sort.pickHint': 'Tap the shot you keep; ⤢ opens it large. The rest go to “Don\'t keep” — nothing is deleted.',
   'lx.sort.pickGo': 'Keep this one',
   'lx.sort.pickBig': 'Open large',
-  'lx.sort.pickAll': 'Whole series',
+  'lx.sort.pickAll': 'Back to the series',
   'lx.trash.failed': 'Couldn\'t move the photos to the bin; they stayed where they were.',
   'premium.failed': 'The payment didn\'t finish properly. If Google Play did charge you, your subscription will show up here within a few minutes — check Google Play → Subscriptions before trying again.',
   'exportDest.allowance.exceeds.one': 'You are sending {selected}, but only one of {limit} is left this month.',

@@ -1204,7 +1204,7 @@ function SelectionBar() {
   return (
     <>
       {active && createPortal(
-        <div className="lx lx-select-bar" role="toolbar" aria-label={tr('lx.select.count', { count: ids.length })}>
+        <div className="lx lx-select-bar rc" role="toolbar" aria-label={tr('lx.select.count', { count: ids.length })}>
           <button className="lx-select-x" onClick={clear} aria-label={tr('lx.close')}>✕</button>
           <b>{tr('lx.select.count', { count: ids.length })}</b>
           <button onClick={send}><Icon name="share" size={18} />{tr('lx.select.send')}</button>

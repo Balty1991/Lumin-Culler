@@ -42,7 +42,7 @@ export function FilmSheet({ film, onClose }: { film: BurstFilm; onClose: () => v
     } finally { setBusy(false); }
   };
   return createPortal(
-    <div className="lx lx-enhance lx-film" role="dialog" aria-modal="true" aria-label={tr('lx.burstFilm.button')}>
+    <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={tr('lx.burstFilm.button')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.burstFilm.button')}</span>

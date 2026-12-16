@@ -77,7 +77,7 @@ export function ShareShield({ photo, onClose, onOriginal }: { photo: PhotoView; 
   };
   const count = blur.filter(Boolean).length;
   return createPortal(
-    <div className="lx lx-enhance lx-shield" role="dialog" aria-modal="true" aria-label={tr('lx.shield.title')}>
+    <div className="lx lx-enhance lx-shield rc" role="dialog" aria-modal="true" aria-label={tr('lx.shield.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.shield.title')}</span>

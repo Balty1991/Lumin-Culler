@@ -6,6 +6,7 @@ import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { blurDefect, lowKeyWithLights } from '../core/qualityJudge';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
+import { useLx } from './lxStore';
 import { photoTime } from './days';
 import { useLxPhotos } from './useLxPhotos';
 
@@ -124,7 +125,12 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
         <b>{tr('lx.bulk.count', { count: list.length, size: formatBytes(size, locale) })}</b>
         {list.length > 0 && (
           <div className="lx-bulk-strip">
-            {list.slice(0, 8).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} sharp={false} />)}
+            {list.slice(0, 8).map((p, i) => (
+              <button key={p.id} type="button" className="lx-bulk-cell"
+                onClick={() => useLx.getState().openViewer(list.map(x => x.id), i)}>
+                <Thumb id={p.id} lqip={p.lqip} sharp={false} />
+              </button>
+            ))}
           </div>
         )}
         <div className="lx-decide-actions">
