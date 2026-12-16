@@ -146,4 +146,21 @@ describe('lanțul import → sortare → coș', () => {
     expect(r.deleted).toBe(1);
     expect(readFunnel().some(w => w.first_cleanup === 1)).toBe(true);
   });
+
+  it('oferta de după curățenie se deschide pe orice drum, o singură dată (Muse val 3, T2-4)', async () => {
+    const a1 = analysis('x1', { aiScore: 8 }); const a2 = analysis('x2', { aiScore: 8 });
+    const r1 = { ...importedRecord('x1', a1), status: 'rejected', sizeBytes: 3_000_000 } as PhotoRecord;
+    const r2 = { ...importedRecord('x2', a2), status: 'rejected', sizeBytes: 2_000_000 } as PhotoRecord;
+    await db.photos.bulkPut([r1, r2]); await db.analyses.bulkPut([a1, a2]);
+    useStore.setState({ photos: [view(r1, a1), view(r2, a2)], premiumLocked: true, premiumOpen: false });
+    const { resetPaywallSession } = await import('../lumin/paywallMoment');
+    resetPaywallSession();
+    deleteNativePhotosMock.mockResolvedValue({ cancelled: false, skippedUris: [] });
+    const r = await useStore.getState().deleteRejectedPhotos(['x1', 'x2']);
+    expect(r.deleted).toBe(2);
+    await new Promise(res => setTimeout(res, 1400));
+    expect(useStore.getState().premiumOpen).toBe(true);
+    expect(useStore.getState().premiumReason).toBe('cleanup');
+    useStore.setState({ premiumOpen: false, premiumLocked: false });
+  });
 });

@@ -48,9 +48,34 @@ function dayKey(now: number): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+/**
+ * Tăcerea după refuz (raportul Muse val 3, T2-3/T1-3, regula R4). `paywall_dismissed` se
+ * scria pe toate căile, dar nicio regulă nu-l citea: un „Nu acum” manual nu oprea nimic,
+ * iar panoul se putea deschide singur din nou în aceeași zi. Acum, după un refuz:
+ * 48 de ore; al doilea în 7 zile: 7 zile; al treilea în 30 de zile: 30 de zile.
+ * Privește doar ce deschide aplicația singură; ce cere omul se deschide oricând.
+ */
+export function paywallSilencedUntil(now = Date.now(), log = readPaywallLog()): number {
+  const dismissals = log.filter(e => e.event === 'paywall_dismissed' && e.at <= now).map(e => e.at).sort((a, b) => b - a);
+  if (!dismissals.length) return 0;
+  const last = dismissals[0];
+  const in30 = dismissals.filter(t => last - t < 30 * DAY).length;
+  const in7 = dismissals.filter(t => last - t < 7 * DAY).length;
+  const span = in30 >= 3 ? 30 * DAY : in7 >= 2 ? 7 * DAY : 48 * HOUR;
+  return last + span;
+}
+
+export function paywallSilenced(now = Date.now()): boolean {
+  return now < paywallSilencedUntil(now);
+}
+
 /** Poate apărea o ofertă automată acum? Dacă da, marchează ziua și sesiunea. */
 export function claimPaywall(now = Date.now()): boolean {
   if (sessionUsed) return false;
+  if (paywallSilenced(now)) return false;
   try {
     if (localStorage.getItem(DAY_KEY) === dayKey(now)) return false;
     localStorage.setItem(DAY_KEY, dayKey(now));
@@ -59,6 +84,15 @@ export function claimPaywall(now = Date.now()): boolean {
   }
   sessionUsed = true;
   return true;
+}
+
+/**
+ * Sortarea a fost destul de bună ca să merite oferta? (R1b, în locul porții „începător”,
+ * care îl excludea exact pe omul nou, la prima lui sortare reușită — T2-1.)
+ */
+export function sortEarnedOffer(decisions: number, percent: number | null): boolean {
+  if (decisions < 7) return false;
+  return percent === null ? decisions >= 15 : percent >= 70 || decisions >= 15;
 }
 
 /** Doar pentru teste: o sesiune nouă. */

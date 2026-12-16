@@ -3,6 +3,8 @@
  * Motorul creatorului de colaje din Studio: șapte modele moderne desenate pe canvas,
  * trei formate, patru fundaluri, spațiere, colțuri, titlu. Totul pe telefon.
  */
+import { isPremium } from '../core/entitlement';
+
 export type CollageModel = 'bento' | 'grid' | 'polaroid' | 'film' | 'magazine' | 'heart' | 'stack';
 export type CollageFormat = 'portrait' | 'story' | 'square';
 export type CollageBg = 'blur' | 'dark' | 'light' | 'color';
@@ -311,7 +313,8 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
       break;
     }
   }
-  brand(ctx, W, H, o, k);
+  // Abonații primesc colajul fără semnătură, cum promite panoul Pro (Muse val 3, T4-2; R16-4).
+  if (!isPremium()) brand(ctx, W, H, o, k);
 }
 
 export async function collageBlob(imgs: Img[], o: CollageOptions): Promise<Blob | null> {

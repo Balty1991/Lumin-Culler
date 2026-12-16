@@ -105,7 +105,7 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
   const premiumLocked = useStore(s => s.premiumLocked);
   // Albumul de familie (Pro): cartea anului pe larg, mai multe pagini pe lună.
   const album = async () => {
-    if (useStore.getState().gatePremium('contactSheet')) return;
+    if (useStore.getState().gatePremium('album')) return;
     setBusy('album');
     try {
       const fmt = (m: number) => new Date(year, m, 1).toLocaleDateString(intlTag(locale), { month: 'long' });

@@ -9,9 +9,9 @@ import { recordBlurOutcome } from '../core/defectTolerance';
 import { hamming64 } from '../core/dhash';
 import { jankMark } from '../core/jankLog';
 import { create } from 'zustand';
-import { recordFreed } from '../core/freedSpace';
+import { formatBytes, recordFreed } from '../core/freedSpace';
 import { db, type AnalysisRecord, type PhotoRecord, type KnownPerson, type ColorLabel, type CollectionRecord } from '../core/db';
-import { recordPhotosUsed, remainingFreePhotos, isPremium, canEnrollAnotherPersonFree, FREE_PHOTOS_PER_MONTH, isCapEnforced, isExportCapEnforced, isPremiumFeatureLocked, FREE_ENROLLED_PERSONS, isPurchasable, photosUsedInRollingMonth, subscribeEntitlement, refreshEntitlementAtStartup, watchEntitlementOnResume } from '../core/entitlement';
+import { recordPhotosUsed, remainingFreePhotos, isPremium, canEnrollAnotherPersonFree, FREE_PHOTOS_PER_MONTH, isCapEnforced, isExportCapEnforced, isPremiumFeatureLocked, FREE_ENROLLED_PERSONS, isPurchasable, photosUsedInRollingMonth, subscribeEntitlement, refreshEntitlementAtStartup, watchEntitlementOnResume, takePendingResolved } from '../core/entitlement';
 import {
   loadCollections, createCollection as createCollectionRecord, renameCollection as renameCollectionRecord,
   deleteCollection as deleteCollectionRecord, addPhotosToCollection as addPhotosToCollectionRecord,
@@ -95,7 +95,7 @@ import { keepScreenAwake } from '../core/wakeLock';
 import { repairSeriesOnce } from '../core/seriesRepair';
 import { redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
-import { markActivation } from '../lumin/paywallMoment';
+import { claimPaywall, markActivation, setPaywallContext } from '../lumin/paywallMoment';
 
 /** Etichetele de scenă care spun „animal” (ca la decidePhotoStatus, PET_TAG). */
 const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
@@ -325,7 +325,9 @@ export interface PhotoView {
 }
 
 /** Pentru ce functie s-a lovit omul de poarta Premium — vezi gatePremium. */
-export type PremiumReason = 'locations' | 'vault' | 'contactSheet' | 'presentation' | 'xmp' | 'persons' | 'cap' | 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup';
+export type PremiumReason = 'locations' | 'vault' | 'contactSheet' | 'presentation' | 'xmp' | 'persons' | 'cap' | 'acceptAll' | 'cloud' | 'film' | 'styles' | 'cleanup'
+  /** Albumul de familie PDF din Recapitulări (Muse val 3, T1-5: era trimis ca „contactSheet”). */
+  | 'album';
 
 export type FilterKey = 'all' | 'selected' | 'candidate' | 'review' | 'rejected' | 'series' | 'blinks' | 'blurry' | 'goldenHour' | 'highlights';
 
@@ -821,7 +823,8 @@ interface AppState {
 
   boot: () => Promise<void>;
   runImport: (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean }) => Promise<void>;
-  setStatus: (id: string, status: PhotoRecord['status']) => Promise<void>;
+  /** `opts.implicit`: semnal dedus (ex. poza trimisă cuiva), nu o decizie de sortare a omului. */
+  setStatus: (id: string, status: PhotoRecord['status'], opts?: { implicit?: boolean }) => Promise<void>;
   /**
    * DE CE ai decis asa: motive apasate (care antreneaza) plus, optional, o nota
    * scrisa (care nu antreneaza — vezi core/decisionReasons.ts).
@@ -3598,7 +3601,7 @@ export const useStore = create<AppState>((set, get) => ({
     }));
   },
 
-  setStatus: async (id, status) => {
+  setStatus: async (id, status, opts) => {
     const previousStatus = get().photos.find(p => p.id === id)?.status;
     // `candidate` intra si el aici: e o decizie a omului, deci merita aceeasi
     // confirmare haptica. NU intra insa in ramura de invatare de mai jos —
@@ -3615,7 +3618,8 @@ export const useStore = create<AppState>((set, get) => ({
     // Prima decizie a omului, pe orice suprafață (cardul de sortare, vizualizatorul,
     // gemenele): setStatus e doar a omului, AI-ul și autonomia nu trec pe aici
     // (Muse val 2, S10-2/S10-3).
-    if (isRealChange && (status === 'selected' || status === 'rejected')) markActivation('first_sort');
+    // Trimiterea unei poze o promovează la „Păstrate”, dar nu e sortare (Muse val 3, T7-1).
+    if (isRealChange && !opts?.implicit && (status === 'selected' || status === 'rejected')) markActivation('first_sort');
     // `aiDecided: false` — de aici incolo eticheta e A OMULUI, si nicio
     // operatie automata (severitate, re-scorare) n-o mai atinge. Vezi
     // core/aiDecision.ts.
@@ -4482,6 +4486,20 @@ export const useStore = create<AppState>((set, get) => ({
     // Chiuveta comună a ștergerilor (coșul, rândul „pe lună”, vizualizatorul): prima
     // curățenie se numără oricare ar fi drumul (Muse val 2, S10-4).
     if (ids.length > 0) markActivation('first_cleanup');
+    // Oferta de după curățenie, pe orice drum (Muse val 3, T2-4, regula R1a): înainte exista doar
+    // pe cardul ritual, iar dalele din Curățenie (drumul „Primul minut → Arată-mi”) n-o atingeau.
+    // Doar o curățenie în bloc cu spațiu eliberat; o poză ștearsă din vizualizator nu e „valoare”.
+    // Puțin după rezultat, ca omul să-și vadă întâi spațiul eliberat; cel mult una pe zi/sesiune,
+    // și tace după un refuz (claimPaywall).
+    const freedBytes = deletable.filter(p => idSet.has(p.id) && !favIds.has(p.id)).reduce((sum, p) => sum + (p.sizeBytes ?? 0), 0);
+    if (bulk && freedBytes > 0 && get().premiumLocked) {
+      setTimeout(() => {
+        const st = get();
+        if (!st.premiumLocked || st.premiumOpen || !claimPaywall()) return;
+        setPaywallContext(t(st.locale, 'lx.paywall.afterClean', { size: formatBytes(freedBytes, st.locale) }));
+        set({ premiumOpen: true, premiumReason: 'cleanup' });
+      }, 1200);
+    }
     return { deleted: ids.length, skipped: totalSkipped, cancelled: false };
   },
 
@@ -5892,7 +5910,11 @@ analysisPool.onThermalChange = info => useStore.setState({ thermalThrottle: info
  * sus (vezi AppState.premium). O singura data, la incarcarea modulului: cat
  * timp exista store-ul exista si abonamentul, deci nu are cine sa-l dezlege.
  */
-subscribeEntitlement(() => { useStore.getState().syncEntitlement(); });
+subscribeEntitlement(() => {
+  useStore.getState().syncEntitlement();
+  // Plata în curs (PENDING) s-a încheiat în afara aplicației: omul află (Muse val 3, T6-2).
+  if (takePendingResolved()) useStore.getState().setNotice(t(useStore.getState().locale, 'premium.pendingDone'));
+});
 
 /**
  * Exista vreun panou, dialog sau ecran suprapus deasupra continutului?
