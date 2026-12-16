@@ -14,6 +14,18 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('reparații care trebuie să rămână legate', () => {
+  it('ideile din flux care șterg trec mereu prin previzualizare (val 9, Y3-2)', () => {
+    expect(src('./lumin/LumiFeed.tsx').match(/previewAlways: true/g)?.length).toBe(3);
+  });
+  it('ecranul de permisiune nu dă ordine și nu marchează o opțiune ca recomandată (val 9, Y3-10)', () => {
+    for (const f of ['./i18n/ro.ts', './i18n/en.ts']) {
+      const d = src(f);
+      expect(d).not.toMatch(/welcome\.permission\.(title|body)/);
+      const line = d.split('\n').find(l => l.includes('"fr.photos.permission"')) ?? '';
+      expect(line).not.toMatch(/alege „Permite|choose \\?"Allow/);
+    }
+    expect(src('./ui/FirstRun.tsx')).not.toContain('className="recommended"');
+  });
   it('„Nu e X” scoate și fețele asemănătoare puse de aplicație (albumul Ami)', () => {
     expect(src('./lumin/DaysScreen.tsx')).toContain('photosLikeRejected(');
   });

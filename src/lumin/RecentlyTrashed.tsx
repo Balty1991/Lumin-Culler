@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db } from '../core/db';
+import { combineTrashed } from '../core/trashedList';
 import { trashedNativePhotos, untrashNativePhotos } from '../core/nativeMediaLibrary';
 import { useStore } from '../state/store';
 import { useTr } from './context';
@@ -13,30 +14,19 @@ import { onLastTrash } from '../state/lastTrash';
  * Lista vine din coșul Android (cu miniatura dată de sistem) și din jurnalul Cherrypic (miniatura
  * păstrată la ștergere). Android le golește singur după ~30 de zile.
  */
-interface Item { uri: string; at: number; src?: string }
-
-const MONTH = 30 * 86_400_000;
+interface Item { uri: string; at: number; src?: string; kind?: 'video' }
 
 async function loadItems(): Promise<Item[]> {
   const [native, mine] = await Promise.all([trashedNativePhotos(), db.trashed.toArray().catch(() => [])]);
-  const out = new Map<string, Item>();
-  const mineBy = new Map(mine.map(m => [m.uri, m]));
   // Doar ce a mutat Cherrypic în coș (jurnalul aplicației), nu tot coșul telefonului: altfel apăreau
   // și pozele șterse din alte aplicații (raportat: „ar trebui să arate doar ce aplicația a șters”).
-  // Coșul Android, când se poate citi, dă miniatura și spune ce e încă acolo.
-  const nativeBy = new Map(native.map(n => [n.uri, n]));
-  const since = Date.now() - MONTH;
-  for (const m of mine) {
-    const n = nativeBy.get(m.uri);
-    if (native.length && !n) continue; // pus înapoi sau golit de Android
-    if (!native.length && m.at < since) continue;
-    out.set(m.uri, { uri: m.uri, at: m.at, src: n?.thumb ? `data:image/jpeg;base64,${n.thumb}` : m.thumb ? URL.createObjectURL(m.thumb) : undefined });
-  }
-  if (native.length) {
-    const gone = mine.filter(m => !nativeBy.has(m.uri)).map(m => m.uri);
-    if (gone.length) void db.trashed.bulkDelete(gone).catch(() => undefined);
-  }
-  return [...out.values()].sort((a, b) => b.at - a.at);
+  // Coșul Android, când se poate citi, dă miniatura și spune ce e încă acolo (vezi core/trashedList.ts).
+  const { items, purgeUris } = combineTrashed(mine, native, Date.now());
+  if (purgeUris.length) void db.trashed.bulkDelete(purgeUris).catch(() => undefined);
+  return items.map(i => ({
+    uri: i.uri, at: i.at, kind: i.kind,
+    src: i.nativeThumb ? `data:image/jpeg;base64,${i.nativeThumb}` : i.thumb ? URL.createObjectURL(i.thumb) : undefined
+  }));
 }
 
 export function RecentlyTrashed() {
@@ -87,6 +77,7 @@ export function RecentlyTrashed() {
         {shown.map(it => (
           <button key={it.uri} className={picked.has(it.uri) ? 'on' : ''} onClick={() => toggle(it.uri)} aria-pressed={picked.has(it.uri)} aria-label={tr('lx.trashed.pick')}>
             {it.src ? <img src={it.src} alt="" draggable={false} /> : <span className="lx-thumb-empty" />}
+            {it.kind === 'video' && <span className="lx-trashed-video" aria-hidden="true">▶</span>}
             {picked.has(it.uri) && <i aria-hidden="true">✓</i>}
           </button>
         ))}

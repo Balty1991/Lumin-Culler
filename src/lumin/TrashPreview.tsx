@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { setTrashGuard, type TrashVerdict } from '../state/lastTrash';
+import { setTrashGuard, type TrashGuardOpts, type TrashVerdict } from '../state/lastTrash';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { formatBytes } from '../core/freedSpace';
-import { hasPeople, trashBreakdown } from './trashBreakdown';
+import { hasPeople, inAlbumIds, trashBreakdown } from './trashBreakdown';
 
 /**
  * lumin/TrashPreview.tsx
@@ -21,24 +21,29 @@ const MIN_PREVIEW = 10;
 export function TrashPreviewHost() {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const [req, setReq] = useState<{ ids: string[]; resolve: (v: TrashVerdict) => void } | null>(null);
+  const [req, setReq] = useState<{ ids: string[]; always: boolean; resolve: (v: TrashVerdict) => void } | null>(null);
   const [keep, setKeep] = useState<Set<string>>(() => new Set());
   useEffect(() => {
-    setTrashGuard(ids => (ids.length <= MIN_PREVIEW ? Promise.resolve(true) : new Promise(resolve => {
+    // `always`: ideile din flux arată previzualizarea și pentru loturi mici (val 9, Y3-2).
+    setTrashGuard((ids, opts?: TrashGuardOpts) => (ids.length <= MIN_PREVIEW && !opts?.always ? Promise.resolve(true) : new Promise(resolve => {
       setKeep(new Set());
-      setReq({ ids, resolve });
+      setReq({ ids, always: !!opts?.always, resolve });
     })));
     return () => setTrashGuard(null);
   }, []);
   const view = useMemo(() => {
     if (!req) return null;
-    const byId = new Map(useStore.getState().photos.map(p => [p.id, p]));
+    const { photos, collections } = useStore.getState();
+    const byId = new Map(photos.map(p => [p.id, p]));
     const list = req.ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
-    return { list, byId, ...trashBreakdown(list) };
+    // La previzualizarea forțată se văd toate pozele lotului, nu doar 12.
+    return { list, byId, albums: inAlbumIds(collections), ...trashBreakdown(list, req.always ? list.length : 12) };
   }, [req]);
   if (!req || !view) return null;
   const going = view.list.filter(p => !keep.has(p.id));
   const bytes = going.reduce((n, p) => n + (p.sizeBytes ?? 0), 0);
+  // Pozele din albume care pleacă acum (după cruțări): ies și din albume (val 9, Y3-7).
+  const inAlbums = going.filter(p => view.albums.has(p.id)).length;
   const toggle = (id: string) => setKeep(prev => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -65,6 +70,7 @@ export function TrashPreviewHost() {
           ))}
         </div>
         {view.withPeople > 0 && <p className="lx-hint lx-trash-people">👤 {tr('lx.trashCheck.people', { count: view.withPeople })}</p>}
+        {inAlbums > 0 && <p className="lx-hint lx-trash-people">📁 {tr('lx.trashCheck.albums', { count: inAlbums })}</p>}
         <p className="lx-hint">{tr('lx.trashCheck.sub', { size: formatBytes(bytes, locale) })}</p>
         <div className="lx-video-grid">
           {view.sample.map(id => {
@@ -81,7 +87,9 @@ export function TrashPreviewHost() {
                 onClick={() => toggle(id)}
               >
                 <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
-                {hasPeople(p) && !kept && <span className="lx-trash-badge" aria-hidden="true">👤</span>}
+                {!kept && (hasPeople(p) || view.albums.has(id)) && (
+                  <span className="lx-trash-badge" aria-hidden="true">{hasPeople(p) ? '👤' : ''}{view.albums.has(id) ? '📁' : ''}</span>
+                )}
                 {kept && <span className="lx-trash-keep">{tr('lx.trashCheck.kept')}</span>}
               </button>
             );

@@ -1112,6 +1112,8 @@ export interface TrashedRecord {
   at: number;
   capturedAt?: number;
   thumb?: Blob;
+  /** Absent = poză. Clipurile nu apar în interogarea nativă a coșului (vezi core/trashedList.ts). */
+  kind?: 'video';
 }
 
 /** Rezultatul ieftin al unei poze, refolosit la rescanare. JPEG-urile sunt cele reduse, nu originalul. */

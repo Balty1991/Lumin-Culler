@@ -103,6 +103,7 @@ import { createStallTracker, type StallTracker, type StallTally } from '../core/
 import { maybeAskForReview, maybeAskForReviewAfterWin } from './reviewPrompt';
 import { contentNotesOf, PEOPLE_TAG } from '../core/contentNotes';
 import { passTrashGuard, setLastTrash } from './lastTrash';
+import { inAlbumIds } from '../lumin/trashBreakdown';
 import {
   startBackgroundAnalysis, updateBackgroundAnalysis, stopBackgroundAnalysis,
   backgroundPhaseNotice, BACKGROUND_NOTIFY_INTERVAL_MS
@@ -942,7 +943,7 @@ interface AppState {
    * pozele nerespinse dintre `ids` (ștergerea unei singure poze din poza deschisă), fără să le
    * treacă întâi pe „Nu păstrez”: aceea ar fi învățat motorul că nu-ți place poza.
    */
-  deleteRejectedPhotos: (ids?: string[], opts?: { includeAside?: boolean; anyStatus?: boolean }) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
+  deleteRejectedPhotos: (ids?: string[], opts?: { includeAside?: boolean; anyStatus?: boolean; previewAlways?: boolean }) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
   /** Comuta o singura poza in/din selectia in masa — Ctrl/Cmd+Click sau, cat timp selectia nu e goala, orice click simplu pe card. */
   toggleMultiSelect: (id: string) => void;
   /** Selecteaza tot intervalul dintre ultimul anchor si `id`, in ordinea data (lista filtrata curenta) — Shift+Click. */
@@ -1045,7 +1046,7 @@ interface AppState {
    * ecran veche nu spune nimic despre ce poze îți plac), apoi cere ștergerea lor
    * din telefon (confirmarea Android, coșul galeriei).
    */
-  trashPhotos: (ids: string[]) => Promise<{ deleted: number; cancelled: boolean }>;
+  trashPhotos: (ids: string[], opts?: { previewAlways?: boolean }) => Promise<{ deleted: number; cancelled: boolean }>;
   /**
    * Verdictele Lumi Cloud pentru pozele nesigure: doar pe cele încă la „review”,
    * marcate ca decizii ale AI-ului (aiDecided) și FĂRĂ să fie lecții de gust —
@@ -4390,7 +4391,7 @@ export const useStore = create<AppState>((set, get) => ({
     // gratuita, oricat de mult ai de golit.
 
     // Întâi omul vede ce pleacă (pentru loturile mari) — vezi state/lastTrash.ts.
-    const verdict = await passTrashGuard(deletable.map(p => p.id));
+    const verdict = await passTrashGuard(deletable.map(p => p.id), { always: !!opts?.previewAlways });
     if (!verdict) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
     // Pozele atinse în previzualizare („păstrez-o”) au fost deja trecute la Păstrez de interfață;
     // aici doar nu mai pleacă. Dacă le-a păstrat pe toate, nu deschidem dialogul Android degeaba.
@@ -4450,6 +4451,8 @@ export const useStore = create<AppState>((set, get) => ({
     for (const id of ids) { originalFiles.delete(id); originalHandles.delete(id); }
 
 
+    // Câte poze plecate erau în albume (nu în dosarul privat) — omul află după fapt (val 9, Y3-7).
+    const albumIds = inAlbumIds(get().collections);
     // Bug gasit la audit: se goleau cele 6 tabele, dar nu si apartenenta la
     // foldere. Un folder din care ai sters 10 din 30 de poze continua sa scrie
     // "30 poze", iar butonul de export ramanea aprins pe un folder care putea fi
@@ -4476,12 +4479,16 @@ export const useStore = create<AppState>((set, get) => ({
     const favIds = new Set(deletable.filter(p => favSet.has(p.mediaUri!)).map(p => p.id));
     if (favIds.size) await Promise.all([...favIds].map(id => db.photos.update(id, { status: 'selected', aiDecided: false })));
     const favNotice = favIds.size ? ' ' + t(locale, 'store.deleteRejected.favorites', { count: favIds.size }) : '';
+    const albumLeft = ids.filter(id => albumIds.has(id) && !favIds.has(id)).length;
+    const albumNotice = albumLeft ? ' ' + t(locale, 'store.deleteRejected.albums', { count: albumLeft }) : '';
+    // De unde se pun înapoi (val 9, Y3-5) — doar când chiar a plecat ceva.
+    const restoreHint = ids.length > 0 ? ' ' + t(locale, 'lx.trash.restoreHint') : '';
     set(state => ({
       photos: state.photos.filter(p => !idSet.has(p.id)).map(p => (favIds.has(p.id) ? { ...p, status: 'selected' } : p)),
       collections: withoutDeleted,
       detailId: state.detailId && idSet.has(state.detailId) ? null : state.detailId,
       multiSelectIds: new Set([...state.multiSelectIds].filter(id => !idSet.has(id))),
-      notice: deletedNotice + skippedNotice + favNotice
+      notice: deletedNotice + skippedNotice + favNotice + albumNotice + restoreHint
     }));
     // Chiuveta comună a ștergerilor (coșul, rândul „pe lună”, vizualizatorul): prima
     // curățenie se numără oricare ar fi drumul (Muse val 2, S10-4).
@@ -5237,7 +5244,7 @@ export const useStore = create<AppState>((set, get) => ({
     return changes.length;
   },
 
-  trashPhotos: async ids => {
+  trashPhotos: async (ids, trashOpts) => {
     const byId = new Map(get().photos.map(p => [p.id, p]));
     const targets = ids.filter(id => byId.get(id)?.mediaUri && byId.get(id)?.status !== 'selected');
     if (!targets.length) return { deleted: 0, cancelled: false };
@@ -5252,7 +5259,7 @@ export const useStore = create<AppState>((set, get) => ({
     // la „Nu păstrez” și plecau la următoarea curățenie generală (raport Muse val 1, R8-1).
     let r: { deleted: number; cancelled: boolean };
     try {
-      r = await get().deleteRejectedPhotos(targets, { includeAside: true });
+      r = await get().deleteRejectedPhotos(targets, { includeAside: true, previewAlways: trashOpts?.previewAlways });
     } catch (err) {
       console.error('Mutarea în coș a eșuat:', err);
       r = { deleted: 0, cancelled: true };

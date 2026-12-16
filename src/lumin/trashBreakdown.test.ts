@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { trashBreakdown, trashKind, type TrashPhoto } from './trashBreakdown';
+import { inAlbumIds, trashBreakdown, trashKind, type TrashPhoto } from './trashBreakdown';
 
 const base: TrashPhoto = { id: 'x', aiScore: 30, sharpness: 80, exposure: 50, faceCount: 0, allEyesOpen: true, bestSmile: 0 };
 const ph = (o: Partial<TrashPhoto>): TrashPhoto => ({ ...base, ...o });
@@ -35,5 +35,14 @@ describe('rezumatul dinainte de ștergere', () => {
   });
   it('fără poze, nimic', () => {
     expect(trashBreakdown([])).toEqual({ groups: [], withPeople: 0, sample: [] });
+  });
+});
+
+describe('pozele din albume (val 9, Y3-7)', () => {
+  it('inAlbumIds unește colecțiile normale, sare dosarul privat și nu dublează', () => {
+    const set = inAlbumIds([
+      { memberIds: ['a', 'b'] }, { isPrivate: true, memberIds: ['c'] }, { memberIds: ['b', 'd'] }
+    ]);
+    expect([...set].sort()).toEqual(['a', 'b', 'd']);
   });
 });

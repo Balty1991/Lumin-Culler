@@ -3,12 +3,14 @@
  * Ultimele poze mutate în coșul galeriei, ca să poată fi puse înapoi cu
  * „Anulează” câteva secunde (vezi lumin/UndoBar.tsx). Doar în memorie.
  */
-type Listener = (t: { uris: string[]; at: number } | null) => void;
-let last: { uris: string[]; at: number } | null = null;
+export type LastTrash = { uris: string[]; at: number; kind: 'photo' | 'video' };
+type Listener = (t: LastTrash | null) => void;
+let last: LastTrash | null = null;
 const listeners = new Set<Listener>();
 
-export function setLastTrash(uris: string[]): void {
-  last = uris.length ? { uris, at: Date.now() } : null;
+/** `kind`: clipurile au alte texte în bara de anulare (nu „poze”, nu „le recitesc”). */
+export function setLastTrash(uris: string[], kind: 'photo' | 'video' = 'photo'): void {
+  last = uris.length ? { uris, at: Date.now(), kind } : null;
   listeners.forEach(l => l(last));
 }
 export function clearLastTrash(): void { setLastTrash([]); }
@@ -27,9 +29,11 @@ export function onLastTrash(l: Listener): () => void {
  * de acestea (omul a atins o poză în previzualizare ca s-o păstreze).
  */
 export type TrashVerdict = boolean | { keep: string[] };
-type Guard = (ids: string[]) => Promise<TrashVerdict>;
+/** `always`: previzualizarea se arată și sub prag (ideile din flux, val 9 Y3-2). */
+export type TrashGuardOpts = { always?: boolean };
+type Guard = (ids: string[], opts?: TrashGuardOpts) => Promise<TrashVerdict>;
 let guard: Guard | null = null;
 export function setTrashGuard(g: Guard | null): void { guard = g; }
-export async function passTrashGuard(ids: string[]): Promise<TrashVerdict> {
-  return guard ? guard(ids) : true;
+export async function passTrashGuard(ids: string[], opts?: TrashGuardOpts): Promise<TrashVerdict> {
+  return guard ? guard(ids, opts) : true;
 }

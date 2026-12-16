@@ -1389,8 +1389,6 @@ export const dict: Record<string, string> = {
   "lx.text.loading": "Foto wird geöffnet…",
   "aiProfile.private": "100 % auf dem Handy · kein Foto verlässt es",
   "menu.language.title": "Sprache der App ändern",
-  "welcome.permission.title": "Wähle „Alle zulassen“",
-  "welcome.permission.body": "Android fragt, was die App sehen darf. Mit eingeschränktem Zugriff haben „Nach Zeitraum importieren“ und die Galerie-Aufsicht nichts zu lesen. Deine Fotos bleiben so oder so auf dem Handy.",
   "welcome.permission.limited": "Fotos auswählen",
   "welcome.permission.all": "Alle zulassen",
   "welcome.permission.deny": "Nicht zulassen",

@@ -43,6 +43,8 @@ export type AiJournalEntry = Omit<AiJournalRecord, 'kind'> & {
   /** Categoria umbrei, doar pe rândurile autonomiei ('auto'/'autoOff'). */
   category?: string;
   autoUndo?: AiAutoUndoItem[];
+  /** Pentru 'series': starea de dinainte și cea scrisă de faptă, per cadru schimbat — baza anulării. */
+  seriesUndo?: { id: string; prev: PhotoRecord['status']; to: PhotoRecord['status'] }[];
   undoneAt?: number;
 };
 
@@ -95,6 +97,54 @@ export async function undoAiAutoEntry(entryId: number): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+export interface JournalUndoResult { undone: boolean; restoredIds: string[]; skipped: number }
+
+/** Se poate anula rândul acesta (re-hotărâre sau serie, cu datele de anulare)? */
+export function canUndoJournalEntry(e: AiJournalEntry): boolean {
+  if (e.undoneAt) return false;
+  if (e.kind === 'auto') return !!e.autoUndo?.length;
+  if (e.kind === 'redecide') return !!(e.from && e.photoId);
+  if (e.kind === 'series') return !!e.seriesUndo?.length;
+  return false;
+}
+
+/**
+ * Anulează o re-hotărâre sau o serie (val 9, Y3-4). Doar pozele a căror stare e ÎNCĂ cea scrisă
+ * de faptă revin — o decizie mai nouă (a omului sau a altei fapte) nu se rescrie niciodată.
+ * Intrarea se marchează doar dacă a revenit cel puțin o poză. 'auto' rămâne pe undoAiAutoEntry.
+ * Nu atinge statistica umbrei (nu e dezacord cu pilotul). Nu aruncă niciodată.
+ */
+export async function undoAiJournalEntry(entryId: number): Promise<JournalUndoResult> {
+  const none: JournalUndoResult = { undone: false, restoredIds: [], skipped: 0 };
+  try {
+    const entry = (await db.aiJournal.get(entryId)) as AiJournalEntry | undefined;
+    if (!entry || entry.undoneAt) return none;
+    let items: { id: string; prev: PhotoRecord['status']; to: PhotoRecord['status'] }[];
+    if (entry.kind === 'redecide') {
+      if (!entry.photoId || !entry.from || !entry.to) return none;
+      items = [{ id: entry.photoId, prev: entry.from, to: entry.to }];
+    } else if (entry.kind === 'series') {
+      if (!entry.seriesUndo?.length) return none;
+      items = entry.seriesUndo;
+    } else {
+      return none;
+    }
+    const restoredIds: string[] = [];
+    let skipped = 0;
+    for (const item of items) {
+      const current = await db.photos.get(item.id);
+      if (!current || current.status !== item.to) { skipped++; continue; }
+      await db.photos.update(item.id, { status: item.prev });
+      restoredIds.push(item.id);
+    }
+    if (!restoredIds.length) return { undone: false, restoredIds, skipped };
+    await db.aiJournal.put({ ...entry, undoneAt: Date.now() } as AiJournalRecord);
+    return { undone: true, restoredIds, skipped };
+  } catch {
+    return none;
   }
 }
 
