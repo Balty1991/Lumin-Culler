@@ -515,8 +515,8 @@ export function SwipeSort() {
           <div className="lx-card-ai">
             <span className={`lx-verdict ${ai}`}>
               <i className="lx-dot" />{tr(`lx.ai.${ai}`)}
-              {/* Scorul brut, fără etichetă, încurca: doar în build-urile de test. */}
-              {devUnlimitedAvailable && <b>{shown.aiScore}</b>}
+              {/* Scorul brut doar în build-urile de test, și numit (raportat: „nu înțelegi ce e numărul”). */}
+              {devUnlimitedAvailable && <small className="lx-dev-score">{tr('lx.sort.devScore', { score: Math.round(shown.aiScore) })}</small>}
             </span>
             {/* După o corectură, nu un motiv inventat din semnalele pozei (raportat: „orizontul e strâmb”
                 la o poză dreaptă, păstrată de AI): spus cinstit ce s-a întâmplat, iar motivul îl dă omul. */}

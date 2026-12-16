@@ -597,6 +597,7 @@ export const ro = {
   'lx.sort.pickGo': 'Păstrez asta',
   'lx.sort.pickBig': 'Deschide mare',
   'lx.sort.pickAll': 'Înapoi la serie',
+  "lx.sort.devScore": "scor AI {score}/100 · test",
   'lx.trash.failed': 'Nu am putut muta pozele în coș; au rămas unde erau.',
   'premium.failed': 'Plata nu s-a încheiat cum trebuie. Dacă Google Play te-a taxat totuși, abonamentul apare aici în câteva minute — verifică și în Google Play → Abonamente înainte să încerci din nou.',
   'exportDest.allowance.exceeds.one': 'Trimiți {selected}, dar îți mai rămâne una singură din {limit} luna asta.',

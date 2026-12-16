@@ -1173,3 +1173,4 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 .rc.tq .tq-notes li + li { border-top: 1px solid var(--rc-hair); }
 .rc.tq .tq-pill { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--rc-surface); color: var(--rc-ink); font-size: 14px; }
 .rc.tq .tq-cta { height: 52px; border-radius: 999px; border: 0; background: var(--rc-ink); color: var(--rc-bg); font-size: 16px; font-weight: 600; width: 100%; }
+.lx-verdict .lx-dev-score { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--rc-dim, var(--text-dim)); font-variant-numeric: tabular-nums; }
