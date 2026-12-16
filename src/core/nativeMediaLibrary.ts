@@ -140,8 +140,17 @@ export async function missingNativePhotos(uris: string[]): Promise<string[]> {
 
 /** Pozele marcate cu inimă în galeria telefonului (Android 11+). Eroare → listă goală. */
 export async function favoriteNativePhotos(uris: string[]): Promise<string[]> {
+  return (await favoriteNativePhotosChecked(uris)) ?? [];
+}
+
+/**
+ * Ca favoriteNativePhotos, dar spune când NU s-a putut verifica: `null` = necunoscut.
+ * Plasele de siguranță (coșul, autonomia) trebuie să cadă ÎNCHIS la necunoscut —
+ * „n-am putut verifica” nu are voie să însemne „nu sunt favorite” (raport Muse val 1, R1-1).
+ */
+export async function favoriteNativePhotosChecked(uris: string[]): Promise<string[] | null> {
   if (!uris.length || !isNativeMediaLibraryAvailable()) return [];
-  try { return (await MediaLibraryNative.favoritePhotos({ uris })).favorites ?? []; } catch { return []; }
+  try { return (await MediaLibraryNative.favoritePhotos({ uris })).favorites ?? []; } catch { return null; }
 }
 
 /**
@@ -150,7 +159,10 @@ export async function favoriteNativePhotos(uris: string[]): Promise<string[]> {
  */
 export async function deleteNativePhotos(uris: string[]): Promise<{ cancelled: boolean; skippedUris: string[]; favorites: string[] }> {
   if (!uris.length) return { cancelled: true, skippedUris: [], favorites: [] };
-  const favorites = await favoriteNativePhotos(uris);
+  const checked = await favoriteNativePhotosChecked(uris);
+  // Nu știm care sunt favorite: nu ștergem nimic (ca un „Anulează”), decât să riscăm una.
+  if (checked === null) return { cancelled: true, skippedUris: [], favorites: [] };
+  const favorites = checked;
   const fav = new Set(favorites);
   const rest = uris.filter(u => !fav.has(u));
   if (!rest.length) return { cancelled: false, skippedUris: favorites, favorites };

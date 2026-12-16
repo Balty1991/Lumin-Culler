@@ -179,6 +179,34 @@ export async function refreshEntitlementAtStartup(): Promise<void> {
 }
 
 /**
+ * Intrebarea la revenirea in aplicatie (raport Muse val 1, R3-2).
+ *
+ * O plata PENDING (numerar la chioșc, transfer) se finalizeaza in afara
+ * aplicatiei, adesea dupa ore. Fara asta, Pro se aprindea abia la urmatoarea
+ * pornire la rece — omul platise si vedea in continuare lacatele. La fiecare
+ * revenire in prim-plan reintrebam Play, cel mult o data la 30 de secunde.
+ */
+const RESUME_MIN_INTERVAL_MS = 30_000;
+let lastResumeCheck = 0;
+let resumeWatcherInstalled = false;
+
+export async function refreshEntitlementOnResume(now = Date.now()): Promise<boolean> {
+  if (!isBillingAvailable()) return false;
+  if (now - lastResumeCheck < RESUME_MIN_INTERVAL_MS) return false;
+  lastResumeCheck = now;
+  await refreshEntitlement();
+  return true;
+}
+
+export function watchEntitlementOnResume(): void {
+  if (resumeWatcherInstalled || typeof document === 'undefined') return;
+  resumeWatcherInstalled = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void refreshEntitlementOnResume();
+  });
+}
+
+/**
  * Exista o cale reala de plata pe acest dispozitiv.
  *
  * De asta atarna TOATE blocarile de plafon, si e singurul lucru care le

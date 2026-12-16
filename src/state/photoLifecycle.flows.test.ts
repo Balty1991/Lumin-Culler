@@ -108,4 +108,26 @@ describe('lanțul import → sortare → coș', () => {
     expect(await db.photos.get('good')).toMatchObject({ status: 'selected' });
     expect(useStore.getState().photos.map(p => p.id)).toEqual(['good']);
   });
+
+  it('dacă mutarea în coș aruncă, pozele revin la statusul de dinainte (R8-1)', async () => {
+    const midA = analysis('mid', { faceCount: 1, aiScore: 50, sceneType: 'portrait', sceneTags: ['person'] });
+    const rec = importedRecord('mid', midA);
+    expect(rec.status).toBe('review');
+    await db.photos.bulkPut([rec]);
+    await db.analyses.bulkPut([midA]);
+    const original = useStore.getState().deleteRejectedPhotos;
+    useStore.setState({
+      photos: [view(rec, midA)],
+      deleteRejectedPhotos: async () => { throw new Error('plugin căzut'); }
+    } as never);
+    try {
+      const r = await useStore.getState().trashPhotos(['mid']);
+      expect(r).toEqual({ deleted: 0, cancelled: true });
+      expect(await db.photos.get('mid')).toMatchObject({ status: 'review' });
+      expect(useStore.getState().photos.find(p => p.id === 'mid')?.status).toBe('review');
+      expect(useStore.getState().notice).toBeTruthy();
+    } finally {
+      useStore.setState({ deleteRejectedPhotos: original } as never);
+    }
+  });
 });

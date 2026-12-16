@@ -502,8 +502,14 @@ class BillingPlugin : Plugin() {
             client.queryPurchasesAsync(
                 QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
             ) { owned, current ->
-                val active = if (owned.responseCode == BillingClient.BillingResponseCode.OK)
-                    current.filter { p -> p.isActive() && p.products.any { it in productIds } } else emptyList()
+                // Fără răspuns de la Play nu știm dacă omul are deja celălalt plan: o cumpărare
+                // „nouă” ar încasa lunarul și anualul în paralel (raport Muse val 1, R3-1).
+                // Mai bine o eroare clară, cu reîncercare, decât bani luați de două ori.
+                if (owned.responseCode != BillingClient.BillingResponseCode.OK) {
+                    call.reject("Could not check the current subscription: ${owned.debugMessage} (${owned.responseCode})")
+                    return@queryPurchasesAsync
+                }
+                val active = current.filter { p -> p.isActive() && p.products.any { it in productIds } }
                 if (active.any { wanted in it.products }) {
                     call.reject("Already subscribed to $wanted")
                     return@queryPurchasesAsync

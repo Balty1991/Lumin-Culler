@@ -63,3 +63,13 @@ describe('noticeTone', () => {
     expect(noticeTone('Se restaurează backup-ul…')).toBe('progress');
   });
 });
+
+describe('importul în care toate pozele au eșuat (raport Muse val 1, R10-1)', () => {
+  it('e eroare, nu succes, în română și în engleză', async () => {
+    const { t } = await import('../i18n');
+    for (const locale of ['ro', 'en'] as const) {
+      expect(noticeTone(t(locale, 'import.warn.allFailed', { count: 12 }))).toBe('error');
+      expect(noticeTone(t(locale, 'import.warn.allFailed.reason', { count: 3, reasons: 'HEIC' }))).toBe('error');
+    }
+  });
+});
