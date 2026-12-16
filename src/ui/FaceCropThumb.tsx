@@ -17,6 +17,8 @@ export function FaceCropThumb({ photoId, box, size = 56, className = 'face-crop-
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Desenat la densitatea ecranului (pe un telefon cu 3×, 72 px CSS = 216 px reali), altfel fața iese moale.
+  const px = Math.round(size * Math.min(3, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -31,19 +33,31 @@ export function FaceCropThumb({ photoId, box, size = 56, className = 'face-crop-
         if (cancelled) return;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
-        const [bx, by, bw, bh] = box;
-        const pad = 0.2; // marja in jurul cutiei, ca fata sa nu fie taiata prea strans
-        const x = Math.max(0, (bx - bw * pad) * img.width);
-        const y = Math.max(0, (by - bh * pad) * img.height);
-        const w = Math.min(img.width - x, bw * (1 + pad * 2) * img.width);
-        const h = Math.min(img.height - y, bh * (1 + pad * 2) * img.height);
-        ctx.drawImage(img, x, y, Math.max(1, w), Math.max(1, h), 0, 0, size, size);
+        const r = faceCropRect(box, img.width, img.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, r.x, r.y, r.side, r.side, 0, 0, px, px);
       };
       url = URL.createObjectURL(rec.blob);
       img.src = url;
     });
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
-  }, [photoId, box, size]);
+  }, [photoId, box, size, px]);
 
-  return <canvas ref={canvasRef} className={className} width={size} height={size} aria-hidden="true" />;
+  return <canvas ref={canvasRef} className={className} width={px} height={px} style={{ width: size, height: size }} aria-hidden="true" />;
+}
+
+/**
+ * Pătratul decupat în jurul feței: centrat pe ea, cu latura = latura mai lungă a feței × 1,25.
+ * Înainte: cutia cu 20% margine pe fiecare parte, întinsă într-un pătrat. La un selfie în doi,
+ * unde fiecare față ocupă aproape jumătate din poză, decupajul cuprindea ambele fețe și nu se
+ * înțelegea la cine se referă „Cine e?” (raportat de Alin cu captură, 16 dec.).
+ */
+export function faceCropRect(box: readonly [number, number, number, number], width: number, height: number): { x: number; y: number; side: number } {
+  const [bx, by, bw, bh] = box;
+  const cx = (bx + bw / 2) * width;
+  const cy = (by + bh / 2) * height;
+  const side = Math.max(1, Math.min(width, height, Math.max(bw * width, bh * height) * 1.25));
+  const x = Math.min(Math.max(0, cx - side / 2), width - side);
+  const y = Math.min(Math.max(0, cy - side / 2), height - side);
+  return { x, y, side };
 }
