@@ -56,7 +56,8 @@ export interface GroupCandidate {
 }
 
 /** Cat ramane din claritatea globala cand subiectul insusi e confirmat neclar — vezi fixedScore. */
-const SUBJECT_BLUR_DISCOUNT = 0.6;
+/** 0,55 (W2-6, valul 6 Muse): la 0,6 cadrul cu subiectul neclar câștiga egalitatea măsurată în F8. */
+const SUBJECT_BLUR_DISCOUNT = 0.55;
 
 /**
  * Cat costa ochii inchisi ai fetei principale, pe langa partea lor din `faceQuality`.
@@ -67,7 +68,17 @@ const SUBJECT_BLUR_DISCOUNT = 0.6;
  * inchisi, putin mai clar, castiga seria, iar cel bun era respins. Un om nu
  * alege asa: ochii inchisi strica portretul, oricat de clar ar fi.
  */
-const BLINK_PENALTY = 0.1;
+const BLINK_PENALTY = 0.24;
+/**
+ * Sub claritatea asta, cadrul e ratat: ochii deschiși nu-l mai salvează (decizia la diferența 3
+ * din valul 7 — penalizarea proporțională de 0,24 ar fi făcut să câștige o poză complet neclară
+ * cu ochii deschiși în fața uneia clare cu un clipit; regula H1 a lui W2 cere claritate ≥45).
+ */
+const UNUSABLE_CLARITY = 30;
+const UNUSABLE_PENALTY = 0.15;
+/** Bonusul de prezență (W2-4): o persoană în plus față de cel mai sărac cadru al seriei. */
+const PRESENCE_BONUS = 0.06;
+const PRESENCE_CAP = 0.12;
 
 /**
  * Scor compozit 0..1 pentru un candidat — nu doar un tiebreak lexicografic
@@ -76,7 +87,18 @@ const BLINK_PENALTY = 0.1;
  * conteaza cel mai mult (o poza neclara nu se salveaza prin nimic altceva),
  * urmata de expunere, compozitie, apoi calitatea expresiilor/contactul vizual.
  */
+/**
+ * Ochii, o singură definiție (W2-1): fețele PRINCIPALE, nu tot grupul — un trecător din fundal
+ * care clipește nu mai costă cadrul bun. Fără raport: o singură față = deschis/închis.
+ */
+function eyesRatio(c: GroupCandidate): number {
+  if (c.faceCount === 0) return 1;
+  if (c.faceCount > 1) return c.mainEyesOpenRatio ?? c.groupEyesOpenRatio ?? (c.allEyesOpen ? 1 : 0);
+  return c.allEyesOpen ? 1 : 0;
+}
+
 function fixedScore(c: GroupCandidate): number {
+  const eyes = eyesRatio(c);
   const exposureBalance = 1 - Math.abs(c.exposure - 50) / 50;
   // Expresia: zambet + ochi deschisi, minus momentele prinse la mijlocul
   // vorbirii. Scaderea, nu media: o expresie stanjenitoare e un DEFECT al
@@ -86,8 +108,9 @@ function fixedScore(c: GroupCandidate): number {
   const faceQuality = c.faceCount > 0
     ? Math.max(0,
         0.5 * (c.faceCount > 1 ? c.groupSmileRatio ?? c.bestSmile : c.bestSmile)
-        + 0.5 * (c.faceCount > 1 ? c.groupEyesOpenRatio ?? c.mainEyesOpenRatio ?? (c.allEyesOpen ? 1 : 0) : (c.allEyesOpen ? 1 : 0))
-        - (c.groupAwkwardRatio ?? 0))
+        + 0.5 * eyes
+        // ×1,5 (W2-9): gura la mijlocul unui cuvânt despărțea prea slab două cadre gemene.
+        - 1.5 * (c.groupAwkwardRatio ?? 0))
     : 0.5;
   const eyeContact = c.avgEyeContact ?? 0.5;
   // Claritatea GLOBALA nu distinge cadrul cu subiectul clar si fundalul difuz de
@@ -108,8 +131,14 @@ function fixedScore(c: GroupCandidate): number {
     faceCount: c.faceCount, sharpness: c.sharpness, exposure: c.exposure, subjectInFocus: c.subjectInFocus,
     peakSharpness: c.peakSharpness, motionRatio: c.motionRatio, brightLevel: c.brightLevel
   });
-  const clarity = (judged / 100) * (c.subjectInFocus === false ? SUBJECT_BLUR_DISCOUNT : 1);
-  const blink = c.faceCount > 0 && !c.allEyesOpen ? BLINK_PENALTY : 0;
+  // Subexpus (W2-2): judecata de claritate corectează după întuneric (bine pentru verdict), dar
+  // între două cadre din aceeași rafală umfla cadrul întunecat — comparația o plafonează la ×1,25 din brut.
+  // Doar fără măsurătoarea de mișcare: cu motionRatio, judecata știe care cadru e chiar mișcat (noaptea).
+  const compared = c.exposure < 40 && c.motionRatio === undefined ? Math.min(judged, c.sharpness * 1.25) : judged;
+  const clarity = (compared / 100) * (c.subjectInFocus === false ? SUBJECT_BLUR_DISCOUNT : 1);
+  // Proporțional (W2-3): câți clipesc contează, nu doar dacă clipește cineva.
+  const blink = c.faceCount > 0 ? BLINK_PENALTY * (1 - eyes) : 0;
+  const unusable = compared < UNUSABLE_CLARITY ? UNUSABLE_PENALTY : 0;
   // Highlights arse: dintre defectele care despart doua cadre dintr-o rafala,
   // singurul complet ireparabil la editare — detaliul chiar lipseste din fisier.
   const highlights = 1 - Math.min(1, Math.max(0, c.highlightClipping ?? 0));
@@ -120,7 +149,8 @@ function fixedScore(c: GroupCandidate): number {
     0.18 * (c.compositionScore ?? 0.5) +
     0.15 * faceQuality +
     0.07 * eyeContact -
-    blink
+    blink -
+    unusable
   );
 }
 
@@ -160,11 +190,21 @@ function groupScore(c: GroupCandidate, learnedWeight: number): number {
 /** Returneaza id-ul celui mai bun candidat dintr-un grup (dupa groupScore). Arunca daca grupul e gol. */
 export function pickBestInGroup(candidates: GroupCandidate[], learnedWeight = 0): string {
   if (!candidates.length) throw new Error('pickBestInGroup: grup gol');
+  // Prezența (W2-4): o persoană în plus față de cadrul cel mai sărac valorează ceva.
+  const minFaces = Math.min(...candidates.map(c => c.faceCount));
+  const score = (c: GroupCandidate) => groupScore(c, learnedWeight) + Math.min(PRESENCE_CAP, PRESENCE_BONUS * Math.max(0, c.faceCount - minFaces));
   let best = candidates[0];
-  let bestScore = groupScore(best, learnedWeight);
+  let bestScore = score(best);
   for (let i = 1; i < candidates.length; i++) {
-    const score = groupScore(candidates[i], learnedWeight);
-    if (score > bestScore) { bestScore = score; best = candidates[i]; }
+    const s = score(candidates[i]);
+    // Egalitate practică (sub 0,005, W2-6): câștigă subiectul clar, apoi ochii — nu ordinea din vector.
+    if (Math.abs(s - bestScore) < 0.005) {
+      const c = candidates[i];
+      const better = Number(c.subjectInFocus !== false) - Number(best.subjectInFocus !== false) || eyesRatio(c) - eyesRatio(best);
+      if (better > 0) { bestScore = Math.max(s, bestScore); best = c; }
+      continue;
+    }
+    if (s > bestScore) { bestScore = s; best = candidates[i]; }
   }
   return best.id;
 }
