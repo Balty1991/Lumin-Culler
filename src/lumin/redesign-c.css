@@ -1176,3 +1176,13 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 .rc.tq .tq-pill { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--rc-surface); color: var(--rc-ink); font-size: 14px; }
 .rc.tq .tq-cta { height: 52px; border-radius: 999px; border: 0; background: var(--rc-ink); color: var(--rc-bg); font-size: 16px; font-weight: 600; width: 100%; }
 .lx-verdict .lx-dev-score { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--rc-dim, var(--text-dim)); font-variant-numeric: tabular-nums; }
+/* Momentul deschis: acțiunile pe două coloane, textul încape (raportat cu captură: cinci pastile
+   înghesuite pe un rând, cu „În galeria telefonului” rupt și ieșit din buton). Principalul pe tot rândul. */
+.rc .lx-album-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex-wrap: initial; }
+.rc .lx-album-actions > * { width: 100%; min-width: 0; min-height: 48px; height: auto; margin: 0; padding: 8px 12px; white-space: normal; line-height: 1.25; text-align: center; justify-content: center; }
+.rc .lx-album-actions > .lx-btn.primary { grid-column: 1 / -1; }
+/* Ultimul, singur pe rând, se întinde (numărat după principal, dacă există). */
+.rc .lx-album-actions:not(:has(> .lx-btn.primary)) > :last-child:nth-child(odd),
+.rc .lx-album-actions:has(> .lx-btn.primary) > :last-child:nth-child(even) { grid-column: 1 / -1; }
+/* Înapoi, vizibil peste orice poză. */
+.rc .lx-album-back { width: 44px; height: 44px; border-radius: 999px; background: rgb(6 7 10 / .62); color: #fff; font-size: 26px; display: grid; place-items: center; z-index: 2; }
