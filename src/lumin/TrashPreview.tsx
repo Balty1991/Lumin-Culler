@@ -56,7 +56,7 @@ export function TrashPreviewHost() {
     setReq(null);
   };
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={() => answer(false)}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={() => answer(false)}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
         <h2>🗑 {tr('lx.trashCheck.title', { count: going.length })}</h2>
         <div className="lx-chips lx-trash-why" aria-label={tr('lx.trashCheck.whyLabel')}>

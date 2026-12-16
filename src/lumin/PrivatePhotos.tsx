@@ -68,7 +68,7 @@ function PrivateSheet({ onClose }: { onClose: () => void }) {
   const toggle = (id: string) => setPicked(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const close = () => { lockVault(); onClose(); };
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={close}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={close}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
         <h2>🔒 {tr('lx.private.title')}</h2>
         {!list.length && <p className="lx-hint">{tr('lx.private.empty')}</p>}

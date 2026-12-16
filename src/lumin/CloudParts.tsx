@@ -94,7 +94,7 @@ export function CaptionSheet({ photo, onClose }: { photo: PhotoView; onClose: ()
     void learnFromShare([photo]);
   };
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <h2>✍ {tr('lx.caption.title')}</h2>
         {!captions && !failed && <div className="lx-enhance-wait"><span className="lx-spinner" />{tr('lx.caption.working')}</div>}

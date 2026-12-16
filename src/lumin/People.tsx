@@ -194,7 +194,7 @@ function ClusterSheet({ cluster, busy, onClose, onName }: { cluster: FaceCluster
   const list = ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
   const cover = coverMember(cluster);
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <div className="lx-cluster-head">
           <FaceCropThumb photoId={cover.photoId} box={cover.box} size={56} className="lx-face-img" />

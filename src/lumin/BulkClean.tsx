@@ -105,7 +105,7 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
     } finally { setBusy(false); settleFreeCleanup(used); }
   };
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <h2>{tr('lx.bulk.title')}</h2>
         <form className="lx-say" onSubmit={e => { e.preventDefault(); apply(); }}>

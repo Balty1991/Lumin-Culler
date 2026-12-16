@@ -93,7 +93,7 @@ export function FamilyPickSheet({ onClose }: { onClose: () => void }) {
   };
 
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet lx-family" onClick={e => e.stopPropagation()}>
         {who === null ? (
           <>

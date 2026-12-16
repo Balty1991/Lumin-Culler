@@ -629,6 +629,36 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   const byId = new Map(photos.map(p => [p.id, p]));
   const list = ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
   const [chosen, setChosen] = useState<string | null>(aiPick);
+  // Mare: o poză din serie pe tot ecranul, trecute cu degetul (cerut de Alin: „ca să poți compara
+  // bine, ar trebui să le poți deschide mari”).
+  const [big, setBig] = useState<number | null>(null);
+  const startX = useRef<number | null>(null);
+  const step = (d: number) => setBig(b => (b === null ? b : (b + d + list.length) % list.length));
+  if (big !== null && list[big]) {
+    const p = list[big];
+    return createPortal(
+      <div className="lx lx-compare lx-series-big rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}
+        onPointerDown={e => { startX.current = e.clientX; }}
+        onPointerUp={e => { if (startX.current !== null) { const dx = e.clientX - startX.current; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); } startX.current = null; }}>
+        <header className="lx-sort-top">
+          <button className="lx-icon-btn" onClick={() => setBig(null)} aria-label={tr('lx.close')}>✕</button>
+          <b>{big + 1} / {list.length}</b>
+          <span />
+        </header>
+        <div className="lx-series-big-stage">
+          <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} full className="lx-series-big-img" />
+          {p.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
+          {list.length > 1 && <button className="lx-series-nav prev" onClick={() => step(-1)} aria-label="‹">‹</button>}
+          {list.length > 1 && <button className="lx-series-nav next" onClick={() => step(1)} aria-label="›">›</button>}
+        </div>
+        <div className="lx-decide-actions">
+          <button className="lx-btn ghost" onClick={() => setBig(null)}>{tr('lx.sort.pickAll')}</button>
+          <button className="lx-btn primary" onClick={() => onPick(p.id)}>{tr('lx.sort.pickGo')}</button>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
   return createPortal(
     <div className="lx lx-compare lx-series-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
       <header className="lx-sort-top">
@@ -643,6 +673,8 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
             <Thumb id={p.id} lqip={p.lqip} edits={p.edits} full className="lx-series-img" />
             {p.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
             {p.id === chosen && <span className="lx-series-check" aria-hidden="true">✓</span>}
+            <span className="lx-series-zoom" role="button" tabIndex={0} aria-label={tr('lx.sort.pickBig')}
+              onClick={e => { e.stopPropagation(); setBig(list.indexOf(p)); }}>⤢</span>
           </button>
         ))}
       </div>

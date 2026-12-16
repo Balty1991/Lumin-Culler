@@ -182,7 +182,7 @@ function FolderSheet({ ids, onClose }: { ids: string[]; onClose: (done: boolean)
   };
   const existing = collections.filter(c => !c.isPrivate);
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={() => onClose(false)}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={() => onClose(false)}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <h2>{tr('lx.aside.folderTitle', { count: ids.length })}</h2>
         <form className="lx-sheet-new" onSubmit={e => { e.preventDefault(); if (name.trim()) void put(null); }}>

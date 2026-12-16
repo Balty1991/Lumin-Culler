@@ -16,7 +16,7 @@ export function LocalBadge({ onPhoto = false }: { onPhoto?: boolean }) {
         <span aria-hidden="true">🔒</span> {tr('lx.local.badge')}
       </button>
       {open && createPortal(
-        <div className="lx lx-sheet-wrap" onClick={() => setOpen(false)}>
+        <div className="lx lx-sheet-wrap rc" onClick={() => setOpen(false)}>
           <div className="lx-sheet lx-local-sheet" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <span className="lx-local-icon" aria-hidden="true">🔒</span>
             <h2>{tr('lx.local.title')}</h2>

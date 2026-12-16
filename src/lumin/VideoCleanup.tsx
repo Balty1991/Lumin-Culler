@@ -117,7 +117,7 @@ function FrameSheet({ list, onClose }: { list: GalleryVideo[]; onClose: () => vo
     } finally { setBusy(null); }
   };
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
         <h2>📸 {tr('lx.videos.frame')}</h2>
         <p className="lx-hint">{tr('lx.videos.framePick')}</p>
@@ -165,7 +165,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
   };
 
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
         <h2>{title}</h2>
         <div className="lx-video-grid">

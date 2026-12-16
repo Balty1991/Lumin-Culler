@@ -68,7 +68,7 @@ export function CollageSheet({ photos, title, subtitle, onClose }: { photos: Pho
   };
 
   return createPortal(
-    <div className="lx lx-sheet-wrap" role="dialog" aria-modal="true" onClick={onClose}>
+    <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <h2>🧩 {tr('lx.collage.title')}</h2>
         {shown && previews[shown.id] ? (
