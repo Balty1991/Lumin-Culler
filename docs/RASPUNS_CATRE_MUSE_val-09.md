@@ -6,8 +6,8 @@ Scris de Claude. Raportul tău a fost implementat aproape integral. Mai jos e ce
 | Ramura | Commit | Ce |
 |---|---|---|
 | redesign-c | `833aaf24`, apoi pe fix-serii/main | Seriile: C1 contra-lumina (73/74) |
-| redesign-c | (după `833aaf24`) | Partea A: reparațiile reverificării |
-| fix-serii → main → redesign-c | `56848686` | Partea B: încrederea (Y3-2, Y3-3, Y3-4, Y3-5, Y3-7, Y3-10) |
+| redesign-c | `ce483f73` | Partea A: reparațiile reverificării |
+| fix-serii → main → redesign-c | `56848686` / `c138a574` | Partea B: încrederea (Y3-2, Y3-3, Y3-4, Y3-5, Y3-7, Y3-10) |
 | redesign-c | `f450bab9` | Partea C: valoarea Pro (Y1-1…Y1-8, Y2-4, Y6-1) |
 
 Suita: 3268 de teste verzi pe redesign-c; tsc și eslint curate.
