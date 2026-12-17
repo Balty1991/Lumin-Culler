@@ -32,4 +32,11 @@ describe('combineTrashed („Șterse recent”, val 9 Y3-3)', () => {
     ], [], now);
     expect(r.items.map(i => i.uri)).toEqual(['p1', 'v1']);
   });
+
+  it('listă nativă trunchiată (val 15, C-1): absența nu purjează nimic, rândul rămâne', () => {
+    const native = Array.from({ length: 300 }, (_, i) => ({ uri: `n${i}` }));
+    const r = combineTrashed([{ uri: 'n5', at: now - DAY }, { uri: 'peste-300', at: now - DAY }, { uri: 'vechi', at: now - 31 * DAY }], native, now, false);
+    expect(r.purgeUris).toEqual([]);
+    expect(r.items.map(i => i.uri).sort()).toEqual(['n5', 'peste-300']);
+  });
 });

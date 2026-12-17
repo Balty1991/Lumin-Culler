@@ -809,20 +809,24 @@ class MediaLibraryPlugin : Plugin() {
         }
         Thread {
             val out = JSArray()
+            // Val 15 (C-1, P0): lista coșului e întreagă — fără limită pe interogare. Înainte, cu limita
+            // de 300, jurnalul aplicației trata pozele de peste 300 drept „puse înapoi” și le scotea din
+            // „Șterse recent”, deși erau încă în coș. Doar miniaturile (partea scumpă) rămân la 300.
+            var complete = false
             try {
                 val base = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
                 val args = android.os.Bundle().apply {
                     putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
                     putStringArray(android.content.ContentResolver.QUERY_ARG_SORT_COLUMNS, arrayOf(MediaStore.MediaColumns.DATE_MODIFIED))
                     putInt(android.content.ContentResolver.QUERY_ARG_SORT_DIRECTION, android.content.ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
-                    putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, 300)
                 }
                 val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.Images.Media.DATE_TAKEN, MediaStore.MediaColumns.DATE_EXPIRES)
                 context.contentResolver.query(base, cols, args, null)?.use { c ->
+                    var n = 0
                     while (c.moveToNext()) {
                         val uri = android.content.ContentUris.withAppendedId(base, c.getLong(0))
                         val o = JSObject().put("uri", uri.toString()).put("capturedAt", c.getLong(1)).put("expiresAt", c.getLong(2) * 1000)
-                        runCatching {
+                        if (n++ < 300) runCatching {
                             val bmp = context.contentResolver.loadThumbnail(uri, android.util.Size(240, 240), null)
                             val bos = java.io.ByteArrayOutputStream()
                             bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bos)
@@ -830,9 +834,10 @@ class MediaLibraryPlugin : Plugin() {
                         }
                         out.put(o)
                     }
+                    complete = true
                 }
-            } catch (_: Exception) { /* lista goală */ }
-            call.resolve(JSObject().put("photos", out))
+            } catch (_: Exception) { /* lista goală, marcată incompletă */ }
+            call.resolve(JSObject().put("photos", out).put("complete", complete))
         }.apply { isDaemon = true }.start()
     }
 
