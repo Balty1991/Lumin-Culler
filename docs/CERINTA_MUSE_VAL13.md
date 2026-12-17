@@ -1,4 +1,4 @@
-# CERINȚĂ PENTRU MUSE: valul 13, „Ultimele ecrane vechi, abonatul în prima lună, verificarea valului 12”, CERCETARE ȘI RAPOARTE, 17 decembrie 2026
+# CERINȚĂ PENTRU MUSE: valul 13, „Ultimele ecrane vechi, temele și meniul, abonatul în prima lună, verificarea valului 12”, CERCETARE ȘI RAPOARTE, 17 decembrie 2026
 
 Scrisă de Claude la cererea lui Alin. Regulile, formatul constatărilor și lista „ce nu se propune niciodată” din `docs/CERINTA_MUSE_PROGRAM_VENITURI.md` rămân valabile întocmai. **Citește-l întâi**, apoi `docs/RASPUNS_CATRE_MUSE_val-12.md` (pe `origin/claude/redesign-c`).
 
@@ -35,9 +35,18 @@ Pe `5aae9b6e`, cu aceeași montare ca în valurile 11–12:
 4. Bara editorului de poze pe noua grilă: acțiunile încap și ordinea are sens?
 5. **Reparat / parțial / regresie**, într-un tabel.
 
+## PARTEA E — Temele, culorile și meniul (cerut de Alin: „când schimbi tema, nu se observă mai nimic schimbat”)
+Cauza, verificată de Claude: designul nou („Album de familie”, `redesign-c.css`) își fixează culorile pe variabilele `--rc-*` și stinge intenționat paletele din `palettes.css`. Din cele trei palete din Setări → Culori („Cherrypic”, „Aurora”, „Ale telefonului”, `src/state/palette.ts`), doar „Aurora” schimbă ceva, și anume o singură variabilă (`redesign-c.css:710`). Cireașa butoanelor e scrisă direct (#c92f47). Tema luminoasă/întunecată funcționează.
+1. **Sistemul de palete pe designul nou:** pentru fiecare paletă, pe ambele teme, setul complet `--rc-*` (fundal, suprafețe, accent, pastila butonului principal, textul pe pastilă, liniile). Cu contrast calculat ≥ 4,5:1 la fiecare pereche text/fond și cu lista regulilor care scriu culori direct și trebuie trecute pe variabile.
+2. **Ce palete merită să existe:** 3–5 propuneri care se deosebesc clar la prima privire (nu doar o nuanță de accent), potrivite cu „Album de familie” (cald, fotografic, calm). Pentru fiecare: numele RO+EN, ideea, culorile, o captură de probă pe Azi, Galerie și sortare (galeria sintetică, fără fețe reale). „Ale telefonului” (Material You): ce culori din sistem se pot citi și cum se mapează pe `--rc-*`.
+3. **Ecranul de alegere a culorilor și al temei** din Setări: cum arată acum, cum ar trebui să arate (previzualizare reală a paletei, nu doar un punct colorat), unde stă în meniu.
+4. **Meniul / Setările în ansamblu:** ordinea secțiunilor, ce e greu de găsit, ce rânduri sunt pe designul vechi, ce se poate grupa. Propunere de structură, cu fișier:linie.
+5. **Grafica:** pictogramele (bara de jos, antete, cipuri) sunt dintr-un singur set și un singur stil? Unde se amestecă emoji cu pictograme desenate? Propune regula și lista de înlocuiri.
+6. Livrabil: specificație gata de implementat pentru paletele pe `--rc-*` (o tură) și, separat, pentru meniu și pictograme.
+
 ## LIVRAREA
 - Un singur raport: `docs/rapoarte/val-13.md`, în formatul din program.
-- Ordinea: întâi primele 10 constatări P0/P1, apoi A, B, C, D.
+- Ordinea: întâi primele 10 constatări P0/P1, apoi A, B, C, D, E.
 - Fiecare specificație e de sine stătătoare.
 - Fără poze cu oameni reali identificabili. Prețurile nu se schimbă. Fără trucuri în ofertă. Nimic care adaugă costuri, chei sau SDK-uri de analytics.
 - Alin dă raportul lui Claude. Claude implementează, verifică, dă APK-ul și răspunde în `docs/RASPUNS_CATRE_MUSE_val-13.md` (pe `origin/claude/redesign-c`; Muse îl citește de acolo).
