@@ -41,6 +41,13 @@ const dark = resolveVars(blockVars(/^\.rc \{([^}]*)\}/m));
 // textul ei) se moștenesc din blocul de bază — la fel ca în CSS-ul real.
 const light = resolveVars({ ...blockVars(/^\.rc \{([^}]*)\}/m), ...blockVars(/:root\[data-theme="light"\] \.rc \{([^}]*)\}/) });
 
+// Val 13 E: „Aurora” e o paletă întreagă — se judecă la fel, peste blocurile de bază.
+const auroraDark = resolveVars({ ...blockVars(/^\.rc \{([^}]*)\}/m), ...blockVars(/^:root\[data-palette="aurora"\] \.rc \{([^}]*)\}/m) });
+const auroraLight = resolveVars({
+  ...blockVars(/^\.rc \{([^}]*)\}/m), ...blockVars(/:root\[data-theme="light"\] \.rc \{([^}]*)\}/),
+  ...blockVars(/^:root\[data-palette="aurora"\] \.rc \{([^}]*)\}/m), ...blockVars(/^:root\[data-theme="light"\]\[data-palette="aurora"\] \.rc \{([^}]*)\}/m),
+});
+
 function luminance(hex: string): number {
   const ch = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map(c => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -73,7 +80,7 @@ const PAIRS: Array<[string, string, string]> = [
 ];
 
 describe('redesign C+D — contrast ≥ 4,5:1', () => {
-  for (const [name, vars] of [['tema închisă', dark], ['tema luminoasă', light]] as const) {
+  for (const [name, vars] of [['tema închisă', dark], ['tema luminoasă', light], ['Aurora închisă', auroraDark], ['Aurora luminoasă', auroraLight]] as const) {
     for (const [label, fg, bg] of PAIRS) {
       it(`${name}: ${label} (${fg} pe ${bg})`, () => {
         expect(vars[fg], `${fg} lipsește din blocul temei`).toBeTruthy();
@@ -130,11 +137,28 @@ describe('redesign C+D — contrast ≥ 4,5:1', () => {
       '.rc.tq .tq-score-dot',
       '.rc.tq .tq-badge.hit::before',
       '.rc.tq .tq-chip.accent',
+      // val 13 A: tenta contextului personal din panoul Pro (umplere 10%)
+      '.rc .premium-personal',
     ];
     const offenders = rules
-      .filter(r => r.body.includes('var(--rc-accent)') && !allowed.includes(r.selector))
+      // Doar proprietățile reale: aliasurile de variabile (--accent: var(--rc-accent),
+      // ca paletele să schimbe și sistemul vechi) nu pictează nimic singure.
+      .filter(r => r.body.split(';').some(d => !d.trim().startsWith('--') && d.includes('var(--rc-accent)')) && !allowed.includes(r.selector))
       .map(r => r.selector);
     expect(offenders).toEqual([]);
+  });
+
+  it('suprafețele târzii (valul 13) au regulile lor în stratul nou', () => {
+    const deSelector = (frag: string) => rules.find(r => r.selector.split(', ').includes(frag));
+    expect(deSelector('.fr.rc .fr-title')?.body).toContain('font-family: var(--rc-font-display)');
+    expect(deSelector('.fr.rc .fr-title em')?.body).toContain('color: var(--rc-ink)');
+    expect(deSelector('.rc .confirm-layer .reject')?.body).toContain('background: var(--rc-pill-bg)');
+    expect(deSelector('.rc .premium-layer .detail-inner')?.body).toContain('border-radius: 22px');
+    expect(deSelector('.rc .confirm-layer .detail-inner')?.body).toContain('border-radius: 22px');
+    expect(deSelector('.rc .ghost')?.body).toContain('border-radius: 999px');
+    expect(deSelector('.rc .premium-price')?.body).toContain('color: var(--rc-ink)');
+    // Nicio regulă globală pe .reject: butonul de respingere din sortare nu se mișcă.
+    expect(rules.some(r => r.selector.split(', ').some(x => /(^|\s)\.reject$/.test(x) && !x.includes('confirm-layer')))).toBe(false);
   });
 
   it('importul redesign-c.css e ultimul din lanțul global (după palettes.css)', () => {

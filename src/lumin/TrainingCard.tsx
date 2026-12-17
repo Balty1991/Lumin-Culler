@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { useLxPhotos } from './useLxPhotos';
+import { readPairs } from '../core/learning/pairs';
 import { MIN_LESSONS, countLessons, redecideIfJustTrained, typicalTrainingSample } from './trainingGate';
 
 /**
@@ -18,6 +19,7 @@ export function TrainingCard() {
   const openSort = useLx(s => s.openSort);
   const sorting = useLx(s => s.sortIds !== null);
   const [lessons, setLessons] = useState<number | null>(null);
+  const [pairs, setPairs] = useState(0);
 
   // Recitit după fiecare sortare închisă: poate tocmai s-a atins pragul.
   useEffect(() => {
@@ -26,6 +28,8 @@ export function TrainingCard() {
     void countLessons().then(async n => {
       if (!alive) return;
       setLessons(n);
+      // L1-8: perechile alese (ecranul de lucru, „Care e mai bună?”) se văd separat — pragul rămâne pe corecții.
+      setPairs(readPairs().length);
       if (n >= MIN_LESSONS && await redecideIfJustTrained()) setNotice(tr('lx.train.done'));
     });
     return () => { alive = false; };
@@ -38,7 +42,7 @@ export function TrainingCard() {
     <section className="lx-card lx-train" role="status">
       <span className="lx-eyebrow">{tr('lx.train.eyebrow')}</span>
       <b>{tr('lx.train.title', { total: photos.length, need: MIN_LESSONS })}</b>
-      <span>{tr('lx.train.sub', { done: lessons, left })}</span>
+      <span>{pairs > 0 ? tr(pairs === 1 ? 'lx.train.subPairs.one' : 'lx.train.subPairs', { done: lessons, pairs, left }) : tr('lx.train.sub', { done: lessons, left })}</span>
       <div className="lx-progress small"><i style={{ width: `${Math.round((lessons / MIN_LESSONS) * 100)}%` }} /></div>
       <button className="lx-btn primary" onClick={() => { void typicalTrainingSample(photos, Math.min(20, Math.max(10, left))).then(ids => openSort(ids, tr('lx.train.sortTitle'))); }}>
         {tr('lx.train.go')}

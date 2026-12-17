@@ -99,7 +99,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   const skip = () => { stopGalleryReader(); dismissWelcome(); setLater(true); };
 
   return (
-    <div className="v3-screen fr" role="dialog" aria-modal="true" aria-label={tr('fr.title')} ref={ref} tabIndex={-1}>
+    <div className="v3-screen fr rc" role="dialog" aria-modal="true" aria-label={tr('fr.title')} ref={ref} tabIndex={-1}>
       <div className="v3-screen-inner fr-inner">
         <div className="fr-top">
           <div className="fr-dots" aria-hidden="true">

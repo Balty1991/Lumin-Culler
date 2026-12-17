@@ -12,8 +12,8 @@ describe('t', () => {
   });
 
   it('interpolates {param} placeholders', () => {
-    expect(t('ro', 'menu.gridDensity', { density: 'Mare' })).toBe('Densitatea grilei: Mare');
-    expect(t('en', 'menu.gridDensity', { density: 'Large' })).toBe('Grid density: Large');
+    expect(t('ro', 'lx.activity.auto', { count: 7 })).toBe('Pilotul a sortat singur 7 poze');
+    expect(t('en', 'lx.activity.auto', { count: 7 })).toBe('The Pilot sorted 7 photos on its own');
   });
 
   it('falls back to the Romanian string for a key missing in the requested locale, and to the raw key if missing everywhere', () => {

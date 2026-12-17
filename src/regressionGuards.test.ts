@@ -77,4 +77,12 @@ describe('reparații care trebuie să rămână legate', () => {
     const days = src('./lumin/DaysScreen.tsx');
     for (const k of ["tr('lx.addPhotos')", '<SortAllButton small />', "'cherrypic-open-3d'", "setTab('settings')"]) expect(days).toContain(k);
   });
+  it('valul 13: rădăcinile suprafețelor târzii poartă scopul noului sistem', () => {
+    expect(src('./ui/FirstRun.tsx')).toContain('className="v3-screen fr rc"');
+    expect(src('./ui/HowItWorks.tsx')).toContain('className="hiw rc"');
+    expect(src('./ui/PremiumPanel.tsx')).toContain('className="detail premium-layer"');
+    // Capcana: `rc` gol pe o rădăcină .detail ar face vălul opac.
+    expect(src('./ui/PremiumPanel.tsx')).not.toContain('className="detail rc"');
+    expect(src('./ui/ConfirmDialog.tsx')).toContain('className="detail confirm-layer"');
+  });
 });

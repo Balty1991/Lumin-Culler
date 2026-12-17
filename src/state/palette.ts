@@ -20,7 +20,8 @@ const PHONE_KEY = 'lumin-phone-colors';
 
 /** Variabilele puse direct pe <html> pentru „phone” — șterse la schimbarea paletei. */
 const PHONE_VARS = ['--accent', '--accent-2', '--accent-rgb', '--accent-2-rgb', '--accent-text', '--accent-2-text', '--accent-gradient',
-  '--brand-grad', '--orb-hi', '--orb-1', '--orb-2', '--orb-3', '--atelier-teal', '--atelier-violet', '--grid-line'];
+  '--brand-grad', '--orb-hi', '--orb-1', '--orb-2', '--orb-3', '--atelier-teal', '--atelier-violet', '--grid-line',
+  '--rcp-pill', '--rcp-pill-rgb', '--rcp-accent', '--rcp-accent-rgb', '--rcp-accent-ink', '--rcp-accent-dim'];
 
 export function readStoredPalette(): Palette {
   try {
@@ -32,6 +33,40 @@ export function readStoredPalette(): Palette {
 function rgb(hex: string): string {
   const n = parseInt(hex.replace('#', ''), 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+}
+
+function luminance(hex: string): number {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => c / 255)
+    .map(c => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/**
+ * Accentele designului nou (--rc-*) din culorile telefonului. Fiecare pereche cu
+ * text trece de 4,5:1; dacă tonul telefonului nu trece, rămâne cireașa (redesign-c.css).
+ */
+export function phoneRcVars(c: PhoneColors): Record<string, string> {
+  const out: Record<string, string> = {};
+  const pill = c.accent1['700'];
+  if (/^#[0-9a-f]{6}$/i.test(pill) && contrast('#ffffff', pill) >= 4.5) {
+    out['--rcp-pill'] = pill;
+    out['--rcp-pill-rgb'] = rgb(pill);
+  }
+  const accent = c.accent1['200'];
+  const ink = '#14111a';
+  if (/^#[0-9a-f]{6}$/i.test(accent) && contrast(ink, accent) >= 4.5) {
+    out['--rcp-accent'] = accent;
+    out['--rcp-accent-rgb'] = rgb(accent);
+    out['--rcp-accent-ink'] = ink;
+    const dim = c.accent1['700'];
+    out['--rcp-accent-dim'] = /^#[0-9a-f]{6}$/i.test(dim) && contrast(dim, accent) >= 4.5 ? dim : ink;
+  }
+  return out;
 }
 
 /** Tonurile Material You potrivite temei: deschise pe noapte, închise pe zi. */
@@ -69,14 +104,16 @@ function paint(colors: PhoneColors | null, palette: Palette): void {
   if (palette === 'phone' && colors) {
     // Baza (fundal, suprafețe) rămâne cea Cherrypic; doar accentele vin din telefon.
     root.setAttribute('data-palette', 'cherry');
-    for (const [k, v] of Object.entries(phoneVars(colors, resolvedTheme()))) root.style.setProperty(k, v);
+    root.setAttribute('data-palette-src', 'phone');
+    for (const [k, v] of Object.entries({ ...phoneVars(colors, resolvedTheme()), ...phoneRcVars(colors) })) root.style.setProperty(k, v);
   } else {
+    root.removeAttribute('data-palette-src');
     root.setAttribute('data-palette', palette === 'phone' ? 'cherry' : palette);
   }
   const light = resolvedTheme() === 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
   const cherryLike = root.getAttribute('data-palette') === 'cherry';
-  if (meta) meta.setAttribute('content', light ? (cherryLike ? '#fbf6f8' : '#f5f5f7') : (cherryLike ? '#0b0816' : '#0a0b0d'));
+  if (meta) meta.setAttribute('content', light ? (cherryLike ? '#f7f2ea' : '#eff4f8') : (cherryLike ? '#100d0b' : '#0a0f15'));
   setSystemBars(light);
 }
 

@@ -180,7 +180,7 @@ export function PremiumPanel() {
   if (!open) return null;
 
   return (
-    <div className="detail" onClick={e => { if (e.target === e.currentTarget) dismiss(); }}>
+    <div className="detail premium-layer" onClick={e => { if (e.target === e.currentTarget) dismiss(); }}>
       <div
         className="detail-inner narrow" ref={containerRef}
         role="dialog" aria-modal="true" aria-label={tr('premium.title')} tabIndex={-1}

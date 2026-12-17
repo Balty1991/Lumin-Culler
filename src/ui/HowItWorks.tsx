@@ -22,7 +22,7 @@ export function HowItWorks({ tr, onClose }: { tr: (k: string, p?: Record<string,
   }, [scene]);
   const kept = [...FATE].map((f, i) => (f === 'k' ? i : -1)).filter(i => i >= 0);
   return createPortal(
-    <div className="hiw" role="dialog" aria-modal="true" aria-label={tr('fr.demo.title')}>
+    <div className="hiw rc" role="dialog" aria-modal="true" aria-label={tr('fr.demo.title')}>
       <button className="hiw-close" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
       <div className="hiw-dots" aria-hidden="true">{[0, 1, 2, 3].map(i => <i key={i} className={i <= scene ? 'on' : ''} />)}</div>
       <div className={`hiw-grid s${Math.min(scene, 3)}`} aria-hidden="true">

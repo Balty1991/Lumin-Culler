@@ -33,6 +33,8 @@
   --rc-accent: #ec5a6f;
   --rc-accent-ink: #2a0a10;
   --rc-accent-dim: #3a0c16; /* text secundar PE cireașă (contrast verificat în test) */
+  --rc-accent-rgb: 236 90 111;
+  --rc-pill-rgb: 201 47 71;
   --rc-dock-bg: rgb(27 23 20 / .94);
   --rc-orb-bg: #c92f47;
   --rc-orb-ink: #ffffff;
@@ -276,16 +278,16 @@
   --text: var(--rc-ink);
   --text-dim: var(--rc-dim);
   --text-faint: var(--rc-dim);
-  --accent: #ec5a6f;
+  --accent: var(--rc-accent);
   --accent-2: #e9b872;
-  --accent-rgb: 236 90 111;
+  --accent-rgb: var(--rc-accent-rgb);
   --accent-2-rgb: 233 184 114;
-  --accent-text: #ec5a6f;
+  --accent-text: var(--rc-accent);
   --accent-2-text: #e9b872;
-  --on-accent: #2a0a10;
+  --on-accent: var(--rc-accent-ink);
   --on-grad: #ffffff;
-  --accent-gradient: #c92f47;
-  --brand-grad: #c92f47;
+  --accent-gradient: var(--rc-pill-bg);
+  --brand-grad: var(--rc-pill-bg);
   --glass-bg: var(--rc-surface);
   --glass-border: var(--rc-hair);
   --lx-glass: var(--rc-surface);
@@ -296,8 +298,8 @@
   --elev-2: none;
   --glow: 0 0 0 1px rgb(246 239 229 / .18);
   --orb-hi: #ffd7dd;
-  --orb-1: #c92f47;
-  --orb-2: #ec5a6f;
+  --orb-1: var(--rc-pill-bg);
+  --orb-2: var(--rc-accent);
   --orb-3: #8f1f31;
   --grid-line: transparent;
   --atelier-canvas: var(--rc-bg);
@@ -308,7 +310,7 @@
   --atelier-ink: var(--rc-ink);
   --atelier-muted: var(--rc-dim);
   --atelier-teal: #e9b872;
-  --atelier-violet: #ec5a6f;
+  --atelier-violet: var(--rc-accent);
 }
 /* Aceeași stingere, în oglindă, pe tema luminoasă: stinge blocurile
    :root[data-theme="light"]… din palettes.css și design/system.css
@@ -325,16 +327,16 @@
   --text: var(--rc-ink);
   --text-dim: var(--rc-dim);
   --text-faint: var(--rc-dim);
-  --accent: #c92f47;
+  --accent: var(--rc-pill-bg);
   --accent-2: #9a6a1c;
-  --accent-rgb: 201 47 71;
+  --accent-rgb: var(--rc-pill-rgb);
   --accent-2-rgb: 154 106 28;
-  --accent-text: #c92f47;
+  --accent-text: var(--rc-pill-bg);
   --accent-2-text: #9a6a1c;
   --on-accent: #ffffff;
   --on-grad: #ffffff;
-  --accent-gradient: #c92f47;
-  --brand-grad: #c92f47;
+  --accent-gradient: var(--rc-pill-bg);
+  --brand-grad: var(--rc-pill-bg);
   --glass-bg: var(--rc-surface);
   --glass-border: var(--rc-hair);
   --lx-glass: var(--rc-surface);
@@ -345,8 +347,8 @@
   --elev-2: 0 1px 2px rgb(60 40 20 / .05), 0 10px 28px -16px rgb(60 40 20 / .22);
   --glow: 0 0 0 1px rgb(29 23 20 / .18);
   --orb-hi: #ffd7dd;
-  --orb-1: #c92f47;
-  --orb-2: #ec5a6f;
+  --orb-1: var(--rc-pill-bg);
+  --orb-2: var(--rc-accent);
   --orb-3: #8f1f31;
   --grid-line: transparent;
   --atelier-canvas: var(--rc-bg);
@@ -357,7 +359,7 @@
   --atelier-ink: var(--rc-ink);
   --atelier-muted: var(--rc-dim);
   --atelier-teal: #9a6a1c;
-  --atelier-violet: #c92f47;
+  --atelier-violet: var(--rc-pill-bg);
 }
 
 /* ── (2a) Fundalul aplicației ─────────────────────────────────────────────
@@ -707,7 +709,53 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
    Stratul nou își fixa cireașa peste orice paletă, deci alegerea din Setări
    nu schimba nimic. Acum paleta „Aurora” are accentul ei (azur), cireașa
    rămâne implicită; textul de pe accent rămâne închis (contrast verificat). */
-:root[data-palette="aurora"] .rc { --rc-accent: #7fd3f7; --rc-accent-ink: #06222e; --rc-accent-dim: #1d5566; }
+/* Val 13 E: „Aurora” nu mai schimbă doar accentul — e o paletă întreagă, rece
+   (noapte albastră / hârtie rece), ca schimbarea temei să se vadă. Contrastul
+   fiecărei perechi e verificat în redesignContrast.test.ts. */
+:root[data-palette="aurora"] .rc {
+  --rc-bg: #0a0f15;
+  --rc-surface: #131b24;
+  --rc-raised: #1c2732;
+  --rc-ink: #edf3f8;
+  --rc-dim: #93a4b4;
+  --rc-pill-bg: #1d6c96;
+  --rc-pill-ink: #ffffff;
+  --rc-accent: #7fd3f7;
+  --rc-accent-ink: #06222e;
+  --rc-accent-dim: #1d4f63;
+  --rc-orb-bg: #1d6c96;
+  --rc-orb-ink: #ffffff;
+  --rc-dock-bg: rgb(19 27 36 / .94);
+  --rc-hair: rgb(237 243 248 / .08);
+  --rc-accent-rgb: 127 211 247;
+  --rc-pill-rgb: 29 108 150;
+  --accent-2: #b9a6f2;
+  --accent-2-text: #b9a6f2;
+  --atelier-teal: #b9a6f2;
+}
+:root[data-theme="light"][data-palette="aurora"] .rc {
+  --rc-bg: #eff4f8;
+  --rc-surface: #ffffff;
+  --rc-raised: #e1eaf1;
+  --rc-ink: #111a22;
+  --rc-dim: #51606d;
+  --rc-dock-bg: rgb(250 252 254 / .94);
+  --rc-hair: rgb(17 26 34 / .08);
+  --accent-2: #5b48a8;
+  --accent-2-text: #5b48a8;
+  --atelier-teal: #5b48a8;
+}
+/* „Culorile telefonului”: accentele vin din Material You (palette.ts pune
+   --rcp-* pe <html>); fundalurile rămân cele calde Cherrypic. */
+:root[data-palette-src="phone"] .rc {
+  --rc-pill-bg: var(--rcp-pill, #c92f47);
+  --rc-orb-bg: var(--rcp-pill, #c92f47);
+  --rc-pill-rgb: var(--rcp-pill-rgb, 201 47 71);
+  --rc-accent: var(--rcp-accent, #ec5a6f);
+  --rc-accent-ink: var(--rcp-accent-ink, #2a0a10);
+  --rc-accent-dim: var(--rcp-accent-dim, #3a0c16);
+  --rc-accent-rgb: var(--rcp-accent-rgb, 236 90 111);
+}
 
 /* ── ETAPA 1: Curățenie ──────────────────────────────────────────────────
    Placa „Galeria e curată” nu mai e cireașă (accentul e pentru ce e de făcut);
@@ -808,7 +856,7 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 }
 .rc .lx-dock > button.on:not(.lx-dock-add) { color: var(--rc-ink); }
 .rc .lx-dock > button.on:not(.lx-dock-add) svg { color: var(--accent); }
-.rc .lx-dock-add { box-shadow: 0 8px 20px -6px rgb(201 47 71 / .55); }
+.rc .lx-dock-add { box-shadow: 0 8px 20px -6px rgb(var(--rc-pill-rgb) / .55); }
 /* Filele și segmentele active: pastilă plină în culoarea textului (calm), nu cireașă. */
 .rc .lx-gal-tabs .lx-seg button.on { background: var(--rc-ink); color: var(--rc-bg); }
 
@@ -1038,7 +1086,7 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 :root[data-theme="light"] .rc :is(.lx-btn.danger, .lx-tbtn.danger, .lx-round.drop, .lx-vbtn.drop, .lx-dbtn.drop, .lx-chip.bad) { color: #a3122a; }
 :root[data-theme="light"] .rc .lx-btn.danger { border-color: rgb(163 18 42 / .45); background: rgb(163 18 42 / .08); }
 /* Y5-3: pastila de pe dala accent se delimitează clar de dală. */
-.rc .rc-tile.accent .rc-pill { background: #fff; color: #c92f47; }
+.rc .rc-tile.accent .rc-pill { background: #fff; color: var(--rc-pill-bg); }
 /* Y5-6: mărimea eliberabilă pe luminos, în verde închis lizibil. */
 :root[data-theme="light"] .rc .lx-freed-burst b, :root[data-theme="light"] .rc .lx-cleanup-size { color: #0d7a43 !important; }
 /* Y4-7: rândul „învăț fețele” lizibil pe luminos. */
@@ -1100,6 +1148,15 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
   --line-strong: rgb(246 239 229 / .2);
   color: #f6efe5;
 }
+:root[data-theme="light"][data-palette="aurora"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare, .lx-work, .lx-cc) {
+  --rc-bg: #0a0f15;
+  --rc-surface: #131b24;
+  --rc-raised: #1c2732;
+  --rc-ink: #edf3f8;
+  --rc-dim: #93a4b4;
+  --rc-hair: rgb(237 243 248 / .08);
+  color: #edf3f8;
+}
 /* Fundalul lor rămâne cel aproape-negru propriu, nu cafeniul .rc. */
 .lx.rc:is(.lx-enhance, .lx-twin-compare, .lx-cc), html:root[data-palette] .lx.rc:is(.lx-enhance, .lx-twin-compare, .lx-cc) { background: #07070b; }
 .lx-viewer.rc .lx-viewer-top .lx-viewer-date, .lx-viewer.rc .lx-viewer-top .lx-viewer-count,
@@ -1107,11 +1164,11 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 /* Textul de așteptare din foaia de descrieri (B1): în foaie urmează tema. */
 .lx-sheet-wrap.rc .lx-enhance-wait { color: var(--rc-dim); }
 /* Insigna „Alegerea AI” pe cireașă: text alb (Y6-17). */
-.rc .lx-compare-ai { background: #c92f47; color: #fff; }
+.rc .lx-compare-ai { background: var(--rc-pill-bg); color: var(--rc-pill-ink); }
 /* Câmpul de nume nou din foaia de dosare la 44 px; titlurile foilor la aceeași mărime (B2). */
 .rc .lx-sheet-new input { height: 44px; }
 .lx-sheet-wrap.rc .lx-sheet h2 { font-size: 20px; }
-.lx-sheet-wrap.rc .lx-studio-glyph { background: var(--glyph, #c92f47); }
+.lx-sheet-wrap.rc .lx-studio-glyph { background: var(--glyph, var(--rc-pill-bg)); }
 /* ⤢ e acum buton frate al celulei, nu imbricat. */
 .lx-series-pick.rc .lx-series-wrap { position: relative; }
 .lx-series-pick.rc .lx-series-wrap > .lx-series-cell { width: 100%; }
@@ -1274,3 +1331,46 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
    ecranului, inclusiv zona butoanelor telefonului — conținutul nu se mai vede pe dedesubt. */
 .rc .lx-dock { background: var(--rc-surface) !important; z-index: 60; }
 .rc .lx-dock-scrim { background: var(--rc-bg); height: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 66px); z-index: 59; }
+
+/* ══ Valul 13 · Partea A — ultimele ecrane vechi (specificația Muse) ══════════
+   FirstRun și HowItWorks primesc `rc` pe rădăcină (suprafețe pline). Dialogul
+   de confirmare și panoul Pro NU (vălul .detail ar deveni opac): scopul lor e
+   confirm-layer / premium-layer, sub ancora body.rc. */
+.rc .ghost { background: transparent; border: 1px solid var(--rc-btn2-line); color: var(--rc-ink); border-radius: 999px; box-shadow: none; }
+
+/* Prima deschidere (FirstRun). */
+.fr.rc { background-image: none; border-radius: 0; }
+.fr.rc .fr-title { font-family: var(--rc-font-display); }
+.fr.rc .fr-title em { background: none; -webkit-background-clip: unset; background-clip: unset; color: var(--rc-ink); }
+.fr.rc .fr-brand { font-family: var(--rc-font-display); }
+.fr.rc .v3-kicker { font-family: var(--rc-font); }
+.fr.rc .v3-cta, .hiw.rc .v3-cta { height: auto; min-height: 52px; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; white-space: normal; }
+.fr.rc .v3-cta .v3-mono, .hiw.rc .v3-cta .v3-mono { font-family: var(--rc-font); font-size: 15px; }
+.fr.rc .v3-outline-btn { background: transparent; border: 1px solid var(--rc-btn2-line); color: var(--rc-ink); border-radius: 999px; height: auto; min-height: 50px; }
+.fr.rc .fr-feats span { background: var(--rc-raised); border-color: var(--rc-hair); backdrop-filter: none; }
+.fr.rc .fr-dots i { background: color-mix(in srgb, var(--rc-ink) 16%, transparent); }
+.fr.rc .fr-dots i.on { background: var(--rc-pill-bg); }
+.fr.rc .fr-dots i.done { background: rgb(var(--rc-pill-rgb) / .5); }
+.fr.rc .fr-stage::before { background: none; }
+.fr.rc .fr-spark { color: var(--rc-pill-bg); text-shadow: none; }
+.fr.rc .fr-permission span { background: var(--rc-surface); border-color: var(--rc-hair); border-radius: 16px; }
+.fr.rc .fr-safe { border-radius: 20px; }
+
+/* Demonstrația (HowItWorks). */
+.hiw.rc { padding-bottom: calc(24px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+.hiw.rc .hiw-close { border-radius: 999px; }
+
+/* Dialogul de confirmare (scopul confirm-layer). .reject e scopat: în sortare
+   (SwipeSort) același nume de clasă NU se schimbă. */
+.rc .confirm-layer .detail-inner { border-radius: 22px 22px 0 0; box-shadow: var(--elev-1); }
+.rc .confirm-layer .confirm-dialog-input { background: var(--rc-raised); border-color: var(--rc-btn2-line); border-radius: 14px; }
+.rc .confirm-layer .confirm-dialog-actions button { min-height: 48px; }
+.rc .confirm-layer .reject { background: var(--rc-pill-bg); color: var(--rc-pill-ink); border-radius: 999px; box-shadow: none; }
+
+/* Coaja panoului Pro (scopul premium-layer). */
+.rc .premium-layer .detail-inner { border-radius: 22px 22px 0 0; box-shadow: var(--elev-1); }
+.rc .premium-layer .detail-head > span:first-child { font-family: var(--rc-font-display); font-weight: 560; font-size: 19px; letter-spacing: -0.015em; white-space: normal; text-wrap: pretty; }
+.rc .premium-layer .detail-head .ghost { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.rc .premium-personal { background: color-mix(in srgb, var(--rc-accent) 10%, transparent); border-radius: 20px; }
+.rc .premium-price { color: var(--rc-ink); }
+.rc .premium-restore { font-size: 12.5px; }

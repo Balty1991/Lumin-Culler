@@ -53,12 +53,23 @@
           root.style.setProperty('--accent-rgb', hex(a));
           root.style.setProperty('--accent-2-rgb', hex(b));
           root.style.setProperty('--brand-grad', 'linear-gradient(120deg, ' + a + ' 0%, ' + mid + ' 50%, ' + b + ' 100%)');
+          // Designul nou (--rc-*): aceleași reguli ca phoneRcVars din state/palette.ts.
+          var lum = function (h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (acc, v, i) { return acc + v * [0.2126, 0.7152, 0.0722][i]; }, 0); };
+          var con = function (x, y) { var p = lum(x), q = lum(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
+          var pill = c.accent1['700'], acc = c.accent1['200'], ink = '#14111a';
+          root.setAttribute('data-palette-src', 'phone');
+          if (con('#ffffff', pill) >= 4.5) { root.style.setProperty('--rcp-pill', pill); root.style.setProperty('--rcp-pill-rgb', hex(pill)); }
+          if (con(ink, acc) >= 4.5) {
+            root.style.setProperty('--rcp-accent', acc); root.style.setProperty('--rcp-accent-rgb', hex(acc));
+            root.style.setProperty('--rcp-accent-ink', ink);
+            root.style.setProperty('--rcp-accent-dim', con(pill, acc) >= 4.5 ? pill : ink);
+          }
         }
       } catch (e2) {}
     }
     var cherry = palette !== 'aurora';
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', isLight ? (cherry ? '#fbf6f8' : '#f5f5f7') : (cherry ? '#0b0816' : '#0a0b0d'));
+    if (meta) meta.setAttribute('content', isLight ? (cherry ? '#f7f2ea' : '#eff4f8') : (cherry ? '#100d0b' : '#0a0f15'));
   } catch (e) {}
 })();
 
