@@ -41,6 +41,20 @@ interface BillingPluginApi {
 
 const BillingNative = registerPlugin<BillingPluginApi>('Billing');
 
+/**
+ * Plafon de timp pe apelurile spre Play (Muse val 15, C-3): un serviciu care cade în mijlocul unei
+ * interogări lăsa promisiunea atârnată — butonul rămânea „ocupat”, iar cumpărările următoare întorceau
+ * „anulat” fără ca omul să fi anulat ceva. La expirare, apelul eșuează ca orice eroare: „indisponibil”.
+ */
+const QUERY_MS = 20_000;
+const PURCHASE_MS = 10 * 60_000;
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error('Play nu a răspuns la timp')), ms);
+    p.then(v => { clearTimeout(id); resolve(v); }, e => { clearTimeout(id); reject(e); });
+  });
+}
+
 /** Sigur de apelat si pe web — registerPlugin() nu esueaza la incarcare, doar la apelul efectiv. */
 export function isBillingAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('Billing');
@@ -63,7 +77,7 @@ export interface PremiumStatusAnswer {
 export async function queryPremiumStatusAnswer(): Promise<PremiumStatusAnswer> {
   if (!isBillingAvailable()) return { answered: false, active: false };
   try {
-    const r = await BillingNative.status();
+    const r = await within(BillingNative.status(), QUERY_MS);
     return { answered: true, active: r.active, ...(typeof r.autoRenewing === 'boolean' ? { autoRenewing: r.autoRenewing } : {}) };
   } catch (err) {
     console.error('Nu am putut verifica abonamentul:', err);
@@ -109,7 +123,7 @@ export interface ActiveProductAnswer {
 export async function queryActiveProductAnswer(): Promise<ActiveProductAnswer> {
   if (!isBillingAvailable()) return { answered: false, productId: null };
   try {
-    const status = await BillingNative.status();
+    const status = await within(BillingNative.status(), QUERY_MS);
     return { answered: true, productId: status.active ? (status.productId ?? null) : null };
   } catch (err) {
     console.error('Nu am putut citi planul activ:', err);
@@ -143,7 +157,7 @@ export interface PriceAnswer {
 export async function queryPremiumPriceAnswer(): Promise<PriceAnswer> {
   if (!isBillingAvailable()) return { answered: false, price: null };
   try {
-    return { answered: true, price: (await BillingNative.price()).price ?? null };
+    return { answered: true, price: (await within(BillingNative.price(), QUERY_MS)).price ?? null };
   } catch (err) {
     console.error('Nu am putut citi pretul abonamentului:', err);
     return { answered: false, price: null };
@@ -212,7 +226,7 @@ function toPlan(raw: RawPlan): PremiumPlan | null {
 export async function queryPlansAnswer(): Promise<PlansAnswer> {
   if (!isBillingAvailable()) return { answered: false, plans: [] };
   try {
-    const raw = (await BillingNative.plans()).plans ?? [];
+    const raw = (await within(BillingNative.plans(), QUERY_MS)).plans ?? [];
     return { answered: true, plans: raw.map(toPlan).filter((p): p is PremiumPlan => p !== null) };
   } catch (err) {
     console.error('Nu am putut citi planurile de abonament:', err);
@@ -245,7 +259,7 @@ export async function startSubscription(productId?: string): Promise<SubscribeOu
   if (purchaseInFlight) return 'cancelled';
   purchaseInFlight = true;
   try {
-    const result = await BillingNative.subscribe(productId ? { productId } : undefined);
+    const result = await within(BillingNative.subscribe(productId ? { productId } : undefined), PURCHASE_MS);
     if (result.purchased) return 'purchased';
     if (result.pending) return 'pending';
     return result.cancelled ? 'cancelled' : 'unavailable';
