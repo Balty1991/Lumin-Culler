@@ -468,7 +468,7 @@ export const ro = {
   'lx.clean.moreSub': 'Șterse recent, spațiul eliberat, raportul de încredere',
   'lx.sort.pickSeries': 'Alege din {count}',
   'lx.sort.pickTitle': 'Care rămâne din serie?',
-  'lx.sort.pickHint': 'Atinge cadrul pe care îl păstrezi; ⤢ îl deschide mare. Restul trec la „Nu păstrez” — nu se șterge nimic.',
+  'lx.sort.pickHint': 'Glisează pe poza mare sau atinge un cadru de jos. Restul trec la „Nu păstrez” — nu se șterge nimic.',
   'lx.sort.pickGo': 'Păstrez asta',
   'lx.sort.pickBig': 'Deschide mare',
   'lx.sort.pickAll': 'Înapoi la serie',

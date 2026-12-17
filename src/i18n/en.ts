@@ -447,7 +447,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.clean.moreSub': 'Recently deleted, space freed, the trust report',
   'lx.sort.pickSeries': 'Pick from {count}',
   'lx.sort.pickTitle': 'Which one stays?',
-  "lx.sort.pickHint": "Tap the shot you want to keep; ⤢ opens it full-screen. The rest go to \"Don't keep\" — nothing is deleted.",
+  "lx.sort.pickHint": "Swipe the large photo or tap a frame below. The rest go to \"Don't keep\" — nothing is deleted.",
   'lx.sort.pickGo': 'Keep this one',
   'lx.sort.pickBig': 'Open large',
   'lx.sort.pickAll': 'Back to the series',

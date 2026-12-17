@@ -1408,3 +1408,35 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
 .rc .lx-more-grid button { justify-content: flex-start; padding-top: 10px; }
 /* Iconițele desenate în butoane cu text stau pe aceeași linie cu eticheta. */
 .rc .lx-btn > svg, .rc .lx-select-bar button > svg, .rc .lx-chip-btn > svg, .rc .lx-sort-undo > svg { vertical-align: -3px; flex: none; }
+
+/* ===== „Care rămâne din serie?” — poza mare + banda de cadre (raportat cu video, 17 dec) =====
+   Înainte: grilă 2×N cu celule 3:4, pozele pe lat stăteau în cadre negre și erau mici. */
+.lx-series-pick.rc { gap: 12px; }
+.lx-series-pick.rc .lx-series-stage { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; border-radius: 22px; overflow: hidden;
+  background: color-mix(in srgb, var(--rc-ink) 4%, transparent); touch-action: pan-y; }
+.lx-series-pick.rc .lx-series-stage-img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 18px; box-shadow: 0 18px 40px rgb(0 0 0 / .35); animation: rc-series-in .18s ease-out; }
+@keyframes rc-series-in { from { opacity: .4; transform: scale(.985); } to { opacity: 1; transform: none; } }
+.lx-series-pick.rc .lx-series-stage .lx-compare-ai { position: absolute; left: 12px; top: 12px; font-size: 12px; padding: 6px 10px; }
+.lx-series-pick.rc .lx-series-stage .lx-series-zoom { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgb(6 7 10 / .55); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.lx-series-pick.rc .lx-series-strip { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.lx-series-pick.rc .lx-series-strip::-webkit-scrollbar { display: none; }
+.lx-series-pick.rc .lx-series-strip .lx-series-cell { flex: 0 0 auto; width: 68px; height: 68px; aspect-ratio: auto; padding: 0; border-radius: 14px; border: 0; overflow: hidden; position: relative;
+  background: var(--rc-raised); scroll-snap-align: center; opacity: .62; transition: opacity .15s, transform .15s; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc-ink) 10%, transparent); }
+.lx-series-pick.rc .lx-series-strip .lx-series-cell.on { opacity: 1; transform: translateY(-2px); box-shadow: 0 0 0 3px var(--rc-ink); }
+.lx-series-pick.rc .lx-series-strip .lx-series-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lx-series-pick.rc .lx-series-strip .lx-series-star { position: absolute; left: 5px; top: 4px; font-size: 12px; color: #ffd35a; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+.lx-series-pick.rc .lx-series-strip .lx-series-check { position: absolute; right: 5px; bottom: 5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--rc-ink); color: var(--rc-bg); }
+.lx-series-pick.rc .lx-hint { margin: 0; text-align: center; font-size: 13.5px; line-height: 1.4; color: var(--rc-dim); }
+
+/* ===== Sortarea („Un minut azi”): butoane cu iconuri clare, verdictul ca o pastilă ===== */
+.rc .lx-sort .rc-shade .rc-round > span { display: grid; place-items: center; }
+.rc .lx-sort .rc-shade .rc-round.drop { width: 64px; height: 64px; }
+.rc .lx-sort .rc-shade .rc-round.big.keep { width: 74px; height: 74px; margin-top: -5px; box-shadow: 0 10px 26px rgb(0 0 0 / .28); }
+.rc .lx-sort .rc-shade .rc-round.big.keep svg path { fill: currentColor; }
+.rc .lx-sort .rc-shade .rc-round.later { width: 52px; height: 52px; margin-top: 6px; color: var(--rc-dim); }
+.rc .lx-sort .rc-shade .rc-round:active { transform: scale(.94); }
+.rc .lx-sort .rc-shade .lx-verdict { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-weight: 600;
+  background: color-mix(in srgb, var(--rc-ink) 8%, transparent); }
+.rc .lx-sort .rc-shade .lx-why { font-size: 15.5px; line-height: 1.45; margin-top: 8px; }
+.rc .lx-sort .rc-shade .lx-verdict { width: fit-content; max-width: 100%; align-self: flex-start; }

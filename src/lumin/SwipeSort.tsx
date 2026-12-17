@@ -555,13 +555,13 @@ export function SwipeSort() {
 
           <div className="lx-sort-actions">
             <button className="lx-round rc-round drop" onClick={() => decide(false)} aria-label={tr('lx.notToday')}>
-              <span>✕</span><small>{tr('lx.notToday')}</small>
+              <span><Icon name="x" size={26} /></span><small>{tr('lx.notToday')}</small>
             </button>
             <button className="lx-round rc-round later" onClick={later} aria-label={tr('lx.sort.later')}>
-              <span>↷</span><small>{tr('lx.sort.later')}</small>
+              <span><Icon name="clock" size={20} /></span><small>{tr('lx.sort.later')}</small>
             </button>
             <button className="lx-round rc-round big keep" onClick={() => decide(true)} aria-label={tr('lx.keep')}>
-              <span>♥</span><small>{tr('lx.keep')}</small>
+              <span><Icon name="heart" size={28} /></span><small>{tr('lx.keep')}</small>
             </button>
           </div>
         </div>
@@ -667,25 +667,35 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
       document.body,
     );
   }
+  // Cadrul ales mare sus, toată seria pe o bandă jos (raportat cu video: în grila pe două coloane
+  // pozele erau mici, iar cele pe lat stăteau în cadre negre). Glisarea pe poza mare trece la vecin.
+  const at = Math.max(0, list.findIndex(p => p.id === chosen));
+  const cur = list[at];
+  const move = (d: number) => { const n = list[(at + d + list.length) % list.length]; if (n) setChosen(n.id); };
   return createPortal(
     <div ref={layerRef} className="lx lx-compare lx-series-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
       <header className="lx-sort-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <b>{tr('lx.sort.pickTitle')}</b>
-        <span className="rc-count">{list.length}</span>
+        <span className="rc-count">{list.length ? `${at + 1} / ${list.length}` : ''}</span>
       </header>
-      <div className="lx-series-grid">
-        {list.map(p => (
-          <div key={p.id} className="lx-series-wrap">
-            <button className={p.id === chosen ? 'lx-series-cell on' : 'lx-series-cell'} onClick={() => setChosen(p.id)}
-              aria-pressed={p.id === chosen}>
-              <Thumb id={p.id} lqip={p.lqip} edits={p.edits} full className="lx-series-img" />
-              {p.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
-              {p.id === chosen && <span className="lx-series-check" aria-hidden="true">✓</span>}
-            </button>
-            <button type="button" className="lx-series-zoom" aria-label={tr('lx.sort.pickBig')}
-              onClick={() => setBig(list.indexOf(p))}>⤢</button>
-          </div>
+      {cur && (
+        <div className="lx-series-stage"
+          onPointerDown={e => { startX.current = e.clientX; }}
+          onPointerUp={e => { if (startX.current !== null) { const dx = e.clientX - startX.current; if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1); } startX.current = null; }}>
+          <Thumb key={cur.id} id={cur.id} lqip={cur.lqip} edits={cur.edits} full className="lx-series-stage-img" />
+          {cur.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
+          <button type="button" className="lx-series-zoom" aria-label={tr('lx.sort.pickBig')} onClick={() => setBig(at)}><Icon name="zoom" size={20} /></button>
+        </div>
+      )}
+      <div className="lx-series-strip" role="group" aria-label={tr('lx.sort.pickTitle')}>
+        {list.map((p, k) => (
+          <button key={p.id} type="button" className={p.id === chosen ? 'lx-series-cell on' : 'lx-series-cell'} onClick={() => setChosen(p.id)}
+            aria-pressed={p.id === chosen} aria-label={tr('lx.sort.frameN', { index: k + 1, count: list.length })}>
+            <Thumb id={p.id} lqip={p.lqip} edits={p.edits} className="lx-series-img" />
+            {p.id === aiPick && <span className="lx-series-star" aria-hidden="true">★</span>}
+            {p.id === chosen && <span className="lx-series-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
+          </button>
         ))}
       </div>
       <p className="lx-hint">{tr('lx.sort.pickHint')}</p>
