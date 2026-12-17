@@ -1481,3 +1481,6 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 /* Finalul sortării sub bara de sus, nu deasupra ei (raportat cu captură: X și „Înapoi” ajungeau jos,
    peste butoanele telefonului, iar textul de final urca sub bara de stare). */
 .rc .lx-sort .lx-sort-done { order: 3; }
+/* Cadrele seriilor din zi, destul de mari ca să vezi diferența (raportat: prea mici). */
+.lx-series-list .lx-series-frame { width: 76px; height: 100px; border-radius: 12px; }
+.lx-series-list .lx-series-frame.best { width: 76px; }

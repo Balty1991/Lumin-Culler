@@ -695,13 +695,15 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
         </section>
       )}
 
-      {day.series.length > 0 && (
+      {/* Doar seriile în care chiar s-a ales ceva: dacă toate cadrele sunt păstrate, „cum am ales”
+          nu are ce arăta și doar repetă pozele de sus (raportat cu video, de două ori). */}
+      {day.series.some(s => s.photos.some(p => p.status !== 'selected')) && (
         <section className="lx-section">
           <div className="lx-section-head"><h2>{tr('lx.day.seriesTitle')}</h2></div>
           {/* Nu sunt poze în plus: aceleași poze, grupate (raportat: „5 sau 6? cea păstrată e din cele 2”). */}
           <p className="lx-hint">{tr('lx.day.seriesHint')}</p>
           <div className="lx-series-list">
-            {day.series.map(s => (
+            {day.series.filter(s => s.photos.some(p => p.status !== 'selected')).map(s => (
               <button key={s.id} className="lx-series" onClick={() => useLx.getState().openViewer(s.photos.map(p => p.id), s.photos.findIndex(p => p.id === s.best.id))} aria-label={tr('lx.day.seriesOne', { count: s.photos.length })}>
                 {s.photos.slice(0, 6).map(p => (
                   // Rama spune starea REALĂ a fiecărei poze (raportat: sus 5 păstrate, aici a doua din
