@@ -1,5 +1,5 @@
 import { reasonsFor, type ReasonInput } from './reasons';
-import { DEFECT_SHARPNESS, judgedSharpness } from '../core/qualityJudge';
+import { DEFECT_SHARPNESS, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
 import { BAD_NOTES, type ContentNote } from '../core/contentNotes';
 
 /**
@@ -137,6 +137,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
       // doar sub pragul de cusur, „orizontul e strâmb” doar cu înclinarea chiar măsurată.
       .filter(f => keep || ((f.feature !== 'sharpness' || judgedSharpness(p) < DEFECT_SHARPNESS)
         && (f.feature !== 'horizonLevel' || Math.abs(p.horizonTiltDeg ?? 0) >= 3)))
+      // „Clară” nu stă lângă „prea întunecată” nici pe drumul factorilor (Muse val 15, N5): în poza
+      // întunecată, lauda de claritate cere claritatea brută, ca în reasons.ts.
+      .filter(f => !keep || f.feature !== 'sharpness' || !(p.exposure < 28 && !lowKeyWithLights(p)) || p.sharpness >= 70)
       .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
       .slice(0, 2);
     for (const f of factors) top.push({ text: tr(`lx.why${keep ? 'Up' : 'Down'}.${f.feature}`), chip: { label: '', tone: keep ? 'good' : 'bad' } });

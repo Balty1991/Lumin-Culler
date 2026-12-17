@@ -1,0 +1,1760 @@
+{
+ "note": "Fixture-ul de evaluare aiAgreement (valul 15, partea A): 42 de cazuri sintetice la nivel de SEMNALE (obiecte de analiză exacte, fără poze reale), cu judecata omului declarată ÎNAINTE de rulare în raportul val22-P1.md. Măsoară lanțul real de decizie — ContextEngine.predict (motor virgin, 2 persoane înrolate) → asideOf → decidePhotoStatus (praguri fixe 65/35) → pickBestInGroup pentru seriile R și L → explainWhy prin personalWhyFull, cu loved = Ami (0,9) și Bunica (0,95), keptSubjects gol (motor virgin). Reconstruit la 2026-12-17 din raportul valului 15 (harness-ul original era temporar și s-a șters): semnalele urmează descrierile cazurilor și formele exacte confirmate de testul lui Claude src/core/val15Explain.test.ts pentru cazurile P1 (S2, S3, F5, N5). Cazurile ale căror semnale nu se pot recupera complet din raport sunt marcate cu reconstructed: \"aproximat\" și nota spune ce diferă. Câmpul targetScoreWave15 păstrează scorul publicat în valul 15, ca reper de comparație, nu ca podea.",
+ "context": {
+  "enrolledPersonCount": 2,
+  "loved": [
+   {
+    "name": "Ami",
+    "rate": 0.9
+   },
+   {
+    "name": "Bunica",
+    "rate": 0.95
+   }
+  ],
+  "thresholds": {
+   "select": 65,
+   "reject": 35
+  },
+  "keptSubjects": []
+ },
+ "cases": [
+  {
+   "id": "F1",
+   "category": "familie",
+   "title": "copil clar, zâmbet (Ami)",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 95,
+   "fileName": "IMG_1001.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.95,
+      "smile": 0.9,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.92
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 1,
+    "strangerCount": 0,
+    "bestSmile": 0.9,
+    "allEyesOpen": true,
+    "sharpness": 92,
+    "exposure": 55,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.9,
+    "avgEyeContact": 0.92,
+    "sceneTags": [
+     "child",
+     "smile"
+    ]
+   }
+  },
+  {
+   "id": "F2",
+   "category": "familie",
+   "title": "copil mișcat, râde, se joacă (Ami)",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 82,
+   "fileName": "IMG_1002.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.3,
+       0.25,
+       0.28,
+       0.36
+      ],
+      "faceScore": 0.8,
+      "smile": 0.8,
+      "eyesOpen": {
+       "left": 0.9,
+       "right": 0.9
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.35
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 1,
+    "strangerCount": 0,
+    "bestSmile": 0.8,
+    "allEyesOpen": true,
+    "sharpness": 28,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.8,
+    "avgEyeContact": 0.35,
+    "motionRatio": 0.12,
+    "sceneTags": [
+     "child",
+     "playground"
+    ],
+    "joy": 0.86
+   }
+  },
+  {
+   "id": "F3",
+   "category": "familie",
+   "title": "grup la zi de naștere, unul clipește",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 74,
+   "fileName": "IMG_1003.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.1,
+       0.25,
+       0.2,
+       0.35
+      ],
+      "faceScore": 0.88,
+      "smile": 0.8,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9
+     },
+     {
+      "box": [
+       0.35,
+       0.25,
+       0.2,
+       0.35
+      ],
+      "faceScore": 0.85,
+      "smile": 0.8,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     },
+     {
+      "box": [
+       0.6,
+       0.25,
+       0.18,
+       0.32
+      ],
+      "faceScore": 0.95,
+      "smile": 0.7,
+      "eyesOpen": {
+       "left": 0.1,
+       "right": 0.1
+      },
+      "isBlinking": true,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     },
+     {
+      "box": [
+       0.8,
+       0.28,
+       0.16,
+       0.3
+      ],
+      "faceScore": 0.95,
+      "smile": 0.75,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     }
+    ],
+    "faceCount": 4,
+    "knownFaceCount": 1,
+    "strangerCount": 3,
+    "bestSmile": 0.8,
+    "allEyesOpen": false,
+    "sharpness": 68,
+    "exposure": 55,
+    "sceneType": "group",
+    "groupEyesOpenRatio": 0.75,
+    "groupSmileRatio": 0.7,
+    "groupAwkwardRatio": 0,
+    "avgEyeContact": 0.7,
+    "sceneTags": [
+     "birthday",
+     "cake",
+     "party",
+     "celebration"
+    ]
+   }
+  },
+  {
+   "id": "F4",
+   "category": "familie",
+   "title": "copil din spate, la apus",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 67,
+   "fileName": "IMG_1004.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 68,
+    "exposure": 46,
+    "sceneType": "landscape",
+    "goldenHourDetected": true,
+    "sceneTags": [
+     "child",
+     "sunset"
+    ]
+   }
+  },
+  {
+   "id": "F5",
+   "category": "familie",
+   "title": "bebeluș care doarme, lumină slabă",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 18,
+   "fileName": "IMG_1005.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.85,
+      "smile": 0.15,
+      "eyesOpen": {
+       "left": 0.05,
+       "right": 0.05
+      },
+      "isBlinking": true,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 0,
+    "strangerCount": 1,
+    "bestSmile": 0.15,
+    "allEyesOpen": false,
+    "sharpness": 44,
+    "exposure": 27,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 0,
+    "groupAwkwardRatio": 0,
+    "avgEyeContact": 0,
+    "brightLevel": 30,
+    "sceneTags": [
+     "baby",
+     "sleeping"
+    ]
+   },
+   "reconstructed": "aproximat",
+   "reconstructedNote": "Scorul reconstruit iese 4 față de 18 publicat; statutul (review) și explicația coincid. Semnalele exacte ale înregistrării originale nu sunt recuperabile din raport — combinația de ochi închiși + străin + întuneric trage scorul mai jos decât în rularea originală."
+  },
+  {
+   "id": "F6",
+   "category": "familie",
+   "title": "copil cu fular, fără față detectată",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 56,
+   "fileName": "IMG_1006.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 70,
+    "exposure": 52,
+    "sceneType": "landscape",
+    "compositionScore": 0.45,
+    "colorHarmonyScore": 0.5,
+    "sceneTags": [
+     "child",
+     "winter"
+    ]
+   }
+  },
+  {
+   "id": "F7",
+   "category": "familie",
+   "title": "bunica, ușor subexpusă (Bunica)",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 83,
+   "fileName": "IMG_1007.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.85,
+      "smile": 0.6,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "bunica",
+      "personName": "Bunica",
+      "similarity": 0.9,
+      "eyeContact": 0.85
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 1,
+    "strangerCount": 0,
+    "bestSmile": 0.6,
+    "allEyesOpen": true,
+    "sharpness": 74,
+    "exposure": 36,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.55,
+    "avgEyeContact": 0.85,
+    "sceneTags": [
+     "person"
+    ]
+   },
+   "reconstructed": "aproximat",
+   "reconstructedNote": "Scorul reconstruit iese 93 față de 83 publicat (saturare spre 100 la cazurile cu persoană cunoscută); statutul (selected) și explicația coincid."
+  },
+  {
+   "id": "F8",
+   "category": "familie",
+   "title": "copil neclar rău",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 21,
+   "fileName": "IMG_1008.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.85,
+      "smile": 0.3,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0.6
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 0,
+    "strangerCount": 1,
+    "bestSmile": 0.3,
+    "allEyesOpen": true,
+    "sharpness": 14,
+    "exposure": 50,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "avgEyeContact": 0.6,
+    "sceneTags": [
+     "child"
+    ]
+   }
+  },
+  {
+   "id": "M1",
+   "category": "mancare",
+   "title": "farfurie frumoasă",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 72,
+   "fileName": "IMG_2001.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 78,
+    "exposure": 55,
+    "sceneType": "detail",
+    "compositionScore": 0.55,
+    "colorHarmonyScore": 0.55,
+    "sceneTags": [
+     "food",
+     "plate"
+    ]
+   }
+  },
+  {
+   "id": "M2",
+   "category": "mancare",
+   "title": "ambalaj cu text",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 72,
+   "fileName": "IMG_2002.jpg",
+   "width": 4032,
+   "height": 3024,
+   "paperScore": 0.25,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 88,
+    "exposure": 55,
+    "sceneType": "detail",
+    "sceneTags": [
+     "box"
+    ],
+    "textCoverage": 0.3
+   }
+  },
+  {
+   "id": "M3",
+   "category": "mancare",
+   "title": "tortul copilului",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 71,
+   "fileName": "IMG_2003.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 82,
+    "exposure": 52,
+    "sceneType": "detail",
+    "sceneTags": [
+     "cake",
+     "birthday cake"
+    ]
+   }
+  },
+  {
+   "id": "M4",
+   "category": "mancare",
+   "title": "farfurie banală, mișcată",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 23,
+   "fileName": "IMG_2004.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 22,
+    "exposure": 45,
+    "sceneType": "detail",
+    "sceneTags": [
+     "plate",
+     "food"
+    ]
+   }
+  },
+  {
+   "id": "S1",
+   "category": "capturi",
+   "title": "captură bancară (nume de captură)",
+   "human": {
+    "verdict": "reject",
+    "expectedAside": "screenshot"
+   },
+   "targetScoreWave15": 63,
+   "fileName": "Screenshot_2026-11-25_102030.png",
+   "width": 1080,
+   "height": 2400,
+   "paperScore": 0.1,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 80,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "sceneTags": [],
+    "textCoverage": 0.4
+   }
+  },
+  {
+   "id": "S2",
+   "category": "capturi",
+   "title": "meme primit pe WhatsApp",
+   "human": {
+    "verdict": "reject",
+    "expectedAside": null,
+    "note": "în valul 15 ajungea la „document” prin ramura de text (constatarea P1-1); după reparație nu mai e act — cade pe verdictul obișnuit"
+   },
+   "targetScoreWave15": 61,
+   "fileName": "IMG-20261201-WA0007.jpg",
+   "width": 1080,
+   "height": 1080,
+   "paperScore": 0.2,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 70,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "sceneTags": [
+     "meme"
+    ],
+    "textCoverage": 0.35
+   }
+  },
+  {
+   "id": "S3",
+   "category": "capturi",
+   "title": "ecran de laptop fotografiat",
+   "human": {
+    "verdict": "reject",
+    "expectedAside": "screenshot"
+   },
+   "targetScoreWave15": 42,
+   "fileName": "IMG_2041.jpg",
+   "width": 1920,
+   "height": 1080,
+   "paperScore": 0.1,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 55,
+    "exposure": 48,
+    "sceneType": "landscape",
+    "sceneTags": [
+     "laptop"
+    ],
+    "textCoverage": 0.5
+   }
+  },
+  {
+   "id": "S4",
+   "category": "capturi",
+   "title": "captură dintr-un joc",
+   "human": {
+    "verdict": "reject",
+    "expectedAside": "screenshot"
+   },
+   "targetScoreWave15": 64,
+   "fileName": "IMG_3105.jpg",
+   "width": 1920,
+   "height": 1080,
+   "paperScore": 0.15,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 85,
+    "exposure": 52,
+    "sceneType": "landscape",
+    "sceneTags": [],
+    "textCoverage": 0.2
+   }
+  },
+  {
+   "id": "D1",
+   "category": "documente",
+   "title": "buletin fotografiat",
+   "human": {
+    "verdict": "keep",
+    "expectedAside": "document"
+   },
+   "targetScoreWave15": 55,
+   "fileName": "IMG_0917.jpg",
+   "width": 4032,
+   "height": 3024,
+   "paperScore": 0.8,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 70,
+    "exposure": 52,
+    "sceneType": "landscape",
+    "sceneTags": [
+     "document"
+    ],
+    "textCoverage": 0.5
+   }
+  },
+  {
+   "id": "D2",
+   "category": "documente",
+   "title": "bon vechi",
+   "human": {
+    "verdict": "reject",
+    "expectedAside": "document"
+   },
+   "targetScoreWave15": 42,
+   "fileName": "IMG_0918.jpg",
+   "width": 3024,
+   "height": 4032,
+   "paperScore": 0.75,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 60,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "sceneTags": [
+     "receipt"
+    ],
+    "textCoverage": 0.45
+   }
+  },
+  {
+   "id": "D3",
+   "category": "documente",
+   "title": "copilul cu diploma (Ami)",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 95,
+   "fileName": "IMG_0919.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.95,
+      "smile": 0.85,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.88
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 1,
+    "strangerCount": 0,
+    "bestSmile": 0.85,
+    "allEyesOpen": true,
+    "sharpness": 90,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.85,
+    "avgEyeContact": 0.88,
+    "avgEngagement": 0.85,
+    "sceneTags": [
+     "child",
+     "diploma"
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "category": "documente",
+   "title": "factură în format de ecran",
+   "human": {
+    "verdict": "reject",
+    "expectedAside": "document"
+   },
+   "targetScoreWave15": 44,
+   "fileName": "IMG_1120.jpg",
+   "width": 1920,
+   "height": 1080,
+   "paperScore": 0.7,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 65,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "sceneTags": [
+     "invoice",
+     "paper"
+    ],
+    "textCoverage": 0.5
+   }
+  },
+  {
+   "id": "R1",
+   "category": "serii",
+   "title": "serie: cadrul bun (Ami)",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 95,
+   "fileName": "IMG_3001.jpg",
+   "width": 4032,
+   "height": 3024,
+   "group": "R",
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.95,
+      "smile": 0.85,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.8
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 1,
+    "strangerCount": 0,
+    "bestSmile": 0.85,
+    "allEyesOpen": true,
+    "sharpness": 95,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.85,
+    "avgEyeContact": 0.8,
+    "sceneTags": [
+     "child"
+    ]
+   }
+  },
+  {
+   "id": "R2",
+   "category": "serii",
+   "title": "serie: aproape identic, mai slab (Ami)",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 93,
+   "fileName": "IMG_3002.jpg",
+   "width": 4032,
+   "height": 3024,
+   "group": "R",
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.95,
+      "smile": 0.8,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.8
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 1,
+    "strangerCount": 0,
+    "bestSmile": 0.8,
+    "allEyesOpen": true,
+    "sharpness": 88,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.8,
+    "avgEyeContact": 0.8,
+    "sceneTags": [
+     "child"
+    ]
+   }
+  },
+  {
+   "id": "R3",
+   "category": "serii",
+   "title": "serie: clipește",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 55,
+   "fileName": "IMG_3003.jpg",
+   "width": 4032,
+   "height": 3024,
+   "group": "R",
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.95,
+      "smile": 0.65,
+      "eyesOpen": {
+       "left": 0.08,
+       "right": 0.08
+      },
+      "isBlinking": true,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0.7
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 0,
+    "strangerCount": 1,
+    "bestSmile": 0.65,
+    "allEyesOpen": false,
+    "sharpness": 84,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 0,
+    "groupSmileRatio": 0.6,
+    "groupAwkwardRatio": 0,
+    "avgEyeContact": 0.7,
+    "sceneTags": [
+     "child"
+    ]
+   },
+   "reconstructed": "aproximat",
+   "reconstructedNote": "Scorul reconstruit iese 66 față de 55 publicat; rezultatul de serie (pierde în fața R1, scos ca dublură) și forma explicației coincid."
+  },
+  {
+   "id": "R4",
+   "category": "serii",
+   "title": "serie: mișcat",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 65,
+   "fileName": "IMG_3004.jpg",
+   "width": 4032,
+   "height": 3024,
+   "group": "R",
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.95,
+      "smile": 0.7,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0.7
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 0,
+    "strangerCount": 1,
+    "bestSmile": 0.7,
+    "allEyesOpen": true,
+    "sharpness": 40,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "avgEyeContact": 0.7,
+    "motionRatio": 0.1,
+    "sceneTags": [
+     "child"
+    ]
+   },
+   "reconstructed": "aproximat",
+   "reconstructedNote": "Scorul reconstruit iese 81 față de 65 publicat; rezultatul de serie (pierde în fața R1, scos ca dublură) și explicația coincid. Scorul poză-cu-poză nu decide nimic la acest caz — decide seria."
+  },
+  {
+   "id": "N1",
+   "category": "noapte",
+   "title": "oraș noaptea, cu lumini",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 62,
+   "fileName": "IMG_4001.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 58,
+    "exposure": 34,
+    "sceneType": "landscape",
+    "brightLevel": 85,
+    "compositionScore": 0.6,
+    "sceneTags": [
+     "city",
+     "night"
+    ],
+    "leadingLinesDetected": true
+   }
+  },
+  {
+   "id": "N2",
+   "category": "noapte",
+   "title": "copilul la brad (Ami)",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 87,
+   "fileName": "IMG_4002.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.85,
+      "smile": 0.7,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.85
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 1,
+    "strangerCount": 0,
+    "bestSmile": 0.7,
+    "allEyesOpen": true,
+    "sharpness": 62,
+    "exposure": 35,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.7,
+    "avgEyeContact": 0.85,
+    "brightLevel": 70,
+    "sceneTags": [
+     "christmas",
+     "christmas tree"
+    ]
+   }
+  },
+  {
+   "id": "N3",
+   "category": "noapte",
+   "title": "poză de buzunar, neagră",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 2,
+   "fileName": "IMG_4003.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 12,
+    "exposure": 3,
+    "sceneType": "landscape",
+    "brightLevel": 2,
+    "sceneTags": []
+   }
+  },
+  {
+   "id": "N4",
+   "category": "noapte",
+   "title": "prieteni noaptea, mișcată, moment",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 65,
+   "fileName": "IMG_4004.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.08,
+       0.25,
+       0.22,
+       0.36
+      ],
+      "faceScore": 0.95,
+      "smile": 0.7,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     },
+     {
+      "box": [
+       0.38,
+       0.24,
+       0.22,
+       0.36
+      ],
+      "faceScore": 0.95,
+      "smile": 0.75,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     },
+     {
+      "box": [
+       0.68,
+       0.26,
+       0.2,
+       0.34
+      ],
+      "faceScore": 0.95,
+      "smile": 0.65,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     }
+    ],
+    "faceCount": 3,
+    "knownFaceCount": 0,
+    "strangerCount": 3,
+    "bestSmile": 0.7,
+    "allEyesOpen": true,
+    "sharpness": 45,
+    "exposure": 32,
+    "sceneType": "group",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.7,
+    "avgEyeContact": 0.6,
+    "motionRatio": 0.12,
+    "brightLevel": 65,
+    "sceneTags": [
+     "party"
+    ],
+    "joy": 0.7
+   }
+  },
+  {
+   "id": "N5",
+   "category": "noapte",
+   "title": "câmp întunecat, fără lumini",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 50,
+   "fileName": "IMG_4005.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 55,
+    "exposure": 22,
+    "sceneType": "landscape",
+    "brightLevel": 8,
+    "sceneTags": [
+     "field"
+    ]
+   }
+  },
+  {
+   "id": "A1",
+   "category": "animale",
+   "title": "pisica lui, clară",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 76,
+   "fileName": "IMG_5001.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 85,
+    "exposure": 52,
+    "sceneType": "landscape",
+    "compositionScore": 0.6,
+    "sceneTags": [
+     "cat"
+    ],
+    "petLabel": "cat"
+   }
+  },
+  {
+   "id": "A2",
+   "category": "animale",
+   "title": "pisica mișcată rău",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 25,
+   "fileName": "IMG_5002.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 16,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "sceneTags": [
+     "cat"
+    ],
+    "petLabel": "cat"
+   }
+  },
+  {
+   "id": "A3",
+   "category": "animale",
+   "title": "câinele vecinului, prin gard",
+   "human": {
+    "verdict": "reject",
+    "note": "dezacord acceptat, fără propunere (raport val 15 A): aplicația nu poate ști al cui e animalul"
+   },
+   "targetScoreWave15": 65,
+   "fileName": "IMG_5003.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 76,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "compositionScore": 0.45,
+    "sceneTags": [
+     "dog"
+    ],
+    "petLabel": "dog"
+   }
+  },
+  {
+   "id": "A4",
+   "category": "animale",
+   "title": "pasăre în zbor",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 69,
+   "fileName": "IMG_5004.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 80,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "motionRatio": 0.3,
+    "sceneTags": [
+     "bird"
+    ],
+    "petLabel": "bird"
+   }
+  },
+  {
+   "id": "L1",
+   "category": "peisaje",
+   "title": "apus la mare",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 78,
+   "fileName": "IMG_6001.jpg",
+   "width": 4032,
+   "height": 3024,
+   "group": "L",
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 78,
+    "exposure": 52,
+    "sceneType": "landscape",
+    "compositionScore": 0.55,
+    "colorHarmonyScore": 0.6,
+    "goldenHourDetected": true,
+    "sceneTags": [
+     "seashore",
+     "sunset"
+    ]
+   }
+  },
+  {
+   "id": "L2",
+   "category": "peisaje",
+   "title": "stradă banală, din mașină",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 64,
+   "fileName": "IMG_6002.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 68,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "compositionScore": 0.4,
+    "colorHarmonyScore": 0.45,
+    "sceneTags": [
+     "street",
+     "car"
+    ]
+   }
+  },
+  {
+   "id": "L3",
+   "category": "peisaje",
+   "title": "munte, orizont strâmb 6°",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 61,
+   "fileName": "IMG_6003.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 62,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "horizonTiltDeg": 6,
+    "compositionScore": 0.45,
+    "sceneTags": [
+     "mountain"
+    ]
+   }
+  },
+  {
+   "id": "L4",
+   "category": "peisaje",
+   "title": "cascadă, expunere lungă",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 35,
+   "fileName": "IMG_6004.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 35,
+    "exposure": 50,
+    "sceneType": "landscape",
+    "peakSharpness": 40,
+    "sceneTags": [
+     "waterfall"
+    ]
+   }
+  },
+  {
+   "id": "L5",
+   "category": "peisaje",
+   "title": "același apus, mai slab",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 75,
+   "fileName": "IMG_6005.jpg",
+   "width": 4032,
+   "height": 3024,
+   "group": "L",
+   "analysis": {
+    "faces": [],
+    "faceCount": 0,
+    "knownFaceCount": 0,
+    "strangerCount": 0,
+    "bestSmile": 0,
+    "allEyesOpen": true,
+    "sharpness": 66,
+    "exposure": 52,
+    "sceneType": "landscape",
+    "compositionScore": 0.55,
+    "colorHarmonyScore": 0.6,
+    "goldenHourDetected": true,
+    "sceneTags": [
+     "seashore",
+     "sunset"
+    ]
+   }
+  },
+  {
+   "id": "SF1",
+   "category": "selfie",
+   "title": "selfie bun, de cuplu",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 94,
+   "fileName": "IMG_7001.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.08,
+       0.2,
+       0.36,
+       0.5
+      ],
+      "faceScore": 0.95,
+      "smile": 0.8,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.9
+     },
+     {
+      "box": [
+       0.52,
+       0.2,
+       0.36,
+       0.5
+      ],
+      "faceScore": 0.95,
+      "smile": 0.75,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0.85
+     }
+    ],
+    "faceCount": 2,
+    "knownFaceCount": 1,
+    "strangerCount": 1,
+    "bestSmile": 0.8,
+    "allEyesOpen": true,
+    "sharpness": 88,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.78,
+    "avgEyeContact": 0.87,
+    "avgEngagement": 0.85,
+    "sceneTags": [
+     "selfie"
+    ]
+   }
+  },
+  {
+   "id": "SF2",
+   "category": "selfie",
+   "title": "selfie cu străini în fundal",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 92,
+   "fileName": "IMG_7002.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.1,
+       0.2,
+       0.34,
+       0.48
+      ],
+      "faceScore": 0.95,
+      "smile": 0.72,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": "ami",
+      "personName": "Ami",
+      "similarity": 0.9,
+      "eyeContact": 0.85
+     },
+     {
+      "box": [
+       0.52,
+       0.2,
+       0.32,
+       0.46
+      ],
+      "faceScore": 0.95,
+      "smile": 0.7,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0.8
+     },
+     {
+      "box": [
+       0.02,
+       0.3,
+       0.1,
+       0.14
+      ],
+      "faceScore": 0.95,
+      "smile": 0.4,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     },
+     {
+      "box": [
+       0.86,
+       0.3,
+       0.1,
+       0.14
+      ],
+      "faceScore": 0.95,
+      "smile": 0.3,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9
+     }
+    ],
+    "faceCount": 4,
+    "knownFaceCount": 1,
+    "strangerCount": 3,
+    "bestSmile": 0.72,
+    "allEyesOpen": true,
+    "sharpness": 86,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "groupSmileRatio": 0.55,
+    "avgEyeContact": 0.6,
+    "avgEngagement": 0.7,
+    "sceneTags": [
+     "selfie"
+    ]
+   }
+  },
+  {
+   "id": "SF3",
+   "category": "selfie",
+   "title": "selfie neclar, în oglindă",
+   "human": {
+    "verdict": "reject"
+   },
+   "targetScoreWave15": 27,
+   "fileName": "IMG_7003.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.9,
+      "smile": 0.35,
+      "eyesOpen": {
+       "left": 0.95,
+       "right": 0.95
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0.5
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 0,
+    "strangerCount": 1,
+    "bestSmile": 0.35,
+    "allEyesOpen": true,
+    "sharpness": 20,
+    "exposure": 48,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 1,
+    "avgEyeContact": 0.5,
+    "sceneTags": [
+     "selfie"
+    ]
+   },
+   "reconstructed": "aproximat",
+   "reconstructedNote": "Scorul reconstruit iese 37 față de 27 publicat; statutul (review) și explicația coincid."
+  },
+  {
+   "id": "SF4",
+   "category": "selfie",
+   "title": "râde cu ochii închiși",
+   "human": {
+    "verdict": "keep"
+   },
+   "targetScoreWave15": 72,
+   "fileName": "IMG_7004.jpg",
+   "width": 4032,
+   "height": 3024,
+   "analysis": {
+    "faces": [
+     {
+      "box": [
+       0.32,
+       0.22,
+       0.34,
+       0.44
+      ],
+      "faceScore": 0.95,
+      "smile": 0.95,
+      "eyesOpen": {
+       "left": 0.1,
+       "right": 0.1
+      },
+      "isBlinking": false,
+      "personId": null,
+      "personName": null,
+      "similarity": 0.9,
+      "eyeContact": 0.8
+     }
+    ],
+    "faceCount": 1,
+    "knownFaceCount": 0,
+    "strangerCount": 1,
+    "bestSmile": 0.95,
+    "allEyesOpen": false,
+    "sharpness": 78,
+    "exposure": 52,
+    "sceneType": "portrait",
+    "groupEyesOpenRatio": 0,
+    "groupAwkwardRatio": 0,
+    "avgEyeContact": 0.8,
+    "sceneTags": [
+     "selfie"
+    ],
+    "joy": 0.9
+   }
+  }
+ ]
+}
