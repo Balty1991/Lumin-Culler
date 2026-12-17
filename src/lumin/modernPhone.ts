@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useStore } from '../state/store';
+import { importBusy, useStore } from '../state/store';
 import { LOCALES, t, type Locale } from '../i18n';
 import { checkForUpdate, clearSharedFiles, nativeMark, pendingSharePaths, completeUpdate, onShared, setSystemAppLocale, startUpdate, systemAppLocale, takeSharedFiles } from '../core/device';
 import { useLx } from './lxStore';
@@ -30,6 +30,12 @@ async function importShared(runImport: RunImport): Promise<void> {
   useLx.getState().setGalleryView('wall');
   // Build-ul de test: căile, înainte ca fișierele primite să fie șterse (autotestul nativ).
   const selfTestPaths = devUnlimitedAvailable ? [...pendingSharePaths()] : [];
+  // Un import în curs (citirea galeriei) refuza tăcut pozele primite, iar ele se ștergeau apoi din
+  // cache fără să fi intrat (Muse val 15, C-10). Așteaptă să se elibereze; dacă nu se eliberează,
+  // fișierele rămân și omul e anunțat.
+  const deadline = Date.now() + 10 * 60_000;
+  while (importBusy() && Date.now() < deadline) await new Promise(r => setTimeout(r, 500));
+  if (importBusy()) { useStore.getState().setNotice(t(locale, 'lx.share.later')); return; }
   await runImport(files);
   // Testul de pornire din CI (scripts/smoke-start.sh) caută aceste rânduri în logcat.
   if (selfTestPaths.length) await (await import('./nativeSelfTest')).runNativeSelfTest(selfTestPaths, files).catch(e => nativeMark(`selftest error crash: ${String(e)}`));
