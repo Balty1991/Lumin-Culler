@@ -57,6 +57,9 @@ export interface GroupCandidate {
 
 /** Cat ramane din claritatea globala cand subiectul insusi e confirmat neclar — vezi fixedScore. */
 /** 0,55 (W2-6, valul 6 Muse): la 0,6 cadrul cu subiectul neclar câștiga egalitatea măsurată în F8. */
+/** Pragul de „nemișcat măsurat” al lui cameraShake (sub 0,20 e mișcat, 0,20–0,26 zonă gri). */
+const STILL_MOTION_RATIO = 0.26;
+const MOVED_MOTION_RATIO = 0.2;
 const SUBJECT_BLUR_DISCOUNT = 0.55;
 
 /**
@@ -97,7 +100,7 @@ function eyesRatio(c: GroupCandidate): number {
   return c.allEyesOpen ? 1 : 0;
 }
 
-function fixedScore(c: GroupCandidate): number {
+function fixedScore(c: GroupCandidate, rivalMoved = false): number {
   const eyes = eyesRatio(c);
   // Contra-lumină (val 9, C1): cu scena luminoasă (brightLevel ≥ 60), fața întunecată e alegere, nu
   // defect — deficitul sub 50 contează pe jumătate. Excesul peste 50 rămâne întreg.
@@ -137,8 +140,14 @@ function fixedScore(c: GroupCandidate): number {
   });
   // Subexpus (W2-2): judecata de claritate corectează după întuneric (bine pentru verdict), dar
   // între două cadre din aceeași rafală umfla cadrul întunecat — comparația o plafonează la ×1,25 din brut.
-  // Doar fără măsurătoarea de mișcare: cu motionRatio, judecata știe care cadru e chiar mișcat (noaptea).
-  const compared = c.exposure < 40 && c.motionRatio === undefined ? Math.min(judged, c.sharpness * 1.25) : judged;
+  // Plafonul se ridică doar pentru cadrul MĂSURAT nemișcat (motionRatio ≥ 0,26) într-o noapte cu
+  // lumini (brightLevel ≥ 60): acolo întunericul e al scenei, iar corecția e cea validată pe poze reale.
+  // Prezența singură a lui motionRatio nu certifică nimic (Muse val 10 C, forma f: FN-D1/D2 = F7).
+  // La fel când în serie există un cadru MĂSURAT mișcat (< 0,20): atunci întunecatul nemișcat e
+  // chiar alternativa clară, iar plafonul l-ar coborî sub cadrul mișcat.
+  const measuredStill = (c.motionRatio ?? 0) >= STILL_MOTION_RATIO;
+  const liftCap = measuredStill && ((c.brightLevel ?? 0) >= 60 || rivalMoved);
+  const compared = c.exposure < 40 && !liftCap ? Math.min(judged, c.sharpness * 1.25) : judged;
   const clarity = (compared / 100) * (c.subjectInFocus === false ? SUBJECT_BLUR_DISCOUNT : 1);
   // Proporțional (W2-3): câți clipesc contează, nu doar dacă clipește cineva.
   const blink = c.faceCount > 0 ? BLINK_PENALTY * (1 - eyes) : 0;
@@ -170,8 +179,8 @@ function fixedScore(c: GroupCandidate): number {
  * tale n-au niciun cuvant de spus. `learnedWeight` creste de la 0 la 1 pe
  * masura ce motorul chiar are ce spune — vezi ContextEngine.learnedWeight().
  */
-function groupScore(c: GroupCandidate, learnedWeight: number): number {
-  const fixed = fixedScore(c);
+function groupScore(c: GroupCandidate, learnedWeight: number, rivalMoved = false): number {
+  const fixed = fixedScore(c, rivalMoved);
   const blended = c.aiScore === undefined || learnedWeight <= 0
     ? fixed
     : (() => {
@@ -196,7 +205,8 @@ export function pickBestInGroup(candidates: GroupCandidate[], learnedWeight = 0)
   if (!candidates.length) throw new Error('pickBestInGroup: grup gol');
   // Prezența (W2-4): o persoană în plus față de cadrul cel mai sărac valorează ceva.
   const minFaces = Math.min(...candidates.map(c => c.faceCount));
-  const score = (c: GroupCandidate) => groupScore(c, learnedWeight) + Math.min(PRESENCE_CAP, PRESENCE_BONUS * Math.max(0, c.faceCount - minFaces));
+  const movedIn = (c: GroupCandidate) => c.motionRatio !== undefined && c.motionRatio < MOVED_MOTION_RATIO;
+  const score = (c: GroupCandidate) => groupScore(c, learnedWeight, candidates.some(o => o !== c && movedIn(o))) + Math.min(PRESENCE_CAP, PRESENCE_BONUS * Math.max(0, c.faceCount - minFaces));
   let best = candidates[0];
   let bestScore = score(best);
   for (let i = 1; i < candidates.length; i++) {
