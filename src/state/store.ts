@@ -1435,11 +1435,14 @@ async function applyBulkStatusChanges(
   byUser = false
 ): Promise<{ quotaError: boolean }> {
   let quotaError = false;
-  await Promise.all(changes.map(async c => {
-    await db.photos.update(c.id, byUser ? { status: c.status, aiDecided: false } : { status: c.status });
-    const res = await syncOriginal(c.id, c.status);
-    if (res.quotaError) quotaError = true;
-  }));
+  for (const part of slices(changes, MOMENT_SLICE)) {
+    await Promise.all(part.map(async c => {
+      await db.photos.update(c.id, byUser ? { status: c.status, aiDecided: false } : { status: c.status });
+      const res = await syncOriginal(c.id, c.status);
+      if (res.quotaError) quotaError = true;
+    }));
+    if (changes.length > MOMENT_SLICE) await yieldToUi();
+  }
   for (const c of changes) {
     const decision = trainDecision(c.status);
     if (decision !== null) await train(c.id, decision);
@@ -4331,7 +4334,11 @@ export const useStore = create<AppState>((set, get) => ({
     const recs = await db.photos.bulkGet(ids);
     const down = recs.filter((r): r is PhotoRecord => !!r && r.status !== 'rejected' && r.aiDecided !== false && !r.aside).map(r => r.id);
     if (!down.length) return 0;
-    await Promise.all(down.map(async id => { await db.photos.update(id, { status: 'rejected', aiDecided: true }); await syncOriginal(id, 'rejected'); }));
+    // Pe felii (val 14): la pornire, gustul și „cele mai bune ale zilei” pot atinge mii de poze.
+    for (const part of slices(down, MOMENT_SLICE)) {
+      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'rejected', aiDecided: true }); await syncOriginal(id, 'rejected'); }));
+      if (down.length > MOMENT_SLICE) await yieldToUi();
+    }
     const set_ = new Set(down);
     set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'rejected' } : p)) }));
     return down.length;
@@ -4341,7 +4348,11 @@ export const useStore = create<AppState>((set, get) => ({
     const recs = await db.photos.bulkGet(ids);
     const up = recs.filter((r): r is PhotoRecord => !!r && r.status !== 'selected' && r.aiDecided !== false && !r.aside).map(r => r.id);
     if (!up.length) return 0;
-    await Promise.all(up.map(async id => { await db.photos.update(id, { status: 'selected', aiDecided: true }); await syncOriginal(id, 'selected'); }));
+    // Pe felii (val 14): la pornire, gustul și „cele mai bune ale zilei” pot atinge mii de poze.
+    for (const part of slices(up, MOMENT_SLICE)) {
+      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'selected', aiDecided: true }); await syncOriginal(id, 'selected'); }));
+      if (up.length > MOMENT_SLICE) await yieldToUi();
+    }
     const set_ = new Set(up);
     set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'selected' } : p)) }));
     return up.length;
