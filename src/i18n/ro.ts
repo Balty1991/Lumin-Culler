@@ -1481,6 +1481,7 @@ export const ro = {
   'store.backup.restored.withDecisions': ', {matched}/{total} decizii potrivite cu pozele curente.',
   'store.backup.restored.noDecisions': '.',
   'store.backup.restored.withSettings': ' Setările (sortare, filtrare, presetări) au fost sincronizate.',
+  'store.backup.interrupted': 'Restaurarea backup-ului de data trecută s-a întrerupt și nu s-a schimbat nimic. Poți încerca din nou din Setări.',
   'store.backup.restored.skipped': ' Atenție: {count} înregistrări din fișier erau deteriorate și n-au fost restaurate.',
   'store.backup.restoreFailed': 'Restaurare backup eșuată: {error}',
   'store.clientGallery.noSelection': 'Nicio poză selectată încă — nu ai ce include în galerie.',

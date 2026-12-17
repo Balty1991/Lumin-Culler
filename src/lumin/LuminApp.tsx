@@ -5,7 +5,7 @@ import { WorkModeOverlay } from './SampleFlow';
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { useStore } from '../state/store';
+import { takeInterruptedRestore, useStore } from '../state/store';
 import { onTodayLaunch, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, startOfDay, updateHomeWidget } from '../core/todayDigest';
 import { composeDailyAssistant, dailyAssistantCounts, localDayKey } from './dailyAssistant';
 import { onThisDay } from './momentAlbums';
@@ -310,6 +310,7 @@ export function LuminApp() {
     void boot().finally(() => {
       markReaderStartedIfLegacy();
       setBooted(true);
+      if (takeInterruptedRestore()) useStore.getState().setNotice(t(useStore.getState().locale, 'store.backup.interrupted'));
       void offerRestoreOrBackup();
       // Munca grea de după pornire așteaptă liniștea, pe rând, nu imediat peste primul Azi: la
       // 30.000 de poze bloca primele atingeri ~34 s (Muse val 11, K1-3). Rezultatul e același.

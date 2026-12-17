@@ -546,13 +546,24 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
       const bucket = byFingerprint.get(key);
       if (bucket) bucket.push(p); else byFingerprint.set(key, [p]);
     }
+    // Scrierile grupate pe (stare, notă), nu câte un update pe decizie (Muse val 15, C-8): la
+    // 30.000 de decizii, zeci de mii de scrieri în aceeași tranzacție țineau minute fără progres.
+    const byChange = new Map<string, { status: PhotoRecord['status']; rating: number | undefined; ids: string[] }>();
     for (const d of decisions) {
       const matches = byFingerprint.get(fingerprint(d));
       if (!matches) continue;
       for (const match of matches) {
         if (match.status === d.status && (match.rating ?? 0) === (d.rating ?? 0)) continue;
-        await db.photos.update(match.id, { status: d.status, rating: d.rating });
+        const key = `${d.status}|${d.rating ?? ''}`;
+        const g = byChange.get(key) ?? { status: d.status, rating: d.rating, ids: [] };
+        g.ids.push(match.id);
+        byChange.set(key, g);
         decisionsMatched++;
+      }
+    }
+    for (const g of byChange.values()) {
+      for (let i = 0; i < g.ids.length; i += 1000) {
+        await db.photos.where(':id').anyOf(g.ids.slice(i, i + 1000)).modify({ status: g.status, rating: g.rating });
       }
     }
 

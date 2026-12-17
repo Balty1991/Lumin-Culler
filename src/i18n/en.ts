@@ -1405,6 +1405,7 @@ export const en: Record<TranslationKey, string> = {
   'store.backup.restored.withDecisions': ', {matched}/{total} decisions matched to current photos.',
   'store.backup.restored.noDecisions': '.',
   'store.backup.restored.withSettings': ' Settings (sorting, filtering, presets) were synced.',
+  'store.backup.interrupted': 'Last time, restoring the backup was interrupted and nothing was changed. You can try again from Settings.',
   'store.backup.restored.skipped': ' Note: {count} records in the file were damaged and were not restored.',
   'store.backup.restoreFailed': 'Backup restore failed: {error}',
   'store.clientGallery.noSelection': 'No photo selected yet — nothing to include in the gallery.',

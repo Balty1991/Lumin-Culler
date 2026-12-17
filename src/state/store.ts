@@ -2035,6 +2035,13 @@ export function mergeStatusGroup<P extends { id: string; status: unknown; groupI
 }
 
 /** Rulează un import chiar acum? (val 15, C-10: pozele primite prin „Trimite” așteaptă, nu se pierd.) */
+/** Setat cât rulează o restaurare de backup (val 15, C-8). */
+export const RESTORE_FLAG = 'cp.restore.inFlight';
+/** O restaurare întreruptă la pornirea trecută: true o singură dată, apoi steagul se șterge. */
+export function takeInterruptedRestore(): boolean {
+  try { const v = localStorage.getItem(RESTORE_FLAG) === '1'; if (v) localStorage.removeItem(RESTORE_FLAG); return v; } catch { return false; }
+}
+
 export function importBusy(): boolean {
   return activeCancelToken !== null;
 }
@@ -3051,7 +3058,11 @@ export const useStore = create<AppState>((set, get) => ({
       const data = await parseBackupFile(file);
       // Inventarul se calculează ÎNAINTE de restaurare: spune ce era în fișier.
       const inventoryText = backupInventoryText(locale, data, 'store.backup.inv.fileLead');
-      const result = await restoreBackup(data);
+      // Steag persistent (val 15, C-8): o restaurare omorâtă la mijloc se anulează în întregime
+      // (o singură tranzacție) — la pornirea următoare omul află asta, nu rămâne cu impresia că a mers.
+      try { localStorage.setItem(RESTORE_FLAG, '1'); } catch { /* fără stocare */ }
+      let result: Awaited<ReturnType<typeof restoreBackup>>;
+      try { result = await restoreBackup(data); } finally { try { localStorage.removeItem(RESTORE_FLAG); } catch { /* fără stocare */ } }
       const [views, persons] = await Promise.all([reloadPhotoViews(), db.persons.toArray()]);
       set({
         photos: views,

@@ -101,7 +101,8 @@ describe('restoreBackup', () => {
   // ABSOLUT NIMIC nu a fost efectiv persistat.
   it('rolls back everything (persons, contextModels, decisions) when a write fails partway through', async () => {
     await db.photos.put(makePhoto({ id: 'p1', fileName: 'IMG_0001.jpg', capturedAt: 1000, status: 'pending' }));
-    const updateSpy = vi.spyOn(db.photos, 'update').mockRejectedValue(new Error('eroare simulata la mijlocul restaurarii'));
+    // Scrierea deciziilor e grupată (val 15, C-8: where().anyOf().modify()); eroarea se simulează acolo.
+    const updateSpy = vi.spyOn(db.photos, 'where').mockImplementation(() => { throw new Error('eroare simulata la mijlocul restaurarii'); });
 
     const backup = makeBackup({
       persons: [{ id: 'a1', name: 'Ami', embeddings: [[1]], updatedAt: 1 }],
