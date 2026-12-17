@@ -1474,3 +1474,6 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 /* Muse val 17, C-4: cifra cronometrului albă pe cercul închis, pe ambele teme (pe tema luminoasă era 1,12:1). */
 .lx-ritual-ring b { position: relative; font-family: var(--mono); font-size: 12.5px; color: #fff; max-width: none; }
 .lx-ritual-ring.over b { color: rgb(255 255 255 / .7); }
+
+/* Seriile din ziua deschisă: rama spune starea reală (păstrată = verde), nu doar cadrul ales de AI. */
+.lx-series-frame.kept { border-color: var(--pick); }

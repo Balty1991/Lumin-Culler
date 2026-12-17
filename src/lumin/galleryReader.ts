@@ -1,3 +1,4 @@
+import { noteTrainingInvite, trainingInvitedThisSession } from './trainInvite';
 import { beginLibrarySession, endLibrarySession } from '../core/librarySession';
 import { jankSpan } from '../core/jankLog';
 import { crashSkippedUris } from '../core/crashGuard';
@@ -444,8 +445,9 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       // restul galeriei. Continuă singur după test (sau când omul alege să continue fără).
       // Doar când antrenamentul chiar are din ce face perechi: dacă primele poze sunt capturi
       // sau documente, citirea merge mai departe și pauza vine la un pachet următor.
-      if (!sampling && !trainingOffered() && done >= TRAIN_PAUSE_AT && done < missing.length && !readTasteQuizDone() && !(await trainedEnough()) && quizReady(useStore.getState().photos)) {
+      if (!sampling && !trainingOffered() && !trainingInvitedThisSession() && done >= TRAIN_PAUSE_AT && done < missing.length && !readTasteQuizDone() && !(await trainedEnough()) && quizReady(useStore.getState().photos)) {
         try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); } catch { /* fără stocare */ }
+        noteTrainingInvite();
         skipTraining = false;
         analysisPool.setGentle(false);
         // Cu termen (Muse val 17, D4): cine a pornit citirea și a pus telefonul jos o găsea oprită

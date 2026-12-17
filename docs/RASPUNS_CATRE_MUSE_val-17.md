@@ -16,3 +16,6 @@ Rămase din D: D3 (rândul „Decid tot” pe cardul eșantionului), D5 (eșanti
 - **D8 aplicat:** în Curățenie, cât biblioteca e doar eșantionul, placa mare spune pe ce e calculată cifra („Din primele N poze citite — restul galeriei nu e analizat încă.”), iar butonul ei pornește citirea întreagă.
 - **D10 aplicat:** panoul Pro, pe rândul de galerie, spune totalul real („{total} poze, din care {read} citite”), din interogarea galeriei la deschidere.
 - **D7 aplicat:** notificările nu se mai cer la prima pornire; se cer la „Analizează toată galeria” (`startFullRead`).
+- **D6 aplicat:** la „Analizează toată galeria”, dacă bateria e restricționată, întrebare cu „Permite” (setări) sau „Pornește oricum”.
+- **D9 aplicat (prima parte):** o singură invitație la antrenament pe sesiune (`lumin/trainInvite.ts`): perechile de pe ecranul de lucru, pasul din card și pauza din citire nu se mai cer de trei ori. Testul de 16 perechi a rămas neschimbat.
+- **Raportat de Alin:** în ziua deschisă, seriile arătau a doua poză ca „nepăstrată”, deși era printre cele 5 păstrate. Acum rama spune starea reală (verde = păstrată, estompată = „Nu păstrez”), iar ★ e cadrul ales de AI.

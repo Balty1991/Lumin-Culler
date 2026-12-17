@@ -704,7 +704,9 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
             {day.series.map(s => (
               <button key={s.id} className="lx-series" onClick={() => useLx.getState().openViewer(s.photos.map(p => p.id), s.photos.findIndex(p => p.id === s.best.id))} aria-label={tr('lx.day.seriesOne', { count: s.photos.length })}>
                 {s.photos.slice(0, 6).map(p => (
-                  <span key={p.id} className={p.id === s.best.id ? 'lx-series-frame best' : `lx-series-frame${p.status === 'rejected' ? ' out' : ''}`}>
+                  // Rama spune starea REALĂ a fiecărei poze (raportat: sus 5 păstrate, aici a doua din
+                  // pereche părea respinsă, deși o păstrase omul): verde = păstrată, estompată = „Nu păstrez”.
+                  <span key={p.id} className={`lx-series-frame${p.id === s.best.id ? ' best' : ''}${p.status === 'selected' ? ' kept' : p.status === 'rejected' ? ' out' : ''}`}>
                     <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
                     {p.id === s.best.id && <b>★</b>}
                   </span>

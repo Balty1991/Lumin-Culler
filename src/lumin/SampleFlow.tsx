@@ -1,3 +1,4 @@
+import { noteTrainingInvite, trainingInvitedThisSession } from './trainInvite';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { createPortal } from 'react-dom';
@@ -91,7 +92,15 @@ export function SampleResultCard() {
   }, [result, photos]);
   if (!result || !sum || reader) return null;
   const fmtDay = (t: number) => new Date(t).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' });
-  const full = () => {
+  const full = async () => {
+    // Bateria restricționată oprește citirea în fundal: spus chiar la apăsare, cu drumul spre
+    // setări, nu doar într-un rând de mai sus (Muse val 17, D6). Omul poate porni și așa.
+    const now = await readBatteryRestriction().catch(() => 'unknown' as BatteryRestriction);
+    if (now !== 'unknown' && now !== 'unrestricted') {
+      const st = useStore.getState();
+      const allow = await st.askConfirm(tr('lx.sample.bgAsk'), { confirmLabel: tr('lx.sample.bgAllow'), cancelLabel: tr('lx.sample.bgAnyway') });
+      if (allow) { void openBatterySettings(); return; }
+    }
     setSampleResult(null);
     setWorkMode(true);
     void startFullRead();
@@ -150,7 +159,7 @@ export function SampleResultCard() {
         </div>
       )}
       <div className="lx-sample-steps">
-        {!readTasteQuizDone() && (
+        {!readTasteQuizDone() && !trainingInvitedThisSession() && (
           <button className="lx-sample-step" onClick={openTasteQuiz}>
             <i aria-hidden="true">🎯</i><span><b>{tr('lx.sample.train')}</b><small>{tr('lx.sample.trainSub')}</small></span>
           </button>
@@ -177,7 +186,7 @@ export function SampleResultCard() {
           <span><b>{tr('lx.sample.charge')}</b><small>{tr('lx.sample.chargeSub')}</small></span>
         </div>
       </div>
-      <button className="lx-btn primary wide" onClick={full}>
+      <button className="lx-btn primary wide" onClick={() => void full()}>
         {result.left > 0 ? tr('lx.sample.full', { count: result.left }) : tr('lx.sample.fullPlain')}
       </button>
     </section>
@@ -442,6 +451,7 @@ export function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDon
   const [picks, setPicks] = useState(0);
   // Perechea rămâne pe loc până alege omul (nu sare când vin poze noi).
   const [pair, setPair] = useState<[PhotoView, PhotoView] | null>(null);
+  useEffect(() => { noteTrainingInvite(); }, []);
   // Perechea apare doar cu ambele miniaturi gata: altfel se vedea întâi ștearsă (video 3 dec.).
   const [ready, setReady] = useState<string>('');
   useEffect(() => { if (!pair && done < PAIRS_WANTED) setPair(pickPair(pool, used)); }, [pool, used, pair, done]);
