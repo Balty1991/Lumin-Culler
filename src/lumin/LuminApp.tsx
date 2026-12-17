@@ -1,3 +1,4 @@
+import { minuteBatch } from './minuteBatch';
 import { allowGalleryPrompt } from '../core/nativeMediaLibrary';
 import { startJankLog } from '../core/jankLog';
 import { useReaderYielding } from './readerYield';
@@ -426,7 +427,11 @@ export function LuminApp() {
       }));
       // Mesajul de seară al copiei, din ziua reală: îl refacem cu fiecare schimbare, notificarea îl citește la 20:30.
       const counts = dailyAssistantCounts(all);
-      const message = composeDailyAssistant(counts, (key, params) => t(locale, key, params));
+      // Ziua liniștită nu mai e tăcere totală (Muse val 18, C2): fără nimic nou azi, dar cu poze vechi
+      // nehotărâte, seara spune asta, o dată, pe același canal. Fără vinovăție, fără serie inventată.
+      const backlog = minuteBatch(all).left;
+      const message = composeDailyAssistant(counts, (key, params) => t(locale, key, params))
+        ?? (backlog >= 10 ? { title: t(locale, 'lx.notify.backlog.title', { count: backlog }), body: t(locale, 'lx.notify.backlog.body'), action: 'today' } : null);
       void setDailyAssistant({ day: localDayKey(), title: message?.title ?? '', body: message?.body ?? '', action: message?.action ?? 'today', known: counts.known });
       void scheduleMorningMemory({
         title1: t(locale, 'lx.memory.notify.title1'), titleN: t(locale, 'lx.memory.notify.titleN'),

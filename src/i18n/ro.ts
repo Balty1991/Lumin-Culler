@@ -2898,6 +2898,8 @@ export const ro = {
   "lx.who.sub": "Spune-mi cum o cheamă și o recunosc singur de acum: în pozele noi, la căutare, în povești și albume.",
   "lx.who.name": "Scriu numele",
   "lx.notify.share": "Trimite familiei",
+  "lx.notify.backlog.title": "{count} poze vechi așteaptă hotărârea ta",
+  "lx.notify.backlog.body": "Un minut: zece dintre ele, cele mai noi întâi.",
   "lx.notify.day": "Vezi ziua",
   "lx.widget.share": "Trimite",
   "lx.autoBackup.title": "Copie automată",

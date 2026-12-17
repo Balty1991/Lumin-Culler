@@ -2812,6 +2812,8 @@ export const en: Record<TranslationKey, string> = {
   "lx.who.sub": "Tell me their name and I’ll recognize them from now on: in new photos, in search, stories and albums.",
   "lx.who.name": "Add the name",
   "lx.notify.share": "Send to family",
+  "lx.notify.backlog.title": "{count} older photos are waiting for your call",
+  "lx.notify.backlog.body": "One minute: ten of them, newest first.",
   "lx.notify.day": "See the day",
   "lx.widget.share": "Send",
   "lx.autoBackup.title": "Automatic backup",
