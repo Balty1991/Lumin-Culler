@@ -20,3 +20,4 @@ Rămase din D: D3 (rândul „Decid tot” pe cardul eșantionului), D5 (eșanti
 - **D9 aplicat (prima parte):** o singură invitație la antrenament pe sesiune (`lumin/trainInvite.ts`): perechile de pe ecranul de lucru, pasul din card și pauza din citire nu se mai cer de trei ori. Testul de 16 perechi a rămas neschimbat.
 - **Raportat de Alin:** în ziua deschisă, seriile arătau a doua poză ca „nepăstrată”, deși era printre cele 5 păstrate. Acum rama spune starea reală (verde = păstrată, estompată = „Nu păstrez”), iar ★ e cadrul ales de AI.
 - **D9 (a doua parte):** primul test de gust are 8 perechi, iar următoarele mărimea întreagă (16).
+- **D5 aplicat (aprobat de Alin):** prima privire nu mai așteaptă motorul CLIP. Pornește pe analiza de bază, iar CLIP vine din urmă și re-punctează pozele (clipBackfill). Citirea întreagă așteaptă în continuare motoarele.

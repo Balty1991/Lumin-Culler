@@ -285,8 +285,10 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   if (!(await enginesReadyForGallery())) {
     const { enginesPromptPending } = await import('./dataMode');
     if (!enginesPromptPending()) void import('./clipBackfill').then(m => m.startClipBackfill());
-    readerBlock = 'engines';
-    return;
+    // Prima privire NU mai așteaptă motorul mare (Muse val 17, D5, aprobat de Alin): pornește pe
+    // analiza de bază (fețe, ochi, claritate, serii, etichete), iar CLIP-ul vine din urmă și
+    // re-punctează pozele (clipBackfill). Citirea întreagă așteaptă în continuare motoarele.
+    if (sampleDone()) { readerBlock = 'engines'; return; }
   }
   if (running) return;
   running = true;
