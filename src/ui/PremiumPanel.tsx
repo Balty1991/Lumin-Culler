@@ -7,6 +7,7 @@ import { isBillingAvailable, queryPremiumPriceAnswer, queryPlansAnswer, queryAct
 import { annualSavingsPercent, perMonthPrice, defaultPlanId, resolvePlan, planSwitchOffer } from '../core/premiumPlans';
 import { t, plural, intlTag } from '../i18n';
 import { LifetimeProof } from './LifetimeProof';
+import { readFreeCleanupStatus } from '../lumin/freeCleanupStatus';
 import { resumeFor } from './premiumResume';
 import { ProThisMonth } from './ProThisMonth';
 import { FREE_DAILY, cloudAvailable } from '../lumin/cloud';
@@ -86,6 +87,7 @@ export function PremiumPanel() {
     acceptAll: 'accept', cloud: 'cloud', film: 'film', styles: 'styles', cleanup: 'cleanup', album: 'album'
   } as Partial<Record<string, string>>)[premiumReason] ?? null;
   const photosUsed = useStore(s => s.photosUsedThisWindow);
+  const cleanupStatus = readFreeCleanupStatus();
   const containerRef = useRef<HTMLDivElement>(null);
   useModalFocusTrap(containerRef, open);
   /** null = inca nu stim (Play n-a raspuns, produs neconfigurat, web) — NU inventam un pret. */
@@ -236,7 +238,17 @@ export function PremiumPanel() {
         {!premium && <p className="premium-personal">{tr('premium.cp.subhead')}</p>}
         {/* Pe galeria omului, nu o listă de funcții: câte poze ar decide Lumi singură chiar acum. */}
         {!premium && waitingCount >= 5 && <p className="premium-personal">{tr('premium.personal', { count: waitingCount })}</p>}
-        {!premium && junk.count >= 10 && <p className="premium-personal">{tr('premium.personalClean', { count: junk.count, size: formatBytes(junk.bytes, locale) })}</p>}
+        {/* La poarta de curățenie (Muse val 15, B-3): de ce e oprită acum și când revine gratuit. */}
+        {!premium && premiumReason === 'cleanup' && cleanupStatus.state === 'used' && (
+          <p className="premium-personal">{tr('premium.personalCleanupUsed', { date: cleanupStatus.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' }) })}</p>
+        )}
+        {!premium && junk.count >= 3 && <p className="premium-personal">{tr('premium.personalClean', { count: junk.count, size: formatBytes(junk.bytes, locale) })}</p>}
+        {/* Mereu un rând cu cifrele lui, și în ziua 1 (B-4): fără el, panoul putea fi complet generic. */}
+        {!premium && waitingCount < 5 && junk.count < 3 && photos.length > 0 && (
+          <p className="premium-personal">{tr('premium.personalGallery', { total: photos.length.toLocaleString(intlTag(locale)) })}</p>
+        )}
+        {/* Liniștea lângă buton (B-5), nu după beneficii. */}
+        {!premium && <p className="premium-personal">{tr('premium.cp.trust')}</p>}
         {/* Randul de pret urmareste planul bifat, nu doar lunarul: altfel, cu
             anualul ales, scria in continuare "<pret lunar> pe luna" deasupra unui
             buton care incaseaza <pret anual> o data pe an. */}
@@ -405,7 +417,6 @@ export function PremiumPanel() {
             <span><b>{tr('premium.cp.album.title')}</b><span>{tr('premium.cp.album.sub')}</span></span>
           </div>
         </section>
-        {!premium && <p className="premium-personal">{tr('premium.cp.trust')}</p>}
 
         {/* Un abonat nu are de ce sa vada cat i-a mai ramas dintr-un plafon pe
             care nu-l mai are — vezi remainingFreePhotos(), care intoarce Infinity. */}

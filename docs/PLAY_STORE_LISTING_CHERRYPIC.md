@@ -64,7 +64,7 @@ Totul se întâmplă pe telefonul tău: nicio poză nu pleacă nicăieri, fără
 
 ★ CINSTIT, DE LA ÎNCEPUT
 • Gratuit pentru totdeauna: sortarea nelimitată, galeria, căutarea, oamenii, toate Creațiile și o curățenie mare pe lună. Ce e gratuit azi rămâne gratuit.
-• Pro adaugă: pilotul automat pe toată galeria, curățenie nelimitată dintr-o atingere, creații fără semnătura Cherrypic și albumul de familie în PDF, gata de tipărit.
+• Pro adaugă: „Decid tot” pe toată galeria dintr-o atingere, curățenie nelimitată (mereu cu confirmarea ta), creații fără semnătura Cherrypic și albumul de familie în PDF, gata de tipărit. Pilotul care învață gustul tău rămâne gratuit.
 • Fără plan săptămânal. Lunar, anual (cu probă gratuită de 7 zile) sau o singură plată, pe viață.
 • Anulezi oricând din Google Play; perioada deja plătită rămâne activă până la capăt.
 ```
@@ -119,7 +119,7 @@ Everything happens on your phone: no photo ever leaves it, no account, no ads.
 
 ★ HONEST FROM THE START
 • Free forever: unlimited sorting, gallery, search, people, all Creations and one big cleanup a month. What's free today stays free.
-• Pro adds: the autopilot across your whole gallery, unlimited one-tap cleanup, creations without the Cherrypic signature and the family album as a print-ready PDF.
+• Pro adds: “Decide everything” across your gallery in one tap, unlimited cleanups (always with your confirmation), creations without the Cherrypic signature and the family album as a print-ready PDF. The Pilot that learns your taste stays free.
 • No weekly plan. Monthly, yearly (with a 7-day free trial) or one payment, for life.
 • Cancel anytime in Google Play; the period you already paid for stays active until it ends.
 ```
