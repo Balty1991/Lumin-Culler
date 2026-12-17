@@ -4,7 +4,8 @@ import { db } from '../core/db';
 import { estimateSecondsSaved, medianDecisionSeconds } from '../core/decisionPace';
 import { formatBytes, freedSummary } from '../core/freedSpace';
 import { formatSpan } from '../core/formatTime';
-import { summarizeProMonth } from '../core/proMonth';
+import { monthBounds, summarizeProMonth } from '../core/proMonth';
+import { readShadowState, shadowProgress, SHADOW_MIN_DAYS, SHADOW_MIN_DECISIONS, type ShadowCategory } from '../core/shadowMode';
 import { intlTag, t } from '../i18n';
 import { readTwin } from '../lumin/twin';
 import { useStore } from '../state/store';
@@ -17,15 +18,45 @@ export interface ProMonthData {
   freed: number;
   percent: number | null;
   seconds: number | null;
+  /** AB-P3: în primele 7 zile ale lunii, fără nimic nou, cardul arată luna trecută — etichetat. */
+  lastMonth?: boolean;
+  /** AB-P2: progresul umbrei celei mai avansate categorii (doar când pilotul n-a lucrat încă). */
+  learning?: { category: ShadowCategory; decisions: number; days: number } | null;
+}
+
+const LAST_MONTH_DAYS = 7;
+
+/** Categoria de umbră cu cele mai multe verdicte — de ce pilotul n-a lucrat încă, în cifrele omului. */
+export function shadowLearning(now: number): ProMonthData['learning'] {
+  const state = readShadowState();
+  let best: ProMonthData['learning'] = null;
+  for (const category of Object.keys(state.stats) as ShadowCategory[]) {
+    const pr = shadowProgress(state.stats[category], now);
+    if (pr.ready || pr.decisions <= 0) continue;
+    if (!best || pr.decisions > best.decisions) best = { category, decisions: pr.decisions, days: pr.days };
+  }
+  return best;
 }
 
 /** Citirea, separată de randare (testată prin `ProThisMonthView`). */
 async function loadProMonth(now: number): Promise<ProMonthData> {
   const entries = await recentAiActivity(AI_WEEK_FETCH);
-  const { count, days } = summarizeProMonth(entries, now);
+  let at = now;
+  let { count, days } = summarizeProMonth(entries, at);
+  let freed = freedSummary(at).month;
+  let lastMonth = false;
+  if (count === 0 && freed < MB && new Date(now).getDate() <= LAST_MONTH_DAYS) {
+    const prev = monthBounds(now).start - 1;
+    const p = summarizeProMonth(entries, prev);
+    const pf = freedSummary(prev).month;
+    if (p.count > 0 || pf >= MB) { at = prev; ({ count, days } = p); freed = pf; lastMonth = true; }
+  }
   let pace: number | null = null;
   try { pace = medianDecisionSeconds((await db.corrections.orderBy('ts').toArray()).map(r => r.ts)); } catch { /* fără ritm, fără rândul de timp */ }
-  return { count, days, freed: freedSummary(now).month, percent: readTwin().percent, seconds: estimateSecondsSaved(count, pace) };
+  return {
+    count, days, freed, percent: readTwin().percent, seconds: estimateSecondsSaved(count, pace),
+    lastMonth, learning: count === 0 ? shadowLearning(now) : null
+  };
 }
 
 /**
@@ -58,22 +89,33 @@ export function ProThisMonthView({ variant, data, now }: { variant: 'today' | 'p
       sub: tr(data.days === 1 ? 'premium.month.autoDaysOne' : 'premium.month.autoDays', { days: data.days })
     });
   }
-  if (data.freed >= MB) rows.push({ num: formatBytes(data.freed, locale), label: tr('premium.month.freedLabel') });
+  if (data.freed >= MB) rows.push({ num: formatBytes(data.freed, locale), label: tr(data.lastMonth ? 'premium.month.freedLabelLast' : 'premium.month.freedLabel') });
   if (data.percent !== null) rows.push({ num: `${data.percent}%`, label: tr('premium.month.agreeLabel') });
   if (data.count >= 1 && data.seconds !== null) rows.push({ num: `≈ ${formatSpan(data.seconds)}`, label: tr('premium.month.timeLabel') });
+  // AB-P2: în panou, cât pilotul n-a hotărât nimic, de ce — cu cifrele umbrei lui.
+  const learning = variant === 'panel' && data.count === 0 && data.learning
+    ? <p className="lx-hint pro-month-learning">{tr('premium.month.learning', {
+        decisions: Math.min(data.learning.decisions, SHADOW_MIN_DECISIONS), need: SHADOW_MIN_DECISIONS,
+        days: Math.min(data.learning.days, SHADOW_MIN_DAYS), needDays: SHADOW_MIN_DAYS,
+        cat: tr(`lx.shadow.cat.${data.learning.category}`)
+      })}</p>
+    : null;
   if (!rows.length) {
-    return variant === 'panel' ? <p className="lx-hint pro-month-empty">{tr('premium.month.empty')}</p> : null;
+    return variant === 'panel' ? <><p className="lx-hint pro-month-empty">{tr('premium.month.empty')}</p>{learning}</> : null;
   }
-  const month = new Intl.DateTimeFormat(intlTag(locale), { month: 'long', year: 'numeric' }).format(now);
+  const monthAt = data.lastMonth ? monthBounds(now).start - 1 : now;
+  const month = new Intl.DateTimeFormat(intlTag(locale), { month: 'long', year: 'numeric' }).format(monthAt);
+  const title = tr(data.lastMonth ? 'premium.month.lastTitle' : 'premium.month.title', { month });
   return (
-    <section className={variant === 'panel' ? 'pro-month' : 'lx-card pro-month'} aria-label={tr('premium.month.title', { month })}>
-      <span className="pro-month-title">{tr('premium.month.title', { month })}</span>
+    <section className={variant === 'panel' ? 'pro-month' : 'lx-card pro-month'} aria-label={title}>
+      <span className="pro-month-title">{title}</span>
       {rows.map(r => (
         <div key={r.label} className="pro-month-row">
           <b>{r.num}</b>
           <span>{r.label}{r.sub && <small>{r.sub}</small>}</span>
         </div>
       ))}
+      {learning}
     </section>
   );
 }

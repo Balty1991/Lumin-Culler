@@ -233,6 +233,11 @@ export const FALLBACK_TRIAL_DAYS = 7;
 export function trialLength(entry: Pick<PaywallLogEntry, 'days'>): number {
   return entry.days && entry.days > 0 ? entry.days : FALLBACK_TRIAL_DAYS;
 }
+/** Când se termină proba din jurnal (= prima plată), sau null fără probă (AB-P1/P4). */
+export function trialEndAt(log: readonly PaywallLogEntry[] = readPaywallLog()): number | null {
+  const start = log.find(e => e.event === 'trial_started');
+  return start ? start.at + trialLength(start) * 86_400_000 : null;
+}
 export function trialDaysLeft(now = Date.now(), log: readonly PaywallLogEntry[] = readPaywallLog()): number | null {
   const start = log.find(e => e.event === 'trial_started');
   if (!start) return null;

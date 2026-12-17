@@ -3,7 +3,7 @@ import { autonomyOfferFor, readOfferSnooze, snoozeOffer } from './autonomyOffer'
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { Orb } from './Orb';
-import { formatBytes, freedSummary, readAutonomy, readSafety, readTwin, writeAutonomy, type Autonomy } from './twin';
+import { formatBytes, freedSummary, readAutonomy, readSafety, readTwin, writeAutonomy, MIN_REJECTS, type Autonomy, type SafetyState } from './twin';
 import { renderFreedCard, shareCard } from './shareCards';
 import { paywallSilenced } from './paywallMoment';
 
@@ -59,12 +59,14 @@ export function AutonomyPicker() {
     writeAutonomy(a);
     setValue(a);
   };
+  // AB-P5 (Muse val 10): abonatului care n-a ales încă „Decid tot” i se spune ce lipsește, măsurat.
+  const allSub = autonomyAllSub(value, premiumLocked, readSafety(), tr);
   return (
     <div className="lx-autonomy" role="radiogroup" aria-label={tr('lx.twin.autonomy')}>
       {LEVELS.map(a => (
         <button key={a} role="radio" aria-checked={value === a} className={value === a ? 'lx-auto-opt on' : 'lx-auto-opt'} onClick={() => choose(a)}>
           <b>{tr(`lx.twin.auto.${a}`)}{a === 'all' && premiumLocked && <span className="lx-pro">PRO</span>}</b>
-          <small>{a === 'all' && value === 'all' && premiumLocked ? tr('lx.twin.auto.all.paused') : tr(`lx.twin.auto.${a}.sub`)}</small>
+          <small>{a === 'all' ? allSub : tr(`lx.twin.auto.${a}.sub`)}</small>
         </button>
       ))}
     </div>
@@ -132,4 +134,14 @@ export function FreedCard() {
       </div>
     </section>
   );
+}
+
+/** Sub-textul opțiunii „Decid tot”: pauza (fără Pro), ce lipsește din siguranța măsurată, sau textul obișnuit. */
+export function autonomyAllSub(value: Autonomy, premiumLocked: boolean, safety: SafetyState, tr: (key: string, params?: Record<string, string | number>) => string): string {
+  if (premiumLocked) return value === 'all' ? tr('lx.twin.auto.all.paused') : tr('lx.twin.auto.all.sub');
+  if (value !== 'all' && !safety.safe) {
+    if (safety.rejects < MIN_REJECTS) return tr('lx.twin.auto.all.needsVerdicts', { count: MIN_REJECTS - safety.rejects });
+    return tr('lx.twin.auto.all.needsPrecision');
+  }
+  return tr('lx.twin.auto.all.sub');
 }

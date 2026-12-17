@@ -3,6 +3,7 @@ import { useReaderYielding } from './readerYield';
 import { GuessCard, SampleResultCard, useGuessIds } from './SampleFlow';
 import { storedSampleResult } from './galleryReader';
 import { setPaywallContext, trialDaysLeft } from './paywallMoment';
+import { trialEndSub } from './trialReminder';
 import { dismissPremiumLost, premiumLostAt } from '../core/entitlement';
 import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { formatBytes } from '../core/freedSpace';
@@ -885,6 +886,7 @@ function MorningReportCard() {
  */
 function TrialEndCard() {
   const tr = useTr();
+  const locale = useStore(s => s.locale);
   const premium = useStore(s => s.premium);
   const [hidden, setHidden] = useState(false);
   const left = trialDaysLeft();
@@ -894,7 +896,7 @@ function TrialEndCard() {
       <button className="lx-auto-close" onClick={() => setHidden(true)} aria-label={tr('lx.close')}>✕</button>
       <span className="lx-eyebrow">Cherrypic Pro</span>
       <b>{tr(left === 1 ? 'lx.trialEnd.one' : 'lx.trialEnd.title', { count: left })}</b>
-      <span>{tr('lx.trialEnd.sub')}</span>
+      <span>{trialEndSub(tr, locale)}</span>
       <div className="lx-decide-actions">
         <a className="lx-btn ghost" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.trialEnd.manage')}</a>
       </div>

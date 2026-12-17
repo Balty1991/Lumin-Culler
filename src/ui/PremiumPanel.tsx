@@ -12,10 +12,10 @@ import { ProThisMonth } from './ProThisMonth';
 import { FREE_DAILY, cloudAvailable } from '../lumin/cloud';
 import { seriesExtras } from '../lumin/LumiFeed';
 import { formatBytes } from '../core/freedSpace';
-import { logPaywall, purchaseEvent, readPaywallContext } from '../lumin/paywallMoment';
+import { logPaywall, purchaseEvent, readPaywallContext, trialDaysLeft, trialEndAt } from '../lumin/paywallMoment';
 import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { Icon } from '../lumin/icons';
-import { scheduleTrialReminder } from '../lumin/trialReminder';
+import { scheduleTrialReminder, trialEndSub } from '../lumin/trialReminder';
 import { Thumb } from '../lumin/Thumb';
 
 const FREE_CLOUD_WRITES = FREE_DAILY.write;
@@ -231,6 +231,7 @@ export function PremiumPanel() {
         {/* Pro vinde liniștea, nu AI-ul (vezi reports/Abonamentul Pro Cherrypic.md):
             titlul e rezultatul pentru om, subtitlul spune cei doi piloni. */}
         <h3 className="premium-lead">{tr(premium ? 'premium.lead.active' : 'premium.cp.headline')}</h3>
+        {premium && <TrialStatusLine plan={plans.find(p => p.id === activeProductId) ?? null} />}
         {premium && <ProThisMonth variant="panel" />}
         {!premium && <p className="premium-personal">{tr('premium.cp.subhead')}</p>}
         {/* Pe galeria omului, nu o listă de funcții: câte poze ar decide Lumi singură chiar acum. */}
@@ -303,7 +304,7 @@ export function PremiumPanel() {
                       useStore.getState().setNotice(tr('premium.a11y.active'));
                       if (picked?.trialDays) {
                         logPaywall('trial_started', picked.id, Date.now(), picked.trialDays);
-                        scheduleTrialReminder({ title: tr('lx.trialEnd.title', { count: 2 }), body: tr('lx.trialEnd.sub') });
+                        scheduleTrialReminder({ title: tr('lx.trialEnd.title', { count: 2 }), body: trialEndSub(tr, locale) });
                       }
                       const ev = purchaseEvent(picked?.id);
                       if (ev) logPaywall(ev, picked?.id ?? '');
@@ -565,6 +566,26 @@ export function PremiumPanel() {
       </div>
     </div>
   );
+}
+
+/**
+ * Starea probei pentru abonat (Muse val 10): AB-P1 — din ziua 1, zilele rămase, data primei
+ * plăți și prețul planului activ (fără preț dacă Play n-a răspuns); AB-P4 — 7 zile după
+ * sfârșitul probei, o linie că abonamentul e activ. Doar informare, fără nicio cerere.
+ */
+export function TrialStatusLine({ plan, now = Date.now() }: { plan: PremiumPlan | null; now?: number }) {
+  const locale = useStore(s => s.locale);
+  const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
+  const end = trialEndAt();
+  if (end === null) return null;
+  const date = new Intl.DateTimeFormat(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }).format(end);
+  const left = trialDaysLeft(now);
+  if (left !== null) {
+    const price = plan ? ' ' + tr(plan.periodDays >= 365 ? 'premium.trialLine.priceYear' : 'premium.trialLine.priceMonth', { price: plan.price }) : '';
+    return <p className="premium-personal premium-trial-line">{tr(left === 1 ? 'premium.trialLine.one' : 'premium.trialLine.other', { count: left, date })}{price}</p>;
+  }
+  if (now >= end && now - end <= 7 * 86_400_000) return <p className="premium-personal premium-trial-line">{tr('premium.trialDone', { date })}</p>;
+  return null;
 }
 
 /** Data primei plăți după probă, în limba omului (calculată pe telefon din zilele probei date de Play). */

@@ -1,5 +1,17 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { readPaywallLog, trialLength, FALLBACK_TRIAL_DAYS, type PaywallLogEntry } from './paywallMoment';
+import { readPaywallLog, trialEndAt, trialLength, FALLBACK_TRIAL_DAYS, type PaywallLogEntry } from './paywallMoment';
+import { intlTag } from '../i18n';
+
+/**
+ * Textul de sfârșit de probă cu data primei plăți (Muse val 10, AB-P1): data se calculează
+ * din jurnal; fără probă în jurnal rămâne textul fără dată — nicio dată inventată.
+ */
+export function trialEndSub(tr: (key: string, params?: Record<string, string | number>) => string, locale: string, log: readonly PaywallLogEntry[] = readPaywallLog()): string {
+  const end = trialEndAt(log);
+  if (end === null) return tr('lx.trialEnd.sub');
+  const date = new Intl.DateTimeFormat(intlTag(locale), { day: 'numeric', month: 'long' }).format(end);
+  return tr('lx.trialEnd.subDated', { date });
+}
 
 /**
  * lumin/trialReminder.ts
