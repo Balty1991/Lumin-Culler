@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { classifyPhoto, looksManufactured } from '../core/smartInbox';
-import { buildTastePairs, TASTE_QUIZ_MIN_PHOTOS, TASTE_QUIZ_MIN_ANSWERS, type TasteAnswer, type TastePair } from '../core/tastePairs';
+import { buildTastePairs, TASTE_QUIZ_MIN_PHOTOS, TASTE_QUIZ_MIN_ANSWERS, TASTE_QUIZ_SIZE, type TasteAnswer, type TastePair } from '../core/tastePairs';
 import { EMPTY_SCORE, readTasteScore, scoreAnswer, writeTasteScore, type PairGuess, type TasteScore } from '../core/tasteScore';
 import { getDisplayUrl } from '../core/previewUrlCache';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { readTasteQuizDone, writeTasteQuizDone, TASTE_QUIZ_OPEN_EVENT } from '../state/tasteQuiz';
+
+/** Mărimea primului test (vezi `start`). */
+const FIRST_QUIZ_SIZE = 8;
 import { useLx } from '../lumin/lxStore';
 import { requestNotificationAccess, isNativeNotificationsAvailable } from '../core/nativeNotifications';
 import { useModalFocusTrap } from './useModalFocusTrap';
@@ -79,7 +82,9 @@ export function TasteQuiz() {
   };
 
   const start = () => {
-    const next = buildTastePairs(makeCandidates());
+    // Prima dată, 8 perechi, nu 16 (Muse val 17, D9): în prima zi omul încă nu știe dacă rămâne,
+    // iar un test lung costă mai mult decât câștigă. Testele următoare au mărimea întreagă.
+    const next = buildTastePairs(makeCandidates(), readTasteQuizDone() ? TASTE_QUIZ_SIZE : FIRST_QUIZ_SIZE);
     // Prea puține poze pentru perechi: spunem ce lipsește, nu rămâne butonul mut (raportat).
     if (!next.length) { useStore.getState().setNotice(t(locale, 'quiz.needMore')); return; }
     setFirstRun(!readTasteQuizDone());
