@@ -101,7 +101,9 @@ describe('motivele din conținut', () => {
   it('conținutul trece înaintea orizontului; cu un om și fără motiv: momentul, nu „nu iese în evidență”', () => {
     const tr = trOf(ro as Record<string, string>);
     const far = explainWhy({ ...base, status: 'rejected', faceCount: 0, bestSmile: 0, sharpness: 55, contentNotes: ['peopleFar'], aiFactors: [{ feature: 'horizonLevel', contribution: -0.5 }] }, none, tr);
-    expect(far.sentence).toContain('oamenii sunt departe');
+    // „Oameni mici în cadru” nu mai e un motiv de respingere (copiii cu Moș Crăciun): fără cusur inventat.
+    expect(far.sentence).not.toContain('nu li se văd fețele');
+    expect(far.sentence).toContain('nu văd un cusur anume');
     expect(far.sentence).not.toContain('orizont');
     // Zâmbet de 0,3 și privire nemăsurată: „niciun zâmbet, nicio privire” ar fi fals (raportat: fetița cu
     // pisica). Fraza despre moment cere ambele lipsuri MĂSURATE; altfel rezerva cinstită, tot fără orizont.

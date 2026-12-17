@@ -2388,7 +2388,7 @@ export const ro = {
   "lx.why.softSmile": "zâmbește",
   "lx.why.withPet": "e alături de animalul din poză",
   "lx.note.eyesDown": "privește în jos, nu i se văd ochii",
-  "lx.note.peopleFar": "oamenii sunt departe, nu li se văd fețele",
+  "lx.note.peopleFar": "oamenii sunt mici în cadru, fețele nu le pot judeca",
   "lx.note.faceHidden": "nu i se vede bine fața (e acoperită de fular sau glugă)",
   "lx.note.lookingAway": "nu privește spre aparat",
   "lx.note.smallSubject": "persoana e mică, departe în cadru",

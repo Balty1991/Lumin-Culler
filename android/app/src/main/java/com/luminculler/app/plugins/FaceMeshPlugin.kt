@@ -72,31 +72,74 @@ class FaceMeshPlugin : Plugin() {
         // nu are ce decoda, deci un `return@ruleaza` gol e raspunsul complet.
         executor.ruleaza(call, "Face mesh analysis failed") {
             val bitmap: Bitmap = resolveInputBitmap(context, call) ?: return@ruleaza
-            call.resolve(analyze(bitmap))
+            call.resolve(if (call.getBoolean("tiles", false) == true) analyzeTiled(bitmap) else analyze(bitmap))
         }
     }
 
     private fun analyze(bitmap: Bitmap): JSObject {
-        val mpImage = BitmapImageBuilder(bitmap).build()
+        val facesArray = JSArray()
+        detectInto(bitmap, 0, 0, facesArray, null)
+        return packed(facesArray, bitmap)
+    }
+
+    private fun packed(facesArray: JSArray, bitmap: Bitmap): JSObject {
+        val out = JSObject()
+        out.put("faces", facesArray)
+        // Dimensiunile pe care s-au masurat casetele — partea de JS le
+        // normalizeaza cu ele, exact ca la FaceDetection. Pe calea cu URI,
+        // bitmap-ul poate fi subesantionat, deci nu se pot presupune.
+        out.put("imageWidth", bitmap.width)
+        out.put("imageHeight", bitmap.height)
+        return out
+    }
+
+    /**
+     * Fețele mici (oameni în picioare, în cadru întreg): detectorul din FaceLandmarker e făcut
+     * pentru fețe apropiate și nu le vede (raportat: doi copii cu Moș Crăciun, „nu li se văd
+     * fețele”). Aici poza se caută pe 9 bucăți de câte 40% (pas 30%, deci suprapuse), fiecare
+     * mărită de model la intrarea lui; o față găsită în două bucăți se păstrează o singură dată.
+     * Chemat din JS doar când etichetele văd oameni și căutarea întreagă n-a găsit nicio față.
+     */
+    private fun analyzeTiled(bitmap: Bitmap): JSObject {
+        val facesArray = JSArray()
+        val kept = mutableListOf<DoubleArray>() // casete [stânga, sus, dreapta, jos] în pixeli
+        val tw = (bitmap.width * 0.4).toInt().coerceAtLeast(1)
+        val th = (bitmap.height * 0.4).toInt().coerceAtLeast(1)
+        for (row in 0 until 3) for (col in 0 until 3) {
+            val x = ((bitmap.width - tw) * col / 2.0).toInt()
+            val y = ((bitmap.height - th) * row / 2.0).toInt()
+            val tile = Bitmap.createBitmap(bitmap, x, y, tw, th)
+            try { detectInto(tile, x, y, facesArray, kept) } finally { if (tile !== bitmap) tile.recycle() }
+        }
+        return packed(facesArray, bitmap)
+    }
+
+    /**
+     * Fețele găsite în `img` (o bucată din poză la (offX, offY), sau poza întreagă), cu mesh-ul în
+     * pixelii pozei întregi. `kept`, dacă e dat, ține casetele deja găsite: o
+     * față al cărei centru cade într-una din ele e aceeași față, văzută din bucata vecină.
+     */
+    private fun detectInto(img: Bitmap, offX: Int, offY: Int, facesArray: JSArray, kept: MutableList<DoubleArray>?) {
+        val mpImage = BitmapImageBuilder(img).build()
         CrashLog.pas(">FaceMesh")
         val result = try { faceLandmarkerHolder.use { it.detect(mpImage) } } finally { CrashLog.pas("<FaceMesh") }
-        val facesArray = JSArray()
-        if (result == null) {
-            val empty = JSObject()
-            empty.put("faces", facesArray)
-            empty.put("imageWidth", bitmap.width)
-            empty.put("imageHeight", bitmap.height)
-            return empty
-        }
+        if (result == null) return
 
         val landmarksPerFace = result.faceLandmarks()
         val blendshapesPerFace = if (result.faceBlendshapes().isPresent) result.faceBlendshapes().get() else emptyList()
         val matricesPerFace = if (result.facialTransformationMatrixes().isPresent) result.facialTransformationMatrixes().get() else emptyList()
 
         for (i in landmarksPerFace.indices) {
+            if (facesArray.length() >= MAX_FACES) return
             // Normalizat (0..1) -> pixel, acelasi format ("coordonate PIXEL") ca mesh-ul Human.js din JS.
             val mesh = landmarksPerFace[i].map {
-                FaceMeshMath.Point(it.x().toDouble() * bitmap.width, it.y().toDouble() * bitmap.height)
+                FaceMeshMath.Point(offX + it.x().toDouble() * img.width, offY + it.y().toDouble() * img.height)
+            }
+            if (kept != null) {
+                val cx = (mesh.minOf { it.x } + mesh.maxOf { it.x }) / 2
+                val cy = (mesh.minOf { it.y } + mesh.maxOf { it.y }) / 2
+                if (kept.any { cx >= it[0] && cx <= it[2] && cy >= it[1] && cy <= it[3] }) continue
+                kept.add(doubleArrayOf(mesh.minOf { it.x }, mesh.minOf { it.y }, mesh.maxOf { it.x }, mesh.maxOf { it.y }))
             }
 
             val blendshapeMap: Map<String, Double> = if (i < blendshapesPerFace.size) {
@@ -150,14 +193,5 @@ class FaceMeshPlugin : Plugin() {
 
             facesArray.put(faceObj)
         }
-
-        val out = JSObject()
-        out.put("faces", facesArray)
-        // Dimensiunile pe care s-au masurat casetele — partea de JS le
-        // normalizeaza cu ele, exact ca la FaceDetection. Pe calea cu URI,
-        // bitmap-ul poate fi subesantionat, deci nu se pot presupune.
-        out.put("imageWidth", bitmap.width)
-        out.put("imageHeight", bitmap.height)
-        return out
     }
 }

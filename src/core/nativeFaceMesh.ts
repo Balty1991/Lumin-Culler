@@ -53,7 +53,7 @@ export interface NativeFaceMeshResult {
 }
 
 interface FaceMeshPluginApi {
-  analyzeFaceMesh(options: NativeImageParams): Promise<NativeFaceMeshResult>;
+  analyzeFaceMesh(options: NativeImageParams & { tiles?: boolean }): Promise<NativeFaceMeshResult>;
 }
 
 const FaceMeshNative = registerPlugin<FaceMeshPluginApi>('FaceMesh');
@@ -63,9 +63,9 @@ export function isNativeFaceMeshAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('FaceMesh');
 }
 
-export async function analyzeFaceMeshNative(source: NativeImageSource): Promise<NativeFaceMeshResult> {
+export async function analyzeFaceMeshNative(source: NativeImageSource, opts?: { tiles?: boolean }): Promise<NativeFaceMeshResult> {
   if (!isNativeFaceMeshAvailable()) {
     throw new Error('Analiza nativa de fata (mesh) e disponibila doar in aplicatia Android (Capacitor), nu in browser.');
   }
-  return FaceMeshNative.analyzeFaceMesh(await nativeImageParams(source));
+  return FaceMeshNative.analyzeFaceMesh({ ...(await nativeImageParams(source)), ...(opts?.tiles ? { tiles: true } : {}) });
 }

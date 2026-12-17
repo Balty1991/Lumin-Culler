@@ -2302,7 +2302,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.why.softSmile": "they're smiling",
   "lx.why.withPet": "they're with the animal in the photo",
   "lx.note.eyesDown": "looking down, the eyes can't be seen",
-  "lx.note.peopleFar": "the people are far away, their faces can't be seen",
+  "lx.note.peopleFar": "the people are small in the frame, I can't judge their faces",
   "lx.note.faceHidden": "the face isn't clearly visible (covered by a scarf or hood)",
   "lx.note.lookingAway": "they aren't looking at the camera",
   "lx.note.smallSubject": "the person is small, far away in the frame",

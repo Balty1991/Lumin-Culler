@@ -1454,7 +1454,8 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
 /* B4: toate cadrele seriei, miniaturi de 56 px. */
 .rc .lx-sort .rc-shade .lx-sort-series > button:not(.lx-compare-btn) { width: 56px; height: 56px; border-radius: 12px; }
 /* B5: motivul pe un rând; atins, se deschide. */
-.rc .lx-sort .rc-shade .lx-why { -webkit-line-clamp: 1; cursor: pointer; }
+/* Alin: motivul se citește întreg fără apăsare — până la 3 rânduri; atingerea doar pentru restul. */
+.rc .lx-sort .rc-shade .lx-why { -webkit-line-clamp: 3; cursor: pointer; }
 .rc .lx-sort .rc-shade .lx-why.open { -webkit-line-clamp: unset; display: block; }
 /* B8: rândurile de ajutor și verdictul la pragul aplicației. */
 .rc .lx-sort .lx-hint, .lx-compare.rc .lx-hint { font-size: 13.5px; line-height: 1.4; color: var(--rc-dim); }

@@ -127,4 +127,6 @@ export function contentNotesOf(a: NoteInput, opts?: { clip?: boolean }): Content
   return out;
 }
 
-export const BAD_NOTES: ReadonlySet<ContentNote> = new Set(['faceHidden', 'peopleFar', 'eyesDown', 'lookingAway', 'smallSubject', 'cutOff', 'strangers', 'tightHead', 'noSmile']);
+// Fără 'peopleFar': nota vine din etichete când detectorul n-a văzut fețele — de obicei fiindcă sunt
+// mici (oameni în picioare, în cadru întreg), nu un cusur al pozei (raportat: copiii cu Moș Crăciun).
+export const BAD_NOTES: ReadonlySet<ContentNote> = new Set(['faceHidden', 'eyesDown', 'lookingAway', 'smallSubject', 'cutOff', 'strangers', 'tightHead', 'noSmile']);

@@ -33,6 +33,7 @@
  * din workerPool.ts — fara nicio persoana cunoscuta, recunoasterea n-are ce
  * face, deci nu platim deloc costul ei).
  */
+import { PEOPLE_TAG } from './contentNotes';
 import type { AnalysisRecord, FaceInsight, KnownPerson } from './db';
 import { classifyScene } from './sceneClassifier';
 import { detectFacesNative, type NativeFaceBoundingBox, type NativeFaceDetectionResult, type NativeFaceResult } from './nativeFaceDetection';
@@ -612,9 +613,9 @@ export async function analyzeNative(
   // CLIP NU mai rulează aici: concura cu modelele importului pe procesor și
   // încetinea importul. Trece imediat după import, în fundal (lumin/clipBackfill.ts).
   const clipPromise = Promise.resolve(null as Awaited<ReturnType<typeof clipAnalyze>>);
-  const detected = await faceProbe;
+  let detected = await faceProbe;
   const boxes = detected.faces.map(f => ({ x: f.box[0], y: f.box[1], w: f.box[2], h: f.box[3] }));
-  const [imageAnalysis, labelResult] = await timed('nativeModels', async () => {
+  const [firstImageAnalysis, labelResult] = await timed('nativeModels', async () => {
     if (!labelsPromise) {
       const ia = await timed('mImageAnalysis', () => analyzeImageNative(source, boxes));
       return [ia, await labelsFn()] as [typeof ia, Awaited<ReturnType<typeof labelsFn>>];
@@ -622,9 +623,22 @@ export async function analyzeNative(
     return Promise.all([timed('mImageAnalysis', () => analyzeImageNative(source, boxes)), labelsPromise]);
   });
 
-  const faces = detected.faces;
   // Acelasi tipar de deduplicare ca faceAnalysis.worker.ts: [...new Set(...)].
   const mlkitTags = [...new Set(labelResult.labels.map(l => l.label))];
+  // Fețe prea mici pentru detector (oameni în picioare, în cadru întreg): etichetele văd oameni,
+  // detectorul — făcut pentru fețe apropiate — n-a găsit niciuna. Se caută din nou pe bucăți mărite,
+  // la rezoluție mai mare (raportat: doi copii cu Moș Crăciun, „nu li se văd fețele”, scor 45).
+  let imageAnalysis = firstImageAnalysis;
+  if (faceEngine === 'landmarker' && !detected.faces.length && source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t))) {
+    const retry = await timed('mFaceMesh', () => analyzeFaceMeshNative({ uri: source.uri!, maxSide: 1280 }, { tiles: true }))
+      .then(r => fromLandmarker(r, imageWidth, imageHeight)).catch(() => null);
+    if (retry?.faces.length) {
+      detected = retry;
+      const tiledBoxes = retry.faces.map(f => ({ x: f.box[0], y: f.box[1], w: f.box[2], h: f.box[3] }));
+      imageAnalysis = await timed('mImageAnalysis', () => analyzeImageNative(source, tiledBoxes));
+    }
+  }
+  const faces = detected.faces;
   const clip = await clipPromise;
   const sceneTags = clip ? refineTags(mlkitTags, clip.embedding) : mlkitTags;
 
