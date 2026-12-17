@@ -1,3 +1,4 @@
+import { FirstWeekCard } from './FirstWeekCard';
 import { readLastVisit, returnVisitPrompt, writeLastVisit } from '../state/returnVisit';
 import { buildMorningReport, markMorningSeen, morningSeen } from './morningReport';
 import { useReaderYielding } from './readerYield';
@@ -448,6 +449,8 @@ export function TodayScreen() {
           </div>
         </section>
       )}
+
+      {!busy && <FirstWeekCard />}
 
       {/* Doar „ai adus poze noi și nehotărâte”: restanța veche o arată deja „Un minut azi”. */}
       {returnPrompt?.key === 'returnVisit.newImported' && !busy && (!today || today.waiting.length === 0) && (

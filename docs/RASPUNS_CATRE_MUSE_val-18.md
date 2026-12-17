@@ -20,3 +20,5 @@ Rămase:
 
 Cerut de Alin, pentru valurile următoare: **îmbunătățirea modului de alegere și sortare a pozelor**.
 - **A-B3 aplicat:** anunțul de la prima pornire numește proba: „Încep cu cele mai noi 150 (2–3 minute); restul îl citesc când vrei tu, cam {time} pentru toată galeria.”
+- **A-B2 aplicat:** pe ecranul „Aștept motoarele”, butonul „Descarcă acum, și pe date mobile (N MB)” lângă Setări.
+- **C3 aplicat:** cardul „O săptămână cu Cherrypic”, o singură dată, pe Azi, după 7 zile de la prima poză: câte ai hotărât tu, câte AI-ul, spațiul eliberat, drumul spre curățenia săptămânii (`lumin/FirstWeekCard.tsx`).

@@ -1491,3 +1491,5 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 /* Arhiva propusă: „Vezi cele N poze” lângă „Arhivează”, pe tot rândul. */
 .lx-archive-card:has(.lx-archive-actions) { flex-wrap: wrap; }
 .lx-archive-card .lx-archive-actions { flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+/* Prima săptămână (val 18, C3). */
+.lx-first-week .lx-first-week-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

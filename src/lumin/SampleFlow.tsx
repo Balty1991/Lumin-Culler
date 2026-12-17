@@ -1,3 +1,4 @@
+import { essentialMb } from './engines';
 import { noteTrainingInvite, trainingInvitedThisSession } from './trainInvite';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
@@ -357,7 +358,16 @@ export function WorkModeOverlay() {
         {block && !finished && (block === 'limited' || block === 'denied'
           ? <button className="lx-btn primary wide" onClick={() => void openAppSettings()}>{tr('lx.work.block.openSettings')}</button>
           : block === 'engines'
-            ? <button className="lx-btn primary wide" onClick={() => { close(); useLx.getState().setTab('settings'); }}>{tr('lx.work.block.engines.cta')}</button>
+            // Alegerea de rețea pe loc, nu doar drumul spre Setări (Muse val 18, A-B2): pe date mobile,
+            // cu „Doar pe Wi-Fi”, așteptarea era fără termen.
+            ? <div className="lx-decide-actions">
+                <button className="lx-btn primary" onClick={() => {
+                  // Descărcarea anunță singură ENGINES_READY_EVENT la final, iar citirea repornește atunci.
+                  void import('./dataMode').then(m => { m.setDataMode('any'); return import('./clipBackfill'); }).then(x => { void x.startClipBackfill(true); }).catch(() => undefined);
+                  setBlock(null);
+                }}>{tr('lx.work.block.engines.now', { mb: Math.round(essentialMb() / 10) * 10 })}</button>
+                <button className="lx-btn ghost" onClick={() => { close(); useLx.getState().setTab('settings'); }}>{tr('lx.work.block.engines.cta')}</button>
+              </div>
             : block === 'stopped' || block === 'slow' || block === 'failed'
               ? <button className="lx-btn primary wide" onClick={() => { setBlock(null); void readWholeGallery(true); }}>{tr('lx.work.block.start')}</button>
               : null)}
