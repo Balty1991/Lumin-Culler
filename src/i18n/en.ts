@@ -2934,7 +2934,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.book.button": "Year book (PDF)",
   "lx.book.title": "Our year in photos",
   "lx.book.subtitle": "{count} photos kept, picked with Cherrypic",
-  "fr.estimate.note": "You have {count} photos. I'll start with the newest (2–3 minutes), the rest in the background: {time} in total. You can stop any time.",
+  "fr.estimate.note": "You have {count} photos. I'll start with the newest 150 (2–3 minutes); I'll read the rest whenever you want, about {time} for the whole gallery.",
   "fr.estimate.minutes": "about {minutes} minutes",
   "fr.estimate.hours": "about {hours} hours",
   "lx.undo.trashed": "Moved {count} photos to the bin",

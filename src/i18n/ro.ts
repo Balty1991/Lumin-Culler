@@ -3020,7 +3020,7 @@ export const ro = {
   "lx.book.button": "Cartea anului (PDF)",
   "lx.book.title": "Anul nostru în poze",
   "lx.book.subtitle": "{count} poze păstrate, alese cu Cherrypic",
-  "fr.estimate.note": "Ai {count} de poze. Încep cu cele mai noi (2–3 minute), restul în fundal: {time} în total. Poți opri oricând.",
+  "fr.estimate.note": "Ai {count} de poze. Încep cu cele mai noi 150 (2–3 minute); restul îl citesc când vrei tu, cam {time} pentru toată galeria.",
   "fr.estimate.minutes": "cam {minutes} minute",
   "fr.estimate.hours": "cam {hours} ore",
   "lx.undo.trashed": "Am mutat {count} poze în coș",

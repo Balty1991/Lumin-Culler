@@ -19,3 +19,4 @@ Rămase:
 - A-B3 (anunțul cu estimarea să numească proba).
 
 Cerut de Alin, pentru valurile următoare: **îmbunătățirea modului de alegere și sortare a pozelor**.
+- **A-B3 aplicat:** anunțul de la prima pornire numește proba: „Încep cu cele mai noi 150 (2–3 minute); restul îl citesc când vrei tu, cam {time} pentru toată galeria.”
