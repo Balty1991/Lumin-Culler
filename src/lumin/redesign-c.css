@@ -1388,3 +1388,9 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
    cea aleasă plină în culoarea textului, ca filele. */
 .rc .lx-wall-sizes button { flex: 1; min-height: 44px; border: 1px solid var(--rc-hair); border-radius: 999px; background: var(--rc-raised); color: var(--rc-ink); font-weight: 700; }
 .rc .lx-wall-sizes button.on { background: var(--rc-ink); color: var(--rc-bg); border-color: transparent; }
+
+/* Bara de jos: „Asistent” stătea cu ~12 px mai jos decât celelalte etichete și atingea
+   marginea barei. Globul urcă (44 px, iese puțin deasupra barei, ca un buton plutitor),
+   iar eticheta lui stă pe aceeași linie cu Azi / Galerie / Curățenie / Creații. */
+.rc .lx-dock-add, :root .rc .lx-dock-add { width: 44px; height: 44px; margin-top: -36px; }
+.rc .lx-dock-add-label { top: calc(100% + 2px); font-size: 11px; letter-spacing: -0.02em; }
