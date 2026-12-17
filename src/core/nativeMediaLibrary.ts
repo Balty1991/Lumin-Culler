@@ -83,8 +83,21 @@ export interface NativePickedPhoto {
  * ignorate, la fel ca in filePicker.ts:pickImportFiles — un singur fisier
  * picat nu trebuie sa arunce tot lotul.
  */
+/**
+ * Plafon pe dialogurile sistemului (Muse val 15, C-2): dacă rezultatul activității se pierde (sistemul
+ * a distrus-o sub presiune de memorie), promisiunea nu se mai așeza niciodată și ecranul rămânea „ocupat”.
+ * Plafonul e lung — omul poate sta legitim în dialog — iar expirarea e o eroare, nu „șters”.
+ */
+function withNativeTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error('dialogul sistemului nu a răspuns')), ms);
+    p.then(v => { clearTimeout(id); resolve(v); }, e => { clearTimeout(id); reject(e); });
+  });
+}
+const DIALOG_MS = 5 * 60_000;
+
 export async function pickNativePhotos(): Promise<NativePickedPhoto[]> {
-  const result = await MediaLibraryNative.pickPhotos();
+  const result = await withNativeTimeout(MediaLibraryNative.pickPhotos(), 2 * DIALOG_MS);
   if (result.cancelled || !result.photos.length) return [];
   const settled = await Promise.allSettled(
     result.photos.map(async p => {
@@ -141,7 +154,7 @@ export async function trashedNativeList(): Promise<{ photos: { uri: string; capt
 /** Scoate pozele din coșul galeriei (după „Anulează”); dialogul sistemului cere confirmarea. */
 export async function untrashNativePhotos(uris: string[]): Promise<{ cancelled: boolean }> {
   if (!uris.length) return { cancelled: true };
-  return MediaLibraryNative.untrashPhotos({ uris });
+  return withNativeTimeout(MediaLibraryNative.untrashPhotos({ uris }), DIALOG_MS);
 }
 
 /** Pozele din aplicație care nu mai sunt în galeria telefonului (șterse din altă parte). */
@@ -178,7 +191,7 @@ export async function deleteNativePhotos(uris: string[]): Promise<{ cancelled: b
   const fav = new Set(favorites);
   const rest = uris.filter(u => !fav.has(u));
   if (!rest.length) return { cancelled: false, skippedUris: favorites, favorites };
-  const r = await MediaLibraryNative.deletePhotos({ uris: rest });
+  const r = await withNativeTimeout(MediaLibraryNative.deletePhotos({ uris: rest }), DIALOG_MS);
   return { ...r, skippedUris: [...r.skippedUris, ...favorites], favorites };
 }
 
