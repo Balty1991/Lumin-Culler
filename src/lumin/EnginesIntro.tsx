@@ -29,10 +29,13 @@ export function EnginesIntro() {
     void import('./clipBackfill').then(x => x.startClipBackfill(m === 'any'));
     // Descărcarea și prima citire pe ecranul „Lucrez la galeria ta”, nu ascunse pe Azi.
     if (m === 'any') useLx.getState().setWorkMode(true);
+    // Citirea încercată înainte de alegere stătea blocată pe motoare: o repornim pe loc. Pe date
+    // mobile cu „Doar pe Wi-Fi” pornește cu modelele din aplicație (Muse val 12, L1-2).
+    window.dispatchEvent(new Event(ENGINES_READY_EVENT));
   };
   const perks = ['lx.intro.perk.taste', 'lx.intro.perk.search', 'lx.intro.perk.film'] as const;
   return createPortal(
-    <div className="lx lx-perm" role="dialog" aria-modal="true" aria-labelledby="lx-perm-title">
+    <div className="lx lx-perm rc" role="dialog" aria-modal="true" aria-labelledby="lx-perm-title">
       <div className="lx-perm-sheet">
         <span className="lx-perm-icon" aria-hidden="true">✦</span>
         <b id="lx-perm-title">{tr('lx.intro.title')}</b>

@@ -1089,7 +1089,7 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 /* Suprafețele mereu-închise (comparația, seria, previzualizările de film/poveste/scut, gemenii):
    pe tema luminoasă își păstrează valorile întunecate, altfel textul închis moștenit cade pe negru
    (A4/C1/Y6-8 din raportul valului 9). */
-:root[data-theme="light"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare) {
+:root[data-theme="light"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare, .lx-work) {
   --rc-bg: #100d0b;
   --rc-surface: #1b1714;
   --rc-raised: #27211d;
@@ -1255,3 +1255,22 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
 /* Dialogul de confirmare (L4-12): confirmarea trece pe rândul următor, întreagă. */
 .lx .confirm-dialog-actions { flex-wrap: wrap; }
 .lx .confirm-dialog-actions button { flex: 1 1 auto; min-width: 0; white-space: normal; height: auto; }
+
+/* Ecranul de lucru și fereastra motoarelor pe designul nou (Muse val 12, L1-6). Ecranul de lucru e
+   suprafață mereu-închisă (regula de mai sus), fără aurora decorativă: fundal plat. */
+.lx.lx-work.rc, html:root[data-palette] .lx.lx-work.rc { background: var(--rc-bg); }
+.rc.lx-work .lx-work-aurora { display: none; }
+.rc.lx-work h2 { font-family: var(--rc-font-display); font-weight: 500; }
+.rc.lx-work .lx-work-found-dups { grid-column: 1 / -1; }
+.rc.lx-work .lx-work-train { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 20px; background: var(--rc-surface); text-align: left; width: 100%; box-sizing: border-box; }
+.rc.lx-work .lx-work-train span { color: var(--rc-dim); font-size: 14px; }
+.lx.lx-perm.rc .lx-perm-sheet { background: var(--rc-surface); color: var(--rc-ink); border-radius: 28px; }
+.lx.lx-perm.rc .lx-perm-sheet b { font-family: var(--rc-font-display); font-weight: 500; }
+.lx.lx-perm.rc .lx-perm-sheet p, .lx.lx-perm.rc .lx-perm-sheet li { color: var(--rc-dim); }
+.lx.lx-perm.rc .lx-perm-icon { color: var(--rc-ink); background: var(--rc-raised); }
+
+/* Bara de jos, opacă (raportat cu filmare, 17 dec.: „când scrolezi parcă e transparentă”):
+   pastila e plină, iar sub ea o fâșie în culoarea fundalului acoperă tot până la marginea
+   ecranului, inclusiv zona butoanelor telefonului — conținutul nu se mai vede pe dedesubt. */
+.rc .lx-dock { background: var(--rc-surface) !important; z-index: 60; }
+.rc .lx-dock-scrim { background: var(--rc-bg); height: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 66px); z-index: 59; }

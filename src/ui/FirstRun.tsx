@@ -3,27 +3,24 @@ import { HowItWorks } from './HowItWorks';
 import { useStore } from '../state/store';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { requestNotificationAccess, isNativeNotificationsAvailable } from '../core/nativeNotifications';
-import type { CullingStrictness } from '../core/scoreThresholds';
 import { useModalFocusTrap } from './useModalFocusTrap';
 import { LocaleToggle } from './LocaleToggle';
-import { CheckIcon } from './icons';
 import { t } from '../i18n';
 import { galleryReadEstimate, readWholeGallery, stopGalleryReader } from '../lumin/galleryReader';
 import { SORT_MODES, readSortMode, writeSortMode, type SortMode } from '../core/sortMode';
 import { allowGalleryPrompt } from '../core/nativeMediaLibrary';
 
 
-const STRICTNESS: CullingStrictness[] = ['lax', 'balanced', 'strict'];
 
 /**
  * ui/FirstRun.tsx
  * Prima deschidere, într-un singur loc (înlocuiește bun-venitul în 6 pași și
- * ecranul de configurare): trei ecrane, apoi antrenamentul din ui/TasteQuiz.tsx.
+ * ecranul de configurare): două ecrane, apoi antrenamentul din ui/TasteQuiz.tsx.
  *
  * 1. Ce e Lumin: un AI care alege pozele ca tine, pe telefon.
- * 2. Cât de strict să fie (pasul „0” din cercetare: un profil de pornire fără
- *    nicio poză, ca profilul „Lite” al instrumentelor profesionale).
- * 3. Pozele cu care pornim: le alegi tu; varianta automată e a doua.
+ * 2. Pozele cu care pornim: citirea galeriei; alegerea manuală e a doua.
+ * Strictețea nu se mai cere la pornire (un ecran în plus înaintea valorii, Muse val 12, L1-9):
+ * se alege din Setări.
  *
  * Gustul NU se învață aici, pe poze străine: oamenii își aleg pozele după
  * amintire și după cine e în ele, nu după calitate (vezi
@@ -41,8 +38,6 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   const libraryEmpty = useStore(s => s.photos.length === 0);
   const progress = useStore(s => s.progress);
   const locale = useStore(s => s.locale);
-  const strictness = useStore(s => s.cullingStrictness);
-  const setStrictness = useStore(s => s.setCullingStrictness);
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   const [step, setStep] = useState(welcomeSeen ? 2 : 0);
   const [later, setLater] = useState(false);
@@ -83,12 +78,13 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
     // așteptarea”): Lumi citește galeria de la cele mai noi poze, câte puțin,
     // iar primele apar pe Azi după câteva secunde. Restul vine în fundal.
     setLater(true);
-    // Întâi spune cât e de citit și cât durează; pornește doar cu „da”.
+    // Cât e de citit și cât durează, spus — fără încă o întrebare: atingerea „Citește toată
+    // galeria” e deja acordul (Muse val 12, L1-1: șase decizii înainte de prima poză). Citirea se
+    // oprește oricând; dialogul rămâne pe drumurile de mai târziu (Setări, „Continuă citirea”).
     const est = await galleryReadEstimate();
     if (est && est.count > 40) {
       const time = est.minutes < 60 ? tr('fr.estimate.minutes', { minutes: est.minutes }) : tr('fr.estimate.hours', { hours: Math.round(est.minutes / 6) / 10 });
-      const ok = await useStore.getState().askConfirm(tr('fr.estimate.ask', { count: est.count, time }), { confirmLabel: tr('fr.estimate.go'), cancelLabel: tr('fr.estimate.later') });
-      if (!ok) { stopGalleryReader(); return; }
+      useStore.getState().setNotice(tr('fr.estimate.note', { count: est.count, time }));
     }
     askNotifications();
     void readWholeGallery(true);
@@ -138,34 +134,6 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
           </section>
         )}
 
-        {step === 1 && (
-          <section className="fr-step" key="strict">
-            <span className="v3-kicker">{tr('fr.strict.kicker')}</span>
-            <h2 className="fr-title small">{tr('fr.strict.title')}</h2>
-            <p className="fr-lead">{tr('fr.strict.lead')}</p>
-            <div className="fr-options" role="radiogroup" aria-label={tr('fr.strict.title')}>
-              {STRICTNESS.map(value => (
-                <button key={value} role="radio" aria-checked={strictness === value}
-                  className={strictness === value ? 'fr-option on' : 'fr-option'}
-                  onClick={() => void setStrictness(value)}>
-                  <span className="fr-option-meter" aria-hidden="true">
-                    {[0, 1, 2].map(i => <i key={i} className={i <= STRICTNESS.indexOf(value) ? 'lit' : ''} />)}
-                  </span>
-                  <span className="fr-option-text">
-                    <strong>{tr(`fr.strict.${value}`)}</strong>
-                    <span>{tr(`fr.strict.${value}.sub`)}</span>
-                  </span>
-                  {strictness === value && <CheckIcon aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
-            <p className="v3-kicker">{tr('fr.strict.note')}</p>
-            <button className="v3-cta" onClick={() => setStep(2)}>
-              <span>{tr('welcome.next')}</span><span className="v3-mono" aria-hidden="true">→</span>
-            </button>
-          </section>
-        )}
-
         {step === 2 && (
           <section className="fr-step" key="photos">
             <span className="v3-kicker">{tr('fr.photos.kicker')}</span>
@@ -183,7 +151,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
                 <span>{tr('welcome.permission.deny')}</span>
               </div>
             )}
-            {native && <p className="fr-hint">{tr('fr.photos.permission')}</p>}
+            {native && <p className="fr-lead fr-permission-text">{tr('fr.photos.permission')}</p>}
             {native && isNativeNotificationsAvailable() && <p className="fr-hint">{tr('fr.photos.notify')}</p>}
             {/* Pe telefon, principalul e citirea galeriei (de la cele noi, în fundal); alegerea manuală rămâne a doua. */}
             {native ? (

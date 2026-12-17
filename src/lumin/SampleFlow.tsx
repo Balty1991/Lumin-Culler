@@ -10,7 +10,8 @@ import { Thumb } from './Thumb';
 import { sharpUrl, TILE_SIZE } from './sharp';
 import { getCachedThumbUrl } from '../core/thumbUrlCache';
 import { seriesExtras } from './LumiFeed';
-import { lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
+import { continueWithoutTraining, lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
+import { formatBytes } from '../core/freedSpace';
 import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
@@ -170,6 +171,9 @@ export function WorkModeOverlay() {
   const setWorkMode = useLx(s => s.setWorkMode);
   const reader = useLx(s => s.reader);
   const photos = useStore(s => s.photos);
+  // Copiile identice găsite până acum: cifra cu cea mai mare șansă să conteze, arătată chiar aici,
+  // nu doar pe Azi, sub acest ecran (Muse val 12, L1-4).
+  const wow = useLx(s => s.wow);
   // Ritmul din ultimele poze (cel mult ~40), nu de la început: primele poze mergeau repede și
   // estimarea sărea de la „~6 min” la „~2 h” (raportat cu capturi).
   const samples = useRef<{ at: number; done: number }[]>([]);
@@ -303,7 +307,7 @@ export function WorkModeOverlay() {
     eta = tr('lx.work.etaWait');
   }
   return createPortal(
-    <div className={`lx lx-work${live.latest && !finished ? ' scanning' : ''}${pairsCompact ? ' pairs' : ''}`} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
+    <div className={`lx lx-work rc${live.latest && !finished ? ' scanning' : ''}${pairsCompact ? ' pairs' : ''}`} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
       <div className="lx-work-aurora" aria-hidden="true" />
       <div className="lx-work-core">
         <div className="lx-work-ring" style={{ ['--p' as string]: `${pct}` }}>
@@ -348,6 +352,20 @@ export function WorkModeOverlay() {
             <span><b>{live.series}</b>{tr('lx.work.found.series')}</span>
             <span><b>{live.blurry}</b>{tr('lx.work.found.blurry')}</span>
             <span><b>{live.blinks}</b>{tr('lx.work.found.blinks')}</span>
+            {wow && wow.duplicates > 0 && (
+              <span className="lx-work-found-dups"><b>{wow.duplicates}</b>{tr('lx.work.found.dups', { size: formatBytes(wow.wastedBytes, locale) })}</span>
+            )}
+          </div>
+        )}
+        {/* Pauza de antrenament spusă aici, unde se uită omul, nu doar pe Azi (L1-5). */}
+        {reader?.paused === 'training' && !finished && (
+          <div className="lx-work-train" role="status">
+            <b>{tr('lx.trainPause.title', { count: reader.done })}</b>
+            <span>{tr('lx.trainPause.sub', { left: reader.total - reader.done })}</span>
+            <div className="lx-decide-actions">
+              <button className="lx-btn primary" onClick={() => { close(); openTasteQuiz(); }}>{tr('lx.brain.train')}</button>
+              <button className="lx-btn ghost" onClick={continueWithoutTraining}>{tr('lx.trainPause.skip')}</button>
+            </div>
           </div>
         )}
         {finished && live.best.length > 0 && (

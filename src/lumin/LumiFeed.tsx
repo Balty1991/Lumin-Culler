@@ -1,3 +1,4 @@
+import { personInFrame } from '../core/qualityJudge';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { appCaption } from './shareCards';
 import { countLessons } from './trainingGate';
@@ -303,8 +304,10 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
     }
 
     // 5b. Poze neclare sau mișcate, pe care nu le-ai păstrat (fără cele cu oamenii tăi).
+    // Textul promite „pozele cu oamenii tăi rămân”: filtrul trebuie să-l țină și pentru oamenii
+    // nenumiți — același semnal „om în cadru” ca unealta de neclare (Muse val 8 Y3-1 / val 12).
     const blurry = photos.filter(p => !p.aside && p.status !== 'selected' && p.mediaUri && p.sharpness < 30
-      && !(p.personNames?.length) && photoTime(p) < Date.now() - 3 * DAY);
+      && !(p.personNames?.length) && !personInFrame(p) && photoTime(p) < Date.now() - 3 * DAY);
     if (native && blurry.length >= 6) {
       out.push({
         id: `blurry-${blurry.length}`,
