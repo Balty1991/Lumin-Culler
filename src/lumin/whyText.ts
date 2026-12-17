@@ -28,6 +28,9 @@ export interface WhySignals extends ReasonInput {
   subjectInFocus?: boolean;
   /** Cât de probabil o păstrează omul, după modelul lui de gust validat (0..1). */
   tasteP?: number;
+  /** Încadrarea (treimi, 0..1) și privirea spre aparat (0..1), când au fost măsurate. */
+  ruleOfThirds?: number;
+  avgEyeContact?: number;
 }
 
 export interface WhyKnowledge {
@@ -54,6 +57,11 @@ export const TASTE_UNLIKE = 0.3;
 /** Factorii pe care știm să-i spunem pe înțeles (lx.whyDown.* / lx.whyUp.*). */
 const SOFT_SMILE = 0.3;
 const PET_TAG = /^(cat|kitten|dog|puppy|pet)$/i;
+/** Locul sau prilejul din etichete, spus în cuvinte (raportat: „nu spune nimic de conținut”). */
+const PLACES: readonly [RegExp, string][] = [
+  [/^christmas tree$/i, 'tree'], [/^(cake|birthday)$/i, 'cake'], [/^beach$/i, 'beach'], [/^(park|playground)$/i, 'park'],
+  [/^snow$/i, 'snow'], [/^restaurant$/i, 'restaurant'], [/^mountain$/i, 'mountain']
+];
 const WHY_FACTORS = new Set(['sharpness', 'exposureBalance', 'compositionScore', 'subjectProminence', 'bodyCroppedAtEdge', 'strangerPenalty', 'headroom', 'faceScore', 'avgEyeContact', 'bestSmile', 'aesthetic', 'clipQuality', 'highlightClipping', 'shadowClipping', 'horizonLevel', 'isoPenalty', 'joy']);
 
 export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
@@ -97,10 +105,18 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // 3. Gustul tău (doar cu model validat, doar când e limpede și în sensul verdictului).
   if (p.tasteP !== undefined && keep && p.tasteP >= TASTE_LIKE) add(tr('lx.why2.taste.like'), tr('lx.why2.chip.taste'), 'good');
   else if (p.tasteP !== undefined && !keep && p.tasteP <= TASTE_UNLIKE) add(tr('lx.why2.taste.unlike'), tr('lx.why2.chip.notTaste'), 'bad');
-  else if (keep && !loved && k.keptSubject) add(tr('lx.why.subject'), tr('lx.why2.chip.subject'), 'good');
+  // „E genul de poză pe care o păstrezi des” spune puțin: vine la urmă, doar dacă mai e loc
+  // după ce se vede concret în poză (raportat: „un text copy-paste standard”).
+  const tasteLast = keep && !loved && k.keptSubject && !(p.tasteP !== undefined && (p.tasteP >= TASTE_LIKE || p.tasteP <= TASTE_UNLIKE));
 
   // 4. Seria: păstrată pentru că e cel mai reușit cadru.
   if (keep && k.bestOfSeries) add(tr('lx.why2.bestOfSeries'), tr('lx.reason.best'), 'good');
+
+  // 4b. Unde / la ce prilej, din etichete: „lângă bradul de Crăciun”, „la restaurant”.
+  if (keep) {
+    const place = PLACES.find(([re]) => (p.sceneTags ?? []).some(t => re.test(t)));
+    if (place) add(tr(`lx.why.place.${place[1]}`), '', 'info');
+  }
 
   // 5a. Conținutul (înaintea cusururilor tehnice: orizontul nu e motivul principal, raportat), spus concret: „fața e acoperită”, „nu privește spre aparat”, „e departe în cadru”
   // (raportat: „vreau detalii reale de conținut”, nu „nu iese în evidență”).
@@ -126,10 +142,16 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     const text = r.key === 'lx.reason.smile' && p.faceCount === 1 ? tr('lx.why2.smileOne') : tr(`${r.key}.why`);
     add(text, tr(r.key), r.tone);
   }
+  // Încadrarea și lumina, doar când chiar au fost măsurate și sunt bune (fără laude inventate).
+  if (keep && p.faceCount > 0 && (p.avgEyeContact ?? 0) >= 0.6 && !allNotes.includes('lookingAtCamera')) add(tr('lx.why.eyeContact'), '', 'good');
+  if (keep && (p.ruleOfThirds ?? 0) >= 0.75) add(tr('lx.why.framed'), '', 'good');
+  if (keep && p.exposure >= 40 && p.exposure <= 68 && (p.highlightClipping ?? 0) < 0.02) add(tr('lx.why.lightBalanced'), '', 'good');
+  if (tasteLast) add(tr('lx.why.subject'), tr('lx.why2.chip.subject'), 'good');
 
   // Spus cinstit și cusurul unei poze păstrate („deși e mișcată”).
   const flaw = keep ? seen.find(r => r.tone === 'bad') : undefined;
-  const top = parts.slice(0, flaw ? 2 : 3);
+  // Poza păstrată primește până la 4 lucruri concrete (raportat: „nu explică compoziția, conținutul”).
+  const top = parts.slice(0, flaw ? (keep ? 3 : 2) : (keep ? 4 : 3));
   // Fără un motiv „mare”: ce anume a tras scorul în jos (sau în sus), spus concret — nu
   // „nu iese în evidență” (raportat: „să spună de ce a respins: conținutul, poziția, contextul”).
   // Om în poză, fără un motiv anume: nu cusururi tehnice ca orizontul, ci momentul (raportat).
