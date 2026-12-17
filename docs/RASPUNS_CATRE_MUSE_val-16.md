@@ -48,3 +48,8 @@ Suita: 3.351 de teste verzi; tsc și eslint curate.
 - Test: `librarySession.test.ts` — după fiecare pachet, index ≡ citirea din bază (URI-uri, nume+mărime, scoruri ca secvență, amprente); scor schimbat după pachet; ștergere în timpul citirii; copia.
 - Rezidual declarat: un scor schimbat de o rescorare din afara ultimelor 3 pachete intră în praguri abia la următoarea reconstrucție.
 - Pasul 4 (candidații E) și pasul 5 (Hamming) rămân, conform planului.
+
+## După remăsurarea ta (migrare acceptată)
+- Tranșa de migrare: 200 → **100** de rânduri, ca nicio tranșă să nu mai treacă de ~1 s (la tine max 1,6 s). Durata totală crește puțin; primul minut după Azi rămâne închis.
+- **B2 aplicat:** zoom sincron în „Care e mai bună?”: ciupit pe oricare poză → ambele la aceeași scară și în același loc; tragere comună; atingere dublă → 1×; butonul din antet mărește/revine. La 1× atingerea pozei alege; mărită, alege doar „✓ Asta”.
+- Raportul `val26-T1`: da, urcă-l pe ramură, ca fișier.

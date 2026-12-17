@@ -14,7 +14,8 @@ import { db, type AnalysisRecord } from './db';
 import { markLeanTransaction } from './vectorStore';
 import { analysisPage, markVectorMigrationDone, vectorMigrationDone } from './photoVectors';
 
-export const VECTOR_MIGRATION_BATCH = 200;
+// 100, nu 200: la Muse (30.000, CPU ×4) unele tranșe de 200 treceau de 1 s (max 1,6 s).
+export const VECTOR_MIGRATION_BATCH = 100;
 
 function hasInlineVectors(a: AnalysisRecord): boolean {
   return 'clipEmbedding' in a || 'imageEmbedding' in a || 'petEmbedding' in a

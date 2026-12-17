@@ -593,11 +593,68 @@ export function SwipeSort() {
  * de cărți), iar un strămoș transformat rupe `position: fixed` — suprapunerea ieșea
  * o foaie parțială, cu panourile strivite (raportat de Alin, 2026-12-11).
  */
+/**
+ * Zoomul comun al celor două poze din „Care e mai bună?”: scara și deplasarea (în fracțiuni din
+ * panou) sunt aceleași pentru amândouă, deci același detaliu (ochii, zâmbetul) stă în același loc.
+ */
+function useSyncZoom() {
+  const [z, setZ] = useState({ s: 1, x: 0, y: 0 });
+  const zr = useRef(z); zr.current = z;
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const start = useRef<{ d: number; s: number; px: number; py: number; x: number; y: number; w: number; h: number } | null>(null);
+  const moved = useRef(false);
+  const lastTap = useRef(0);
+  const clamp = (v: number, s: number) => { const m = (s - 1) / 2; return Math.max(-m, Math.min(m, v)); };
+  const dist = () => { const [p, q] = [...pts.current.values()]; return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0; };
+  const snap = (el: HTMLElement, x: number, y: number) => {
+    const r = el.getBoundingClientRect();
+    start.current = { d: dist(), s: zr.current.s, px: x, py: y, x: zr.current.x, y: zr.current.y, w: r.width || 1, h: r.height || 1 };
+  };
+  const handlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.current.size === 1) moved.current = false;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fără captură */ }
+      snap(e.currentTarget, e.clientX, e.clientY);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (!pts.current.has(e.pointerId) || !start.current) return;
+      pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const st = start.current;
+      if (pts.current.size >= 2 && st.d > 0) {
+        const s = Math.max(1, Math.min(5, st.s * dist() / st.d));
+        moved.current = true;
+        setZ(prev => ({ s, x: clamp(prev.x, s), y: clamp(prev.y, s) }));
+      } else if (pts.current.size === 1 && zr.current.s > 1) {
+        const dx = (e.clientX - st.px) / st.w, dy = (e.clientY - st.py) / st.h;
+        if (Math.abs(dx) + Math.abs(dy) > 0.01) moved.current = true;
+        setZ(prev => ({ s: prev.s, x: clamp(st.x + dx, prev.s), y: clamp(st.y + dy, prev.s) }));
+      }
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+      pts.current.delete(e.pointerId);
+      if (pts.current.size) { snap(e.currentTarget, [...pts.current.values()][0].x, [...pts.current.values()][0].y); return; }
+      start.current = null;
+      if (moved.current || zr.current.s <= 1) return;
+      const now = Date.now();
+      if (now - lastTap.current < 320) { setZ({ s: 1, x: 0, y: 0 }); lastTap.current = 0; } else lastTap.current = now;
+    },
+    onPointerCancel: (e: React.PointerEvent<HTMLElement>) => { pts.current.delete(e.pointerId); if (!pts.current.size) start.current = null; }
+  };
+  return {
+    z, handlers,
+    /** Atingerea pozei alege doar la mărimea normală și fără tragere. */
+    canPick: () => zr.current.s <= 1 && !moved.current,
+    toggle: () => setZ(prev => (prev.s > 1 ? { s: 1, x: 0, y: 0 } : { s: 2.5, x: 0, y: 0 }))
+  };
+}
+
 function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; aiPick: string | null; onPick: (winner: string, loser: string) => void; onClose: () => void }) {
   const tr = useTr();
   const layerRef = useLayerA11y<HTMLDivElement>();
   const photos = usePacedPhotos();
   const pa = photos.find(p => p.id === a), pb = photos.find(p => p.id === b);
+  const zoom = useSyncZoom();
   // Orientarea din înregistrări (lista de pe ecran n-are dimensiunile): late → una sub alta.
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -613,17 +670,28 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
       <header className="lx-sort-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <b>{tr('lx.sort.compareTitle')}</b>
-        <span />
+        <button className="lx-icon-btn" aria-pressed={zoom.z.s > 1} aria-label={tr('lx.sort.compareZoom')}
+          onClick={() => zoom.toggle()}><Icon name="zoom" size={20} /></button>
       </header>
       {/* Pozele întregi, nu tăiate în fâșii (raportat de Alin cu filmare: două fâșii înguste,
           nu se vedea nici fața, nici ce se compară). Late: una sub alta; înalte: alăturate. */}
+      {/* Zoom sincron (Muse val 16, B2): ciupitul pe oricare poză le mărește pe amândouă în același
+          loc, tragerea le mută pe amândouă, atingerea dublă revine. La mărimea normală atingerea
+          pozei o alege; mărită, alege doar butonul „✓” (ca tragerea să nu aleagă din greșeală). */}
       <div className={wide ? 'lx-compare-panes stack' : 'lx-compare-panes'}>
         {[[pa, pb], [pb, pa]].map(([w, l]) => (
-          <button key={w.id} className="lx-compare-pane" onClick={() => onPick(w.id, l.id)}>
-            <Thumb id={w.id} lqip={w.lqip} edits={w.edits} full className="lx-compare-img" />
+          <div key={w.id} className={`lx-compare-pane${zoom.z.s > 1 ? ' zoomed' : ''}`} role="button" tabIndex={0}
+            aria-label={`${tr('lx.sort.compareThis')}${w.id === aiPick ? ` · ${tr('lx.duel.aiPick')}` : ''}`}
+            {...zoom.handlers}
+            onClick={() => { if (zoom.canPick()) onPick(w.id, l.id); }}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(w.id, l.id); } }}>
+            <div className="lx-compare-zoom" style={{ transform: `translate(${zoom.z.x * 100}%, ${zoom.z.y * 100}%) scale(${zoom.z.s})` }}>
+              <Thumb id={w.id} lqip={w.lqip} edits={w.edits} full className="lx-compare-img" />
+            </div>
             {w.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
-            <span className="lx-compare-pick">✓ {tr('lx.sort.compareThis')}</span>
-          </button>
+            <button type="button" className="lx-compare-pick" onPointerDown={e => e.stopPropagation()}
+              onClick={e => { e.stopPropagation(); onPick(w.id, l.id); }}>✓ {tr('lx.sort.compareThis')}</button>
+          </div>
         ))}
       </div>
       <p className="lx-hint">{tr('lx.sort.compareHint')}</p>

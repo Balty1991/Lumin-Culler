@@ -1463,3 +1463,10 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 /* B7: cardul „Un minut azi” cu primele trei poze ale lotului. */
 .rc .lx-minute .lx-minute-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 2px; }
 .rc .lx-minute .lx-minute-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; background: var(--rc-raised); }
+
+/* B2: zoom sincron în „Care e mai bună?”. */
+.lx-compare.rc .lx-compare-pane { touch-action: none; cursor: pointer; }
+.lx-compare.rc .lx-compare-zoom { width: 100%; height: 100%; display: grid; place-items: center; transform-origin: center; transition: transform .12s ease-out; will-change: transform; }
+.lx-compare.rc .lx-compare-pane.zoomed { cursor: grab; }
+.lx-compare.rc .lx-compare-pick { border: 0; font: inherit; cursor: pointer; z-index: 2; }
+.lx-compare.rc .lx-compare-pane.zoomed .lx-compare-pick { background: var(--rc-ink); color: var(--rc-bg); }
