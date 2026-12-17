@@ -61,6 +61,8 @@ function trainingOffered(): boolean {
  * Cerut: „un utilizator nou nu știe ce se întâmplă, poate crede că nu merge”.
  */
 export const SAMPLE_SIZE = 150;
+/** Cât așteaptă citirea întreagă după antrenament, fără răspuns (Muse val 17, D4). */
+const TRAIN_PAUSE_MAX_MS = 3 * 60_000;
 const SAMPLE_DONE_KEY = 'cp.sample.done';
 const FULL_KEY = 'cp.sample.full';
 const SAMPLE_RESULT_KEY = 'cp.sample.result';
@@ -443,7 +445,15 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); } catch { /* fără stocare */ }
         skipTraining = false;
         analysisPool.setGentle(false);
+        // Cu termen (Muse val 17, D4): cine a pornit citirea și a pus telefonul jos o găsea oprită
+        // la +30 de poze, ore întregi. După 3 minute fără răspuns, sau 20 s cu aplicația în spate,
+        // citirea merge mai departe singură; antrenamentul rămâne oferit pe card.
+        const pauseStart = Date.now();
+        let hiddenSince: number | null = null;
         while (!stopRequested && live() && !skipTraining && !readTasteQuizDone() && !(await trainedEnough())) {
+          const now = Date.now();
+          hiddenSince = document.visibilityState === 'visible' ? null : (hiddenSince ?? now);
+          if (now - pauseStart > TRAIN_PAUSE_MAX_MS || (hiddenSince !== null && now - hiddenSince > 20_000)) break;
           useLx.getState().setReader({ done: base + done, total: all, paused: 'training' });
           await sleep(1200);
         }

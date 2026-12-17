@@ -2022,10 +2022,20 @@ export function takeFreeMonthlyCleanup(now = new Date()): boolean {
     return false;
   }
 }
+/**
+ * Biblioteca e doar eșantionul primelor minute (citirea întreagă neacceptată încă). Cheile sunt cele
+ * din lumin/galleryReader.ts (SAMPLE_DONE_KEY, FULL_KEY), citite aici fără import, ca să nu legăm
+ * store-ul de cititor.
+ */
+export function sampleOnlyLibrary(): boolean {
+  try { return localStorage.getItem('cp.sample.done') === '1' && localStorage.getItem('cp.sample.full') !== '1'; } catch { return false; }
+}
 export function settleFreeCleanup(used: boolean): void {
   if (!freeCleanupArmed) return;
   freeCleanupArmed = false;
-  if (!used) return;
+  // Curățenia de probă pe eșantion nu consumă luna gratuită (Muse val 17, D1): valoarea gratuită
+  // e pentru curățenia mare, de după citirea întreagă.
+  if (!used || sampleOnlyLibrary()) return;
   const now = new Date();
   try { localStorage.setItem(FREE_CLEANUP_KEY, `${now.getFullYear()}-${now.getMonth() + 1}`); } catch { /* fără stocare */ }
 }
@@ -4685,7 +4695,8 @@ export const useStore = create<AppState>((set, get) => ({
     // Puțin după rezultat, ca omul să-și vadă întâi spațiul eliberat; cel mult una pe zi/sesiune,
     // și tace după un refuz (claimPaywall).
     const freedBytes = deletable.filter(p => idSet.has(p.id) && !favIds.has(p.id)).reduce((sum, p) => sum + (p.sizeBytes ?? 0), 0);
-    if (bulk && freedBytes > 0 && get().premiumLocked) {
+    // Nici oferta automată a zilei nu se consumă pe proba din eșantion (Muse val 17, D2).
+    if (bulk && freedBytes > 0 && get().premiumLocked && !sampleOnlyLibrary()) {
       setTimeout(() => {
         const st = get();
         if (!st.premiumLocked || st.premiumOpen || !claimPaywall()) return;

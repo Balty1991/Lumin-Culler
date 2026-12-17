@@ -1,3 +1,4 @@
+import { markPostponed, unmarkPostponed } from './postponed';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { usePacedPhotos } from './useLxPhotos';
 import { devUnlimitedAvailable } from '../core/entitlement';
@@ -298,6 +299,7 @@ export function SwipeSort() {
     remember(index, [shown.id]);
     passed.current.add(shown.id);
     void setStatus(shown.id, 'candidate');
+    markPostponed(shown.id);
     if (peek && peek !== current?.id) { setPeek(null); resetCard(); return; }
     setPeek(null);
     setFlying('up');
@@ -357,7 +359,7 @@ export function SwipeSort() {
     if (step.hit) setGuessed(n => Math.max(0, n - 1));
     setAsk(null);
     setPending(null);
-    for (const b of step.before) { doneIds.current.delete(b.id); passed.current.delete(b.id); }
+    for (const b of step.before) { doneIds.current.delete(b.id); passed.current.delete(b.id); unmarkPostponed(b.id); }
     void restoreDecisions(step.before);
     setPeek(null);
     resetCard();
@@ -604,6 +606,9 @@ function useSyncZoom() {
   const start = useRef<{ d: number; s: number; px: number; py: number; x: number; y: number; w: number; h: number } | null>(null);
   const moved = useRef(false);
   const lastTap = useRef(0);
+  // Muse val 17, C-1/C-2: o tragere la 1× și atingerea dublă de ieșire din zoom alegeau poza.
+  const downAt = useRef<{ x: number; y: number } | null>(null);
+  const quietUntil = useRef(0);
   const clamp = (v: number, s: number) => { const m = (s - 1) / 2; return Math.max(-m, Math.min(m, v)); };
   const dist = () => { const [p, q] = [...pts.current.values()]; return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0; };
   const snap = (el: HTMLElement, x: number, y: number) => {
@@ -613,7 +618,7 @@ function useSyncZoom() {
   const handlers = {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.current.size === 1) moved.current = false;
+      if (pts.current.size === 1) { moved.current = false; downAt.current = { x: e.clientX, y: e.clientY }; }
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fără captură */ }
       snap(e.currentTarget, e.clientX, e.clientY);
     },
@@ -633,18 +638,21 @@ function useSyncZoom() {
     },
     onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
       pts.current.delete(e.pointerId);
+      // Degetul mișcat peste ~10 px nu e o atingere: click-ul de după nu alege.
+      if (downAt.current && Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 10) moved.current = true;
       if (pts.current.size) { snap(e.currentTarget, [...pts.current.values()][0].x, [...pts.current.values()][0].y); return; }
       start.current = null;
       if (moved.current || zr.current.s <= 1) return;
       const now = Date.now();
-      if (now - lastTap.current < 320) { setZ({ s: 1, x: 0, y: 0 }); lastTap.current = 0; } else lastTap.current = now;
+      // Ieșirea din zoom prin atingere dublă nu alege: click-ul care urmează se ignoră.
+      if (now - lastTap.current < 320) { setZ({ s: 1, x: 0, y: 0 }); lastTap.current = 0; quietUntil.current = now + 400; } else lastTap.current = now;
     },
     onPointerCancel: (e: React.PointerEvent<HTMLElement>) => { pts.current.delete(e.pointerId); if (!pts.current.size) start.current = null; }
   };
   return {
     z, handlers,
     /** Atingerea pozei alege doar la mărimea normală și fără tragere. */
-    canPick: () => zr.current.s <= 1 && !moved.current,
+    canPick: () => zr.current.s <= 1 && !moved.current && Date.now() >= quietUntil.current,
     toggle: () => setZ(prev => (prev.s > 1 ? { s: 1, x: 0, y: 0 } : { s: 2.5, x: 0, y: 0 }))
   };
 }
