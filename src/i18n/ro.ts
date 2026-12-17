@@ -3068,6 +3068,7 @@ export const ro = {
   "lx.search.voice": "Caută cu vocea",
   "lx.search.voicePrompt": "Spune ce cauți, de ex. „Maria la mare”",
   "lx.share.received": "Am primit {count} poze. Le citesc acum…",
+  "lx.share.receivedSome": "Am primit {count} poze; {skipped} n-au putut fi citite. Le citesc acum pe cele bune…",
   "lx.share.later": "Încă citesc galeria, așa că pozele primite n-au intrat acum. Le păstrez și le iau la următoarea deschidere a aplicației.",
   "lx.update.available": "E o versiune nouă de Cherrypic. O descarc în fundal, cât folosești aplicația?",
   "lx.update.download": "Descarcă",

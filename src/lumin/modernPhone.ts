@@ -25,7 +25,11 @@ async function importShared(runImport: RunImport): Promise<void> {
   const files = await takeSharedFiles();
   if (!files.length) return;
   const locale = useStore.getState().locale;
-  useStore.getState().setNotice(t(locale, 'lx.share.received', { count: files.length }));
+  // Câte n-au putut fi citite se spune, nu se ascunde în numărătoare (Muse val 15, C-20).
+  const unreadable = Math.max(0, pendingSharePaths().length - files.length);
+  useStore.getState().setNotice(unreadable
+    ? t(locale, 'lx.share.receivedSome', { count: files.length, skipped: unreadable })
+    : t(locale, 'lx.share.received', { count: files.length }));
   useLx.getState().setTab('days');
   useLx.getState().setGalleryView('wall');
   // Build-ul de test: căile, înainte ca fișierele primite să fie șterse (autotestul nativ).

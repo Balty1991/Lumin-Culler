@@ -2982,6 +2982,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.search.voice": "Search by voice",
   "lx.search.voicePrompt": "Say what you're looking for, e.g. “Maria at the beach”",
   "lx.share.received": "Got {count} photos. Reading them now…",
+  "lx.share.receivedSome": "Got {count} photos; {skipped} couldn't be read. Reading the good ones now…",
   "lx.share.later": "I'm still reading your gallery, so the photos you sent didn't go in yet. I'm keeping them and will take them the next time you open the app.",
   "lx.update.available": "A new version of Cherrypic is out. Download it in the background while you use the app?",
   "lx.update.download": "Download",

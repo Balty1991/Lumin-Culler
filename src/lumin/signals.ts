@@ -15,8 +15,11 @@ export async function learnFromShare(photos: readonly PhotoView[]): Promise<numb
   const { setStatus } = useStore.getState();
   let moved = 0;
   for (const p of photos) {
-    recordPersonDecision(p.personNames, true);
-    if (p.status !== 'selected') { await setStatus(p.id, 'selected', { implicit: true }); moved++; }
+    // O poză care nu se poate scrie nu oprește învățarea pentru restul (Muse val 15, C-21).
+    try {
+      recordPersonDecision(p.personNames, true);
+      if (p.status !== 'selected') { await setStatus(p.id, 'selected', { implicit: true }); moved++; }
+    } catch { /* trece la următoarea */ }
   }
   return moved;
 }
