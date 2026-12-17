@@ -83,6 +83,9 @@ export function sampleLimit(known: number, missing: number): number | null {
 /** „Analizează toată galeria”, după prima privire. */
 export function startFullRead(): Promise<void> {
   setFlag(FULL_KEY);
+  // Notificările se cer abia acum (Muse val 17, D7): omul a apăsat „Analizează toată galeria” și
+  // tocmai a citit de ce („în fundal… te anunț când termin”). Nu mai e o cerere înainte de orice valoare.
+  void import('../core/nativeNotifications').then(m => { if (m.isNativeNotificationsAvailable()) return m.requestNotificationAccess(); }).catch(() => undefined);
   return readWholeGallery(true);
 }
 const ANNOUNCED_KEY = 'lumin-gallery-read-announced';

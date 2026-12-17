@@ -2525,6 +2525,7 @@ export const ro = {
   "premium.personal": "Pe galeria ta: {count} poze te așteaptă acum. Cu Pro le hotărăști pe cele sigure dintr-o atingere.",
   "premium.personalCleanupUsed": "Ai folosit curățenia mare gratuită a lunii. Următoarea gratuită: {date}. Cu Pro, curățeniile mari sunt nelimitate.",
   "premium.personalGallery": "Pe galeria ta: {total} poze citite. Cu Pro le hotărăști pe cele sigure dintr-o atingere și cureți fără limită.",
+  "premium.personalGalleryOf": "Pe galeria ta: {total} poze, din care {read} citite până acum. Cu Pro le hotărăști pe cele sigure dintr-o atingere și cureți fără limită.",
   "fr.photos.readAll": "Analizează galeria",
   "lx.reader.continue": "Continuă oricum",
   "lx.faceCheck.open": "Verifică rapid dacă e {name} ({count})",

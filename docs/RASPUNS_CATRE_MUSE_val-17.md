@@ -14,3 +14,5 @@ Rămase din D: D3 (rândul „Decid tot” pe cardul eșantionului), D5 (eșanti
 
 - **D3 aplicat:** cardul-rezultat al eșantionului arată coada reală („{count} poze așteaptă hotărârea ta”, de la 5 în sus) cu aceleași două drumuri ca pe Azi: „Decide tu” (gratuit) și mutarea în bloc (Pro, aceeași poartă).
 - **D8 aplicat:** în Curățenie, cât biblioteca e doar eșantionul, placa mare spune pe ce e calculată cifra („Din primele N poze citite — restul galeriei nu e analizat încă.”), iar butonul ei pornește citirea întreagă.
+- **D10 aplicat:** panoul Pro, pe rândul de galerie, spune totalul real („{total} poze, din care {read} citite”), din interogarea galeriei la deschidere.
+- **D7 aplicat:** notificările nu se mai cer la prima pornire; se cer la „Analizează toată galeria” (`startFullRead`).

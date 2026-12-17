@@ -2439,6 +2439,7 @@ export const en: Record<TranslationKey, string> = {
   "premium.personal": "In your gallery: {count} photos are waiting right now. With Pro, you decide the safe ones in one tap.",
   "premium.personalCleanupUsed": "You've used this month's free big cleanup. Next free one: {date}. With Pro, big cleanups are unlimited.",
   "premium.personalGallery": "In your gallery: {total} photos read. With Pro, you decide the safe ones in one tap and clean up without limits.",
+  "premium.personalGalleryOf": "In your gallery: {total} photos, {read} read so far. With Pro, you decide the safe ones in one tap and clean up without limits.",
   "fr.photos.readAll": "Analyze my gallery",
   "lx.reader.continue": "Continue anyway",
   "lx.faceCheck.open": "Quick check: is it {name}? ({count})",

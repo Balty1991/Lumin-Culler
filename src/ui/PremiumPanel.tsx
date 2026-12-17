@@ -65,6 +65,15 @@ export function PremiumPanel() {
   });
   // Ce ar curăța Pro pe galeria omului: serii, capturi vechi, pozele lăsate la „Nu azi”.
   const photos = useStore(s => s.photos);
+  // Mărimea reală a galeriei, nu doar pozele citite (Muse val 17, D10): după prima privire, „150 de
+  // poze” făcea oferta să pară croită pentru o galerie mică. O interogare a galeriei, la deschidere.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (premium) return;
+    let alive = true;
+    void import('../lumin/galleryReader').then(m => m.galleryReadEstimate()).then(e => { if (alive && e) setUnread(e.count); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [premium]);
   const junk = useMemo(() => {
     const old = Date.now() - 30 * 86_400_000;
     const ids = new Set<string>();
@@ -248,7 +257,9 @@ export function PremiumPanel() {
         {!premium && junk.count >= 3 && <p className="premium-personal">{tr('premium.personalClean', { count: junk.count, size: formatBytes(junk.bytes, locale) })}</p>}
         {/* Mereu un rând cu cifrele lui, și în ziua 1 (B-4): fără el, panoul putea fi complet generic. */}
         {!premium && waitingCount < 5 && junk.count < 3 && photos.length > 0 && (
-          <p className="premium-personal">{tr('premium.personalGallery', { total: photos.length.toLocaleString(intlTag(locale)) })}</p>
+          <p className="premium-personal">{unread > 0
+            ? tr('premium.personalGalleryOf', { read: photos.length.toLocaleString(intlTag(locale)), total: (photos.length + unread).toLocaleString(intlTag(locale)) })
+            : tr('premium.personalGallery', { total: photos.length.toLocaleString(intlTag(locale)) })}</p>
         )}
         {/* Liniștea lângă buton (B-5), nu după beneficii. */}
         {!premium && <p className="premium-personal">{tr('premium.cp.trust')}</p>}

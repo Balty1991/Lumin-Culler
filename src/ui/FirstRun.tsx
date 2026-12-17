@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { HowItWorks } from './HowItWorks';
 import { useStore } from '../state/store';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
-import { requestNotificationAccess, isNativeNotificationsAvailable } from '../core/nativeNotifications';
 import { useModalFocusTrap } from './useModalFocusTrap';
 import { LocaleToggle } from './LocaleToggle';
 import { t } from '../i18n';
@@ -54,13 +53,6 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   if (!open) return null;
 
   const native = isNativeMediaLibraryAvailable();
-  /**
-   * Notificarea se cere aici, chiar înainte de import, cu motivul spus pe
-   * ecran: fără ea, un import în fundal nu arată nimic pe Android 13+.
-   */
-  const askNotifications = () => {
-    if (isNativeNotificationsAvailable()) void requestNotificationAccess().catch(() => {});
-  };
   const pick = () => {
     // A ales să aleagă singur: galeria întreagă nu se mai citește de la sine (o pornește
     // oricând cu „Continuă citirea” pe Azi).
@@ -91,7 +83,9 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
       const time = est.minutes < 60 ? tr('fr.estimate.minutes', { minutes: est.minutes }) : tr('fr.estimate.hours', { hours: Math.round(est.minutes / 6) / 10 });
       useStore.getState().setNotice(tr('fr.estimate.note', { count: est.count, time }));
     }
-    askNotifications();
+    // Notificările NU se mai cer aici (Muse val 17, D7): trei cereri înainte de orice valoare, iar
+    // un refuz timpuriu e definitiv. Se cer la „Analizează toată galeria”, când motivul e concret
+    // (lumin/fullReadStart.ts).
     void readWholeGallery(true);
   };
   // „Mai târziu” înseamnă chiar mai târziu (raportat: „am dat mai târziu și a început să
@@ -157,7 +151,6 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
               </div>
             )}
             {native && <p className="fr-lead fr-permission-text">{tr('fr.photos.permission')}</p>}
-            {native && isNativeNotificationsAvailable() && <p className="fr-hint">{tr('fr.photos.notify')}</p>}
             {/* Pe telefon, principalul e citirea galeriei (de la cele noi, în fundal); alegerea manuală rămâne a doua. */}
             {native ? (
               <>
