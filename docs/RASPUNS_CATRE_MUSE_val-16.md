@@ -38,3 +38,13 @@ Suita: 3.351 de teste verzi; tsc și eslint curate.
 - **B7:** cardul de pe Azi arată primele 3 poze ale lotului; butonul spune numărul („Începe (10)”).
 - **B8:** rândurile de ajutor și verdictul la 13,5 px, culoarea `--rc-dim`.
 - **B2** (zoom sincron): rămâne, e cel mai scump.
+
+## Partea D — pașii 1–3 aplicați
+`src/core/librarySession.ts`: indexul construit o dată pe citirea completă (`readWholeGallery` deschide și închide sesiunea), predat lui `importFiles` prin `librarySnapshot()`. Ține locul trecerilor A (duplicate), B (scoruri pentru praguri) și C (amprente) — ~85% din cost după măsurătoarea ta.
+- Ținut la zi din pozele emise de pachet (`onPhoto` → `touchLibrarySession`), recitite țintit (`bulkGet`) la începutul pachetului următor. Se recitesc ultimele 3 pachete, ca scorurile din analiza grea întârziată să intre.
+- Verificare de număr (`db.photos.count()`) la fiecare pachet: la nepotrivire se reconstruiește din bază.
+- Indexul de duplicate e predat ca **copie**: `partitionAlreadyImported` adaugă în el fișierele lotului, care nu trebuie să ajungă în sesiune înainte să fie scrise.
+- Fără sesiune (import manual, „Trimite către Cherrypic”), importul citește baza bit cu bit ca înainte.
+- Test: `librarySession.test.ts` — după fiecare pachet, index ≡ citirea din bază (URI-uri, nume+mărime, scoruri ca secvență, amprente); scor schimbat după pachet; ștergere în timpul citirii; copia.
+- Rezidual declarat: un scor schimbat de o rescorare din afara ultimelor 3 pachete intră în praguri abia la următoarea reconstrucție.
+- Pasul 4 (candidații E) și pasul 5 (Hamming) rămân, conform planului.

@@ -1,3 +1,4 @@
+import { beginLibrarySession, endLibrarySession } from '../core/librarySession';
 import { jankSpan } from '../core/jankLog';
 import { crashSkippedUris } from '../core/crashGuard';
 import { quizReady } from './quizReady';
@@ -338,6 +339,8 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     // Pasul buclei e EXACT mărimea pachetului citit. Bug găsit (raportat „150 la început, 56 la final”):
     // pachetul era de 16, dar bucla înainta cu 32/64, deci sărea peste poze.
     let size = 0;
+    // Indexul bibliotecii construit o dată pe citire, nu per pachet (Muse val 16, D).
+    beginLibrarySession();
     for (let i = 0; i < missing.length; i += size) {
       // Cât omul se uită la ecranul de lucru: pachete mici, ca procentul să urce des (în pachete de
       // 64, bara stătea la 0% și la 69% cât se pregătea tot pachetul, raportat cu video).
@@ -507,6 +510,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   } finally {
     // O citire lăsată deoparte (S8-2) nu strică starea celei care a preluat.
     if (generation === myGeneration) {
+      endLibrarySession();
       if (holding) void releaseBackgroundAnalysis();
       analysisPool.setGentle(false);
       analysisPool.setBackground(false);

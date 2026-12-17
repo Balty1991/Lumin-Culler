@@ -4,6 +4,7 @@
  * -> scor ContextEngine -> persistare IndexedDB -> grupare serii (persistata).
  * Preview-ul de 2048px (standard Lightroom) este cel pe care se judeca claritatea.
  */
+import { librarySnapshot, touchLibrarySession } from './librarySession';
 import { jankSpan } from './jankLog';
 import { waitForUserIdle } from './userIdle';
 import { decodeHeicToJpegBlob, isHeicDecodingSupported } from './nativeHeicDecoder';
@@ -1089,7 +1090,7 @@ export function createCancelToken(): ImportCancelToken { return { cancelled: fal
 export async function importFiles(
   files: File[],
   onProgressRaw: (p: ImportProgress) => void,
-  onPhoto: (item: ImportedPhoto) => void,
+  onPhotoRaw: (item: ImportedPhoto) => void,
   cancelToken?: ImportCancelToken,
   /** Genul fotografic activ (ex. "Nunta", "Portret") — vezi ContextEngine.deriveContextKey. */
   genre?: string,
@@ -1108,6 +1109,8 @@ export async function importFiles(
   // o faza: altfel ecranul ar sari inapoi la "incarcare" in mijlocul analizei.
   let lastProgress: ImportProgress = { done: 0, total: files.length, fileName: '', phase: 'incarcare' };
   const onProgress = (p: ImportProgress) => { lastProgress = p; onProgressRaw(p); };
+  // Fiecare poză emisă se recitește în indexul de sesiune la pachetul următor.
+  const onPhoto = (item: ImportedPhoto) => { touchLibrarySession(item.photo.id); onPhotoRaw(item); };
 
   // faza separata (nu "analiza 0/N"): la primul import, descarca modelele AI
   // (cateva zeci de MB) — poate dura, si utilizatorul trebuie sa stie de ce.
@@ -1161,8 +1164,11 @@ export async function importFiles(
   // trebuie trei campuri, iar o biblioteca de zece mii de poze materializata
   // intreaga (cu lqip cu tot) ar fi zeci de megaocteti tinuti degeaba exact in
   // momentul in care urmeaza sa se incarce si modelele AI.
-  const libraryIndex = buildLibraryIndex([]);
-  try {
+  // La citirea completă a galeriei, indexul de sesiune ține locul celor trei scanări (A, B, C) per
+  // pachet (Muse val 16, D; core/librarySession.ts). Fără sesiune: citirea bazei, ca până acum.
+  const snapshot = await librarySnapshot();
+  const libraryIndex = snapshot?.index ?? buildLibraryIndex([]);
+  if (!snapshot) try {
     await db.photos.each(rec => {
       if (rec.mediaUri) libraryIndex.uris.add(rec.mediaUri);
       if (rec.sizeBytes !== undefined && rec.fileName) {
@@ -1232,7 +1238,7 @@ export async function importFiles(
   // fisierelor. Vezi core/scoreThresholds.ts.
   // ...si peste ele, severitatea aleasa de utilizator (implicit 'balanced', care
   // nu schimba nimic) — vezi applyStrictness si state/cullingStrictness.ts.
-  const thresholds = applyStrictness(deriveThresholds(await readLibraryScores()), readCullingStrictness());
+  const thresholds = applyStrictness(deriveThresholds(snapshot?.scores ?? await readLibraryScores()), readCullingStrictness());
   const prepMs = performance.now() - prepStarted;
   if (thresholds.adapted) onProgress({ done: 0, total: files.length, fileName: '', phase: 'incarcare', thresholds });
   if (cancelledEarly()) return finishCancelled();
@@ -1289,8 +1295,8 @@ export async function importFiles(
     failureReasons.set(reason, (failureReasons.get(reason) ?? 0) + 1);
   };
 
-  let libraryHashes: string[] = [];
-  try {
+  let libraryHashes: string[] = snapshot?.hashes ?? [];
+  if (!snapshot) try {
     libraryHashes = ((await db.photos.orderBy('dHash').keys()) as string[]).filter(h => typeof h === 'string' && h.length > 0);
   } catch {
     libraryHashes = [];
