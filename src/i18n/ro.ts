@@ -2690,6 +2690,7 @@ export const ro = {
   "lx.clean.heroEyebrow": "Poți elibera acum",
   "lx.clean.heroCount": "{count} poze",
   "lx.clean.heroSub": "{countDe} poze de care probabil nu ai nevoie: dubluri (aproape la fel cu una mai reușită) și cele puse la „Nu păstrez”. Mai jos alegi ce ștergi. Nimic nu se șterge fără confirmarea ta; totul trece prin coșul galeriei.",
+  "lx.clean.sampleBase": "Din primele {count} poze citite — restul galeriei nu e analizat încă.",
   "lx.clean.heroClean": "Galeria e curată",
   "lx.clean.heroCleanSub": "Nu am găsit poze în plus. Revino după ce mai faci poze.",
   "lx.reader.offer": "Am găsit {extras} poze în plus în {sets} serii ({size}) și {waiting} care te așteaptă. Cu Pro le rezolv pe toate; nimic nu se șterge fără să vezi.",

@@ -13,3 +13,4 @@ Aplicat pe `claude/redesign-c`:
 Rămase din D: D3 (rândul „Decid tot” pe cardul eșantionului), D5 (eșantionul fără CLIP), D6–D10.
 
 - **D3 aplicat:** cardul-rezultat al eșantionului arată coada reală („{count} poze așteaptă hotărârea ta”, de la 5 în sus) cu aceleași două drumuri ca pe Azi: „Decide tu” (gratuit) și mutarea în bloc (Pro, aceeași poartă).
+- **D8 aplicat:** în Curățenie, cât biblioteca e doar eșantionul, placa mare spune pe ce e calculată cifra („Din primele N poze citite — restul galeriei nu e analizat încă.”), iar butonul ei pornește citirea întreagă.

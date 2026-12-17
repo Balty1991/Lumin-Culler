@@ -2604,6 +2604,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.clean.heroEyebrow": "You can free up now",
   "lx.clean.heroCount": "{count} photos",
   "lx.clean.heroSub": "{count} photos you probably don't need: duplicates (almost the same as a better one) and those in “Don't keep”. Below, you choose what to delete. Nothing is deleted without your confirmation; everything goes through the gallery bin.",
+  "lx.clean.sampleBase": "From the first {count} photos read — the rest of your gallery isn't analyzed yet.",
   "lx.clean.heroClean": "Your gallery is clean",
   "lx.clean.heroCleanSub": "No extra photos found. Come back after you take more.",
   "lx.reader.offer": "I found {extras} extra photos in {sets} bursts ({size}) and {waiting} waiting for you. With Pro I handle them all; nothing is deleted without you seeing it.",

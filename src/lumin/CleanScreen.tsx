@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { intlTag } from '../i18n';
 import { readFreeCleanupStatus } from './freeCleanupStatus';
-import { useStore } from '../state/store';
+import { sampleOnlyLibrary, useStore } from '../state/store';
 import { useLxPhotos } from './useLxPhotos';
 import { useTr } from './context';
 import { formatBytes } from '../core/freedSpace';
@@ -19,7 +19,7 @@ import { PageIntro } from './PageHead';
 import { autopilotKeeps } from '../state/batchOps';
 import { TrustReport } from './TrustReport';
 import { useLx } from './lxStore';
-import { readerStarted } from './galleryReader';
+import { readerStarted, startFullRead } from './galleryReader';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 
 /**
@@ -63,6 +63,7 @@ export function CleanScreen() {
   const reader = useLx(s => s.reader);
   const setTab = useLx(s => s.setTab);
   const importing = useStore(s => !!s.progress && s.progress.phase !== 'finalizat');
+  const sampleOnly = isNativeMediaLibraryAvailable() && sampleOnlyLibrary();
   const notRead = isNativeMediaLibraryAvailable() && (!!reader || importing || (photos.length === 0 && !readerStarted()));
 
   // Pastila plăcii mari: ecranul nu are o acțiune unică „începe curățenia"
@@ -97,7 +98,12 @@ export function CleanScreen() {
                 <span className="rc-lab">{tr('lx.clean.heroEyebrow')}</span>
                 <span className="rc-num">{sum.bytes > 0 ? formatBytes(sum.bytes, locale) : tr('lx.clean.heroCount', { count: sum.count })}</span>
                 <span className="rc-sub">{tr('lx.clean.heroSub', { count: sum.count })}</span>
-                <button type="button" className="rc-pill" onClick={scrollToTools}>{tr('lx.clean.start')}</button>
+                {/* După prima privire, cifra spune pe ce e calculată, iar pasul principal e citirea
+                    întreagă (Muse val 17, D8): altfel „38 MB” părea tot ce găsește aplicația. */}
+                {sampleOnly && <span className="rc-sub">{tr('lx.clean.sampleBase', { count: visible.length })}</span>}
+                {sampleOnly
+                  ? <button type="button" className="rc-pill" onClick={() => { useLx.getState().setSampleResult(null); useLx.getState().setWorkMode(true); void startFullRead(); }}>{tr('lx.sample.fullPlain')}</button>
+                  : <button type="button" className="rc-pill" onClick={scrollToTools}>{tr('lx.clean.start')}</button>}
               </>
             ) : (
               <>
