@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Icon } from './icons';
 import { createPortal } from 'react-dom';
 import { formatBytes, recordFreed } from '../core/freedSpace';
 import { deleteNativePhotos, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
@@ -197,7 +198,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
           <button className="lx-btn danger" disabled={!chosen.length || busy} onClick={() => void remove()}>
-            🗑 {tr('lx.videos.delete', { count: chosen.length, size: formatBytes(videoBytes(chosen), locale) })}
+            <Icon name="trash" size={16} /> {tr('lx.videos.delete', { count: chosen.length, size: formatBytes(videoBytes(chosen), locale) })}
           </button>
         </div>
       </div>

@@ -212,7 +212,7 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
   return createPortal(
     <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={tr('lx.profile.title')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr(mode === 'cover' ? 'lx.cover.title' : 'lx.profile.title')}</span>
         <span />
       </header>
@@ -263,7 +263,7 @@ function Duel({ pairs, onClose }: { pairs: [PhotoView, PhotoView][]; onClose: ()
   return createPortal(
     <div className="lx lx-enhance lx-duel rc" role="dialog" aria-modal="true" aria-label={tr('lx.duel.title')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{done ? tr('lx.duel.title') : tr('lx.duel.round', { n: round + 1, total: pairs.length })}</span>
         <span />
       </header>

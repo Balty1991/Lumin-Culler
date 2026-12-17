@@ -75,7 +75,7 @@ describe('reparații care trebuie să rămână legate', () => {
     const wall = src('./lumin/GalleryWall.tsx');
     for (const k of ["'lx.wall.asideBtn'", "'lx.wall.density'", "'lx.wall.blurry'", "'lx.wall.blinks'", 'periodControl', "'cherrypic-gal-filters'", "'cherrypic-gal-search'"]) expect(wall).toContain(k);
     const days = src('./lumin/DaysScreen.tsx');
-    for (const k of ["tr('lx.addPhotos')", '<SortAllButton small />', "'cherrypic-open-3d'", "setTab('settings')"]) expect(days).toContain(k);
+    for (const k of ["tr('lx.addPhotos')", '<SortAllButton menu ', "'cherrypic-open-3d'", "setTab('settings')"]) expect(days).toContain(k);
   });
   it('valul 13: rădăcinile suprafețelor târzii poartă scopul noului sistem', () => {
     expect(src('./ui/FirstRun.tsx')).toContain('className="v3-screen fr rc"');
@@ -84,5 +84,20 @@ describe('reparații care trebuie să rămână legate', () => {
     // Capcana: `rc` gol pe o rădăcină .detail ar face vălul opac.
     expect(src('./ui/PremiumPanel.tsx')).not.toContain('className="detail rc"');
     expect(src('./ui/ConfirmDialog.tsx')).toContain('className="detail confirm-layer"');
+  });
+  it('valul 14 (N2): iconițe desenate, nu emoji sau glife, pe butoanele vii', () => {
+    const wall = src('./lumin/GalleryWall.tsx');
+    expect(wall).not.toMatch(/🧩|🎬/);
+    expect(wall).toContain('<Icon name="live" />');
+    const days = src('./lumin/DaysScreen.tsx');
+    expect(days).not.toContain('SEARCH_ICON');
+    expect(days).not.toContain('FILTER_ICON');
+    expect(days).not.toContain('>⋯</button>');
+    expect(days).not.toContain('≈ {tr');
+    expect(days).toContain('tabIndex={-1}');
+    for (const f of ['BulkClean', 'CleanPreviewSheet', 'VideoCleanup', 'LocalBadge', 'PrivatePhotos', 'SettingsScreen', 'AsideView']) {
+      expect(src(`./lumin/${f}.tsx`), f).not.toMatch(/🗑|🔒|🧹|📁|🛠|💌|📊|📜/);
+    }
+    for (const f of ['SwipeSort', 'Assistant', 'Story', 'Studio', 'TodayScreen']) expect(src(`./lumin/${f}.tsx`), f).not.toContain('>✕</button>');
   });
 });

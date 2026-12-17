@@ -50,9 +50,9 @@ const TOOLS: Tool[] = [
   { id: 'firsts', cat: 'family', glyph: <Icon name="flag" size={26} />, person: true },
   { id: 'links', cat: 'family', glyph: <Icon name="similar" size={26} /> },
   { id: 'together', cat: 'family', glyph: <Icon name="heart" size={26} /> },
-  { id: 'recaps', cat: 'memories', glyph: <Icon name="square" size={24} /> },
+  { id: 'recaps', cat: 'memories', glyph: <Icon name="square" size={26} /> },
   { id: 'joy', cat: 'memories', glyph: <Icon name="smile" size={26} /> },
-  { id: 'capsule', cat: 'memories', glyph: <Icon name="lock" size={24} /> },
+  { id: 'capsule', cat: 'memories', glyph: <Icon name="lock" size={26} /> },
   { id: 'cover', cat: 'memories', glyph: <Icon name="book" size={26} /> },
   { id: 'profile', cat: 'memories', glyph: <Icon name="user" size={26} /> },
   { id: 'duel', cat: 'games', glyph: <Icon name="duel" size={26} /> }
@@ -128,7 +128,7 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   return createPortal(
     <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${toolId}`)}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr(`lx.studio.t.${toolId}`)}</span>
         <span />
       </header>
@@ -295,7 +295,7 @@ function RecapsSheet({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.studio.t.recaps')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.studio.t.recaps')}</span>
         <span />
       </header>

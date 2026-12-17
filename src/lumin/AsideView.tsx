@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { haptic } from '../core/device';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
@@ -107,7 +108,7 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
           </button>
         ))}
         {folders.map(f => (
-          <button key={f.id} className={folder === f.id ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setFolder(f.id)}>📁 {f.name} <b>{f.members.size}</b></button>
+          <button key={f.id} className={folder === f.id ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setFolder(f.id)}><Icon name="folder" size={16} /> {f.name} <b>{f.members.size}</b></button>
         ))}
         {folders.length > 0 && aside.length > inFolder.size && (
           <button className={folder === LOOSE ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setFolder(LOOSE)}>{tr('lx.aside.loose')} <b>{aside.length - inFolder.size}</b></button>
@@ -150,13 +151,13 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
 
       {selecting && (
         <div className="lx-pickbar lx-aside-bar" role="region" aria-live="polite">
-          <button className="lx-icon-btn" onClick={stop} aria-label={tr('lx.close')}>✕</button>
+          <button className="lx-icon-btn" onClick={stop} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
           <span>{tr('lx.aside.picked', { count: picked.size })}</span>
           {current && (
             <button className="lx-btn ghost small" disabled={!picked.size || busy} onClick={() => { void removePhotosFromCollection(current.id, [...picked]); stop(); }}>{tr('lx.aside.outOfFolder')}</button>
           )}
-          <button className="lx-btn ghost small" disabled={!picked.size || busy} onClick={() => setAsking(true)} aria-label={tr('lx.aside.folderTitle', { count: picked.size })}>📁</button>
-          <button className="lx-btn danger small" disabled={!picked.size || busy} onClick={() => void remove()}>🗑 {tr('lx.aside.delete')}</button>
+          <button className="lx-btn ghost small" disabled={!picked.size || busy} onClick={() => setAsking(true)} aria-label={tr('lx.aside.folderTitle', { count: picked.size })}><Icon name="folder" size={18} /></button>
+          <button className="lx-btn danger small" disabled={!picked.size || busy} onClick={() => void remove()}><Icon name="trash" size={16} /> {tr('lx.aside.delete')}</button>
         </div>
       )}
       {asking && <FolderSheet ids={[...picked]} onClose={done => { setAsking(false); if (done) stop(); }} />}
@@ -193,7 +194,7 @@ function FolderSheet({ ids, onClose }: { ids: string[]; onClose: (done: boolean)
           <div className="lx-sheet-list">
             {existing.map(c => (
               <button key={c.id} className="lx-row button" disabled={busy} onClick={() => void put(c)}>
-                <span>📁 {c.name}</span><b>{c.memberIds.length}</b>
+                <span><Icon name="folder" size={16} /> {c.name}</span><b>{c.memberIds.length}</b>
               </button>
             ))}
           </div>

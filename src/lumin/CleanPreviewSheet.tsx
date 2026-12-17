@@ -1,4 +1,5 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
+import { Icon } from './icons';
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatBytes } from '../core/freedSpace';
@@ -65,7 +66,7 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
           {going.length > 0 || !list.length
-            ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={act}>🗑 {tr('lx.bulk.go', { count: going.length })}</button>
+            ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={act}><Icon name="trash" size={16} /> {tr('lx.bulk.go', { count: going.length })}</button>
             : <button className="lx-btn primary" disabled={busy} onClick={act}>{tr('lx.trashCheck.keepAll')}</button>}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { usePacedPhotos } from './useLxPhotos';
+import { Icon } from './icons';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { hasVaultPin, isValidPinFormat } from '../core/vault';
@@ -48,7 +49,7 @@ export function PrivatePhotosRow() {
   return (
     <>
       <button className="lx-row button" onClick={() => void enter()}>
-        <span><b>🔒 {tr('lx.private.title')}</b><small>{count ? tr('lx.private.count', { count }) : tr('lx.private.sub')}</small></span>
+        <span><b><Icon name="lock" size={16} /> {tr('lx.private.title')}</b><small>{count ? tr('lx.private.count', { count }) : tr('lx.private.sub')}</small></span>
         <span className="lx-chev" aria-hidden="true">›</span>
       </button>
       {open && <PrivateSheet onClose={() => setOpen(false)} />}
@@ -70,7 +71,7 @@ function PrivateSheet({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={close}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
-        <h2>🔒 {tr('lx.private.title')}</h2>
+        <h2><Icon name="lock" size={20} /> {tr('lx.private.title')}</h2>
         {!list.length && <p className="lx-hint">{tr('lx.private.empty')}</p>}
         <div className="lx-video-grid">
           {list.map(p => (
@@ -81,7 +82,7 @@ function PrivateSheet({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="lx-decide-actions">
-          <button className="lx-btn ghost" onClick={close}>🔒 {tr('lx.private.lock')}</button>
+          <button className="lx-btn ghost" onClick={close}><Icon name="lock" size={16} /> {tr('lx.private.lock')}</button>
           <button className="lx-btn primary" disabled={!picked.size} onClick={() => { void removeFromVault([...picked]).then(() => setPicked(new Set())); }}>{tr('lx.private.unhide', { count: picked.size })}</button>
         </div>
       </div>

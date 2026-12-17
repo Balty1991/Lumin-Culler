@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../lumin/icons';
 import { createPortal } from 'react-dom';
 
 /**
@@ -23,7 +24,7 @@ export function HowItWorks({ tr, onClose }: { tr: (k: string, p?: Record<string,
   const kept = [...FATE].map((f, i) => (f === 'k' ? i : -1)).filter(i => i >= 0);
   return createPortal(
     <div className="hiw rc" role="dialog" aria-modal="true" aria-label={tr('fr.demo.title')}>
-      <button className="hiw-close" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+      <button className="hiw-close" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
       <div className="hiw-dots" aria-hidden="true">{[0, 1, 2, 3].map(i => <i key={i} className={i <= scene ? 'on' : ''} />)}</div>
       <div className={`hiw-grid s${Math.min(scene, 3)}`} aria-hidden="true">
         {Array.from({ length: TILES }, (_, i) => (

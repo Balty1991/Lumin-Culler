@@ -362,7 +362,7 @@ export function TodayScreen() {
       <GuessCard />
       {readerResult && !reader && (
         <section className="lx-card lx-auto-result" role="status">
-          <button className="lx-auto-close" onClick={() => setReaderResult(null)} aria-label={tr('lx.close')}>✕</button>
+          <button className="lx-auto-close" onClick={() => setReaderResult(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
           <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
           <b>{tr('lx.reader.doneTitle', { total: readerResult.total })}</b>
           <span>{tr('lx.reader.doneSub', { kept: readerResult.kept, waiting: readerResult.waiting })}</span>
@@ -389,7 +389,7 @@ export function TodayScreen() {
       {/* „Am sortat N poze noi” repeta titlul de sus („Din N poze azi, am ales…”): doar fără el. */}
       {autoResult && autoResult.day === todayStart && !busy && !focusSample && !(today && today.photos.length > 0) && (
         <section className="lx-card lx-auto-result" role="status">
-          <button className="lx-auto-close" onClick={() => setAutoResult(null)} aria-label={tr('lx.close')}>✕</button>
+          <button className="lx-auto-close" onClick={() => setAutoResult(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
           <span className="lx-eyebrow">{tr('lx.auto.eyebrow')}</span>
           <b>{tr('lx.auto.title', { kept: autoResult.kept, added: autoResult.added })}</b>
           <span>{tr(autoResult.waiting ? 'lx.auto.waiting' : 'lx.auto.done', { count: autoResult.waiting })}</span>
@@ -854,7 +854,7 @@ function MorningReportCard() {
   const lx = useLx.getState();
   return (
     <section className="lx-card lx-auto-result lx-morning" role="status">
-      <button className="lx-auto-close" onClick={close} aria-label={tr('lx.close')}>✕</button>
+      <button className="lx-auto-close" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
       <span className="lx-eyebrow">{tr('lx.morning.eyebrow')}</span>
       <b>{tr('lx.morning.title', { kept: report.kept.length, total: report.total })}</b>
       <span>{[
@@ -893,7 +893,7 @@ function TrialEndCard() {
   if (!premium || hidden || left === null || left > 2) return null;
   return (
     <section className="lx-card lx-auto-result" role="status">
-      <button className="lx-auto-close" onClick={() => setHidden(true)} aria-label={tr('lx.close')}>✕</button>
+      <button className="lx-auto-close" onClick={() => setHidden(true)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
       <span className="lx-eyebrow">Cherrypic Pro</span>
       <b>{tr(left === 1 ? 'lx.trialEnd.one' : 'lx.trialEnd.title', { count: left })}</b>
       <span>{trialEndSub(tr, locale)}</span>
@@ -915,7 +915,7 @@ function PaymentIssueCard() {
   if (hidden || premiumLostAt() === null) return null;
   return (
     <section className="lx-card lx-auto-result" role="alert">
-      <button className="lx-auto-close" onClick={() => { dismissPremiumLost(); setHidden(true); }} aria-label={tr('lx.close')}>✕</button>
+      <button className="lx-auto-close" onClick={() => { dismissPremiumLost(); setHidden(true); }} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
       <span className="lx-eyebrow">Cherrypic Pro</span>
       <b>{tr('lx.payIssue.title')}</b>
       <span>{tr('lx.payIssue.sub')}</span>

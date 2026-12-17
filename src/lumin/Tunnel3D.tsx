@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { createPortal } from 'react-dom';
 import type { PhotoView } from '../state/store';
 import { useStore } from '../state/store';
@@ -324,7 +325,7 @@ export function Tunnel3D({ list, onOpen, onClose }: { list: PhotoView[]; onOpen:
     <div className="lx lx-tunnel" role="dialog" aria-modal="true" aria-label={tr('lx.tunnel.title')}>
       <canvas ref={canvas} className="lx-tunnel-sky lx-tunnel-canvas" aria-label={tr('lx.tunnel.hint')} />
       <header className="lx-tunnel-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <button className="lx-tunnel-now" onClick={() => {
           // Salt la luna următoare (mai în trecut): un impuls lin până la plăcuța ei.
           const from = Math.max(0, Math.ceil(pos.current + 0.5));

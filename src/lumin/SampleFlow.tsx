@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
 import { selectBlinks, selectBlurry } from '../state/batchOps';
@@ -516,7 +517,7 @@ export function GuessCard() {
   const close = markGuessDone;
   return (
     <section className="lx-card lx-guess" role="status">
-      <button className="lx-auto-close" onClick={close} aria-label={tr('lx.close')}>✕</button>
+      <button className="lx-auto-close" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
       <span className="lx-eyebrow">{tr('lx.guess.eyebrow')}</span>
       <b>{tr('lx.work.guessTitle')}</b>
       <span>{tr('lx.guess.sub', { count: ids.length })}</span>

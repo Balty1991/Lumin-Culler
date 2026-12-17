@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { appCaption } from './shareCards';
 import type { BurstFilm } from './burstFilm';
 import { createPortal } from 'react-dom';
@@ -44,7 +45,7 @@ export function FilmSheet({ film, onClose }: { film: BurstFilm; onClose: () => v
   return createPortal(
     <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={tr('lx.burstFilm.button')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.burstFilm.button')}</span>
         <span />
       </header>

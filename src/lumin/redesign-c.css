@@ -664,7 +664,7 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 .rc .rc-gal-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 10px; }
 .rc .rc-gal-title { margin: 0; font: 600 28px/1.1 var(--rc-font-display); letter-spacing: -0.02em; color: var(--rc-ink); }
 .rc .rc-gal-icons { display: flex; gap: 6px; }
-.rc .rc-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--rc-surface); color: var(--rc-ink); border: none; font-size: 20px; line-height: 1; }
+.rc .rc-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--rc-surface); color: var(--rc-ink); border: none; font-size: 20px; line-height: 1; }
 .rc .rc-icon:active { transform: scale(0.94); }
 .rc .rc-gal-menu { position: absolute; top: 48px; right: 0; z-index: 40; min-width: 220px; background: var(--rc-raised); border: none; border-radius: 18px; padding: 6px; box-shadow: 0 18px 40px -16px rgb(0 0 0 / .6); }
 .rc .rc-gal-menu .lx-gal-more-item { padding: 12px 14px; border-radius: 12px; }
@@ -1101,7 +1101,7 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 .rc .premium-plan-permonth, .rc .premium-plan-trial { font-size: 12px; }
 .rc .premium-terms { font-size: 12.5px; color: var(--rc-dim); line-height: 1.5; }
 /* Y4-2: butoanele din antet la 44 px. */
-.rc .rc-icon, .rc .lx-gear { width: 44px; height: 44px; }
+.rc .lx-gear { width: 44px; height: 44px; }
 /* Y4-5: titlul „small” (pagina persoanei, ziua deschisă) rămâne mic: numele lungi nu se rup. */
 .rc .lx-title.small { font-size: 20px; }
 /* Y6-2: „Compară” și „Înapoi” din sortare la 44 px. */
@@ -1258,7 +1258,6 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 }
 html[data-sysfont-large] .rc .lx-sort .rc-shade .lx-why, html[data-text-scale] .rc .lx-sort .rc-shade .lx-why { display: block; -webkit-line-clamp: unset; overflow: visible; }
 /* Ținte de 44 px (K4-11, K4-12, K4-13). */
-.rc .rc-icon { width: 44px; height: 44px; }
 .rc .lx-sheet-handle { height: 44px; margin: -20px 0 -18px; }
 .rc .lx-aside-bar .lx-icon-btn { width: 44px; height: 44px; }
 /* Cipurile din detaliile pozei, lizibile pe tema luminoasă (K4-14). */
@@ -1394,3 +1393,18 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
    iar eticheta lui stă pe aceeași linie cu Azi / Galerie / Curățenie / Creații. */
 .rc .lx-dock-add, :root .rc .lx-dock-add { width: 44px; height: 44px; margin-top: -36px; }
 .rc .lx-dock-add-label { top: calc(100% + 2px); font-size: 11px; letter-spacing: -0.02em; }
+
+/* ══ Valul 14 · Partea E — meniul și iconițele (specificația Muse, N2) ═══════════════
+   Rând de meniu comun: titlu + descriere opțională, aceeași formă în orice meniu. */
+.rc .lx-menu-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--rc-ink); font: inherit; font-size: 15px;
+  font-weight: 600; text-align: left; }
+.rc .lx-menu-row small { color: var(--rc-dim); font-size: 12px; font-weight: 400; line-height: 1.35; }
+/* Meniul „⋯” la text mărit: derulează în interior, nu acoperă tot ecranul. */
+.rc .rc-gal-menu { max-height: calc(100dvh - 140px); overflow-y: auto; }
+/* Grila „Mai mult” din vizualizator: descrierile mai mici decât etichetele, celule aliniate sus. */
+.rc .lx-more-grid button small { font-size: 11px; font-weight: 400; line-height: 1.3; color: inherit; opacity: .72; }
+.rc .lx-more-grid button { justify-content: flex-start; padding-top: 10px; }
+/* Iconițele desenate în butoane cu text stau pe aceeași linie cu eticheta. */
+.rc .lx-btn > svg, .rc .lx-select-bar button > svg, .rc .lx-chip-btn > svg, .rc .lx-sort-undo > svg { vertical-align: -3px; flex: none; }

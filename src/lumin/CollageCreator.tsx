@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { Capacitor } from '@capacitor/core';
 import { maybeAskForReview } from '../state/reviewPrompt';
 import { createPortal } from 'react-dom';
@@ -146,7 +147,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
   return createPortal(
     <div className="lx lx-cc rc" role="dialog" aria-modal="true" aria-label={tr('lx.cc.title')}>
       <header className="lx-cc-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <b>{tr('lx.cc.title')}</b>
         <button className="lx-chip-btn" onClick={shuffle} disabled={ids.length < 2}>🔀 {tr('lx.cc.shuffle')}</button>
       </header>
@@ -211,7 +212,7 @@ function PhotoPicker({ pool, chosen, max, onDone }: { pool: ReturnType<typeof us
   return (
     <div className="lx-cc-picker">
       <header className="lx-cc-top">
-        <button className="lx-icon-btn" onClick={() => onDone([])} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={() => onDone([])} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <b>{tr('lx.cc.pickTitle', { count: sel.length })}</b>
         <button className="lx-btn primary small" onClick={() => onDone(sel)} disabled={!sel.length}>{tr('lx.cc.done')}</button>
       </header>

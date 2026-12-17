@@ -123,7 +123,7 @@ function BurstTidySheet({ groups, onClose, onDone }: { groups: Array<[string, Ph
   return createPortal(
     <div className="lx lx-enhance lx-tidy rc" role="dialog" aria-modal="true" aria-label={tr('lx.burstTidy.go')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.burstTidy.reviewTitle', { groups: groups.length })}</span>
         <span />
       </header>
@@ -161,7 +161,7 @@ function BurstTidySheet({ groups, onClose, onDone }: { groups: Array<[string, Ph
       {zoom && (
         <div className="lx-tidy-zoomview" role="dialog" aria-modal="true">
           <header className="lx-viewer-top">
-            <button className="lx-icon-btn" onClick={() => setZoom(null)} aria-label={tr('lx.close')}>✕</button>
+            <button className="lx-icon-btn" onClick={() => setZoom(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
             <span className="lx-viewer-date">{zoom.at + 1} / {zoom.ids.length}</span>
           </header>
           <div className="lx-tidy-zoomimg"

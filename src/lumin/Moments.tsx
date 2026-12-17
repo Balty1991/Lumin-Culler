@@ -94,7 +94,7 @@ export function FirstsSheet({ name, onClose }: { name: string; onClose: () => vo
   return createPortal(
     <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.firsts.of', { name })}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.firsts.of', { name })}</span>
         <span />
       </header>
@@ -163,7 +163,7 @@ export function YearMinuteSheet({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.yearMin.title')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.yearMin.title')}</span>
         <span />
       </header>

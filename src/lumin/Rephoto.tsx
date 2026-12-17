@@ -118,7 +118,7 @@ export function RephotoSheet({ photoId, takenAt, onClose }: { photoId: string; t
   return createPortal(
     <div className="lx lx-enhance lx-rephoto rc" role="dialog" aria-modal="true" aria-label={tr('lx.rephoto.title')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.rephoto.title')}</span>
         <span />
       </header>

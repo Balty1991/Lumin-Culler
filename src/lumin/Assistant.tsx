@@ -1,4 +1,5 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
+import { Icon } from './icons';
 import { useStore } from '../state/store';
 import { baseLocale, intlTag, t } from '../i18n';
 import { photoTime } from './days';
@@ -171,7 +172,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       <header className="lx-ask-head">
         <Orb mood="idle" size={34} />
         <div><b>{tr('lx.ask.title')}</b><span>{tr('lx.ask.private')}</span></div>
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
       </header>
       <div className="lx-ask-body">
         <div className="lx-ask-msg ai"><p>{photos.length ? tr('lx.ask.hello', { count: photos.length }) : tr('lx.ask.helloEmpty')}</p></div>

@@ -2,6 +2,9 @@
  * lumin/icons.tsx
  * Pictogramele aplicației, desenate (contur 1.8, colțuri rotunjite), în locul
  * emoji-urilor: arată la fel pe orice telefon și se potrivesc cu tema.
+ *
+ * Mărimi (val 14, N2-7): 16 în linie cu textul · 20 grile și bare de unelte ·
+ * 24 bara de jos · 26 dalele Studio. Altceva doar ca excepție motivată în loc.
  */
 const PATHS = {
   sparkle: 'M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
@@ -33,7 +36,13 @@ const PATHS = {
   duel: 'M4 6h6v12H4zM14 6h6v12h-6zM13 9l-2 3h2l-2 3',
   sprout: 'M12 20v-8M12 12c0-3-2-5-6-5 0 4 2 6 6 5zM12 14c0-3 2-5 6-5 0 4-2 6-6 5z',
   smile: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 14a4 4 0 007 0M9 9.5h.01M15 9.5h.01',
-  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20a7.5 7.5 0 0115 0'
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20a7.5 7.5 0 0115 0',
+  // Val 14 (N2): pozele vii, dosarele, căutarea și filtrele din antet, mătura din bara de jos.
+  live: 'M12 4a8 8 0 100 16 8 8 0 000-16zM10 9.2l5 2.8-5 2.8z',
+  folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-3.8-3.8',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  broom: 'M20.5 3.5l-6.5 6.5M10.5 8.5l5 5M10.5 8.5C8 9.2 5.2 11 3 13.5l7.5 7.5c2.5-2.2 4.3-5 5-7.5M5.6 16.1l3-2.6M7.9 18.4l2.6-3'
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -431,7 +431,7 @@ export function SwipeSort() {
     return (
       <div ref={layerRef} className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
         <header className="lx-sort-top">
-          <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>✕</button>
+          <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
           <div className="lx-sort-title">
             <b>{title ?? tr('lx.sort.title')}</b>
           </div>
@@ -474,7 +474,7 @@ export function SwipeSort() {
 
       <header className="rc-topbar">
         {/* ✕, nu ‹: ieșirea din toată sortarea, la vedere (raportat: „nu ai un buton de închidere”). */}
-        <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <div className="rc-topbar-title">
           <b>{title ?? tr('lx.sort.title')}</b>
           {ritual && showTimer && current && (
@@ -485,7 +485,7 @@ export function SwipeSort() {
         </div>
         {current && <span className="rc-count">{index + 1} / {queue.length}</span>}
         {/* „Înapoi” scris, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere. */}
-        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}>↺ {tr('lx.sort.back')}</button>
+        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}><Icon name="reset" size={18} /> {tr('lx.sort.back')}</button>
       </header>
       {/* Pentru TalkBack: după fiecare decizie se aude unde ești și ce crede AI-ul (Muse val 11, K4-2). */}
       <p className="sr-only" aria-live="polite">{current && shown ? tr('lx.sort.a11yNow', { index: index + 1, total: queue.length, verdict: tr(`lx.ai.${ai}`) }) : ''}</p>
@@ -603,7 +603,7 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
   return createPortal(
     <div ref={layerRef} className="lx lx-compare rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
       <header className="lx-sort-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <b>{tr('lx.sort.compareTitle')}</b>
         <span />
       </header>
@@ -649,7 +649,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
         onPointerDown={e => { startX.current = e.clientX; }}
         onPointerUp={e => { if (startX.current !== null) { const dx = e.clientX - startX.current; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); } startX.current = null; }}>
         <header className="lx-sort-top">
-          <button className="lx-icon-btn" onClick={() => setBig(null)} aria-label={tr('lx.close')}>✕</button>
+          <button className="lx-icon-btn" onClick={() => setBig(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
           <b>{big + 1} / {list.length}</b>
           <span />
         </header>
@@ -670,7 +670,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   return createPortal(
     <div ref={layerRef} className="lx lx-compare lx-series-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
       <header className="lx-sort-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <b>{tr('lx.sort.pickTitle')}</b>
         <span className="rc-count">{list.length}</span>
       </header>

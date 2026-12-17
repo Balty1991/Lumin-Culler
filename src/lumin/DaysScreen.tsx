@@ -7,7 +7,8 @@ import { Capacitor } from '@capacitor/core';
 import { autoNameFaces, canEmbedFaces, embedMissingFaces, suggestFaces } from './faceIdentity';
 import { PhotoRange, useLxPhotos } from './useLxPhotos';
 import { rangeOf, WHEN, type When } from './galleryWhen';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { useStore } from '../state/store';
 import { groupDays, photoTime, type Day } from './days';
 import { usePeopleFaces } from './faces';
@@ -176,8 +177,6 @@ function WhenPill({ when, setWhen }: { when: When; setWhen: (w: When) => void })
   );
 }
 
-const SEARCH_ICON = <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M20 20l-4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
-const FILTER_ICON = <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
 
 /** Antetul Galeriei (redesign C): titlu + căutare + filtre + „⋯”, pe un singur rând. */
 function GalleryHead({ pick }: { pick: () => void }) {
@@ -185,6 +184,18 @@ function GalleryHead({ pick }: { pick: () => void }) {
   const view = useLx(s => s.galleryView);
   const setView = useLx(s => s.setGalleryView);
   const [menu, setMenu] = useState(false);
+  // Val 14 (N2-3): Escape închide meniul, iar focusul se întoarce pe „⋯”.
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (menu) {
+      wasOpen.current = true;
+      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }
+    if (wasOpen.current) { wasOpen.current = false; moreRef.current?.focus(); }
+  }, [menu]);
   // Căutarea și Galeria 3D trăiesc pe perete: de pe altă filă, întâi trecem pe „Poze”.
   const onWall = (event: string) => {
     if (view !== 'wall') setView('wall');
@@ -194,11 +205,11 @@ function GalleryHead({ pick }: { pick: () => void }) {
     <div className="rc-gal-head">
       <h1 className="rc-gal-title">{tr('lx.nav.days')}</h1>
       <div className="rc-gal-icons">
-        <button className="rc-icon" onClick={() => onWall('cherrypic-gal-search')} aria-label={tr('lx.search.placeholder')}>{SEARCH_ICON}</button>
-        {view === 'wall' && <button className="rc-icon" onClick={() => window.dispatchEvent(new Event('cherrypic-gal-filters'))} aria-label={tr('lx.gallery.filters')}>{FILTER_ICON}</button>}
-        <button className="rc-icon" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(m => !m)} aria-label={tr('lx.wall.more')}>⋯</button>
+        <button className="rc-icon" onClick={() => onWall('cherrypic-gal-search')} aria-label={tr('lx.search.placeholder')}><Icon name="search" size={20} /></button>
+        {view === 'wall' && <button className="rc-icon" onClick={() => window.dispatchEvent(new Event('cherrypic-gal-filters'))} aria-label={tr('lx.gallery.filters')}><Icon name="filter" size={20} /></button>}
+        <button ref={moreRef} className="rc-icon" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(m => !m)} aria-label={tr('lx.wall.more')}><Icon name="more" size={22} /></button>
       </div>
-      {menu && <button className="rc-menu-backdrop" aria-label={tr('lx.close')} onClick={() => setMenu(false)} />}
+      {menu && <button className="rc-menu-backdrop" tabIndex={-1} aria-label={tr('lx.close')} onClick={() => setMenu(false)} />}
       {menu && (
         <div className="lx-gal-more rc-gal-menu" role="menu">
           {MORE_VIEWS.map(v => (
@@ -209,7 +220,7 @@ function GalleryHead({ pick }: { pick: () => void }) {
           ))}
           <span className="rc-menu-sep" aria-hidden="true" />
           <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); pick(); }}><span>{tr('lx.addPhotos')}</span></button>
-          {Capacitor.isNativePlatform() && <div className="rc-gal-menu-sort" onClick={() => setMenu(false)}><SortAllButton small /></div>}
+          {Capacitor.isNativePlatform() && <SortAllButton menu onDone={() => setMenu(false)} />}
           <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); onWall('cherrypic-open-3d'); }}><span>{tr('lx.tunnel.title')}</span></button>
           <button role="menuitem" className="lx-gal-more-item" onClick={() => { setMenu(false); useLx.getState().setTab('settings'); }}><span>{tr('lx.nav.settings')}</span></button>
         </div>
@@ -758,7 +769,7 @@ export function DayCards({ days }: { days: Day<PhotoView>[] }) {
  * văzut încă și le sortează (după autonomia aleasă). Cerut: „buton de adăugare
  * și sortare întreagă galerie”.
  */
-function SortAllButton({ count, small }: { count?: number; small?: boolean }) {
+function SortAllButton({ count, menu, onDone }: { count?: number; menu?: boolean; onDone?: () => void }) {
   const tr = useTr();
   const progress = useStore(s => s.progress);
   const importing = useStore(s => s.supervisorImporting);
@@ -770,9 +781,24 @@ function SortAllButton({ count, small }: { count?: number; small?: boolean }) {
   const premiumLocked = useStore(s => s.premiumLocked);
   const photos = useStore(s => s.photos);
   const unsure = useMemo(() => (premiumLocked ? libraryUnsureIds(photos).length : 0), [premiumLocked, photos]);
+  // În meniul „⋯” (val 14, N2-3): rânduri de meniu, nu un buton plin și un link înăuntru.
+  if (menu) {
+    return (
+      <>
+        <button role="menuitem" className="lx-gal-more-item lx-menu-row" disabled={busy} onClick={() => { onDone?.(); run(); }}>
+          <span>{busy ? tr('lx.sortAll.busy') : tr('lx.sortAll.short')}</span>
+        </button>
+        {premiumLocked && unsure > 0 && (
+          <button role="menuitem" className="lx-gal-more-item lx-menu-row" onClick={() => { onDone?.(); useStore.getState().gatePremium('acceptAll'); }}>
+            <span>{tr('lx.twin.auto.all')}</span><small>{tr('lx.sortAll.proLine', { count: unsure })}</small>
+          </button>
+        )}
+      </>
+    );
+  }
   return (
     <>
-      <button className={small ? 'lx-btn ghost small' : 'lx-btn ghost wide'} disabled={busy} onClick={run}>
+      <button className="lx-btn ghost wide" disabled={busy} onClick={run}>
         {busy ? tr('lx.sortAll.busy') : count ? tr('lx.sortAll.count', { count }) : tr('lx.sortAll.short')}
       </button>
       {premiumLocked && unsure > 0 && (
@@ -790,7 +816,7 @@ function LookButton({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="lx-btn ghost small" onClick={() => setOpen(true)}>≈ {tr('lx.look.button', { name })}</button>
+      <button className="lx-btn ghost small" onClick={() => setOpen(true)}><Icon name="faces" size={16} /> {tr('lx.look.button', { name })}</button>
       {open && <LookalikeSheet name={name} onClose={() => setOpen(false)} />}
     </>
   );

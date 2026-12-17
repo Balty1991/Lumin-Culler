@@ -100,7 +100,7 @@ export function FilmCreator({ startId, initialIds, initialTransition, onClose, p
   return createPortal(
     <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.filmMaker.title')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.filmMaker.title')}</span>
         <span className="lx-fm-count">{ids.length}/{FILM_MAX_PHOTOS}</span>
       </header>

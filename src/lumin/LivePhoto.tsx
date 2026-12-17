@@ -68,7 +68,7 @@ export function LivePhotoSheet({ photoId, onClose }: { photoId: string; onClose:
   return createPortal(
     <div className="lx lx-enhance lx-film lx-live rc" role="dialog" aria-modal="true" aria-label={tr('lx.live.title')}>
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.live.title')}</span>
         <span />
       </header>

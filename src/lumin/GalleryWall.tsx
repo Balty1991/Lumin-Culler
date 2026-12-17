@@ -546,7 +546,7 @@ export function GalleryWall({ toolbar, periodControl }: {
       <label className="lx-search">
         <span aria-hidden="true">⌕</span>
         <input ref={searchInput} type="search" value={query} onFocus={() => setFocused(true)} onBlur={() => window.setTimeout(() => setFocused(false), 150)} onChange={e => { setSimilar(null); setQuery(e.target.value); }} placeholder={tr('lx.search.placeholder')} aria-label={tr('lx.search.placeholder')} />
-        {query && <button onClick={() => setQuery('')} aria-label={tr('lx.close')}>✕</button>}
+        {query && <button onClick={() => setQuery('')} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>}
         {!query && canVoiceSearch() && (
           <button className="lx-mic" onClick={e => { e.preventDefault(); void dictate(); }} aria-label={tr('lx.search.voice')}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
@@ -1056,7 +1056,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
       {/* Fundal „ambient”: culorile pozei, din miniatura ei mică (deja în memorie, fără filtru). */}
       <div className="lx-viewer-bg" aria-hidden="true" style={p.lqip ? { backgroundImage: `linear-gradient(rgb(4 5 10 / .28), rgb(4 5 10 / .78)), url("${p.lqip}")` } : undefined} />
       <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
+        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{date}</span>
         <span className="lx-viewer-count" aria-live="polite">{index + 1}/{list.length}</span>
       </header>
@@ -1131,7 +1131,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
           <div className="lx-more-grid">
             {/* Sub fiecare unealtă, un rând cu ce face (raportat: „nu știu ce face fiecare funcție”). */}
             {bestFix.length > 0 && <button disabled={bestBusy} onClick={() => void makeBestTake()}><span><Icon name="sparkle" /></span>{tr('lx.bestTake.button')}<small>{tr('lx.more.d.bestTake')}</small></button>}
-            {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="sparkle" /></span>{tr('lx.live.title')}<small>{tr('lx.more.d.live')}</small></button>}
+            {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="live" /></span>{tr('lx.live.title')}<small>{tr('lx.more.d.live')}</small></button>}
             {canRephoto() && p.capturedAt !== undefined && Date.now() - p.capturedAt > 90 * 86_400_000 && <button onClick={() => setTool('rephoto')}><span><Icon name="target" /></span>{tr('lx.rephoto.title')}<small>{tr('lx.more.d.rephoto')}</small></button>}
             {burstIds.split(',').length >= 2 && <button onClick={() => setTool('vote')}><span><Icon name="check" /></span>{tr('lx.vote.title')}<small>{tr('lx.more.d.vote')}</small></button>}
             {/* Trei unelte diferite aveau același lacăt (trimite protejat, capsulă, privată):
@@ -1207,11 +1207,11 @@ function SelectionBar() {
     <>
       {active && createPortal(
         <div className="lx lx-select-bar rc" role="toolbar" aria-label={tr('lx.select.count', { count: ids.length })}>
-          <button className="lx-select-x" onClick={clear} aria-label={tr('lx.close')}>✕</button>
+          <button className="lx-select-x" onClick={clear} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
           <b>{tr('lx.select.count', { count: ids.length })}</b>
           <button onClick={send}><Icon name="share" size={18} />{tr('lx.select.send')}</button>
-          <button disabled={ids.length < 3} onClick={() => setSheet('collage')}>🧩 {tr('lx.select.collage')}</button>
-          <button disabled={ids.length < 2} onClick={() => setSheet('reel')}>🎬 {tr('lx.select.reel')}</button>
+          <button disabled={ids.length < 3} onClick={() => setSheet('collage')}><Icon name="collage" size={18} />{tr('lx.select.collage')}</button>
+          <button disabled={ids.length < 2} onClick={() => setSheet('reel')}><Icon name="film" size={18} />{tr('lx.select.reel')}</button>
         </div>,
         document.body
       )}

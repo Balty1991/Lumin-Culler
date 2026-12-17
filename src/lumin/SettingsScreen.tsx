@@ -1,4 +1,5 @@
 import { jankSummary } from '../core/jankLog';
+import { Icon } from './icons';
 import { readTextScale, setTextScale, TEXT_SCALES, type TextScale } from './textSize';
 import { usePacedPhotos } from './useLxPhotos';
 import { DEV_UNLIMITED_KEY, devUnlimited, devUnlimitedAvailable } from '../core/entitlement';
@@ -128,8 +129,8 @@ export function SettingsScreen() {
         <h2>{tr('lx.twin.autonomy')}</h2>
         <AutonomyPicker />
         {/* Spus o dată, pentru toate trei: „Decid tot” sună a ștergere fără întrebare. */}
-        <p className="lx-safe-note"><span aria-hidden="true">🔒</span><span>{tr('lx.settings.safeNote')}</span></p>
-        <p className="lx-safe-note"><span aria-hidden="true">📱</span><span>{tr('lx.local.settings')}</span></p>
+        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.settings.safeNote')}</span></p>
+        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.local.settings')}</span></p>
         <div className="lx-row stack">
           <span><b>{tr('lx.settings.ai')}</b></span>
           <div className="lx-seg" role="radiogroup" aria-label={tr('fr.strict.title')}>
@@ -223,23 +224,23 @@ export function SettingsScreen() {
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
         <button className="lx-row button" onClick={() => void sendReport()}>
-          <span><b>🛠 {tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
+          <span><b>{tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
         <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'), tr('lx.recommend.copied'))}>
-          <span><b>💌 {tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
+          <span><b>{tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
         {/* Opțional, la alegerea omului: cifrele anonime ale ofertei (afișări, probe, cumpărări pe
             săptămână), ca proprietarul să vadă ce merge. Nimic nu pleacă singur. */}
         {readFunnel().length > 0 && (
           <button className="lx-row button" onClick={() => void sendFunnel()}>
-            <span><b>📊 {tr('lx.funnel.title')}</b><small>{tr('lx.funnel.sub')}</small></span>
+            <span><b>{tr('lx.funnel.title')}</b><small>{tr('lx.funnel.sub')}</small></span>
             <span className="lx-chev" aria-hidden="true">›</span>
           </button>
         )}
         <button className="lx-row button" onClick={() => setLicOpen(true)}>
-          <span><b>📜 {tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
+          <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>
       </section>

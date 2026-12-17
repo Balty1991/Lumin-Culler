@@ -1,4 +1,5 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
+import { Icon } from './icons';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
@@ -70,7 +71,7 @@ export function BulkCleanButton() {
   if (!isNativeMediaLibraryAvailable()) return null;
   return (
     <>
-      <button className="lx-btn ghost wide" onClick={() => setOpen(true)}>🧹 {tr('lx.bulk.open')}</button>
+      <button className="lx-btn ghost wide" onClick={() => setOpen(true)}><Icon name="broom" size={16} /> {tr('lx.bulk.open')}</button>
       {open && <BulkCleanSheet onClose={() => setOpen(false)} />}
     </>
   );
@@ -149,7 +150,7 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
           {going.length > 0 || !list.length
-            ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={() => void go()}>🗑 {tr('lx.bulk.go', { count: going.length })}</button>
+            ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={() => void go()}><Icon name="trash" size={16} /> {tr('lx.bulk.go', { count: going.length })}</button>
             : <button className="lx-btn primary" disabled={busy} onClick={() => void go()}>{tr('lx.trashCheck.keepAll')}</button>}
         </div>
         <p className="lx-hint">{tr('lx.clean.safe')}</p>
