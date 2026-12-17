@@ -80,13 +80,13 @@ class BackgroundAnalysisService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                opresteTot()
+                opresteTot(startId)
                 return START_NOT_STICKY
             }
             ACTION_CANCEL -> {
                 // Fără JS care să asculte (proces repornit), nu mai e nimic de oprit decât serviciul.
                 val cb = onCancel
-                if (cb != null) cb() else opresteTot()
+                if (cb != null) cb() else opresteTot(startId)
                 return START_NOT_STICKY
             }
             else -> {
@@ -97,7 +97,7 @@ class BackgroundAnalysisService : Service() {
                 // apel vechi) arata bara reala, nu dunga fara sfarsit.
                 val determinat = intent?.getBooleanExtra(EXTRA_DETERMINAT, true) ?: true
                 intent?.getStringExtra(EXTRA_STOP_LABEL)?.let { stopLabel = it }
-                porneste(done, total, text, determinat)
+                porneste(done, total, text, determinat, startId)
             }
         }
         // NU sticky: daca sistemul omoara procesul, importul din WebView oricum
@@ -106,7 +106,7 @@ class BackgroundAnalysisService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun porneste(done: Int, total: Int, text: String?, determinat: Boolean) {
+    private fun porneste(done: Int, total: Int, text: String?, determinat: Boolean, startId: Int) {
         creeazaCanalul()
         val notificare = construiesteNotificarea(done, total, text, determinat)
         // Sistemul poate refuza pornirea în prim-plan (Android 12+, pornire întârziată): fără plasă,
@@ -120,7 +120,7 @@ class BackgroundAnalysisService : Service() {
             }
         }.isSuccess
         if (!pornit) {
-            runCatching { stopSelf() }
+            runCatching { stopSelf(startId) }
             return
         }
         if (wakeLock == null) {
@@ -141,15 +141,20 @@ class BackgroundAnalysisService : Service() {
         lastDone = done
     }
 
-    private fun opresteTot() {
+    /**
+     * stopSelf(startId), nu stopSelf(): oprirea vine prin startService, iar o actualizare de progres
+     * trimisă chiar înainte (startForegroundService) poate aștepta încă în coadă. stopSelf() închidea
+     * serviciul peste ea, iar Android declara ANR („startForegroundService() did not then call
+     * startForeground()”) — prins de turul de pe emulator la importuri repetate prin „Trimite”.
+     * Cu startId, serviciul se oprește doar dacă oprirea e ultima cerere primită.
+     */
+    private fun opresteTot(startId: Int) {
+        // O cerere mai nouă (actualizare de progres) așteaptă: serviciul rămâne pornit, cu tot cu lacăt.
+        if (!stopSelfResult(startId)) return
         runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
         wakeLock = null
-        // REMOVE, nu DETACH: notificarea pleaca odata cu serviciul. Una ramasa in
-        // bara dupa ce importul s-a terminat ar fi exact felul de gunoi care face
-        // oamenii sa opreasca notificarile aplicatiei cu totul.
-        // Fara ramura pentru API vechi: minSdk-ul proiectului e 26.
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // REMOVE, nu DETACH: notificarea pleaca odata cu serviciul (vezi onDestroy).
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
     }
 
     override fun onDestroy() {
