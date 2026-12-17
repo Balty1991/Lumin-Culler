@@ -438,6 +438,7 @@ export const ro = {
   'premium.subscribe.trialYear': '{count} zile gratuit, apoi {price} pe an',
   'premium.subscribe.trialMonth': '{count} zile gratuit, apoi {price} pe lună',
   'premium.price.tagYear': '{price} pe an · anulezi oricând din Google Play',
+  'premium.pickPlan': 'Alege un plan de mai sus',
   'premium.subscribe': 'Abonează-te — {price}',
   'premium.subscribing': 'Se deschide Google Play…',
   'premium.pending': 'Plata e în curs la Google Play. Pro pornește singur când se încheie — nu trebuie să mai plătești o dată.',

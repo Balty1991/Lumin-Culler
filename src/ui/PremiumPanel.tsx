@@ -139,7 +139,9 @@ export function PremiumPanel() {
       // Bifarea se reface la fiecare deschidere, nu se pastreaza intre ele: un
       // plan retras din Play Console sau o oferta expirata ar fi lasat butonul
       // legat de un id pe care partea nativa il respinge. Vezi si resolvePlan.
-      setPickedPlanId(defaultPlanId(list));
+      // Niciun plan bifat din oficiu când sunt mai multe (decizia lui Alin, Muse val 15 B-6): omul
+      // vede prețurile și alege singur — planul scump pre-bifat e pe lista „fără trucuri”.
+      setPickedPlanId(list.length > 1 ? null : defaultPlanId(list));
     });
     // Reintrebam Play de fiecare data cand se deschide ecranul: intre timp
     // abonamentul poate fi expirat, anulat sau cumparat pe alt dispozitiv, iar
@@ -160,7 +162,8 @@ export function PremiumPanel() {
    * Planul pe care apasa butonul. `resolvePlan` cade pe implicit daca id-ul
    * bifat nu mai e in lista — vezi core/premiumPlans.ts.
    */
-  const picked = resolvePlan(plans, pickedPlanId);
+  const mustChoose = plans.length > 1;
+  const picked = mustChoose ? plans.find(p => p.id === pickedPlanId) ?? null : resolvePlan(plans, pickedPlanId);
   /**
    * Ce se reia dupa plata. Se citeste si cand omul e DEJA abonat si a lovit o
    * poarta ramasa dintr-o stare veche — atunci e tot calea corecta inainte.
@@ -252,7 +255,7 @@ export function PremiumPanel() {
         {/* Randul de pret urmareste planul bifat, nu doar lunarul: altfel, cu
             anualul ales, scria in continuare "<pret lunar> pe luna" deasupra unui
             buton care incaseaza <pret anual> o data pe an. */}
-        {!premium && (picked ?? price) && (
+        {!premium && !(mustChoose && !picked) && (picked ?? price) && (
           <p className="premium-price">
             {picked
               ? tr(picked.periodDays === 0 ? 'premium.price.tagOnce' : picked.periodDays > 31 ? 'premium.price.tagYear' : 'premium.price.tag', { price: picked.price })
@@ -306,7 +309,7 @@ export function PremiumPanel() {
             )}
             <button
               className="btn-accent big premium-subscribe"
-              disabled={busy}
+              disabled={busy || (mustChoose && !picked)}
               onClick={() => {
                 setBusy(true); setFailed(false); setPending(false);
                 void startSubscription(picked?.id)
@@ -332,6 +335,8 @@ export function PremiumPanel() {
             >
               {busy
                 ? tr('premium.subscribing')
+                : mustChoose && !picked
+                  ? tr('premium.pickPlan')
                 : picked?.trialDays
                   ? tr(picked.periodDays > 31 ? 'premium.subscribe.trialYear' : 'premium.subscribe.trialMonth', { price: picked.price, count: picked.trialDays })
                   : picked?.periodDays === 0
@@ -354,7 +359,7 @@ export function PremiumPanel() {
             {/* Starea de rezervă: Play a dat doar prețul (al lunarului, vezi
                 BillingPlugin.price), nu și planurile. Butonul cumpără lunarul,
                 deci condițiile lunarului rămân lipite de el (Muse val 1, R15-1). */}
-            {!picked && price && (
+            {!picked && !mustChoose && price && (
               <p className="premium-terms">{tr('premium.renewal.monthly', { price })}</p>
             )}
             <button className="ghost premium-restore" onClick={() => { logPaywall('paywall_dismissed', 'not_now'); setOpen(false); }}>{tr('premium.notNow')}</button>

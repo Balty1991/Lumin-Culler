@@ -69,12 +69,15 @@ describe('PremiumPanel — alegerea planului', () => {
     expect(screen.getByText(/≈.*16[.,]6/)).toBeInTheDocument();
   });
 
-  it('bifeaza din start planul cu economie reala, si scrie pretul LUI in randul de sus', async () => {
+  it('niciun plan bifat din oficiu (val 15, B-6): butonul cere alegerea, apoi scrie pretul planului ales', async () => {
     mockPlay([LUNAR, ANUAL]);
     render(<PremiumPanel />);
 
     const anual = await screen.findByRole('radio', { name: /Anual/ });
-    expect(anual).toBeChecked();
+    expect(anual).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /Lunar/ })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Alege un plan de mai sus' })).toBeDisabled();
+    fireEvent.click(anual);
     expect(screen.getByText('199,99 lei pe an · anulezi oricând din Google Play')).toBeInTheDocument();
   });
 
@@ -91,6 +94,7 @@ describe('PremiumPanel — alegerea planului', () => {
     const subscribe = mockPlay([LUNAR, ANUAL]);
     render(<PremiumPanel />);
 
+    fireEvent.click(await screen.findByRole('radio', { name: /Anual/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Abonează-te — 199,99 lei' }));
     await waitFor(() => expect(subscribe).toHaveBeenCalledWith('lumin_premium_yearly'));
 
@@ -120,6 +124,7 @@ describe('PremiumPanel — alegerea planului', () => {
     render(<PremiumPanel />);
 
     expect(await screen.findByText('primele 7 zile gratuite')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Anual/ }));
     expect(screen.getByRole('button', { name: '7 zile gratuit, apoi 199,99 lei pe an' })).toBeInTheDocument();
   });
 
@@ -130,6 +135,7 @@ describe('PremiumPanel — alegerea planului', () => {
     mockPlay([LUNAR, ANUAL]);
     render(<PremiumPanel />);
 
+    fireEvent.click(await screen.findByRole('radio', { name: /Anual/ }));
     expect(await screen.findByText(/se reînnoiește automat cu 199,99 lei în fiecare an/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /Lunar/ }));
     expect(screen.getByText(/se reînnoiește automat cu 19,99 lei în fiecare lună/)).toBeInTheDocument();
@@ -141,6 +147,7 @@ describe('PremiumPanel — alegerea planului', () => {
 
     // Perioada și data primei plăți (Muse val 3, T3-2/T3-3).
     const { firstPaymentDate } = await import('./PremiumPanel');
+    fireEvent.click(await screen.findByRole('radio', { name: /Anual/ }));
     const terms = await screen.findByText(/Cele 7 zile gratuite se transformă automat în abonament plătit de 199,99 lei pe an/);
     expect(terms).toBeInTheDocument();
     expect(terms.textContent).toContain(`Prima plată: ${firstPaymentDate(7, 'ro')}`);
@@ -351,7 +358,7 @@ describe('PremiumPanel — trecerea de pe lunar pe anual', () => {
     useStore.setState({ premium: false });
     render(<PremiumPanel />);
 
-    expect(await screen.findByRole('button', { name: 'Abonează-te — 199,99 lei' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Alege un plan de mai sus' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SWITCH_NAME })).not.toBeInTheDocument();
   });
 });
