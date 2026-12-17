@@ -28,4 +28,10 @@ describe('cheile folosite în cod există în dicționar', () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it('numele de stare compuse există pentru toate cele 5 stări (val 15, C-24)', () => {
+    const statuses = ['pending', 'selected', 'candidate', 'rejected', 'review'];
+    const missing = statuses.flatMap(st => [`store.statusLabel.${st}`, `lx.activity.status.${st}`]).filter(k => !(k in ro));
+    expect(missing).toEqual([]);
+  });
 });
