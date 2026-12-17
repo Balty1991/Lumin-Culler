@@ -43,6 +43,14 @@ export type NormalizedBox = readonly [number, number, number, number];
  */
 export const MIN_SUBJECT_FACE_AREA = 0.004;
 
+/**
+ * Sub atât (cea mai mare față, fracțiune din cadru), focusul „pe subiect” nu se judecă: cutia unei
+ * fețe mici contra întregului fundal (un brad cu luminițe) iese mereu „neclară”, iar semnalul era o
+ * poartă tare care interzicea păstrarea (Muse val 16, C-1: copilul în picioare, scor 45). Oglindit
+ * în ImageMath.kt (MIN_FOCUS_JUDGE_FACE_AREA).
+ */
+export const MIN_FOCUS_JUDGE_FACE_AREA = 0.02;
+
 function area(box: NormalizedBox): number {
   return box[2] * box[3];
 }

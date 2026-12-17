@@ -251,6 +251,9 @@ export function decidePhotoStatus(
     && analysis.allEyesOpen !== false
     && !subjectConfirmedOutOfFocus(analysis)
     && !hasNoRecognizableSubject(analysis)
+    // Marja de moment nu acoperă o poză chiar ratată (mișcată, prea întunecată): fără poarta de focus
+    // la fețele mici (val 16, C-1), un copil mișcat cu scor 44 ar fi trecut drept „păstrat”.
+    && !hasNamedDefect(analysis)
   ) return 'selected';
   // O copie a ta păstrează o poză reușită cu oameni chiar dacă nu e „de expoziție”: fețe clare,
   // ochii deschiși, fără defect numit și un scor decent. Duplicatele le taie regula seriilor

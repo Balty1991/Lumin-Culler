@@ -24,7 +24,7 @@ import * as Comlink from 'comlink';
 import { Human, type Config, type FaceResult, type ObjectResult, type BackendEnum } from '@vladmandic/human';
 import type { AnalysisRecord, FaceInsight, KnownPerson } from '../core/db';
 import { classifyScene } from '../core/sceneClassifier';
-import { prominentFaces } from '../core/subjectProminence';
+import { MIN_FOCUS_JUDGE_FACE_AREA, prominentFaces } from '../core/subjectProminence';
 import { isAwkwardExpression } from '../core/faceExpression';
 
 // ── Config ───────────────────────────────────────────────────────────────────
@@ -672,6 +672,8 @@ export function scoreFocusAndBokeh(
 } {
   const subjectBoxes = faces.length ? faces.map(f => f.box) : (objectBox ? [objectBox] : []);
   if (!subjectBoxes.length) return { bokehQuality: 'n/a' };
+  // Fețe prea mici ca să vorbească pentru subiect: nemăsurat (neutru), nu „nefocalizat” (val 16, C-1).
+  if (faces.length && Math.max(...faces.map(f => f.box[2] * f.box[3])) < MIN_FOCUS_JUDGE_FACE_AREA) return { bokehQuality: 'n/a' };
   const mask = boxesToMask(w, h, subjectBoxes);
   const subjectVar = regionLaplacianVariance(gray, w, h, mask, true);
   const bgVar = regionLaplacianVariance(gray, w, h, mask, false);

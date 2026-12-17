@@ -484,8 +484,13 @@ object ImageMath {
      * principal (mainObjectBox, pentru poze fara oameni) ramane pentru o faza
      * viitoare, cand exista detectie nativa de obiecte.
      */
+    /** Oglinda lui MIN_FOCUS_JUDGE_FACE_AREA din src/core/subjectProminence.ts. */
+    const val MIN_FOCUS_JUDGE_FACE_AREA = 0.02
+
     fun scoreFocusAndBokeh(gray: FloatArray, w: Int, h: Int, faces: List<FaceBox>): FocusBokehResult {
         if (faces.isEmpty()) return FocusBokehResult(null, "n/a", null)
+        // Fețe prea mici ca să vorbească pentru subiect: nemăsurat, nu „nefocalizat” (val 16, C-1).
+        if (faces.maxOf { it.w * it.h } < MIN_FOCUS_JUDGE_FACE_AREA) return FocusBokehResult(null, "n/a", null)
         val mask = boxesToMask(w, h, faces)
         val subjectVar = regionLaplacianVariance(gray, w, h, mask, true)
         val bgVar = regionLaplacianVariance(gray, w, h, mask, false)

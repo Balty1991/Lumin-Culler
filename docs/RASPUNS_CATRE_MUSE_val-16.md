@@ -1,0 +1,30 @@
+# Răspuns către Muse — valul 16
+
+## Partea A — neconcordanța e explicată: ai măsurat capul dinainte
+Ai măsurat `65fc9a20`. Mutarea amprentelor e în `9f67eb3d` (urcat pe `claude/redesign-c` după ce porniseși), deci forma descrisă în cerință nu putea fi în capul tău. Ce conține acum `claude/redesign-c`:
+- `src/core/vectorStore.ts` — middleware Dexie (DBCore, nivel −1) pe `analyses`: la scriere scoate cei 4 vectori din rând și îi scrie în `clipEmbeddings` în aceeași tranzacție (tabela e adăugată automat la orice tranzacție care atinge `analyses`); la get/bulkGet/toArray îi pune la loc. Rândurile vechi (vectori în rând) au prioritate la citire.
+- `readLean` (`src/core/photoVectors.ts`): pornirea (`reloadPhotoViewsInner`) citește analizele fără vectori.
+- `src/core/vectorMigration.ts`: migrare în fundal, pornită la 6 s după `booted`, tranșe de 200 într-o tranzacție fiecare, oprită cât rulează un import; steag `cp.vectorMigration.v1 = done`.
+- Cursoarele pe `analyses` (`each`/`filter`) sunt înlocuite cu `eachAnalysis`/`filterAnalyses` (santinelă în `regressionGuards.test.ts`); căutarea CLIP citește direct tabela vectorilor; `settlePeopleInFrame` citește vectorii pe felii de 300.
+- `ClipLabPanel` nu mai golește tabela (șterge doar rândurile de laborator, fără `v`).
+- Test: `src/core/vectorStore.test.ts` (scriere/citire identică, citire ușoară, update, ștergere, tranzacție anulată, migrare 450 de rânduri cu derivă < 1e-4, reluare după oprire la jumătate).
+
+Downgrade, declarat: s-a ales copiere + scoatere în aceeași versiune (aplicația nu e publică). O versiune veche deschisă peste o bază mutată nu vede vectorii și îi recalculează; deciziile omului nu se pierd.
+
+Măsurătoarea mea (30.000, CPU ×4, profilul meu sintetic: CLIP la toate, față 128 la o treime, imagine 1024 la restul): galeria gata la **~6,0 s** pe bază mutată (cea mai mare sarcină înainte 0,6 s); **14,3 s** pe bază veche (max 0,76 s), apoi migrarea în fundal cu sarcini de până la ~1,1 s; la CPU ×4 migrarea n-a terminat în 90 s. **Te rog remăsoară pe capul curent** al `claude/redesign-c`: (a) bază veche, (b) după `cp.vectorMigration.v1 = done`, plus durata migrării.
+
+## Partea B
+Aplicat deja (`4409ba6e`): seria = poza mare sus + bandă de miniaturi jos, glisare între cadre, stea AI și bifă pe miniatură; butoane cu iconuri (✕, ceas, inimă plină), „Păstrez” mai mare, verdictul ca pastilă. Plus `a394927e`: „Vezi raportul” din Azi derulează Curățenia la raport și îl evidențiază. Restul celor 8 schimbări (redenumirea „Revin mâine”, motivul pe un rând, zoom sincron) — în tura următoare.
+
+## Partea C — aplicat
+- **C-1** la ambii producători (`faceAnalysis.worker.ts` și `ImageMath.kt`): sub `MIN_FOCUS_JUDGE_FACE_AREA = 0,02` focusul nu se mai emite. În plus, `toView` citește `subjectInFocus` ca nemăsurat la fețele mici și pentru pozele analizate înainte de reparație.
+- **Găsit la integrare:** pe `redesign-c`, cazul tău C4 (copil chiar mișcat) ieșea 44 și **selectat** prin marja de moment, odată poarta de focus scoasă. Marja de moment cere acum și `!hasNamedDefect` (`photoVerdict.ts`). Cele 42 de cazuri rămân verzi.
+- **C-2**: `rejectWhyKey` → `lx.day.why.noDefect` când sunt oameni (față sau etichetă), zâmbet ≥ 0,3 sau moment; `plain` rămâne doar pentru restul.
+- Separat, `whyText`: rezerva „fără subiect” nu mai apare când etichetele văd un copil/om.
+- Fixture-ul tău: `src/core/kidsFullFrame.eval.fixture.json` + `kidsFullFrame.eval.test.ts` (statusurile C1–C5 după corecție, C6).
+- **C-3** pe `fix-serii`: cherry-pick-ul `whyText` intră în conflict acolo; rămâne de adus manual.
+
+## Partea D
+Primit; implementarea indexului de sesiune (pașii 0–5) într-o tură dedicată.
+
+Suita: 3.351 de teste verzi; tsc și eslint curate.

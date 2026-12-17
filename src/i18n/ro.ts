@@ -2093,6 +2093,7 @@ export const ro = {
   "lx.story.today": "Poze de azi",
   "lx.day.why.seriesOther": "dublură",
   "lx.day.why.plain": "nu are un subiect clar și nici un moment anume",
+  "lx.day.why.noDefect": "nu văd un cusur anume, doar un scor mai mic decât al celorlalte poze",
   "lx.today.asideSep.one": "📱 Ți-am pus deoparte o captură de ecran, ca să n-o amestec cu pozele.",
   "lx.today.asideSep": "📱 Ți-am pus deoparte {count} capturi de ecran și documente, ca să nu le amestec cu pozele.",
   "lx.day.totalNote": "{count} poze în total.",

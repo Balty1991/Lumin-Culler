@@ -2007,6 +2007,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.story.today": "Today's photos",
   "lx.day.why.seriesOther": "duplicate",
   "lx.day.why.plain": "no clear subject and no special moment",
+  "lx.day.why.noDefect": "I see no particular flaw, just a lower score than your other photos",
   "lx.today.asideSep.one": "📱 I set aside one screenshot so it doesn't mix with your photos.",
   "lx.today.asideSep": "📱 I set aside {count} screenshots and documents so they don't mix with your photos.",
   "lx.day.totalNote": "{count} photos in total.",

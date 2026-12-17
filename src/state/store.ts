@@ -12,6 +12,7 @@ import { create } from 'zustand';
 import { formatBytes, recordFreed } from '../core/freedSpace';
 import { analysisPage, clipVectorsOf, readLean } from '../core/photoVectors';
 import { logError } from '../core/errorLog';
+import { MIN_FOCUS_JUDGE_FACE_AREA } from '../core/subjectProminence';
 import { db, type AnalysisRecord, type PhotoRecord, type KnownPerson, type ColorLabel, type CollectionRecord } from '../core/db';
 import { recordPhotosUsed, remainingFreePhotos, isPremium, canEnrollAnotherPersonFree, FREE_PHOTOS_PER_MONTH, isCapEnforced, isExportCapEnforced, isPremiumFeatureLocked, FREE_ENROLLED_PERSONS, isPurchasable, photosUsedInRollingMonth, subscribeEntitlement, refreshEntitlementAtStartup, watchEntitlementOnResume, takePendingResolved } from '../core/entitlement';
 import {
@@ -1161,7 +1162,9 @@ function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined, deferC
     bestSmile: analysis?.bestSmile ?? 0,
     allEyesOpen: analysis?.allEyesOpen ?? true,
     sharpness: analysis?.sharpness ?? 0,
-    subjectInFocus: analysis?.subjectInFocus,
+    // Măsurat pe o față prea mică, „nefocalizat” nu spune nimic (val 16, C-1): și pozele analizate
+    // înainte de reparație îl citesc ca nemăsurat.
+    subjectInFocus: analysis?.faces?.length && Math.max(...analysis.faces.map(f => (f.box?.[2] ?? 0) * (f.box?.[3] ?? 0))) < MIN_FOCUS_JUDGE_FACE_AREA ? undefined : analysis?.subjectInFocus,
     exposure: analysis?.exposure ?? 0,
     ruleOfThirds: analysis?.ruleOfThirds ?? 0.5,
     headroom: analysis?.headroom ?? 0.5,

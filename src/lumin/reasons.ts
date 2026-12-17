@@ -5,6 +5,7 @@
  * și cele rele separat colorate.
  */
 import { isMoment } from '../core/momentKind';
+import { PEOPLE_TAG } from '../core/contentNotes';
 import { cameraShake, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
 
 export interface ReasonInput {
@@ -63,7 +64,12 @@ export function reasonsFor(p: ReasonInput): Reason[] {
 export function rejectWhyKey(p: ReasonInput): string {
   const bad = reasonsFor(p).find(r => r.tone === 'bad');
   if (bad) return bad.key;
-  return p.groupId ? 'lx.day.why.seriesOther' : 'lx.day.why.plain';
+  if (p.groupId) return 'lx.day.why.seriesOther';
+  // Cu oameni, zâmbet sau un moment, „nici subiect, nici moment” ar fi fals (Muse val 16, C-2:
+  // copilul zâmbind lângă brad). Spus cinstit: niciun cusur, doar un scor mai mic.
+  const people = p.faceCount > 0 || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
+  if (people || isMoment(p) || p.bestSmile >= 0.3) return 'lx.day.why.noDefect';
+  return 'lx.day.why.plain';
 }
 
 /**
