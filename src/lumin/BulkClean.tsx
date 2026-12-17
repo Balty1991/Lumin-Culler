@@ -1,4 +1,5 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
+import { usePersistentKeep } from './persistentKeep';
 import { Icon } from './icons';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -99,19 +100,16 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
   };
   const list = useMemo(() => photos.filter(p => kinds.some(k => matchClean(p, k, months))), [photos, kinds, months]);
   // Motivele și „păstreaz-o”, ca în celelalte foi (val 9, Y1-5). Alt criteriu = alt lot.
-  const [keep, setKeep] = useState<Set<string>>(() => new Set());
-  useEffect(() => setKeep(new Set()), [kinds, months]);
+  // Ținute pe disc la fiecare atingere (val 15, C-23); alt criteriu = alt lot, cruțările lui revin.
+  const { keep, toggle: toggleKeep, forget } = usePersistentKeep(list.map(p => p.id));
   const going = list.filter(p => !keep.has(p.id));
   const size = going.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
-  const toggleKeep = (id: string) => setKeep(prev => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  const cancel = () => { forget(); onClose(); };
   const kindNames = kinds.map(k => tr(`lx.bulk.kind.${k}`)).join(', ');
   const go = async () => {
     const setStatus = useStore.getState().setStatus;
     for (const id of keep) if (list.some(p => p.id === id)) void setStatus(id, 'selected');
+    forget();
     if (!going.length) { if (keep.size) onClose(); return; }
     if (useStore.getState().gatePremium('cleanup')) return;
     setBusy(true);
@@ -123,7 +121,7 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
     } finally { setBusy(false); settleFreeCleanup(used); }
   };
   return createPortal(
-    <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={onClose}>
+    <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={cancel}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <h2 id={titleId}>{tr('lx.bulk.title')}</h2>
         <form className="lx-say" onSubmit={e => { e.preventDefault(); apply(); }}>
@@ -148,7 +146,7 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
         )}
         {keep.size > 0 && <p className="lx-hint">{tr('lx.trashCheck.keeping', { count: keep.size })}</p>}
         <div className="lx-decide-actions">
-          <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
+          <button className="lx-btn ghost" onClick={cancel}>{tr('lx.enhance.cancel')}</button>
           {going.length > 0 || !list.length
             ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={() => void go()}><Icon name="trash" size={16} /> {tr('lx.bulk.go', { count: going.length })}</button>
             : <button className="lx-btn primary" disabled={busy} onClick={() => void go()}>{tr('lx.trashCheck.keepAll')}</button>}
