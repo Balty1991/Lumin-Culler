@@ -1484,3 +1484,7 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 /* Cadrele seriilor din zi, destul de mari ca să vezi diferența (raportat: prea mici). */
 .lx-series-list .lx-series-frame { width: 76px; height: 100px; border-radius: 12px; }
 .lx-series-list .lx-series-frame.best { width: 76px; }
+
+/* Motivul din poza deschisă se citește întreg, fără apăsare (raportat de Alin: „nu văd toată
+   descrierea”); mai lung de 5 rânduri se derulează în foaie. */
+.lx-viewer-info .lx-why, .rc .lx-viewer-info .lx-why { display: block; -webkit-line-clamp: unset; overflow: visible; max-height: none; }
