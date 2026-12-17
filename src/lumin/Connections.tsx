@@ -44,7 +44,7 @@ export function Connections({ onClose }: { onClose: () => void }) {
   const pair = sel.length === 2 ? links.find(l => (l.a === sel[0] && l.b === sel[1]) || (l.a === sel[1] && l.b === sel[0])) ?? null : null;
   const strongest = links.slice(0, 3);
   return createPortal(
-    <div className="lx lx-enhance lx-links" role="dialog" aria-modal="true" aria-label={tr('lx.links.title')}>
+    <div className="lx lx-enhance lx-links rc" role="dialog" aria-modal="true" aria-label={tr('lx.links.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.links.title')}</span>

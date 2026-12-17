@@ -126,7 +126,7 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   const { people } = usePeopleFaces(persons, faceVersion);
   const sorted = useMemo(() => [...people].sort((a, b) => b.photoIds.length - a.photoIds.length), [people]);
   return createPortal(
-    <div className="lx lx-enhance lx-fm" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${toolId}`)}>
+    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${toolId}`)}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr(`lx.studio.t.${toolId}`)}</span>
@@ -293,7 +293,7 @@ export function StudioTab() {
 function RecapsSheet({ onClose }: { onClose: () => void }) {
   const tr = useTr();
   return createPortal(
-    <div className="lx lx-enhance lx-fm" role="dialog" aria-modal="true" aria-label={tr('lx.studio.t.recaps')}>
+    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.studio.t.recaps')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.studio.t.recaps')}</span>

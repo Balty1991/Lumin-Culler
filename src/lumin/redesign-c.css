@@ -1089,7 +1089,7 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 /* Suprafețele mereu-închise (comparația, seria, previzualizările de film/poveste/scut, gemenii):
    pe tema luminoasă își păstrează valorile întunecate, altfel textul închis moștenit cade pe negru
    (A4/C1/Y6-8 din raportul valului 9). */
-:root[data-theme="light"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare, .lx-work) {
+:root[data-theme="light"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare, .lx-work, .lx-cc) {
   --rc-bg: #100d0b;
   --rc-surface: #1b1714;
   --rc-raised: #27211d;
@@ -1101,7 +1101,7 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
   color: #f6efe5;
 }
 /* Fundalul lor rămâne cel aproape-negru propriu, nu cafeniul .rc. */
-.lx.rc:is(.lx-enhance, .lx-twin-compare), html:root[data-palette] .lx.rc:is(.lx-enhance, .lx-twin-compare) { background: #07070b; }
+.lx.rc:is(.lx-enhance, .lx-twin-compare, .lx-cc), html:root[data-palette] .lx.rc:is(.lx-enhance, .lx-twin-compare, .lx-cc) { background: #07070b; }
 .lx-viewer.rc .lx-viewer-top .lx-viewer-date, .lx-viewer.rc .lx-viewer-top .lx-viewer-count,
 :root[data-theme="light"] .lx-viewer.rc .lx-viewer-top .lx-viewer-date, :root[data-theme="light"] .lx-viewer.rc .lx-viewer-top .lx-viewer-count { color: #fff; }
 /* Textul de așteptare din foaia de descrieri (B1): în foaie urmează tema. */

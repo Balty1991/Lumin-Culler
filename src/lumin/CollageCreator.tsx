@@ -144,7 +144,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
   };
 
   return createPortal(
-    <div className="lx lx-cc" role="dialog" aria-modal="true" aria-label={tr('lx.cc.title')}>
+    <div className="lx lx-cc rc" role="dialog" aria-modal="true" aria-label={tr('lx.cc.title')}>
       <header className="lx-cc-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <b>{tr('lx.cc.title')}</b>

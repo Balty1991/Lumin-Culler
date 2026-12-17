@@ -121,7 +121,7 @@ function BurstTidySheet({ groups, onClose, onDone }: { groups: Array<[string, Ph
   };
 
   return createPortal(
-    <div className="lx lx-enhance lx-tidy" role="dialog" aria-modal="true" aria-label={tr('lx.burstTidy.go')}>
+    <div className="lx lx-enhance lx-tidy rc" role="dialog" aria-modal="true" aria-label={tr('lx.burstTidy.go')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.burstTidy.reviewTitle', { groups: groups.length })}</span>

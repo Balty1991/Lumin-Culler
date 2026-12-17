@@ -86,7 +86,7 @@ export function GrowthSheet({ name, list, onClose }: { name: string; list: Photo
   );
 
   return createPortal(
-    <div className="lx lx-enhance lx-fm" role="dialog" aria-modal="true" aria-label={tr('lx.growth.button', { name })}>
+    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.growth.button', { name })}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.growth.button', { name })}</span>

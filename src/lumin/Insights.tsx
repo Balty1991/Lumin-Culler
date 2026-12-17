@@ -210,7 +210,7 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
   const empty = profile.total === 0;
   const monthName = new Date(profile.from).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' });
   return createPortal(
-    <div className="lx lx-enhance lx-film" role="dialog" aria-modal="true" aria-label={tr('lx.profile.title')}>
+    <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={tr('lx.profile.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr(mode === 'cover' ? 'lx.cover.title' : 'lx.profile.title')}</span>
@@ -261,7 +261,7 @@ function Duel({ pairs, onClose }: { pairs: [PhotoView, PhotoView][]; onClose: ()
     window.setTimeout(() => { setFlash(null); setRound(r => r + 1); }, 1100);
   };
   return createPortal(
-    <div className="lx lx-enhance lx-duel" role="dialog" aria-modal="true" aria-label={tr('lx.duel.title')}>
+    <div className="lx lx-enhance lx-duel rc" role="dialog" aria-modal="true" aria-label={tr('lx.duel.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{done ? tr('lx.duel.title') : tr('lx.duel.round', { n: round + 1, total: pairs.length })}</span>

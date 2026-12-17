@@ -1034,8 +1034,6 @@ export const dict: Record<string, string> = {
   "premium.cp.cloud.sub": "Storia della giornata, testi, titoli degli album e ricerca a parole, quante volte vuoi. Gratis: {n} testi al giorno.",
   "premium.cp.cleanup.title": "Pulizia con un tocco",
   "premium.cp.cleanup.sub": "Raffiche quasi uguali, vecchi screenshot e doppioni, tolti in una volta. Android chiede conferma. Nell'app hai «Annulla» per qualche secondo. Gratis: una al mese.",
-  "premium.cp.styles.title": "Stili avanzati dell'editor",
-  "premium.cp.styles.sub": "Ritratto (sfondo sfocato), Nitida, Pellicola, B/N e Drammatica. Naturale, Vivace e Calda restano gratis.",
   "premium.cp.film.title": "Film senza il logo Cherrypic",
   "premium.cp.film.sub": "Il film finisce con il tuo titolo, non con il nome dell'app.",
   "lx.settings.background": "Lavoro in background",

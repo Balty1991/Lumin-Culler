@@ -43,7 +43,7 @@ export function LicensesSheet({ onClose }: { onClose: () => void }) {
     void fetch(url).then(r => r.text()).then(body => setText({ title: l, body })).catch(() => undefined);
   };
   return createPortal(
-    <div className="lx lx-lic" role="dialog" aria-modal="true" aria-label={tr('lx.lic.title')}>
+    <div className="lx lx-lic rc" role="dialog" aria-modal="true" aria-label={tr('lx.lic.title')}>
       <header className="lx-cc-top">
         <button className="lx-icon-btn" onClick={text ? () => setText(null) : onClose} aria-label={tr('lx.close')}>{text ? '‹' : '✕'}</button>
         <b>{text ? text.title : tr('lx.lic.title')}</b>

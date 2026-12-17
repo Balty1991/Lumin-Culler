@@ -1571,6 +1571,8 @@ const BOOT_OPEN_TIMEOUT_MS = 15_000;
 
 /** Câte schimbări de „momente” se aplică odată, înainte de a ceda firul (Muse val 12, E-3). */
 const MOMENT_SLICE = 150;
+/** Câte rânduri de poze se citesc odată la reorganizarea momentelor. */
+const MOMENT_READ_PAGE = 1500;
 function slices<T>(list: readonly T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
@@ -4711,7 +4713,17 @@ export const useStore = create<AppState>((set, get) => ({
 
   /** Ca si celelalte operatii in masa — reversibila dintr-o data cu Ctrl+Z (batchHistory). */
   applyMoments: async () => {
-    const records = await db.photos.toArray();
+    // Citită pe pagini, cu cedare între ele: citirea integrală dintr-o bucată era acum sarcina
+    // lungă de după Azi (~14,7 s la 30.000, Muse val 13, D-3). Același rezultat.
+    const records: PhotoRecord[] = [];
+    let last: string | null = null;
+    for (;;) {
+      const page: PhotoRecord[] = await (last === null ? db.photos.orderBy(':id') : db.photos.where(':id').above(last)).limit(MOMENT_READ_PAGE).toArray();
+      records.push(...page);
+      if (page.length < MOMENT_READ_PAGE) break;
+      last = page[page.length - 1].id;
+      await yieldToUi();
+    }
     const byId = new Map(get().photos.map(p => [p.id, p]));
     // Pentru ce folosești pozele (core/sortMode.ts) și la cine ții (core/personTaste.ts).
     const mode = readSortMode();

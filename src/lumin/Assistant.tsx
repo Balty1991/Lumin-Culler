@@ -167,7 +167,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
 
   if (reel) return <FilmCreator startId={reel[0]} initialIds={reel} initialTransition="fade" preset="reel" onClose={() => setReel(null)} />;
   return createPortal(
-    <div ref={layerRef} className="lx lx-ask" role="dialog" aria-modal="true" aria-label={tr('lx.ask.title')}>
+    <div ref={layerRef} className="lx lx-ask rc" role="dialog" aria-modal="true" aria-label={tr('lx.ask.title')}>
       <header className="lx-ask-head">
         <Orb mood="idle" size={34} />
         <div><b>{tr('lx.ask.title')}</b><span>{tr('lx.ask.private')}</span></div>

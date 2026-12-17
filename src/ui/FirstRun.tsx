@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HowItWorks } from './HowItWorks';
 import { useStore } from '../state/store';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { galleryReadEstimate, readWholeGallery, stopGalleryReader } from '../lumin/galleryReader';
 import { SORT_MODES, readSortMode, writeSortMode, type SortMode } from '../core/sortMode';
 import { allowGalleryPrompt } from '../core/nativeMediaLibrary';
+import { ENGINES, ESSENTIAL_ENGINES, engineReady, refreshEngines, useEngines } from '../lumin/engines';
 
 
 
@@ -46,6 +47,10 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const open = !later && (!welcomeSeen || (libraryEmpty && !progress));
   useModalFocusTrap(ref, open);
+  // L1-7: la prima pornire AI-ul de bază (CLIP) încă nu e descărcat — nu promitem „câteva secunde”.
+  const engines = useEngines();
+  const essentialReady = ENGINES.filter(e => ESSENTIAL_ENGINES.includes(e.id)).every(e => engineReady(e, engines.have));
+  useEffect(() => { void refreshEngines().catch(() => undefined); }, []);
   if (!open) return null;
 
   const native = isNativeMediaLibraryAvailable();
@@ -140,7 +145,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
             <h2 className="fr-title small">{tr('fr.photos.title')}</h2>
             {/* În browser nu există citirea automată, iar butonul e „Aleg eu fotografiile”: textul
                 spune ce urmează de fapt, nu „citesc galeria”. */}
-            <p className="fr-lead">{tr(native ? 'fr.photos.lead' : 'fr.photos.leadPick')}</p>
+            <p className="fr-lead">{tr(native ? (essentialReady ? 'fr.photos.lead' : 'fr.photos.leadFirst') : 'fr.photos.leadPick')}</p>
             {/* Prima frică a unui om nou (testul cu un om de 64 de ani): „îmi șterge pozele?”.
                 Spus și pe ecranul unde dă acces la galerie, nu doar pe primul. */}
             <p className="fr-safe"><span aria-hidden="true">🔒</span><span>{tr('fr.photos.safe')}</span></p>

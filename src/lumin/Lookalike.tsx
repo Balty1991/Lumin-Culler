@@ -210,7 +210,7 @@ export function LookalikeSheet({ name, onClose }: { name: string; onClose: () =>
     return base.includes(n) ? base.filter(x => x !== n) : base.length >= 3 ? [...base.slice(1), n] : [...base, n];
   });
   return createPortal(
-    <div className="lx lx-enhance lx-film lx-look" role="dialog" aria-modal="true" aria-label={tr('lx.look.title')}>
+    <div className="lx lx-enhance lx-film lx-look rc" role="dialog" aria-modal="true" aria-label={tr('lx.look.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.look.cardTitle', { name })}</span>

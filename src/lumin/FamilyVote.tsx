@@ -44,7 +44,7 @@ export function FamilyVote({ ids, onClose }: { ids: string[]; onClose: () => voi
   };
 
   return createPortal(
-    <div className="lx lx-enhance lx-vote" role="dialog" aria-modal="true" aria-label={tr('lx.vote.title')}>
+    <div className="lx lx-enhance lx-vote rc" role="dialog" aria-modal="true" aria-label={tr('lx.vote.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.vote.title')}</span>

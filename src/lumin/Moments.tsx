@@ -92,7 +92,7 @@ export function FirstsSheet({ name, onClose }: { name: string; onClose: () => vo
   const bday = readBirthdays()[name];
   const ids = list.map(f => f.photo.id);
   return createPortal(
-    <div className="lx lx-enhance lx-fm" role="dialog" aria-modal="true" aria-label={tr('lx.firsts.of', { name })}>
+    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.firsts.of', { name })}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.firsts.of', { name })}</span>
@@ -161,7 +161,7 @@ export function YearMinuteSheet({ onClose }: { onClose: () => void }) {
     } finally { setBusy(null); setPct(0); }
   };
   return createPortal(
-    <div className="lx lx-enhance lx-fm" role="dialog" aria-modal="true" aria-label={tr('lx.yearMin.title')}>
+    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr('lx.yearMin.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}>✕</button>
         <span className="lx-viewer-date">{tr('lx.yearMin.title')}</span>
