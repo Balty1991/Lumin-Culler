@@ -52,6 +52,15 @@ class DevicePlugin : Plugin() {
     private val shared = mutableListOf<JSObject>()
 
     override fun load() {
+        // Val 15 (C-9): pozele copiate înainte ca aplicația să fie omorâtă (sau amânate cât rula un
+        // import) stau încă în cache — se oferă din nou, nu se pierd.
+        runCatching {
+            File(context.cacheDir, "shared").listFiles()?.filter { it.isFile && it.length() > 0 }?.sortedBy { it.name }?.forEach { f ->
+                val ext = f.extension.lowercase()
+                val mime = when (ext) { "png" -> "image/png"; "heic" -> "image/heic"; "webp" -> "image/webp"; else -> "image/jpeg" }
+                shared.add(JSObject().put("path", f.absolutePath).put("name", f.name).put("mime", mime))
+            }
+        }
         activity?.intent?.let { takeShare(it) }
     }
 
@@ -231,7 +240,12 @@ class DevicePlugin : Plugin() {
 
     @PluginMethod
     fun clearShares(call: PluginCall) {
-        runCatching { File(context.cacheDir, "shared").listFiles()?.forEach { it.delete() } }
+        // Doar fișierele deja importate (căile date de JS); unele primite între timp rămân pentru data viitoare.
+        val paths = call.getArray("paths")?.toList<String>()
+        runCatching {
+            if (paths == null) File(context.cacheDir, "shared").listFiles()?.forEach { it.delete() }
+            else paths.forEach { p -> File(p).takeIf { it.parentFile?.name == "shared" }?.delete() }
+        }
         call.resolve()
     }
 

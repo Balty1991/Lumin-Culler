@@ -2034,6 +2034,11 @@ export function mergeStatusGroup<P extends { id: string; status: unknown; groupI
   return changed ? next : photos;
 }
 
+/** Rulează un import chiar acum? (val 15, C-10: pozele primite prin „Trimite” așteaptă, nu se pierd.) */
+export function importBusy(): boolean {
+  return activeCancelToken !== null;
+}
+
 export const useStore = create<AppState>((set, get) => ({
   photos: [],
   persons: [],
