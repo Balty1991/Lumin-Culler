@@ -1,4 +1,5 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
+import { usePersistentKeep } from './persistentKeep';
 import { Icon } from './icons';
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -40,23 +41,20 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
   const titleId = useId();
   const locale = useStore(s => s.locale);
   // Motivele și „păstreaz-o”, ca în previzualizarea coșului (val 9, Y1-5).
-  const [keep, setKeep] = useState<Set<string>>(() => new Set());
-  useEffect(() => setKeep(new Set()), [list]);
+  // Ținute pe disc la fiecare atingere (val 15, C-23): o aplicație omorâtă nu pierde cruțările.
+  const { keep, toggle, forget } = usePersistentKeep(list.map(p => p.id));
   const going = list.filter(p => !keep.has(p.id));
   const size = going.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
-  const toggle = (id: string) => setKeep(prev => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  const close = () => { forget(); onClose(); };
   const act = () => {
+    forget();
     // Atinsă = „asta rămâne”: decizia omului, ca un „Păstrez” din sortare (și AI-ul învață).
     const setStatus = useStore.getState().setStatus;
     for (const id of keep) if (list.some(p => p.id === id)) void setStatus(id, 'selected');
     onTrash(going.map(p => p.id));
   };
   return createPortal(
-    <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={onClose}>
+    <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={close}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
         <h2 id={titleId}>{title}</h2>
         <b>{tr('lx.bulk.count', { count: going.length, size: formatBytes(size, locale) })}</b>
@@ -64,7 +62,7 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
         {keep.size > 0 && <p className="lx-hint">{tr('lx.trashCheck.keeping', { count: keep.size })}</p>}
         <p className="lx-hint">{tr('lx.clean.safe')}</p>
         <div className="lx-decide-actions">
-          <button className="lx-btn ghost" onClick={onClose}>{tr('lx.enhance.cancel')}</button>
+          <button className="lx-btn ghost" onClick={close}>{tr('lx.enhance.cancel')}</button>
           {going.length > 0 || !list.length
             ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={act}><Icon name="trash" size={16} /> {tr('lx.bulk.go', { count: going.length })}</button>
             : <button className="lx-btn primary" disabled={busy} onClick={act}>{tr('lx.trashCheck.keepAll')}</button>}

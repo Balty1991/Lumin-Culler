@@ -1,4 +1,6 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
+import { forgetKept, markKept, readKept } from './persistentKeep';
+import { Icon } from './icons';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { setTrashGuard, type TrashGuardOpts, type TrashVerdict } from '../state/lastTrash';
@@ -35,7 +37,7 @@ export function TrashPreviewHost() {
     setTrashGuard((ids, opts?: TrashGuardOpts) => (ids.length <= MIN_PREVIEW && !opts?.always ? Promise.resolve(true) : new Promise(resolve => {
       pending.current?.(false);
       pending.current = resolve;
-      setKeep(new Set());
+      setKeep(readKept(ids));
       setReq({ ids, always: !!opts?.always, resolve: v => { if (pending.current === resolve) pending.current = null; resolve(v); } });
     })));
     return () => { setTrashGuard(null); pending.current?.(false); pending.current = null; };
@@ -56,9 +58,11 @@ export function TrashPreviewHost() {
   const toggle = (id: string) => setKeep(prev => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
+    markKept(id, next.has(id));
     return next;
   });
   const answer = (ok: boolean) => {
+    forgetKept(req.ids);
     if (ok && keep.size > 0) {
       // Atinsă = „asta rămâne”: decizia omului, ca un „Păstrez” dat din sortare (și AI-ul învață).
       const setStatus = useStore.getState().setStatus;
@@ -72,7 +76,7 @@ export function TrashPreviewHost() {
   return createPortal(
     <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={() => answer(false)}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
-        <h2 id={titleId}>🗑 {tr('lx.trashCheck.title', { count: going.length })}</h2>
+        <h2 id={titleId}><Icon name="trash" size={20} /> {tr('lx.trashCheck.title', { count: going.length })}</h2>
         <div className="lx-chips lx-trash-why" aria-label={tr('lx.trashCheck.whyLabel')}>
           {view.groups.map(g => (
             <span key={g.kind} className="lx-chip">{tr(`lx.trashCheck.kind.${g.kind}`, { count: g.count })}</span>
