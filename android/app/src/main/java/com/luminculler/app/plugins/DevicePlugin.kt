@@ -52,21 +52,39 @@ class DevicePlugin : Plugin() {
     private val shared = mutableListOf<JSObject>()
 
     override fun load() {
-        // Val 15 (C-9): pozele copiate înainte ca aplicația să fie omorâtă (sau amânate cât rula un
-        // import) stau încă în cache — se oferă din nou, nu se pierd.
-        runCatching {
-            File(context.cacheDir, "shared").listFiles()?.filter { it.isFile && it.length() > 0 }?.sortedBy { it.name }?.forEach { f ->
-                val ext = f.extension.lowercase()
-                val mime = when (ext) { "png" -> "image/png"; "heic" -> "image/heic"; "webp" -> "image/webp"; else -> "image/jpeg" }
-                shared.add(JSObject().put("path", f.absolutePath).put("name", f.name).put("mime", mime))
+        // Copierea pozelor primite NU pe firul principal: până la 500 de fișiere copiate acolo țineau
+        // aplicația înghețată (ANR în testul de pe emulator, la „Trimite” repetat). Pe un fir al lui,
+        // iar partea de JS e anunțată prin „shared” când sunt gata.
+        val start = activity?.intent?.let { Intent(it) }
+        activity?.intent?.takeIf { it.action == Intent.ACTION_SEND || it.action == Intent.ACTION_SEND_MULTIPLE }?.action = Intent.ACTION_MAIN
+        Thread {
+            // Val 15 (C-9): pozele copiate înainte ca aplicația să fie omorâtă (sau amânate cât rula un
+            // import) stau încă în cache — se oferă din nou, nu se pierd.
+            runCatching {
+                val found = File(context.cacheDir, "shared").listFiles()?.filter { it.isFile && it.length() > 0 }?.sortedBy { it.name } ?: emptyList()
+                synchronized(shared) {
+                    found.forEach { f ->
+                        val ext = f.extension.lowercase()
+                        val mime = when (ext) { "png" -> "image/png"; "heic" -> "image/heic"; "webp" -> "image/webp"; else -> "image/jpeg" }
+                        shared.add(JSObject().put("path", f.absolutePath).put("name", f.name).put("mime", mime))
+                    }
+                }
             }
-        }
-        activity?.intent?.let { takeShare(it) }
+            val got = start?.let { takeShare(it) } ?: false
+            val count = synchronized(shared) { shared.size }
+            if (got || count > 0) notifyListeners("shared", JSObject().put("count", count))
+        }.start()
     }
 
     override fun handleOnNewIntent(intent: Intent) {
         super.handleOnNewIntent(intent)
-        if (takeShare(intent)) notifyListeners("shared", JSObject().put("count", shared.size))
+        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return
+        val copy = Intent(intent)
+        // Același intent nu trebuie luat de două ori (rotire, revenire din fundal).
+        intent.action = Intent.ACTION_MAIN
+        Thread {
+            if (takeShare(copy)) notifyListeners("shared", JSObject().put("count", synchronized(shared) { shared.size }))
+        }.start()
     }
 
     /** Pagina a desenat „Azi”: splash-ul sistemului (cireașa) poate pleca. Vezi MainActivity. */
@@ -210,7 +228,7 @@ class DevicePlugin : Plugin() {
                 val out = File(dir, name)
                 context.contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
                 if (out.length() > 0) {
-                    shared.add(JSObject().put("path", out.absolutePath).put("name", name).put("mime", mime))
+                    synchronized(shared) { shared.add(JSObject().put("path", out.absolutePath).put("name", name).put("mime", mime)) }
                     added++
                 }
             }
@@ -233,8 +251,10 @@ class DevicePlugin : Plugin() {
     @PluginMethod
     fun pendingShares(call: PluginCall) {
         val arr = JSArray()
-        shared.forEach { arr.put(it) }
-        shared.clear()
+        synchronized(shared) {
+            shared.forEach { arr.put(it) }
+            shared.clear()
+        }
         call.resolve(JSObject().put("files", arr))
     }
 
