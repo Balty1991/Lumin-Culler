@@ -3071,7 +3071,11 @@ export const useStore = create<AppState>((set, get) => ({
           (result.decisionsTotal > 0
             ? t(locale, 'store.backup.restored.withDecisions', { matched: result.decisionsMatched, total: result.decisionsTotal })
             : t(locale, 'store.backup.restored.noDecisions')) +
-          (result.settingsRestored ? t(locale, 'store.backup.restored.withSettings') : '') + inventoryText
+          (result.settingsRestored ? t(locale, 'store.backup.restored.withSettings') : '') +
+          // Ce n-a putut fi citit din fișier se spune, nu se ascunde sub un anunț de succes (val 15, C-7).
+          ((result.personsSkipped ?? 0) + (result.modelsSkipped ?? 0) + (result.decisionsSkipped ?? 0) > 0
+            ? t(locale, 'store.backup.restored.skipped', { count: (result.personsSkipped ?? 0) + (result.modelsSkipped ?? 0) + (result.decisionsSkipped ?? 0) })
+            : '') + inventoryText
       });
     } catch (err) {
       set({ notice: t(locale, 'store.backup.restoreFailed', { error: err instanceof Error ? err.message : String(err) }) });

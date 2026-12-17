@@ -233,7 +233,7 @@ export function readerRunning(): boolean {
  * De ce n-a pornit citirea (ultima dată). Ecranul „Lucrez la galeria ta” îl arată în loc să rămână
  * la „Pornesc… 0%” la nesfârșit (raportat cu înregistrare). null = citește sau n-a încercat încă.
  */
-export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'stopped' | null;
+export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'stopped' | 'failed' | null;
 let readerBlock: ReaderBlock = null;
 export function lastReaderBlock(): ReaderBlock { return readerBlock; }
 /** Pasul la care a ajuns pornirea citirii (doar pentru diagnoza din build-urile de test). */
@@ -498,8 +498,12 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         waiting: useStore.getState().photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')).length
       });
     }
-  } catch {
-    // o citire eșuată nu oprește aplicația; data viitoare reia de unde a rămas
+  } catch (err) {
+    // O citire eșuată nu oprește aplicația; data viitoare reia de unde a rămas. Dar nu mai e tăcută
+    // (Muse val 15, C-6): ecranul de lucru arată că s-a oprit, cu „Pornește citirea”, iar eroarea
+    // intră în jurnalul din „Raportează o problemă”.
+    readerBlock = 'failed';
+    void import('../core/errorLog').then(m => m.logError('galleryReader', String((err as Error)?.message ?? err), (err as Error)?.stack)).catch(() => undefined);
   } finally {
     // O citire lăsată deoparte (S8-2) nu strică starea celei care a preluat.
     if (generation === myGeneration) {

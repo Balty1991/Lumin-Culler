@@ -334,7 +334,7 @@ export function WorkModeOverlay() {
           ? <button className="lx-btn primary wide" onClick={() => void openAppSettings()}>{tr('lx.work.block.openSettings')}</button>
           : block === 'engines'
             ? <button className="lx-btn primary wide" onClick={() => { close(); useLx.getState().setTab('settings'); }}>{tr('lx.work.block.engines.cta')}</button>
-            : block === 'stopped' || block === 'slow'
+            : block === 'stopped' || block === 'slow' || block === 'failed'
               ? <button className="lx-btn primary wide" onClick={() => { setBlock(null); void readWholeGallery(true); }}>{tr('lx.work.block.start')}</button>
               : null)}
         {live.latest && !finished && (

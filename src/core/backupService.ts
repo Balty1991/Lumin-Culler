@@ -647,7 +647,8 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
     personsRestored: persons.length,
     modelsRestored: contextModels.length,
     decisionsMatched,
-    decisionsTotal: decisions.length,
+    // Totalul din FIȘIER (Muse val 15, C-7): „potrivite X din Y” nu mai ascunde înregistrările sărite.
+    decisionsTotal: data.photoDecisions.length,
     settingsRestored: !!data.settings,
     personsSkipped: data.persons.length - persons.length,
     modelsSkipped: data.contextModels.length - contextModels.length,
