@@ -127,6 +127,7 @@ export function TodayScreen() {
   const busy = (!reader || reader.paused === 'import') && (importing || (!!progress && progress.phase !== 'finalizat'));
   // „Un minut azi”: 10 poze vechi nehotărâte pe zi, ca galeria să nu se mai adune.
   const minute = useMemo(() => minuteBatch(photos), [photos]);
+  const byIdMap = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
   // Modul de început: doar esențialul până la primele decizii (vezi beginner.ts).
   const beginner = useMemo(() => isBeginner(photos), [photos]);
   const sortingActive = busy || !!(reader && reader.paused !== 'import' && reader.paused !== 'training');
@@ -429,8 +430,13 @@ export function TodayScreen() {
             <b>⏱ {tr('lx.minute.title')}</b>
             <span>{tr('lx.minute.sub', { count: minute.ids.length, left: minute.left })}</span>
           </div>
+          {/* Pozele lotului în față, nu doar o promisiune (Muse val 16, B7). */}
+          <div className="lx-minute-strip" aria-hidden="true">
+            {minute.ids.slice(0, 3).map(id => { const p = byIdMap.get(id); return p ? <Thumb key={id} id={id} lqip={p.lqip} edits={p.edits} className="lx-minute-img" /> : null; })}
+          </div>
           <div className="lx-decide-actions">
-            <button className="lx-btn ghost" onClick={() => openSort(minute.ids, tr('lx.minute.title'))}>{tr('lx.minute.go')}</button>
+            {/* Cu cronometrul și recapitularea ritualului: minutul se termină cu pozele tale bune (B6). */}
+            <button className="lx-btn primary" onClick={() => openSort(minute.ids, tr('lx.minute.title'), true)}>{tr('lx.minute.go')} ({minute.ids.length})</button>
           </div>
         </section>
       )}

@@ -50,6 +50,7 @@ export function SwipeSort() {
   const title = useLx(s => s.sortTitle);
   const close = useLx(s => s.closeSort);
   const ritual = useLx(s => s.sortRitual);
+  const [whyOpen, setWhyOpen] = useState(false);
   const showTimer = useLx(s => s.sortTimer);
   // Cronometrul ritualului: 60 s, fără presiune — după minut doar spune că a trecut.
   const [elapsed, setElapsed] = useState(0);
@@ -222,6 +223,8 @@ export function SwipeSort() {
     const compareMate = seriesBest ? (seriesBest.id !== shown.id ? seriesBest : ranked.find(p => p.id !== shown.id) ?? null) : null;
     return { series, seriesBest, compareMate };
   }, [shown?.id, shown?.groupId, photos]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Motivul se strânge iar la un rând la fiecare poză nouă.
+  useEffect(() => { setWhyOpen(false); }, [shown?.id]);
   const whyText = useMemo(() => (shown ? personalWhy(shown, why, tr) : ''), [shown, why, tr]);
 
   if (!ids) return null;
@@ -506,8 +509,8 @@ export function SwipeSort() {
                   <Icon name="duel" size={16} /> {series.length > 2 ? tr('lx.sort.pickSeries', { count: series.length }) : tr('lx.sort.compare')}
                 </button>
               )}
-              {series.slice(0, 8).map((p, fi) => (
-                <button key={p.id} type="button" className={p.id === shown.id ? 'on' : ''} onClick={() => showFrame(p.id)} aria-pressed={p.id === shown.id} aria-label={tr('lx.sort.frameN', { index: fi + 1, count: Math.min(8, series.length) })}>
+              {series.map((p, fi) => (
+                <button key={p.id} type="button" className={p.id === shown.id ? 'on' : ''} onClick={() => showFrame(p.id)} aria-pressed={p.id === shown.id} aria-label={tr('lx.sort.frameN', { index: fi + 1, count: series.length })}>
                   <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
                 </button>
               ))}
@@ -524,7 +527,12 @@ export function SwipeSort() {
             </span>
             {/* După o corectură, nu un motiv inventat din semnalele pozei (raportat: „orizontul e strâmb”
                 la o poză dreaptă, păstrată de AI): spus cinstit ce s-a întâmplat, iar motivul îl dă omul. */}
-            <p className="lx-why">{pending !== null && ask?.id === shown.id ? tr(pending ? 'lx.sort.correctedKeep' : 'lx.sort.correctedDrop') : whyText}</p>
+            {/* Un rând; atins, se deschide tot (Muse val 16, B5). */}
+            <p className={`lx-why${whyOpen ? ' open' : ''}`} role="button" tabIndex={0} aria-expanded={whyOpen}
+              onClick={() => setWhyOpen(o => !o)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setWhyOpen(o => !o); } }}
+              onPointerDown={e => e.stopPropagation()}>
+              {pending !== null && ask?.id === shown.id ? tr(pending ? 'lx.sort.correctedKeep' : 'lx.sort.correctedDrop') : whyText}
+            </p>
             <CloudLine id={shown.id} />
             {seriesBest && (
               <span className="lx-series-note">

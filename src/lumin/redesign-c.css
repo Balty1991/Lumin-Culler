@@ -1446,3 +1446,20 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
 .lx-weekly.lx-flash { animation: rc-report-flash 1.6s ease-out; }
 @keyframes rc-report-flash { 0%, 35% { box-shadow: 0 0 0 3px var(--rc-ink); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .lx-weekly.lx-flash { animation: none; box-shadow: 0 0 0 3px var(--rc-ink); } }
+
+/* ===== Muse val 16, partea B ===== */
+/* B3: „Revin mâine” e un buton egal cu celelalte două, nu cel mai mic. */
+.rc .lx-sort .rc-shade .rc-round.later { width: 64px; height: 64px; margin-top: 0; color: var(--rc-ink); }
+.rc .lx-sort .rc-shade .rc-round.later > small { color: var(--rc-ink); font-weight: 600; }
+/* B4: toate cadrele seriei, miniaturi de 56 px. */
+.rc .lx-sort .rc-shade .lx-sort-series > button:not(.lx-compare-btn) { width: 56px; height: 56px; border-radius: 12px; }
+/* B5: motivul pe un rând; atins, se deschide. */
+.rc .lx-sort .rc-shade .lx-why { -webkit-line-clamp: 1; cursor: pointer; }
+.rc .lx-sort .rc-shade .lx-why.open { -webkit-line-clamp: unset; display: block; }
+/* B8: rândurile de ajutor și verdictul la pragul aplicației. */
+.rc .lx-sort .lx-hint, .lx-compare.rc .lx-hint { font-size: 13.5px; line-height: 1.4; color: var(--rc-dim); }
+.rc .lx-sort .rc-shade .lx-verdict, .rc .lx-sort .rc-shade .lx-series-note { font-size: 13.5px; }
+html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-compare.rc .lx-hint { white-space: normal; overflow: visible; }
+/* B7: cardul „Un minut azi” cu primele trei poze ale lotului. */
+.rc .lx-minute .lx-minute-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 2px; }
+.rc .lx-minute .lx-minute-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; background: var(--rc-raised); }

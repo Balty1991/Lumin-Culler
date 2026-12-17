@@ -3226,7 +3226,7 @@ export const ro = {
   'lx.journal.title': "Jurnalul lui {name}",
   'lx.journal.button': "Jurnalul lui {name} (PDF)",
   
-  "lx.sort.later": "Mai târziu",
+  "lx.sort.later": "Revin mâine",
   "lx.sortAll.confirm": "Pilotul («Decid tot») pune {count} poze nesigure la Nu păstrez, în toată galeria. Nu se șterge nimic.",
   "lx.family.pastTitle": "Au ales deja",
   "lx.family.pastMatch": "acord {percent}%",

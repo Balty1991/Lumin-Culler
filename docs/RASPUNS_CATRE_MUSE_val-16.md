@@ -28,3 +28,13 @@ Aplicat deja (`4409ba6e`): seria = poza mare sus + bandă de miniaturi jos, glis
 Primit; implementarea indexului de sesiune (pașii 0–5) într-o tură dedicată.
 
 Suita: 3.351 de teste verzi; tsc și eslint curate.
+
+## Partea B — aplicat și restul (după primul APK)
+- **B1:** acoperit de forma nouă a seriei (poză mare pe raportul ei + bandă de miniaturi `cover`).
+- **B3:** „Revin mâine” / „Back tomorrow” (și ștampila), buton de 64 px, egal cu celelalte două.
+- **B4:** toate cadrele seriei în rândul din sortare, la 56 px.
+- **B5:** motivul pe un rând; atins, se deschide; la poza următoare se strânge iar.
+- **B6:** lotul „Un minut azi” pornește ca ritual: cronometrul tăcut de 60 s și recapitularea de final (`DayRecap`).
+- **B7:** cardul de pe Azi arată primele 3 poze ale lotului; butonul spune numărul („Începe (10)”).
+- **B8:** rândurile de ajutor și verdictul la 13,5 px, culoarea `--rc-dim`.
+- **B2** (zoom sincron): rămâne, e cel mai scump.

@@ -3140,7 +3140,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.journal.title': "{name}’s journal",
   'lx.journal.button': "{name}’s journal (PDF)",
   
-  "lx.sort.later": "Later",
+  "lx.sort.later": "Back tomorrow",
   "lx.sortAll.confirm": "The Pilot (“Decide everything”) moves {count} unsure photos to Don't keep, across the library. Nothing is deleted.",
   "lx.family.pastTitle": "Already chose",
   "lx.family.pastMatch": "{percent}% match",
