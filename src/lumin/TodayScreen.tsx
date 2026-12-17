@@ -1,3 +1,4 @@
+import { readShadowState, shadowProgress } from '../core/shadowMode';
 import { FirstWeekCard } from './FirstWeekCard';
 import { readLastVisit, returnVisitPrompt, writeLastVisit } from '../state/returnVisit';
 import { buildMorningReport, markMorningSeen, morningSeen } from './morningReport';
@@ -129,6 +130,13 @@ export function TodayScreen() {
   const busy = (!reader || reader.paused === 'import') && (importing || (!!progress && progress.phase !== 'finalizat'));
   // „Un minut azi”: 10 poze vechi nehotărâte pe zi, ca galeria să nu se mai adune.
   const minute = useMemo(() => minuteBatch(photos), [photos]);
+  const pilot = useMemo(() => {
+    const st = readShadowState();
+    const now = Date.now();
+    const progress = (['exactDuplicates', 'oldScreenshots'] as const).map(c => shadowProgress(st.stats[c], now)).filter(p => p.decisions > 0)
+      .sort((x, y) => y.decisions - x.decisions)[0] ?? null;
+    return { proposals: st.proposals.length, progress };
+  }, [photos]);
   // A doua deschidere (Muse val 18, C1): rândul „de la ultima vizită ai adus N poze”, construit și
   // testat în state/returnVisit.ts, dar legat doar de un ecran vechi. Momentul vizitei de dinainte
   // se citește o dată, la montare, și se rescrie imediat (altfel rândul ar dispărea în sesiune).
@@ -483,7 +491,10 @@ export function TodayScreen() {
           <Orb mood="learn" size={44} />
           <div>
             <b>{tr('lx.brain.title')}</b>
-            <span>{twin.percent !== null ? tr('lx.twin.percent', { percent: twin.percent }) : score.total > 0 ? tr('lx.brain.miniScore', { hits: score.hits, total: score.total }) : tr('lx.brain.miniTrain')}</span>
+            {/* Pilotul vizibil pe Azi (Muse val 18, C5): propunerile de verificat întâi, apoi progresul. */}
+            <span>{pilot.proposals > 0 ? tr('lx.pilot.mini.proposals', { count: pilot.proposals })
+              : pilot.progress ? tr('lx.pilot.mini.progress', { days: pilot.progress.days, decisions: pilot.progress.decisions })
+              : twin.percent !== null ? tr('lx.twin.percent', { percent: twin.percent }) : score.total > 0 ? tr('lx.brain.miniScore', { hits: score.hits, total: score.total }) : tr('lx.brain.miniTrain')}</span>
           </div>
           <span className="lx-chev" aria-hidden="true">›</span>
         </button>

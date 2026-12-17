@@ -1911,6 +1911,8 @@ export const en: Record<TranslationKey, string> = {
   "lx.shadow.empty": "No proposals right now. I'll be back when I find exact duplicates or old screenshots.",
   "lx.shadow.progress": "{cat}: day {days} in shadow · {decisions} decisions · {agreement}% agreement",
   "lx.shadow.progressNoPct": "{cat}: day {days} in shadow · {decisions} decisions · agreement is measured after 10 decisions",
+  "lx.pilot.mini.proposals": "The Pilot has {count} proposals to check",
+  "lx.pilot.mini.progress": "The Pilot: day {days} of 14, {decisions} decisions checked",
   "lx.shadow.ready": "Threshold reached — this category is ready for the next step, when you enable it.",
   "lx.activity.empty": "Nothing yet. When the AI decides something on its own, it shows up here.",
   "lx.activity.redecide": "I changed my mind about a photo: {from} → {to}",

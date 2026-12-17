@@ -23,3 +23,4 @@ Cerut de Alin, pentru valurile următoare: **îmbunătățirea modului de aleger
 - **A-B2 aplicat:** pe ecranul „Aștept motoarele”, butonul „Descarcă acum, și pe date mobile (N MB)” lângă Setări.
 - **C3 aplicat:** cardul „O săptămână cu Cherrypic”, o singură dată, pe Azi, după 7 zile de la prima poză: câte ai hotărât tu, câte AI-ul, spațiul eliberat, drumul spre curățenia săptămânii (`lumin/FirstWeekCard.tsx`).
 - **C2 aplicat (parțial, declarat):** seara, fără nimic nou azi dar cu ≥10 poze vechi nehotărâte, mesajul copiei spune restanța („{count} poze vechi așteaptă hotărârea ta”). Limită: mesajul se compune când aplicația a fost deschisă în ziua respectivă; o zi fără deschidere rămâne tăcută.
+- **C5 aplicat:** cardul mic al AI-ului de pe Azi arată întâi propunerile Pilotului de verificat („Pilotul are N propuneri de verificat”), altfel progresul (ziua X din 14, N decizii), din aceleași date ca pagina AI.

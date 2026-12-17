@@ -1997,6 +1997,8 @@ export const ro = {
   "lx.shadow.empty": "Nicio propunere acum. Revin când găsesc duplicate exacte sau capturi vechi.",
   "lx.shadow.progress": "{cat}: ziua {days} de umbră · {decisions} decizii · acord {agreement}%",
   "lx.shadow.progressNoPct": "{cat}: ziua {days} de umbră · {decisions} decizii · acordul se măsoară după 10 decizii",
+  "lx.pilot.mini.proposals": "Pilotul are {count} propuneri de verificat",
+  "lx.pilot.mini.progress": "Pilotul: ziua {days} din 14, {decisions} decizii verificate",
   "lx.shadow.ready": "Prag atins — categoria e gata pentru pasul următor, când îl activezi tu.",
   "lx.activity.empty": "Nimic încă. Când AI-ul hotărăște ceva singur, apare aici.",
   "lx.activity.redecide": "Am rehotărât o poză: {from} → {to}",
