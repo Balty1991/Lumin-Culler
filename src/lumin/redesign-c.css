@@ -1382,3 +1382,9 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
 .rc .lx-dock { left: 8px; right: 8px; padding-left: 2px; padding-right: 2px; }
 .rc .lx .lx-dock > button:not(.lx-dock-add), .lx.rc .lx-dock > button:not(.lx-dock-add), .rc .lx-dock > button:not(.lx-dock-add) { padding-left: 0; padding-right: 0; min-width: 0; }
 .rc .lx-dock > button:not(.lx-dock-add) > span { font-size: 11px; letter-spacing: -0.02em; }
+
+/* Densitatea grilei din foaia „Filtre” (restanță veche): foaia e portalată în afara .lx, deci
+   regula veche pentru .on nu ajungea — nu se vedea ce coloană e aleasă. Acum: pastile neutre,
+   cea aleasă plină în culoarea textului, ca filele. */
+.rc .lx-wall-sizes button { flex: 1; min-height: 44px; border: 1px solid var(--rc-hair); border-radius: 999px; background: var(--rc-raised); color: var(--rc-ink); font-weight: 700; }
+.rc .lx-wall-sizes button.on { background: var(--rc-ink); color: var(--rc-bg); border-color: transparent; }

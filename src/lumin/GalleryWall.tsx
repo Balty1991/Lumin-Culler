@@ -646,7 +646,7 @@ export function GalleryWall({ toolbar, periodControl }: {
             <h3>{tr('lx.wall.density')}</h3>
             <div className="lx-wall-sizes" role="group" aria-label={tr('lx.wall.density')}>
               {([2, 3, 4, 5] as Density[]).map(d => (
-                <button key={d} className={density === d ? 'on' : ''} onClick={e => setDensity(d, e.currentTarget)}>{d}</button>
+                <button key={d} className={density === d ? 'on' : ''} aria-pressed={density === d} onClick={e => setDensity(d, e.currentTarget)}>{d}</button>
               ))}
             </div>
             <button className="lx-btn primary wide rc-filter-done" onClick={() => setFiltersOpen(false)}>{tr('lx.gallery.done')}</button>
