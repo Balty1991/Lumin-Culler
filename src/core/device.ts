@@ -20,7 +20,7 @@ interface DeviceApi {
   appLocale(): Promise<{ supported: boolean; lang?: string }>;
   setAppLocale(o: { lang: string }): Promise<void>;
   pendingShares(): Promise<{ files: { path: string; name: string; mime: string }[] }>;
-  clearShares(): Promise<void>;
+  clearShares(o?: { paths: string[] }): Promise<void>;
   checkUpdate(): Promise<{ available: boolean; downloaded?: boolean }>;
   startUpdate(): Promise<{ started: boolean }>;
   completeUpdate(): Promise<void>;
@@ -105,7 +105,8 @@ export async function takeSharedFiles(): Promise<File[]> {
 let lastSharePaths: string[] = [];
 /** Căile ultimelor fișiere primite, până la clearSharedFiles (pentru autotestul din build-ul de test). */
 export function pendingSharePaths(): string[] { return lastSharePaths; }
-export function clearSharedFiles(): void { if (native()) void Device.clearShares().catch(() => {}); }
+/** Șterge din cache doar fișierele deja importate; cele primite între timp rămân (val 15, C-9/C-10). */
+export function clearSharedFiles(): void { if (native()) void Device.clearShares({ paths: [...lastSharePaths] }).catch(() => {}); }
 
 export async function onShared(cb: () => void): Promise<() => void> {
   if (!native()) return () => {};
