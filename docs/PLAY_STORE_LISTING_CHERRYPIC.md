@@ -40,7 +40,7 @@ Totul se întâmplă pe telefonul tău: nicio poză nu pleacă nicăieri, fără
 ★ CURĂȚĂ, FĂRĂ RISC
 • Poze duplicate și aproape la fel, poze neclare sau întunecate, capturi de ecran vechi
 • Nimic nu se șterge definitiv: totul trece prin coș, restaurabil 30 de zile
-• Pozele cu oamenii tăi nu se șterg niciodată în bloc
+• Pozele cu oamenii tăi numiți și favoritele sunt protejate la fiecare curățenie
 • Vezi cât spațiu ai eliberat — și cât mai poți elibera
 
 ★ PILOTUL CARE TE ÎNTREABĂ ÎNTÂI
@@ -95,7 +95,7 @@ Everything happens on your phone: no photo ever leaves it, no account, no ads.
 ★ CLEANS UP, WITH NO RISK
 • Duplicate photos and similar shots, blurry or dark ones, old screenshots
 • Nothing is deleted for good: everything goes to the bin, restorable for 30 days
-• Photos of your people are never bulk-deleted
+• Your named people and favorites are protected in every cleanup
 • See how much space you freed — and how much more you can free
 
 ★ AN AUTOPILOT THAT ASKS FIRST
