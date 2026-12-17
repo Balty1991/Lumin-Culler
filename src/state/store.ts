@@ -1235,13 +1235,27 @@ async function reloadPhotoViews(): Promise<PhotoView[]> {
   try { return await reloadPhotoViewsInner(); } finally { done(); }
 }
 async function reloadPhotoViewsInner(): Promise<PhotoView[]> {
-  const [photos, analyses] = await Promise.all([db.photos.toArray(), db.analyses.toArray()]);
-  const byId = new Map(analyses.map(a => [a.photoId, a]));
+  // Analizele (cu amprentele lor) în pagini keyset, cu cedare către UI între ele, și vederile pe felii
+  // (Muse, remăsurarea de după val 15): citirea integrală dintr-o bucată era un bloc unic de ~10,8 s
+  // la pornire, cu 30.000 de poze și CPU ×4. Timpul total rămâne, dar interfața nu mai îngheață.
+  const photos = await db.photos.toArray();
+  const byId = new Map<string, AnalysisRecord>();
+  let last: string | null = null;
+  for (;;) {
+    const page: AnalysisRecord[] = await (last === null ? db.analyses.orderBy(':id') : db.analyses.where(':id').above(last)).limit(ANALYSIS_PAGE).toArray();
+    for (const a of page) byId.set(a.photoId, a);
+    if (page.length < ANALYSIS_PAGE) break;
+    last = page[page.length - 1].photoId;
+    await yieldToUi();
+  }
   peopleClipQueue = [];
   const gen = ++peopleClipGen;
-  const views = photos
-    .map(p => toView(p, byId.get(p.id), true))
-    .sort((a, b) => (a.capturedAt ?? 0) - (b.capturedAt ?? 0));
+  const views: PhotoView[] = [];
+  for (const part of slices(photos, 2000)) {
+    for (const p of part) views.push(toView(p, byId.get(p.id), true));
+    if (photos.length > 2000) await yieldToUi();
+  }
+  views.sort((a, b) => (a.capturedAt ?? 0) - (b.capturedAt ?? 0));
   setTimeout(() => { void settlePeopleInFrame(gen); }, 1500);
   return views;
 }
@@ -1252,6 +1266,7 @@ async function reloadPhotoViewsInner(): Promise<PhotoView[]> {
  * de poze și CPU ×4 (măsurat). Acum încărcarea folosește doar etichetele, iar CLIP-ul rulează aici,
  * pe felii cu cedare către UI, și completează nota „peopleFar” unde e cazul.
  */
+const ANALYSIS_PAGE = 1000;
 let peopleClipQueue: { id: string; emb: number[] }[] = [];
 let peopleClipGen = 0;
 async function settlePeopleInFrame(gen: number): Promise<void> {
