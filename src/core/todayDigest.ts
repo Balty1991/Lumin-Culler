@@ -26,10 +26,19 @@ export interface DayStats {
   keptIds: string[];
 }
 
+// Ultima zi calculată [început, ziua următoare): apelată pentru fiecare poză (Azi, povești, zile),
+// de obicei în ordinea timpului — o comparație în loc de un Date nou la 30.000 de poze.
+let dayLo = NaN;
+let dayHi = NaN;
 export function startOfDay(at: number = Date.now()): number {
+  if (at >= dayLo && at < dayHi) return dayLo;
   const d = new Date(at);
   d.setHours(0, 0, 0, 0);
-  return d.getTime();
+  const lo = d.getTime();
+  d.setDate(d.getDate() + 1); // ziua următoare, corect și la schimbarea orei
+  dayLo = lo;
+  dayHi = d.getTime();
+  return lo;
 }
 
 /**
