@@ -52,6 +52,8 @@ export const TASTE_LIKE = 0.7;
 export const TASTE_UNLIKE = 0.3;
 
 /** Factorii pe care știm să-i spunem pe înțeles (lx.whyDown.* / lx.whyUp.*). */
+const SOFT_SMILE = 0.3;
+const PET_TAG = /^(cat|kitten|dog|puppy|pet)$/i;
 const WHY_FACTORS = new Set(['sharpness', 'exposureBalance', 'compositionScore', 'subjectProminence', 'bodyCroppedAtEdge', 'strangerPenalty', 'headroom', 'faceScore', 'avgEyeContact', 'bestSmile', 'aesthetic', 'clipQuality', 'highlightClipping', 'shadowClipping', 'horizonLevel', 'isoPenalty', 'joy']);
 
 export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
@@ -66,7 +68,10 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
 
   const decided = p.status === 'selected' || p.status === 'rejected';
   // Când ecranul arată cadrul mai reușit, verdictul nu poate spune „ai păstra-o”.
-  const keep = p.status === 'selected' || (!decided && !k.betterTwin && p.aiScore >= 50);
+  // Un om care zâmbește (și blând, cu gura închisă) sau privește spre aparat nu primește „n-ai păstra-o”
+  // doar pentru un scor sub 50 cât poza e nehotărâtă (raportat: fetița cu pisica, „niciun zâmbet”).
+  const softPositive = p.faceCount > 0 && (p.bestSmile >= SOFT_SMILE || ((p as { avgEyeContact?: number }).avgEyeContact ?? 0) >= 0.5);
+  const keep = p.status === 'selected' || (!decided && !k.betterTwin && (p.aiScore >= 50 || softPositive));
   const byAi = p.aiDecided === true;
   const lead = tr(decided
     ? (keep ? (byAi ? 'lx.why2.keptByAi' : 'lx.why2.keptByYou') : (byAi ? 'lx.why2.droppedByAi' : 'lx.why2.droppedByYou'))
@@ -113,6 +118,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   const notes = allNotes.filter(n => BAD_NOTES.has(n) === !keep && !(n === 'closeUp' && blurry));
   for (const n of notes.slice(0, 2)) add(tr(`lx.note.${n}`), '', keep ? 'good' : 'bad');
 
+  // Ce se vede concret la un om păstrat: zâmbetul blând (sub pragul „zâmbet frumos”) și animalul de lângă el.
+  if (keep && p.faceCount > 0 && p.bestSmile >= SOFT_SMILE && p.bestSmile < 0.6 && !allNotes.includes('smiling')) add(tr('lx.why.softSmile'), '', 'good');
+  if (keep && p.faceCount > 0 && (p.sceneTags ?? []).some(t => PET_TAG.test(t))) add(tr('lx.why.withPet'), '', 'good');
   if (keep && focusOnly) add(tr('lx.why2.focus'), tr('lx.why2.chip.focus'), 'good');
   for (const r of seen.filter(r => r.tone === (keep ? 'good' : 'bad'))) {
     const text = r.key === 'lx.reason.smile' && p.faceCount === 1 ? tr('lx.why2.smileOne') : tr(`${r.key}.why`);
@@ -126,8 +134,10 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // „nu iese în evidență” (raportat: „să spună de ce a respins: conținutul, poziția, contextul”).
   // Om în poză, fără un motiv anume: nu cusururi tehnice ca orizontul, ci momentul (raportat).
   // Nu când se vede că privește spre aparat sau zâmbește: textul ar spune exact pe dos.
+  // Doar ce s-a MĂSURAT: niciun zâmbet (nota noSmile, sub 0,15) și privirea în altă parte (lookingAway /
+  // eyesDown). Înainte se spunea și la un zâmbet blând sub 0,6 sau fără privirea măsurată — fals.
   if (!top.length && !keep && (p.faceCount > 0 || allNotes.includes('peopleFar'))
-    && !allNotes.includes('lookingAtCamera') && !allNotes.includes('smiling') && p.bestSmile < 0.6) {
+    && allNotes.includes('noSmile') && (allNotes.includes('lookingAway') || allNotes.includes('eyesDown'))) {
     top.push({ text: tr('lx.why.noMoment'), chip: { label: '', tone: 'bad' } });
   }
   if (!top.length) {

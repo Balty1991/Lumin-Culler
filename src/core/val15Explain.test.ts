@@ -37,3 +37,26 @@ describe('P1-3: „clară” nu stă lângă „prea întunecată”', () => {
     expect(keys).not.toContain('lx.reason.sharp');
   });
 });
+
+describe('fetița cu pisica (raportat de Alin): fără „niciun zâmbet” la un zâmbet blând', async () => {
+  const { explainWhy } = await import('../lumin/whyText');
+  const { t } = await import('../i18n');
+  const tr = (k: string, p?: Record<string, string | number>) => t('ro', k, p);
+  const base = {
+    sharpness: 70, exposure: 50, faceCount: 1, allEyesOpen: true, status: 'review', aiScore: 45, aiDecided: true,
+    personNames: [], sceneTags: ['child', 'cat'], aiFactors: []
+  };
+  it('zâmbet blând (0,4) + pisică, scor 45: înclină spre păstrare și spune ce vede', () => {
+    const r = explainWhy({ ...base, bestSmile: 0.4, contentNotes: [] } as never, { loved: [] } as never, tr);
+    expect(r.sentence).not.toMatch(/niciun zâmbet|nicio privire/);
+    expect(r.sentence).toMatch(/^Cred că ai păstra-o/);
+    expect(r.sentence).toContain('zâmbește');
+    expect(r.sentence).toContain('animalul');
+  });
+  it('fără zâmbet și privire măsurate, spune asta; altfel nu', () => {
+    const r = explainWhy({ ...base, bestSmile: 0.05, sceneTags: ['child'], contentNotes: ['noSmile', 'lookingAway'] } as never, { loved: [] } as never, tr);
+    expect(r.sentence).toMatch(/^Cred că n-ai păstra-o: nu zâmbește și nu privește spre aparat/);
+    const r2 = explainWhy({ ...base, bestSmile: 0.2, sceneTags: ['child'], contentNotes: [] } as never, { loved: [] } as never, tr);
+    expect(r2.sentence).not.toMatch(/niciun zâmbet|nicio privire/);
+  });
+});

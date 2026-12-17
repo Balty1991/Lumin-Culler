@@ -103,8 +103,13 @@ describe('motivele din conținut', () => {
     const far = explainWhy({ ...base, status: 'rejected', faceCount: 0, bestSmile: 0, sharpness: 55, contentNotes: ['peopleFar'], aiFactors: [{ feature: 'horizonLevel', contribution: -0.5 }] }, none, tr);
     expect(far.sentence).toContain('oamenii sunt departe');
     expect(far.sentence).not.toContain('orizont');
+    // Zâmbet de 0,3 și privire nemăsurată: „niciun zâmbet, nicio privire” ar fi fals (raportat: fetița cu
+    // pisica). Fraza despre moment cere ambele lipsuri MĂSURATE; altfel rezerva cinstită, tot fără orizont.
     const plain = explainWhy({ ...base, status: 'rejected', faceCount: 1, bestSmile: 0.3, sharpness: 55, aiFactors: [{ feature: 'horizonLevel', contribution: -0.5 }] }, none, tr);
-    expect(plain.sentence).toContain('nu prinde un moment anume');
+    expect(plain.sentence).not.toContain('niciun zâmbet');
+    expect(plain.sentence).not.toContain('orizont');
+    const measured = explainWhy({ ...base, status: 'rejected', faceCount: 1, bestSmile: 0.05, sharpness: 55, contentNotes: ['noSmile', 'eyesDown'] }, none, tr);
+    expect(measured.sentence).not.toContain('nu iese în evidență');
   });
 });
 

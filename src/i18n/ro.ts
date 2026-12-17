@@ -2383,6 +2383,8 @@ export const ro = {
   "lx.why.fallbackDrop": "nu are un subiect clar și nici un moment anume",
   "lx.why.peopleFallbackDrop": "nu văd un cusur anume, doar un scor mai mic decât al celorlalte poze",
   "lx.why.noMoment": "nu prinde un moment anume: nicio privire spre aparat, niciun zâmbet",
+  "lx.why.softSmile": "zâmbește",
+  "lx.why.withPet": "e alături de animalul din poză",
   "lx.note.eyesDown": "privește în jos, nu i se văd ochii",
   "lx.note.peopleFar": "oamenii sunt departe, nu li se văd fețele",
   "lx.note.faceHidden": "nu i se vede bine fața (e acoperită de fular sau glugă)",
