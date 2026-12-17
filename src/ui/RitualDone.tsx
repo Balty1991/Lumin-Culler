@@ -1,3 +1,4 @@
+import { autopilotKeeps } from '../state/batchOps';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { recordRitualDay, readRitualDays, streakOf } from '../core/ritualStreak';
@@ -52,7 +53,10 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
       trashIds: mine.filter(p => p.status === 'rejected' && p.mediaUri).map(p => p.id)
     };
   }, [ids, photos]);
-  const rejectedOnPhone = useMemo(() => photos.filter(p => p.status === 'rejected' && p.mediaUri).length, [photos]);
+  // Aceeași mulțime ca în cardul din Curățenie (fără familia pe care o ștergere în bloc o ocolește):
+  // raportat „aici 79, acolo 78”. Iar butonul le deschide, nu doar fila (raportat: „nu le pot vedea”).
+  const rejectedList = useMemo(() => photos.filter(p => p.status === 'rejected' && p.mediaUri && autopilotKeeps(p) === null), [photos]);
+  const rejectedOnPhone = rejectedList.length;
 
   const trash = async () => {
     setTrashing(true);
@@ -91,8 +95,12 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
       )}
       {/* Restul pozelor de la „Nu păstrez” (alese de AI, nevăzute aici): întâi le vezi, în Curățenie. */}
       {isNativeMediaLibraryAvailable() && rejectedOnPhone > session.trashIds.length && (
-        <button className="v3-outline-btn" onClick={() => { const lx = useLx.getState(); lx.closeSort(); lx.setTab('clean'); }}>
-          {tr('ritual.seeRest', { count: rejectedOnPhone - (trashed === null ? session.trashIds.length : 0) })}
+        <button className="v3-outline-btn" onClick={() => {
+          const seen = new Set(trashed === null ? session.trashIds : []);
+          const ids = rejectedList.filter(p => !seen.has(p.id)).map(p => p.id);
+          const lx = useLx.getState(); lx.closeSort(); lx.setTab('clean'); if (ids.length) lx.openViewer(ids, 0);
+        }}>
+          {tr('ritual.seeRest', { count: rejectedList.filter(p => !(trashed === null && session.trashIds.includes(p.id))).length })}
         </button>
       )}
       {trashed !== null && <p className="rd-note">{tr('ritual.trashed', { count: trashed })}</p>}

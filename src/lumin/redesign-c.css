@@ -1477,3 +1477,7 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 
 /* Seriile din ziua deschisă: rama spune starea reală (păstrată = verde), nu doar cadrul ales de AI. */
 .lx-series-frame.kept { border-color: var(--pick); }
+
+/* Finalul sortării sub bara de sus, nu deasupra ei (raportat cu captură: X și „Înapoi” ajungeau jos,
+   peste butoanele telefonului, iar textul de final urca sub bara de stare). */
+.rc .lx-sort .lx-sort-done { order: 3; }

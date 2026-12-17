@@ -5,6 +5,7 @@ import { useStore, type PhotoView } from '../state/store';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { plural } from '../i18n';
 import { useTr } from './context';
+import { useLx } from './lxStore';
 import { formatBytes } from '../core/freedSpace';
 
 /**
@@ -55,9 +56,13 @@ export function CleanupCard({ photos, compact = false }: { photos: readonly Phot
         {bytes > 0 && <span className="lx-cleanup-size">{tr('lx.cleanup.frees', { size: formatBytes(bytes, locale) })}</span>}
         {!compact && <span>{tr('lx.cleanup.explain')}</span>}
       </div>
-      <button className="lx-btn ghost danger-soft" disabled={busy} onClick={() => void run()}>
-        {tr(plural(rejected.length, 'ritual.trash.one', 'ritual.trash'), { count: rejected.length })}
-      </button>
+      {/* Întâi le vezi, apoi le muți (raportat: „nu le pot vedea, decât să le pun în coș”). */}
+      <div className="lx-decide-actions">
+        <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(rejected.map(p => p.id), 0)}>{tr('lx.cleanup.see', { count: rejected.length })}</button>
+        <button className="lx-btn ghost danger-soft" disabled={busy} onClick={() => void run()}>
+          {tr(plural(rejected.length, 'ritual.trash.one', 'ritual.trash'), { count: rejected.length })}
+        </button>
+      </div>
     </section>
   );
 }

@@ -2036,6 +2036,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.cleanup.title.one": "1 \"Don't keep\" photo is still in your phone gallery",
   "lx.cleanup.title": "{count} \"Don't keep\" photos are still in your phone gallery",
   "lx.cleanup.explain": "“Don't keep” only leaves them out of your picks, it deletes nothing. When you want space, tap here: Android asks you to confirm and the photos stay 30 days in the phone's bin. Right after, you also have “Undo”.",
+  "lx.cleanup.see": "See the {count} photos",
   "lx.days.view.wall": "Photos",
   "lx.gallery.filters": "Filters",
   "lx.gallery.status": "Show",

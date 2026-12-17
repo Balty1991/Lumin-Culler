@@ -2122,6 +2122,7 @@ export const ro = {
   "lx.cleanup.title.one": "O poză „Nu păstrez” e încă în galeria telefonului",
   "lx.cleanup.title": "{count} poze „Nu păstrez” sunt încă în galeria telefonului",
   "lx.cleanup.explain": "„Nu păstrez” doar le scoate din alegeri, nu șterge nimic. Când vrei loc, apasă aici: Android cere confirmarea, iar pozele stau 30 de zile în coșul telefonului. Imediat după, ai și „Anulează”.",
+  "lx.cleanup.see": "Vezi cele {count} poze",
   "lx.days.view.wall": "Poze",
   "lx.gallery.filters": "Filtre",
   "lx.gallery.status": "Ce arată",
