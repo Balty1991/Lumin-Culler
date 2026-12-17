@@ -29,8 +29,12 @@ export function ArchiveEntry() {
         <b>{tr('lx.archive.title')}{archived.length ? ` · ${archived.length}` : ''}</b>
         <span>{archived.length ? tr('lx.archive.sub') : tr('lx.archive.suggest', { count: candidates.length })}</span>
       </div>
+      {/* Întâi le vezi, apoi le arhivezi (raportat: „fă să le pot vedea”). */}
       {!archived.length && candidates.length > 0 && (
-        <span className="lx-btn primary small" role="button" onClick={e => { e.stopPropagation(); haptic('confirm'); archiveNow(visible); }}>{tr('lx.archive.now')}</span>
+        <span className="lx-archive-actions">
+          <span className="lx-btn ghost small" role="button" onClick={e => { e.stopPropagation(); useLx.getState().openViewer(candidates.map(p => p.id), 0); }}>{tr('lx.archive.see', { count: candidates.length })}</span>
+          <span className="lx-btn primary small" role="button" onClick={e => { e.stopPropagation(); haptic('confirm'); archiveNow(visible); }}>{tr('lx.archive.now')}</span>
+        </span>
       )}
       {archived.length > 0 && <span className="lx-chev" aria-hidden="true">›</span>}
     </button>

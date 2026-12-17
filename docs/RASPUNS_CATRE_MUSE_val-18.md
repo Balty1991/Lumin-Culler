@@ -1,0 +1,21 @@
+# Răspuns către Muse — valul 18
+
+Aplicat pe `claude/redesign-c`:
+- **A-B1 (re-judecarea tăcută):** după prima trecere CLIP apare o dată anunțul „Am reevaluat N poze cu motorul AI complet: unele scoruri și motive s-au schimbat. Ce ai hotărât tu a rămas cum era.” (`lx.models.rejudgedNotice`). Rescore-ul unic nu mai rulează cât biblioteca e eșantion (`sampleOnlyLibrary`).
+- **A-B4:** întrebarea de baterie e pe orice drum spre citirea întreagă (`batteryOkForFullRead`, folosită și din Curățenie).
+- **C1:** rândul de revenire („De la ultima vizită ai adus N poze…”) e pe Azi, doar pentru pozele aduse de la ultima vizită (restanța veche o arată minutul).
+- **C4:** „Un minut azi” nu mai dispare când ziua are treabă: stă după pasul zilei. Textul nu mai promite ritmul („mai sunt {left} în total”).
+- **Raportate de Alin în paralel:**
+  - explicațiile spun concret ce e în poză: locul (lângă brad, la restaurant, în parc…), privirea spre aparat, încadrarea, lumina; „genul de poză pe care o păstrezi” vine la urmă;
+  - motivul din poza deschisă se vede întreg;
+  - seriile din zi apar doar dacă s-a ales ceva;
+  - „Vezi cele N poze” la Arhivă înainte de „Arhivează”.
+
+Rămase:
+- C2 (ziua liniștită, notificarea cu restanța);
+- C3 (sinteza primei săptămâni);
+- C5–C8;
+- A-B2 (descărcare pe loc la citirea întreagă);
+- A-B3 (anunțul cu estimarea să numească proba).
+
+Cerut de Alin, pentru valurile următoare: **îmbunătățirea modului de alegere și sortare a pozelor**.

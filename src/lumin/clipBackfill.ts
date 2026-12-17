@@ -13,7 +13,7 @@ import { clipAnalyze, prepareClip, refineTags, isClipPlatform } from '../core/cl
 import { contentNotesOf, peopleInFrame, type ContentNote } from '../core/contentNotes';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { downloadModels, getModelsState, refreshModels, setModelsState, syncDownloadGate } from './aiModels';
-import { useStore } from '../state/store';
+import { useStore, sampleOnlyLibrary } from '../state/store';
 import { holdBackgroundAnalysis, releaseBackgroundAnalysis, updateHeldBackground } from '../core/backgroundAnalysis';
 import { t } from '../i18n';
 import { waitForUserIdle } from '../core/userIdle';
@@ -26,6 +26,7 @@ import { analysisIdsWithoutClip, filterAnalyses } from '../core/photoVectors';
 
 const BATCH = 12;
 const RESCORE_KEY = 'cherrypic.rescore.v3';
+const REJUDGED_KEY = 'cp.clip.rejudgedSaid';
 const PAUSE_MS = 40;
 let running = false;
 /** Raportat: „în fundal nu face analiza”. Notificarea ține aplicația activă și când ieși din ea. */
@@ -148,13 +149,21 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     // pozele fără nimeni cu notă mică): notele vechi se refac, iar deciziile AI-ului cu ele. Ce a
     // hotărât omul nu se atinge (core/redecide.ts). Raportat: poze mișcate și „strada cu mașina” păstrate.
     try {
-      if (localStorage.getItem(RESCORE_KEY) !== '1') {
+      // Nu peste o bibliotecă încă eșantion (Muse val 18, B1): re-hotărârea așteaptă citirea întreagă.
+      if (localStorage.getItem(RESCORE_KEY) !== '1' && !sampleOnlyLibrary()) {
         await capped(useStore.getState().rescorePhotos(), 300_000);
         localStorage.setItem(RESCORE_KEY, '1');
       }
     } catch { /* data viitoare */ }
-    // O dată, după o trecere mare: omul află că poate căuta în cuvinte.
-    if (total >= 50 && getModelsState().textReady) {
+    // Re-evaluarea cu motorul mare se spune, o dată (Muse val 18, B1): altfel omul vedea alte cifre și
+    // alte motive pe poze deja văzute, fără niciun cuvânt. Ce a hotărât el nu se atinge.
+    let rejudgedSaid = false;
+    try { rejudgedSaid = localStorage.getItem(REJUDGED_KEY) === '1'; } catch { rejudgedSaid = true; }
+    if (!rejudgedSaid && total >= 5) {
+      useStore.getState().setNotice(t(useStore.getState().locale, 'lx.models.rejudgedNotice', { count: total }));
+      try { localStorage.setItem(REJUDGED_KEY, '1'); } catch { /* data viitoare */ }
+    } else if (total >= 50 && getModelsState().textReady) {
+      // O dată, după o trecere mare: omul află că poate căuta în cuvinte.
       useStore.getState().setNotice(t(useStore.getState().locale, 'lx.models.doneNotice', { count: total }));
     }
     await capped(recheckSpecies());

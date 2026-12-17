@@ -1,3 +1,4 @@
+import { batteryOkForFullRead } from './SampleFlow';
 import { useMemo, useState } from 'react';
 import { intlTag } from '../i18n';
 import { readFreeCleanupStatus } from './freeCleanupStatus';
@@ -102,7 +103,7 @@ export function CleanScreen() {
                     întreagă (Muse val 17, D8): altfel „38 MB” părea tot ce găsește aplicația. */}
                 {sampleOnly && <span className="rc-sub">{tr('lx.clean.sampleBase', { count: visible.length })}</span>}
                 {sampleOnly
-                  ? <button type="button" className="rc-pill" onClick={() => { useLx.getState().setSampleResult(null); useLx.getState().setWorkMode(true); void startFullRead(); }}>{tr('lx.sample.fullPlain')}</button>
+                  ? <button type="button" className="rc-pill" onClick={() => void (async () => { if (!(await batteryOkForFullRead())) return; useLx.getState().setSampleResult(null); useLx.getState().setWorkMode(true); void startFullRead(); })()}>{tr('lx.sample.fullPlain')}</button>
                   : <button type="button" className="rc-pill" onClick={scrollToTools}>{tr('lx.clean.start')}</button>}
               </>
             ) : (

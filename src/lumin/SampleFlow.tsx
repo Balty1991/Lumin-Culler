@@ -18,7 +18,7 @@ import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { photoTime } from './days';
-import { intlTag } from '../i18n';
+import { intlTag, t } from '../i18n';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
@@ -93,14 +93,7 @@ export function SampleResultCard() {
   if (!result || !sum || reader) return null;
   const fmtDay = (t: number) => new Date(t).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' });
   const full = async () => {
-    // Bateria restricționată oprește citirea în fundal: spus chiar la apăsare, cu drumul spre
-    // setări, nu doar într-un rând de mai sus (Muse val 17, D6). Omul poate porni și așa.
-    const now = await readBatteryRestriction().catch(() => 'unknown' as BatteryRestriction);
-    if (now !== 'unknown' && now !== 'unrestricted') {
-      const st = useStore.getState();
-      const allow = await st.askConfirm(tr('lx.sample.bgAsk'), { confirmLabel: tr('lx.sample.bgAllow'), cancelLabel: tr('lx.sample.bgAnyway') });
-      if (allow) { void openBatterySettings(); return; }
-    }
+    if (!(await batteryOkForFullRead())) return;
     setSampleResult(null);
     setWorkMode(true);
     void startFullRead();
@@ -558,4 +551,18 @@ export function GuessCard() {
       </button>
     </section>
   );
+}
+
+/**
+ * Bateria restricționată oprește citirea în fundal: întrebat chiar la apăsare, pe ORICE drum spre
+ * citirea întreagă (Muse val 17, D6; val 18, B4 — drumul din Curățenie o sărea). `false` = omul a
+ * ales setările (citirea nu pornește acum); `true` = pornește.
+ */
+export async function batteryOkForFullRead(): Promise<boolean> {
+  const now = await readBatteryRestriction().catch(() => 'unknown' as BatteryRestriction);
+  if (now === 'unknown' || now === 'unrestricted') return true;
+  const st = useStore.getState();
+  const allow = await st.askConfirm(t(st.locale, 'lx.sample.bgAsk'), { confirmLabel: t(st.locale, 'lx.sample.bgAllow'), cancelLabel: t(st.locale, 'lx.sample.bgAnyway') });
+  if (allow) { void openBatterySettings(); return false; }
+  return true;
 }

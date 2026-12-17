@@ -1,3 +1,4 @@
+import { readLastVisit, returnVisitPrompt, writeLastVisit } from '../state/returnVisit';
 import { buildMorningReport, markMorningSeen, morningSeen } from './morningReport';
 import { useReaderYielding } from './readerYield';
 import { GuessCard, SampleResultCard, useGuessIds } from './SampleFlow';
@@ -127,6 +128,13 @@ export function TodayScreen() {
   const busy = (!reader || reader.paused === 'import') && (importing || (!!progress && progress.phase !== 'finalizat'));
   // „Un minut azi”: 10 poze vechi nehotărâte pe zi, ca galeria să nu se mai adune.
   const minute = useMemo(() => minuteBatch(photos), [photos]);
+  // A doua deschidere (Muse val 18, C1): rândul „de la ultima vizită ai adus N poze”, construit și
+  // testat în state/returnVisit.ts, dar legat doar de un ecran vechi. Momentul vizitei de dinainte
+  // se citește o dată, la montare, și se rescrie imediat (altfel rândul ar dispărea în sesiune).
+  const [lastVisitAt] = useState(() => { const v = readLastVisit(); writeLastVisit(); return v; });
+  const sinceLast = useMemo(() => lastVisitAt === null ? [] : photos.filter(p => !p.aside && p.importedAt > lastVisitAt
+    && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')), [photos, lastVisitAt]);
+  const returnPrompt = returnVisitPrompt({ now: Date.now(), lastVisitAt, importedSinceLastVisit: sinceLast.length, undecided: 0, galleryNew: null });
   const byIdMap = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
   // Modul de început: doar esențialul până la primele decizii (vezi beginner.ts).
   const beginner = useMemo(() => isBeginner(photos), [photos]);
@@ -209,6 +217,23 @@ export function TodayScreen() {
           </button>}
         </div>
       </section>
+  ) : null;
+
+  const minuteCard = !busy && !trainingShown && minute.ids.length >= 5 ? (
+        <section className="lx-card lx-decide lx-minute">
+          <div>
+            <b>⏱ {tr('lx.minute.title')}</b>
+            <span>{tr('lx.minute.sub', { count: minute.ids.length, left: minute.left })}</span>
+          </div>
+          {/* Pozele lotului în față, nu doar o promisiune (Muse val 16, B7). */}
+          <div className="lx-minute-strip" aria-hidden="true">
+            {minute.ids.slice(0, 3).map(id => { const p = byIdMap.get(id); return p ? <Thumb key={id} id={id} lqip={p.lqip} edits={p.edits} className="lx-minute-img" /> : null; })}
+          </div>
+          <div className="lx-decide-actions">
+            {/* Cu cronometrul și recapitularea ritualului: minutul se termină cu pozele tale bune (B6). */}
+            <button className="lx-btn primary" onClick={() => openSort(minute.ids, tr('lx.minute.title'), true)}>{tr('lx.minute.go')} ({minute.ids.length})</button>
+          </div>
+        </section>
   ) : null;
 
   return (
@@ -424,25 +449,22 @@ export function TodayScreen() {
         </section>
       )}
 
-      {(!today || today.waiting.length === 0) && !busy && !trainingShown && minute.ids.length >= 5 && (
-        <section className="lx-card lx-decide lx-minute">
-          <div>
-            <b>⏱ {tr('lx.minute.title')}</b>
-            <span>{tr('lx.minute.sub', { count: minute.ids.length, left: minute.left })}</span>
-          </div>
-          {/* Pozele lotului în față, nu doar o promisiune (Muse val 16, B7). */}
-          <div className="lx-minute-strip" aria-hidden="true">
-            {minute.ids.slice(0, 3).map(id => { const p = byIdMap.get(id); return p ? <Thumb key={id} id={id} lqip={p.lqip} edits={p.edits} className="lx-minute-img" /> : null; })}
-          </div>
+      {/* Doar „ai adus poze noi și nehotărâte”: restanța veche o arată deja „Un minut azi”. */}
+      {returnPrompt?.key === 'returnVisit.newImported' && !busy && (!today || today.waiting.length === 0) && (
+        <section className="lx-card lx-decide lx-return">
+          <div><span>{tr(returnPrompt.key, returnPrompt.params)}</span></div>
           <div className="lx-decide-actions">
-            {/* Cu cronometrul și recapitularea ritualului: minutul se termină cu pozele tale bune (B6). */}
-            <button className="lx-btn primary" onClick={() => openSort(minute.ids, tr('lx.minute.title'), true)}>{tr('lx.minute.go')} ({minute.ids.length})</button>
+            <button className="lx-btn primary" onClick={() => openSort(sinceLast.map(p => p.id), tr('lx.sort.title'))}>{tr('returnVisit.cta.sort')}</button>
           </div>
         </section>
       )}
 
+      {/* Minutul nu mai dispare când ziua are treabă nouă (Muse val 18, C4): stă după pasul zilei. */}
+      {(!today || today.waiting.length === 0) && minuteCard}
+
       {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
       {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && decideCard}
+      {today && today.waiting.length > 0 && minuteCard}
 
       {/* Ce a făcut Pro luna asta — sub pasul zilei, niciodată deasupra (val 9, Y2-4). */}
       <ProThisMonth variant="today" />
