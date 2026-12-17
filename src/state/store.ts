@@ -4240,10 +4240,22 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   softenAutoRejects: async ids => {
-    const recs = await db.photos.bulkGet(ids);
-    const soft = recs.filter((r): r is PhotoRecord => !!r && r.status === 'rejected' && r.aiDecided === true).map(r => r.id);
+    // Întâi din memorie (pozele sunt deja în depozit), apoi confirmat în bază pe felii: lanțul de
+    // după Azi trimitea aici toate cele 30.000 de id-uri, iar bulkGet-ul dintr-o bucată bloca
+    // interfața ~13 s (Muse val 14, D-3: gestionarul IndexedDB + colectarea de gunoi).
+    const want = new Set(ids);
+    const maybe = get().photos.filter(p => want.has(p.id) && p.status === 'rejected' && p.aiDecided === true).map(p => p.id);
+    const soft: string[] = [];
+    for (const part of slices(maybe, MOMENT_SLICE * 4)) {
+      const recs = await db.photos.bulkGet(part);
+      for (const r of recs) if (r && r.status === 'rejected' && r.aiDecided === true) soft.push(r.id);
+      if (maybe.length > MOMENT_SLICE * 4) await yieldToUi();
+    }
     if (!soft.length) return 0;
-    await Promise.all(soft.map(async id => { await db.photos.update(id, { status: 'review', aiDecided: true }); await syncOriginal(id, 'review'); }));
+    for (const part of slices(soft, MOMENT_SLICE)) {
+      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'review', aiDecided: true }); await syncOriginal(id, 'review'); }));
+      if (soft.length > MOMENT_SLICE) await yieldToUi();
+    }
     const set_ = new Set(soft);
     set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'review' } : p)) }));
     return soft.length;
@@ -4320,10 +4332,22 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   softenAutoKeeps: async ids => {
-    const recs = await db.photos.bulkGet(ids);
-    const soft = recs.filter((r): r is PhotoRecord => !!r && r.status === 'selected' && r.aiDecided === true).map(r => r.id);
+    // Întâi din memorie (pozele sunt deja în depozit), apoi confirmat în bază pe felii: lanțul de
+    // după Azi trimitea aici toate cele 30.000 de id-uri, iar bulkGet-ul dintr-o bucată bloca
+    // interfața ~13 s (Muse val 14, D-3: gestionarul IndexedDB + colectarea de gunoi).
+    const want = new Set(ids);
+    const maybe = get().photos.filter(p => want.has(p.id) && p.status === 'selected' && p.aiDecided === true).map(p => p.id);
+    const soft: string[] = [];
+    for (const part of slices(maybe, MOMENT_SLICE * 4)) {
+      const recs = await db.photos.bulkGet(part);
+      for (const r of recs) if (r && r.status === 'selected' && r.aiDecided === true) soft.push(r.id);
+      if (maybe.length > MOMENT_SLICE * 4) await yieldToUi();
+    }
     if (!soft.length) return 0;
-    await Promise.all(soft.map(async id => { await db.photos.update(id, { status: 'review', aiDecided: true }); await syncOriginal(id, 'review'); }));
+    for (const part of slices(soft, MOMENT_SLICE)) {
+      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'review', aiDecided: true }); await syncOriginal(id, 'review'); }));
+      if (soft.length > MOMENT_SLICE) await yieldToUi();
+    }
     const set_ = new Set(soft);
     set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'review' } : p)) }));
     return soft.length;
