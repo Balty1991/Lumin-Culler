@@ -75,12 +75,13 @@ export function peopleInFrame(a: Pick<NoteInput, 'clipEmbedding' | 'sceneTags'>)
 }
 
 /** Cusururile (în ordinea în care contează) și calitățile, fiecare cel mult o dată. */
-export function contentNotesOf(a: NoteInput): ContentNote[] {
+export function contentNotesOf(a: NoteInput, opts?: { clip?: boolean }): ContentNote[] {
   const out: ContentNote[] = [];
   const faces = a.faces.filter(f => f.box[2] > 0 && f.box[3] > 0);
   const main = faces.length ? faces.reduce((x, y) => (x.box[2] * x.box[3] >= y.box[2] * y.box[3] ? x : y)) : undefined;
   // Oameni în poză, dar nicio față găsită: prea departe sau cu fața acoperită.
-  if (a.faceCount === 0 && !faces.length && peopleInFrame(a)) out.push('peopleFar');
+  // `clip: false` (încărcarea galeriei, val 15): doar etichetele; CLIP-ul vine după pornire, pe felii.
+  if (a.faceCount === 0 && !faces.length && peopleInFrame(opts?.clip === false ? { sceneTags: a.sceneTags } : a)) out.push('peopleFar');
   if (!main) return out;
 
   // Față găsită, dar slab: acoperită (fular, glugă). Doar pe web: pe telefon scorul e mereu 1.

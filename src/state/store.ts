@@ -101,7 +101,7 @@ import { claimPaywall, markActivation, setPaywallContext } from '../lumin/paywal
 const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
 import { maybeAskForReview, maybeAskForReviewAfterWin } from './reviewPrompt';
-import { contentNotesOf, PEOPLE_TAG } from '../core/contentNotes';
+import { contentNotesOf, peopleInFrame, PEOPLE_TAG } from '../core/contentNotes';
 import { passTrashGuard, setLastTrash } from './lastTrash';
 import { inAlbumIds } from '../lumin/trashBreakdown';
 import {
@@ -1129,7 +1129,9 @@ function bestMatchPerName(faces: AnalysisRecord['faces']): { name: string; simil
   return Array.from(best, ([name, similarity]) => ({ name, similarity }));
 }
 
-function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined): PhotoView {
+function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined, deferClip = false): PhotoView {
+  if (deferClip && analysis && analysis.faceCount === 0 && !analysis.faces?.length && analysis.clipEmbedding?.length === 512
+    && !(analysis.sceneTags ?? []).some(t => PEOPLE_TAG.test(t))) peopleClipQueue.push({ id: photo.id, emb: analysis.clipEmbedding });
   return {
     id: photo.id,
     fileName: photo.fileName,
@@ -1199,7 +1201,7 @@ function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined): Photo
     iptcCountry: analysis?.iptcCountry,
     iptcKeywords: photo.keywordsOverride ?? analysis?.iptcKeywords,
     aiFactors: analysis?.aiFactors ?? [],
-    contentNotes: analysis ? contentNotesOf(analysis) : undefined,
+    contentNotes: analysis ? contentNotesOf(analysis, deferClip ? { clip: false } : undefined) : undefined,
     aiUncertainty: analysis?.aiUncertainty,
     aiPersonalDelta: analysis?.aiPersonalDelta,
     personNames: analysis
@@ -1235,9 +1237,34 @@ async function reloadPhotoViews(): Promise<PhotoView[]> {
 async function reloadPhotoViewsInner(): Promise<PhotoView[]> {
   const [photos, analyses] = await Promise.all([db.photos.toArray(), db.analyses.toArray()]);
   const byId = new Map(analyses.map(a => [a.photoId, a]));
-  return photos
-    .map(p => toView(p, byId.get(p.id)))
+  peopleClipQueue = [];
+  const gen = ++peopleClipGen;
+  const views = photos
+    .map(p => toView(p, byId.get(p.id), true))
     .sort((a, b) => (a.capturedAt ?? 0) - (b.capturedAt ?? 0));
+  setTimeout(() => { void settlePeopleInFrame(gen); }, 1500);
+  return views;
+}
+
+/**
+ * „Oameni în cadru, fără față” din CLIP, după încărcare (Muse val 15, partea 0): zero-shot-ul pe
+ * 512 dimensiuni pentru fiecare poză fără fețe, rulat în toView, ținea pornirea ~8–12 s la 30.000
+ * de poze și CPU ×4 (măsurat). Acum încărcarea folosește doar etichetele, iar CLIP-ul rulează aici,
+ * pe felii cu cedare către UI, și completează nota „peopleFar” unde e cazul.
+ */
+let peopleClipQueue: { id: string; emb: number[] }[] = [];
+let peopleClipGen = 0;
+async function settlePeopleInFrame(gen: number): Promise<void> {
+  const queue = peopleClipQueue;
+  const found: string[] = [];
+  for (let i = 0; i < queue.length; i += 300) {
+    if (gen !== peopleClipGen) return;
+    for (const q of queue.slice(i, i + 300)) if (peopleInFrame({ clipEmbedding: q.emb, sceneTags: [] })) found.push(q.id);
+    await yieldToUi();
+  }
+  if (gen !== peopleClipGen || !found.length) return;
+  const hit = new Set(found);
+  useStore.setState(state => ({ photos: state.photos.map(p => (hit.has(p.id) ? { ...p, contentNotes: ['peopleFar'] } : p)) }));
 }
 
 /**
