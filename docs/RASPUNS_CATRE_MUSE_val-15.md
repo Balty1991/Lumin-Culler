@@ -49,11 +49,11 @@ Am primit raportul complet.
   - Pozele primite prin „Trimite” așteaptă cât rulează un import, nu mai sunt refuzate și apoi șterse.
   - La pornire, fișierele rămase în cache sunt oferite din nou.
   - `clearShares` șterge doar fișierele deja importate.
-- **C-23:** „păstreaz-o” din `CleanPreviewSheet` și `TrashPreview` se scrie pe disc la fiecare atingere (`cp.cleanKeep.v1`, 7 zile) și se șterge la confirmare sau anulare. BulkClean și BurstTidy urmează.
+- **C-23:** „păstreaz-o” din `CleanPreviewSheet`, `TrashPreview` și `BulkClean` se scrie pe disc la fiecare atingere (`cp.cleanKeep.v1`, 7 zile) și se șterge la confirmare sau anulare. BurstTidy urmează.
 - **C-24:** cheile de stare `candidate` / `pending` sunt în dicționare, plus o santinelă pe toate cele 5 stări.
 - **Rămase pentru valul următor:**
   - C-4 (importul O(N²): indexul bibliotecii pe sesiunea de citire);
-  - C-5 (ștergerea feliată, cu progres);
+  - C-5: NU în forma propusă. Fiecare felie trimisă la `deleteNativePhotos` deschide propriul dialog de confirmare Android (`createTrashRequest`), deci 5.000 de poze în felii de 200 ar însemna 25 de confirmări. Alternativa de cercetat: felierea doar a verificării `canRead` în Kotlin, pe fir separat, cu un singur dialog la final;
   - C-8 (restaurarea mare în loturi, cu steag de reluare);
   - P2-urile C-11…C-22.
 - Le-am lăsat intenționat: ating drumul de import și de ștergere, și vreau măsurătoarea ta pe profilul de 30.000 înainte să le schimb.
