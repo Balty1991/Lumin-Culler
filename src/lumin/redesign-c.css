@@ -1440,3 +1440,9 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
   background: color-mix(in srgb, var(--rc-ink) 8%, transparent); }
 .rc .lx-sort .rc-shade .lx-why { font-size: 15.5px; line-height: 1.45; margin-top: 8px; }
 .rc .lx-sort .rc-shade .lx-verdict { width: fit-content; max-width: 100%; align-self: flex-start; }
+
+/* Raportul de curățenie deschis din Azi („Vezi raportul”): derulat la vedere și evidențiat scurt. */
+.lx-weekly[data-clean-report] { scroll-margin-top: calc(72px + var(--safe-top, env(safe-area-inset-top, 0px))); }
+.lx-weekly.lx-flash { animation: rc-report-flash 1.6s ease-out; }
+@keyframes rc-report-flash { 0%, 35% { box-shadow: 0 0 0 3px var(--rc-ink); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .lx-weekly.lx-flash { animation: none; box-shadow: 0 0 0 3px var(--rc-ink); } }

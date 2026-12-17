@@ -17,6 +17,23 @@ import { rejectWhyKey } from './reasons';
  * înainte; ștergerea trece prin confirmarea Android și prin coșul galeriei.
  * Pro: în fiecare săptămână. Gratuit: intră la curățenia gratuită a lunii.
  */
+/**
+ * După „Vezi raportul” din Azi: fila Curățenie se deschide, iar aici se derulează la primul
+ * raport (al zilei sau al săptămânii) și se evidențiază scurt. Fila se randează după schimbare,
+ * așa că se caută cardul câteva cadre la rând.
+ */
+export function revealCleanReport(): void {
+  let tries = 0;
+  const seek = () => {
+    const el = document.querySelector<HTMLElement>('[data-clean-report]');
+    if (!el) { if (++tries < 60) requestAnimationFrame(seek); return; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.remove('lx-flash'); void el.offsetWidth; el.classList.add('lx-flash');
+    window.setTimeout(() => el.classList.remove('lx-flash'), 1800);
+  };
+  requestAnimationFrame(seek);
+}
+
 /** `daily`: „Curățenia zilei” — doar pozele de azi, fără prag minim (cerut: „fă și curățenia zilei”). */
 export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   const tr = useTr();
@@ -55,7 +72,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   };
 
   return (
-    <section className="lx-card lx-weekly">
+    <section className="lx-card lx-weekly" data-clean-report={daily ? 'daily' : 'weekly'}>
       <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}{premiumLocked && <b className="lx-pro">PRO</b>}</span>
       <b>{tr(!daily && reports.split ? 'lx.weekly.titleBefore' : `${k}.title`, { count: report.photos.length })}</b>
       <span>{[

@@ -26,6 +26,7 @@ import { baseLocale } from '../i18n';
 import { canPinFrameWidget, pinFrameWidget } from './frameWidget';
 import { readRitualDays } from '../core/ritualStreak';
 import { buildWeeklyReport, weeklyDone } from './weeklyReport';
+import { revealCleanReport } from './WeeklyClean';
 import { safeSeriesExtra } from '../core/trustGuard';
 
 /**
@@ -375,7 +376,9 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
         text: tr('lx.weekly.title', { count: weekly.photos.length }),
         sub: weekly.bytes ? tr('lx.feed.frees', { size: formatBytes(weekly.bytes, locale) }) : undefined,
         action: tr('lx.weekly.open'),
-        run: () => { setTab('clean'); }
+        // Direct la raport, nu doar fila (raportat cu video: „te duce pe pagina de curățenie, nu
+        // vezi raportul, cauți prin pagină”).
+        run: () => { setTab('clean'); revealCleanReport(); }
       });
     }
 
