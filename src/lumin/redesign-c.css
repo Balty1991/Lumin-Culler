@@ -1297,8 +1297,9 @@ html[data-sysfont-large] .rc .lx-sort .rc-shade .lx-why, html[data-text-scale] .
 /* Poveste, film, „Cu cine seamănă” (L4-5): etichete întregi, pe două coloane. */
 .rc .lx-enhance .lx-decide-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .rc .lx-enhance .lx-decide-actions > .lx-btn { white-space: normal; overflow: visible; text-overflow: clip; height: auto; min-height: 48px; min-width: 0; }
-.rc .lx-enhance .lx-decide-actions > .lx-btn.primary, .rc .lx-enhance .lx-decide-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-.rc .lx-enhance .lx-decide-actions > .lx-share-ba { min-width: 52px; }
+/* Val 13 D-4: doar ultimul buton dintr-un număr impar ia rândul întreg — cu două butoane
+   (foaia de film: Trimite + Salvează) stau alături, fără jumătate de rând goală. */
+.rc .lx-enhance .lx-decide-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* Cardul curățeniei săptămânii (L4-7): butonul trece pe două rânduri, nu își varsă textul. */
 .rc .lx-card.lx-weekly > .lx-decide-actions .lx-btn, .rc .lx-card.lx-trashed > .lx-decide-actions .lx-btn { white-space: normal; }
@@ -1374,3 +1375,10 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
 .rc .premium-personal { background: color-mix(in srgb, var(--rc-accent) 10%, transparent); border-radius: 20px; }
 .rc .premium-price { color: var(--rc-ink); }
 .rc .premium-restore { font-size: 12.5px; }
+
+/* Bara de jos: „Curățenie” se tăia („Curăte…”) la 360 px. Bara folosește lățimea întreagă
+   (8 px margini), butoanele n-au umplutură laterală, iar eticheta se strânge puțin înainte
+   să se taie. Elipsa rămâne doar ca plasă pentru limbi mai lungi. */
+.rc .lx-dock { left: 8px; right: 8px; padding-left: 2px; padding-right: 2px; }
+.rc .lx .lx-dock > button:not(.lx-dock-add), .lx.rc .lx-dock > button:not(.lx-dock-add), .rc .lx-dock > button:not(.lx-dock-add) { padding-left: 0; padding-right: 0; min-width: 0; }
+.rc .lx-dock > button:not(.lx-dock-add) > span { font-size: 11px; letter-spacing: -0.02em; }
