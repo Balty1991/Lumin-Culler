@@ -5411,11 +5411,16 @@ export const useStore = create<AppState>((set, get) => ({
     // unde era: altfel rămânea la „Nu păstrez” și pleca la următoarea ștergere, fără întrebare.
     const left = get().photos.filter(p => set_.has(p.id) && p.status === 'rejected');
     if (left.length) {
-      await Promise.all(left.map(async p => {
-        const prev = before.get(p.id)!;
-        await db.photos.update(p.id, { status: prev.status, aiDecided: prev.aiDecided });
-        await syncOriginal(p.id, prev.status);
-      }));
+      // Pe felii (Muse val 15, C-13): o fereastră Android închisă la o curățenie de mii de poze le
+      // întorcea pe toate deodată, câte o scriere pe poză, cu interfața blocată.
+      for (const part of slices(left, MOMENT_SLICE)) {
+        await Promise.all(part.map(async p => {
+          const prev = before.get(p.id)!;
+          await db.photos.update(p.id, { status: prev.status, aiDecided: prev.aiDecided });
+          await syncOriginal(p.id, prev.status);
+        }));
+        if (left.length > MOMENT_SLICE) await yieldToUi();
+      }
       const back = new Set(left.map(p => p.id));
       set(state => ({ photos: state.photos.map(p => { const prev = back.has(p.id) ? before.get(p.id) : undefined; return prev ? { ...p, status: prev.status, aiDecided: prev.aiDecided } : p; }) }));
     }
