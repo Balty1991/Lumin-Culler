@@ -146,6 +146,10 @@ describe('motivele din conținut, fără dubluri și fără contradicții', () =
           expect(r.sentence).not.toContain('!');
         }
   });
+  it('copil în picioare, față prea mică pentru detector, etichetat „child”: nu „nu are un subiect clar” (raportat cu video)', () => {
+    const r = explainWhy({ ...base, status: 'rejected', aiScore: 45, faceCount: 0, bestSmile: 0, sharpness: 60, contentNotes: [], sceneTags: ['child', 'christmas tree'] }, none, tr);
+    expect(r.sentence).not.toContain('nu are un subiect clar');
+  });
   it('în engleză există toate textele noi', () => {
     const enTr = trOf(en as Record<string, string>);
     for (const n of ['faceHidden', 'peopleFar', 'eyesDown', 'lookingAway', 'smallSubject', 'cutOff', 'strangers', 'noSmile', 'tightHead', 'lookingAtCamera', 'closeUp', 'smiling', 'wholeFrame'])

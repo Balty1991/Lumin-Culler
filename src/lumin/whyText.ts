@@ -1,6 +1,6 @@
 import { reasonsFor, type ReasonInput } from './reasons';
 import { DEFECT_SHARPNESS, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
-import { BAD_NOTES, type ContentNote } from '../core/contentNotes';
+import { BAD_NOTES, PEOPLE_TAG, type ContentNote } from '../core/contentNotes';
 
 /**
  * lumin/whyText.ts
@@ -156,7 +156,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   }
   if (!top.length) {
     // Cu oameni în poză, „nu are un subiect clar” ar fi fals: spus cinstit, fără cusur inventat.
-    const people = p.faceCount > 0 || allNotes.includes('peopleFar');
+    // Și când fața e prea mică pentru detector, dar etichetele văd un copil/om (raportat cu video:
+    // fetița lângă brad, în picioare, „nu are un subiect clar”).
+    const people = p.faceCount > 0 || allNotes.includes('peopleFar') || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
     top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : people ? 'lx.why.peopleFallbackDrop' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
   }
   const texts = top.map(x => x.text);
