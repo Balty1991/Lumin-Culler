@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { db } from '../core/db';
 import { combineTrashed } from '../core/trashedList';
-import { trashedNativePhotos, untrashNativePhotos } from '../core/nativeMediaLibrary';
+import { trashedNativeList, untrashNativePhotos } from '../core/nativeMediaLibrary';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { readWholeGallery } from './galleryReader';
@@ -17,11 +17,11 @@ import { onLastTrash } from '../state/lastTrash';
 interface Item { uri: string; at: number; src?: string; kind?: 'video' }
 
 async function loadItems(): Promise<Item[]> {
-  const [native, mine] = await Promise.all([trashedNativePhotos(), db.trashed.toArray().catch(() => [])]);
+  const [{ photos: native, complete }, mine] = await Promise.all([trashedNativeList(), db.trashed.toArray().catch(() => [])]);
   // Doar ce a mutat Cherrypic în coș (jurnalul aplicației), nu tot coșul telefonului: altfel apăreau
   // și pozele șterse din alte aplicații (raportat: „ar trebui să arate doar ce aplicația a șters”).
   // Coșul Android, când se poate citi, dă miniatura și spune ce e încă acolo (vezi core/trashedList.ts).
-  const { items, purgeUris } = combineTrashed(mine, native, Date.now());
+  const { items, purgeUris } = combineTrashed(mine, native, Date.now(), complete);
   if (purgeUris.length) void db.trashed.bulkDelete(purgeUris).catch(() => undefined);
   return items.map(i => ({
     uri: i.uri, at: i.at, kind: i.kind,

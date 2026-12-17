@@ -21,7 +21,7 @@ interface MediaLibraryPluginApi {
   missingPhotos(options: { uris: string[] }): Promise<{ missing: string[] }>;
   favoritePhotos(options: { uris: string[] }): Promise<{ favorites: string[] }>;
   untrashPhotos(options: { uris: string[] }): Promise<{ cancelled: boolean }>;
-  trashedPhotos(): Promise<{ photos: { uri: string; capturedAt: number; expiresAt: number; thumb?: string }[] }>;
+  trashedPhotos(): Promise<{ photos: { uri: string; capturedAt: number; expiresAt: number; thumb?: string }[]; complete?: boolean }>;
   galleryOverview(): Promise<{ granted: boolean; totalCount: number }>;
   galleryDateRange(): Promise<{ granted: boolean; earliestMs?: number; latestMs?: number }>;
   countPhotosSince(options: { sinceMs: string }): Promise<{ granted: boolean; count: number }>;
@@ -123,7 +123,19 @@ export async function pickNativePhotos(): Promise<NativePickedPhoto[]> {
 /** Pozele din coșul Android (Android 11+); listă goală când nu se poate citi. */
 export async function trashedNativePhotos(): Promise<{ uri: string; capturedAt: number; expiresAt: number; thumb?: string }[]> {
   if (!Capacitor.isNativePlatform()) return [];
-  try { return (await MediaLibraryNative.trashedPhotos()).photos ?? []; } catch { return []; }
+  return (await trashedNativeList()).photos;
+}
+
+/**
+ * Coșul Android cu steagul „listă întreagă” (val 15, C-1). Doar o listă întreagă poate spune că o
+ * poză lipsă a fost pusă înapoi; un APK vechi (fără steag) sau o eroare = listă incompletă.
+ */
+export async function trashedNativeList(): Promise<{ photos: { uri: string; capturedAt: number; expiresAt: number; thumb?: string }[]; complete: boolean }> {
+  if (!Capacitor.isNativePlatform()) return { photos: [], complete: false };
+  try {
+    const r = await MediaLibraryNative.trashedPhotos();
+    return { photos: r.photos ?? [], complete: r.complete === true };
+  } catch { return { photos: [], complete: false }; }
 }
 
 /** Scoate pozele din coșul galeriei (după „Anulează”); dialogul sistemului cere confirmarea. */
