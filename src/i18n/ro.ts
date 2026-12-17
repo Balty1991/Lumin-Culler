@@ -2170,6 +2170,7 @@ export const ro = {
   "lx.sample.range": "De pe {from} până pe {to}.",
   "lx.sample.made": "Dintre ele, {real} sunt poze și {aside} sunt capturi și documente.",
   "lx.sample.keptLine": "Din cele {real} poze, am păstrat {kept}. Asta e proba: așa lucrez pe toată galeria.",
+  "lx.sample.waiting": "{count} poze așteaptă hotărârea ta",
   "lx.sample.partial2": "Restul galeriei ({left} poze) n-a fost încă sortat.",
   "lx.sample.seeThese": "Vezi aceste {total} poze",
   "lx.sample.series": "{countDe} dubluri",

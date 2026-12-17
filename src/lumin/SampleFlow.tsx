@@ -43,6 +43,7 @@ export function SampleResultCard() {
   const setTab = useLx(s => s.setTab);
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
+  const premiumLocked = useStore(s => s.premiumLocked);
   const result = live ?? storedSampleResult();
   // Pentru toată galeria: Android să nu oprească citirea când omul iese din aplicație.
   const [battery, setBattery] = useState<BatteryRestriction>('unknown');
@@ -83,6 +84,8 @@ export function SampleResultCard() {
       blurryIds: selectBlurry(real).filter(open).map(p => p.id),
       blinksIds: selectBlinks(real).filter(open).map(p => p.id),
       aside: mine.length - real.length,
+      // Coada reală a eșantionului: pozele la care AI-ul nu s-a hotărât (Muse val 17, D3).
+      waitingIds: real.filter(p => p.status === 'review' && open(p)).map(p => p.id),
       best: best.slice(0, 4)
     };
   }, [result, photos]);
@@ -125,6 +128,25 @@ export function SampleResultCard() {
               <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
             </button>
           ))}
+        </div>
+      )}
+      {/* Ce te așteaptă, cu aceleași două drumuri ca pe Azi: „Decide tu” (gratuit) și mutarea în
+          bloc (Pro) — beneficiul întâlnit în primele minute, pe poze reale, nu abia a doua zi
+          (Muse val 17, D3). Fără cifre proiectate: doar coada eșantionului. */}
+      {sum.waitingIds.length >= 5 && (
+        <div className="lx-sample-waiting">
+          <b>{tr('lx.sample.waiting', { count: sum.waitingIds.length })}</b>
+          <div className="lx-decide-actions">
+            <button className="lx-btn ghost" onClick={() => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
+            <button className="lx-btn ghost" onClick={() => void (async () => {
+              const st = useStore.getState();
+              if (st.premiumLocked) { st.gatePremium('acceptAll'); return; }
+              const ok = await st.askConfirm(tr('lx.today.acceptAll.confirm', { count: sum.waitingIds.length }), { confirmLabel: tr('lx.today.acceptAll') });
+              if (ok) await st.acceptDayPicks([...sum.waitingIds]);
+            })()}>
+              {tr('lx.today.acceptAll')}{premiumLocked && <b className="lx-pro">PRO</b>}
+            </button>
+          </div>
         </div>
       )}
       <div className="lx-sample-steps">

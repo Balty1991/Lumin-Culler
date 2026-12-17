@@ -11,3 +11,5 @@ Aplicat pe `claude/redesign-c`:
 - **B:** pasul 5 abandonat. Cifra `anyOf` pe dispozitiv rămâne deschisă.
 
 Rămase din D: D3 (rândul „Decid tot” pe cardul eșantionului), D5 (eșantionul fără CLIP), D6–D10.
+
+- **D3 aplicat:** cardul-rezultat al eșantionului arată coada reală („{count} poze așteaptă hotărârea ta”, de la 5 în sus) cu aceleași două drumuri ca pe Azi: „Decide tu” (gratuit) și mutarea în bloc (Pro, aceeași poartă).

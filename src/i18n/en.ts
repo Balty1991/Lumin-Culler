@@ -2084,6 +2084,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.sample.range": "From {from} to {to}.",
   "lx.sample.made": "Of those, {real} are photos and {aside} are screenshots and documents.",
   "lx.sample.keptLine": "Of the {real} photos, I kept {kept}. This is the sample: that’s how I work on the whole gallery.",
+  "lx.sample.waiting": "{count} photos are waiting for your call",
   "lx.sample.partial2": "The rest of your gallery ({left} photos) isn’t sorted yet.",
   "lx.sample.seeThese": "See these {total} photos",
   "lx.sample.series": "{count} duplicates",
