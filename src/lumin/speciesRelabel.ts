@@ -10,6 +10,7 @@ import { isNativeImageLabelingAvailable, labelImageNative } from '../core/native
 import { animalMass, refineTags, SPECIES_SEARCH_AT } from '../core/clip/clipEngine';
 import { waitForUserIdle } from '../core/userIdle';
 import { useStore } from '../state/store';
+import { filterAnalyses } from '../core/photoVectors';
 
 const DONE_KEY = 'cherrypic.speciesRelabel.v8';
 const SPECIES = /^(dog|cat|bird|horse|rabbit|hamster|cow|sheep|goat|duck|chicken|fish|bear|puppy|kitten)$/i;
@@ -38,8 +39,8 @@ export async function relabelSpeciesOnce(): Promise<void> {
     // Și pozele în care CLIP vede un animal, nu doar cele cu o specie în etichete: după
     // pragul prea strict, pisicile adevărate pierduseră eticheta (raportat).
     // Plus pozele rămase fără etichete ML Kit din 3.6.1 (vezi lacksMlkitLabels): primesc tot setul.
-    const rows = await db.analyses.filter(a => lacksMlkitLabels(a.sceneTags) || (a.sceneTags ?? []).some(t => SPECIES.test(t))
-      || (a.clipEmbedding?.length === 512 && animalMass(a.clipEmbedding) >= SPECIES_SEARCH_AT)).toArray();
+    const rows = await filterAnalyses(a => lacksMlkitLabels(a.sceneTags) || (a.sceneTags ?? []).some(t => SPECIES.test(t))
+      || (a.clipEmbedding?.length === 512 && animalMass(a.clipEmbedding) >= SPECIES_SEARCH_AT));
     const changed = new Map<string, string[] | undefined>();
     for (const a of rows) {
       const photo = await db.photos.get(a.photoId);

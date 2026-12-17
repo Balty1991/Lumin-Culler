@@ -10,6 +10,8 @@ import { hamming64 } from '../core/dhash';
 import { jankMark } from '../core/jankLog';
 import { create } from 'zustand';
 import { formatBytes, recordFreed } from '../core/freedSpace';
+import { analysisPage, clipVectorsOf, readLean } from '../core/photoVectors';
+import { logError } from '../core/errorLog';
 import { db, type AnalysisRecord, type PhotoRecord, type KnownPerson, type ColorLabel, type CollectionRecord } from '../core/db';
 import { recordPhotosUsed, remainingFreePhotos, isPremium, canEnrollAnotherPersonFree, FREE_PHOTOS_PER_MONTH, isCapEnforced, isExportCapEnforced, isPremiumFeatureLocked, FREE_ENROLLED_PERSONS, isPurchasable, photosUsedInRollingMonth, subscribeEntitlement, refreshEntitlementAtStartup, watchEntitlementOnResume, takePendingResolved } from '../core/entitlement';
 import {
@@ -1130,8 +1132,10 @@ function bestMatchPerName(faces: AnalysisRecord['faces']): { name: string; simil
 }
 
 function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined, deferClip = false): PhotoView {
-  if (deferClip && analysis && analysis.faceCount === 0 && !analysis.faces?.length && analysis.clipEmbedding?.length === 512
-    && !(analysis.sceneTags ?? []).some(t => PEOPLE_TAG.test(t))) peopleClipQueue.push({ id: photo.id, emb: analysis.clipEmbedding });
+  // Vectorul CLIP nu mai e în rândul citit la pornire (core/vectorStore.ts): coada ține doar id-ul,
+  // iar settlePeopleInFrame citește vectorii direct din tabela lor, pe felii.
+  if (deferClip && analysis && analysis.faceCount === 0 && !analysis.faces?.length
+    && !(analysis.sceneTags ?? []).some(t => PEOPLE_TAG.test(t))) peopleClipQueue.push(photo.id);
   return {
     id: photo.id,
     fileName: photo.fileName,
@@ -1242,7 +1246,10 @@ async function reloadPhotoViewsInner(): Promise<PhotoView[]> {
   const byId = new Map<string, AnalysisRecord>();
   let last: string | null = null;
   for (;;) {
-    const page: AnalysisRecord[] = await (last === null ? db.analyses.orderBy(':id') : db.analyses.where(':id').above(last)).limit(ANALYSIS_PAGE).toArray();
+    // Fără vectori (S9-1): pornirea nu folosește nicio amprentă, iar deserializarea lor era 87–92%
+    // din timpul citirii. Vezi core/vectorStore.ts.
+    const at: string | null = last;
+    const page: AnalysisRecord[] = await readLean(() => analysisPage(at, ANALYSIS_PAGE));
     for (const a of page) byId.set(a.photoId, a);
     if (page.length < ANALYSIS_PAGE) break;
     last = page[page.length - 1].photoId;
@@ -1267,14 +1274,19 @@ async function reloadPhotoViewsInner(): Promise<PhotoView[]> {
  * pe felii cu cedare către UI, și completează nota „peopleFar” unde e cazul.
  */
 const ANALYSIS_PAGE = 1000;
-let peopleClipQueue: { id: string; emb: number[] }[] = [];
+let peopleClipQueue: string[] = [];
 let peopleClipGen = 0;
 async function settlePeopleInFrame(gen: number): Promise<void> {
   const queue = peopleClipQueue;
   const found: string[] = [];
   for (let i = 0; i < queue.length; i += 300) {
     if (gen !== peopleClipGen) return;
-    for (const q of queue.slice(i, i + 300)) if (peopleInFrame({ clipEmbedding: q.emb, sceneTags: [] })) found.push(q.id);
+    const part = queue.slice(i, i + 300);
+    const vecs = await clipVectorsOf(part);
+    for (const id of part) {
+      const v = vecs.get(id);
+      if (v?.length === 512 && peopleInFrame({ clipEmbedding: v as number[], sceneTags: [] })) found.push(id);
+    }
     await yieldToUi();
   }
   if (gen !== peopleClipGen || !found.length) return;
@@ -3273,6 +3285,13 @@ export const useStore = create<AppState>((set, get) => ({
         loadCollections()
       ]);
       set({ photos: views, persons, history, collections, booted: true });
+      // Mutarea amprentelor din rândurile vechi în tabela lor (S9-1), în fundal, după ce galeria e
+      // pe ecran: tranșe de 200, oprite cât rulează un import. Odată terminată nu mai rulează.
+      setTimeout(() => {
+        void import('../core/vectorMigration').then(m => m.migrateVectors({
+          pause: async () => { while (importBusy()) await new Promise(r => setTimeout(r, 2000)); await yieldToUi(); }
+        })).catch(err => logError('vectorMigration', err instanceof Error ? err.message : String(err)));
+      }, 6000);
     } catch (err) {
       // Deschiderea IndexedDB poate esua (schema stricata, VersionError dupa un update
       // al aplicatiei, storage blocat de politici de dispozitiv) — bug real gasit de

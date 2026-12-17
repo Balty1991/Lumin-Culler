@@ -3,6 +3,7 @@
  * Persistence layer (IndexedDB via Dexie).
  * All heavy data (thumbnails, previews, embeddings, AI metadata) lives here, NOT in RAM.
  */
+import { photoVectorMiddleware } from './vectorStore';
 import Dexie, { type Table } from 'dexie';
 import type { EditAdjustments } from './imageAdjust';
 
@@ -805,6 +806,12 @@ export interface AiJournalRecord {
  * regula din core/clip/clipVector.ts — vectori din modele diferite nu se
  * compara niciodata.
  */
+/*
+ * ACTUALIZARE (S9-1, valul 16): tabela a devenit depozitul TUTUROR vectorilor unei poze — CLIP,
+ * imagine, animal, fețe — scoși din rândurile `analyses` de stratul din core/vectorStore.ts, care îi
+ * scrie și îi pune la loc transparent. Din acest motiv tabela NU se mai golește niciodată în bloc
+ * (panoul de laborator șterge doar rândurile lui, cele fără `v`).
+ */
 export interface ClipEmbeddingRecord {
   photoId: string;
   /** Vezi ClipManifest.id — identitatea exacta a modelului, cu cuantizare si revizie. */
@@ -814,9 +821,17 @@ export interface ClipEmbeddingRecord {
    * (structured clone), deci 512 dimensiuni ocupa 2 KB in loc de ~4-6 KB, si
    * nu trec prin serializare la fiecare citire.
    */
-  values: Float32Array;
+  values?: Float32Array;
+  /** Fostul AnalysisRecord.imageEmbedding (1024). Vezi core/vectorStore.ts. */
+  imageValues?: Float32Array;
+  /** Fostul AnalysisRecord.petEmbedding. */
+  petValues?: Float32Array;
+  /** Fostele faces[i].embedding, în aceeași ordine ca AnalysisRecord.faces (null = fără amprentă). */
+  faceValues?: (Float32Array | null)[];
   /** Cand a fost calculat — ca sa se poata recalcula cele vechi fara sa le stergi pe toate. */
   ts: number;
+  /** 2 = rând scris de stratul din core/vectorStore.ts (vectorii unei poze). Absent = rând de laborator. */
+  v?: number;
 }
 
 export class LuminDB extends Dexie {
@@ -1134,6 +1149,8 @@ export interface StageOneCacheRecord {
 }
 
 export const db = new LuminDB();
+// Vectorii pozelor stau în tabela lor, transparent pentru restul codului (vezi core/vectorStore.ts).
+db.use(photoVectorMiddleware);
 // O versiune nouă a bazei (după o actualizare) nu are voie să rămână blocată de conexiunea asta:
 // o închidem, iar următoarea deschidere merge pe versiunea nouă (Muse val 11, K3-7).
 db.on('versionchange', () => { db.close(); });

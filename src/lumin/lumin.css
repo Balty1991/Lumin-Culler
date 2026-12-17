@@ -2967,3 +2967,9 @@ html:root .lx :is(.lx-chip-btn.on, .lx-chip-btn.lx-chip-3d, .lx-wall-seg button.
 :root[data-theme="light"] .lx-sort-bar { background: color-mix(in srgb, var(--text) 12%, transparent); }
 :root[data-theme="light"] .lx-round.drop { color: var(--reject); }
 :root[data-theme="light"] .lx-round.later { color: var(--text-dim); border-color: var(--line-strong); }
+
+/* Rotița de setări stă fixă sus-dreapta, peste povești: benzile și pastila „N zile la rând”
+   nu mai intră sub ea (raportat cu captură: „2 zile la …” tăiat de rotiță). Pastila trece sub dată. */
+.lx-story-top { right: calc(18px + 54px); }
+.lx-story-greet { flex-direction: column; justify-content: flex-start; gap: 8px; }
+.lx-story-streak { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

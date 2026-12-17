@@ -22,6 +22,7 @@ import { dataMode } from './dataMode';
 import { releaseTranslator, translateLangFor, translateTexts } from '../core/translate';
 import { ENGINES, engineReady, refreshEngines } from './engines';
 import { captionPhoto, closeFlorence, joyOf, prepareFlorence } from '../core/extraEngines';
+import { analysisIdsWithoutClip, filterAnalyses } from '../core/photoVectors';
 
 const BATCH = 12;
 const RESCORE_KEY = 'cherrypic.rescore.v3';
@@ -90,7 +91,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     const failed = new Set<string>();
     let total = 0;
     for (let round = 0; round < 20; round++) {
-    const todo = (await db.analyses.filter(a => a.clipEmbedding === undefined).primaryKeys()).filter(id => !failed.has(id as string));
+    const todo = (await analysisIdsWithoutClip()).filter(id => !failed.has(id));
     if (round > 0 && !todo.length) break;
     total += todo.length;
     setModelsState({ phase: 'scanning', scanned: 0, toScan: todo.length });
@@ -277,7 +278,10 @@ async function deepPass(): Promise<void> {
   const skip = readDeepSkip();
   const wantsCaption = (a: { photoId: string; aiDescription?: string; clipEmbedding?: number[] }) =>
     describeReady && !a.aiDescription && a.clipEmbedding !== undefined && keptNow.has(a.photoId) && !skip.has(a.photoId);
-  const rows = await db.analyses.filter(a => !skip.has(a.photoId) && ((a.joy === undefined && a.faces.length > 0) || wantsCaption(a) || needsTr(a))).toArray();
+  const rows = await filterAnalyses(a => !skip.has(a.photoId) && ((a.joy === undefined && a.faces.length > 0) || wantsCaption(a) || needsTr(a)), {
+    // Pre-sita fără vectori: doar rândurile candidate se citesc întregi (CLIP-ul se verifică după).
+    scalar: a => !skip.has(a.photoId) && ((a.joy === undefined && a.faces.length > 0) || (describeReady && !a.aiDescription && keptNow.has(a.photoId)) || needsTr(a))
+  });
   if (!rows.length) return;
   // Vizibil în Setări și ținut viu în fundal, ca trecerea CLIP.
   setModelsState({ phase: 'scanning', scanned: 0, toScan: rows.length });
@@ -353,7 +357,7 @@ const SPECIES_KEY = 'cherrypic.speciesRecheck.v1';
 async function recheckSpecies(): Promise<void> {
   try { if (localStorage.getItem(SPECIES_KEY)) return; } catch { return; }
   const species = /^(cat|kitten|dog|puppy)$/i;
-  const rows = await db.analyses.filter(a => !!a.clipEmbedding && (a.sceneTags ?? []).some(tag => species.test(tag))).toArray();
+  const rows = await filterAnalyses(a => !!a.clipEmbedding && (a.sceneTags ?? []).some(tag => species.test(tag)), { scalar: a => (a.sceneTags ?? []).some(tag => species.test(tag)) });
   const changed = new Map<string, string[] | undefined>();
   for (const a of rows) {
     const tags = refineTags(a.sceneTags, a.clipEmbedding!);

@@ -14,6 +14,26 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('reparații care trebuie să rămână legate', () => {
+  it('analizele nu se citesc prin cursor: cursoarele nu primesc vectorii (S9-1, core/vectorStore.ts)', async () => {
+    const { readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = join(process.cwd(), 'src') + '/';
+    const bad: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) { walk(full); continue; }
+        if (!/\.(ts|tsx)$/.test(name) || /\.test\./.test(name)) continue;
+        if (/(photoVectors|vectorStore)\.ts$/.test(name)) continue; // descriu regula, nu o încalcă
+        const text = readFileSync(full, 'utf8');
+        if (/db\.analyses\.(each|filter|toCollection\(\)\.(each|filter))\(/.test(text)) bad.push(full.slice(root.length));
+      }
+    };
+    walk(root);
+    expect(bad).toEqual([]);
+    expect(src('./core/db.ts')).toContain('db.use(photoVectorMiddleware);');
+    expect(src('./ui/ClipLabPanel.tsx')).not.toContain('db.clipEmbeddings.clear()');
+  });
   it('butoanele cresc cu textul și există clasa comună de rânduri de acțiuni (Muse val 12, L4-13)', () => {
     const css = src('./lumin/redesign-c.css');
     expect(css).toMatch(/\.rc \.lx-btn \{ height: auto; min-height: 50px;/);

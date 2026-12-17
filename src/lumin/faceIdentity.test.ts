@@ -18,6 +18,11 @@ vi.mock('../core/db', () => ({
     transaction: async (_mode: string, _table: unknown, cb: () => Promise<void>) => { await cb(); },
   },
 }));
+// Ajutoarele de citire în pagini (core/photoVectors.ts) peste aceeași bază simulată.
+vi.mock('../core/photoVectors', () => ({
+  eachAnalysis: async (cb: (a: { photoId: string; faces: Record<string, unknown>[] }) => void) => { for (const a of h.analyses) cb(a); },
+  filterAnalyses: async (pred: (a: { photoId: string; faces: Record<string, unknown>[] }) => boolean) => h.analyses.filter(pred)
+}));
 vi.mock('../state/store', () => ({ useStore: { getState: () => ({ persons: h.persons }) } }));
 import { alsoRejected, clusterFaces, confirmFace, cosine, markNotPerson, outlierFaces, scoreFace, unsureFaces } from './faceIdentity';
 

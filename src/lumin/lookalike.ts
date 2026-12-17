@@ -1,5 +1,6 @@
 import { db } from '../core/db';
 import { cosine } from './faceIdentity';
+import { eachAnalysis } from '../core/photoVectors';
 
 /**
  * lumin/lookalike.ts
@@ -28,7 +29,7 @@ const MAX_FACES = 40;
 /** Fețele cu amprentă ale unui om, cele mai mari întâi (cele mai clare). */
 export async function facesOf(name: string): Promise<FaceRef[]> {
   const out: (FaceRef & { area: number })[] = [];
-  await db.analyses.each(a => {
+  await eachAnalysis(a => {
     for (const f of a.faces) {
       if (f.personName !== name || !f.embedding?.length) continue;
       out.push({ photoId: a.photoId, box: f.box, embedding: f.embedding, area: f.box[2] * f.box[3] });

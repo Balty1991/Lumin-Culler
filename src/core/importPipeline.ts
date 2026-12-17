@@ -54,6 +54,7 @@ import { labelImageNative, isNativeImageLabelingAvailable } from './nativeImageL
 import { detectObjectsNative, isNativeObjectDetectionAvailable } from './nativeObjectDetection';
 import { embedImageNative, isNativeImageEmbedderAvailable } from './nativeImageEmbedder';
 import type { RawExifMeta } from './rawDecoder';
+import { filterAnalyses } from './photoVectors';
 
 /**
  * Un avertisment de import, ca CHEIE + parametri, nu ca propozitie gata scrisa.
@@ -180,7 +181,7 @@ async function readNamedPets(): Promise<{ name: string; embedding: number[] }[]>
   if (namedPetsCache) return namedPetsCache;
   try {
     const list: { name: string; embedding: number[] }[] = [];
-    await db.analyses.each(a => { if (a.petName && a.petEmbedding?.length) list.push({ name: a.petName, embedding: a.petEmbedding }); });
+    for (const a of await filterAnalyses(a => !!a.petName && !!a.petEmbedding?.length, { scalar: a => !!a.petName })) list.push({ name: a.petName!, embedding: a.petEmbedding! });
     namedPetsCache = list;
   } catch { return []; }
   return namedPetsCache;

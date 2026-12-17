@@ -4,6 +4,7 @@ import { waitForUserIdle } from '../core/userIdle';
 import { useStore } from '../state/store';
 import { coverable } from './coverable';
 import { clusterByMeanSimilarity } from '../core/sfaceClustering';
+import { eachAnalysis, filterAnalyses } from '../core/photoVectors';
 
 /**
  * lumin/faceIdentity.ts
@@ -97,7 +98,7 @@ export async function readSfaceFaces(): Promise<{ named: Map<string, number[][]>
   const unnamed: FaceRef[] = [];
   const namedPhotos: { personId: string; photoId: string }[] = [];
   // Una câte una, nu toată baza în memorie dintr-odată (cu mii de poze, zeci de MB).
-  await db.analyses.each(a => {
+  await eachAnalysis(a => {
     (a.faces as Face[] | undefined ?? []).forEach((f, faceIndex) => {
       if (f.embeddingModel !== MODEL || !f.embedding?.length) return;
       if (f.personId) {
@@ -135,8 +136,8 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
     const uri = new Map(photos.map(p => [p.id, p.mediaUri]));
     // Doar analizele cu fețe încă fără amprentă: nu toată baza în memorie (cu mii de
     // poze ținea zeci de MB și se repeta la fiecare ~200 de poze citite).
-    const todo = await db.analyses.filter(a => !!uri.get(a.photoId) && (a.faces as Face[] | undefined ?? [])
-      .some(f => f.embeddingModel !== MODEL && f.box[2] * f.box[3] >= MIN_FACE_AREA)).toArray();
+    const todo = await filterAnalyses(a => !!uri.get(a.photoId) && (a.faces as Face[] | undefined ?? [])
+      .some(f => f.embeddingModel !== MODEL && f.box[2] * f.box[3] >= MIN_FACE_AREA));
     let made = 0;
     let cleared = 0;
     for (let i = 0; i < todo.length; i++) {
@@ -206,7 +207,7 @@ export function outlierFaces(embeddings: readonly (readonly number[])[], below =
  */
 async function pruneMixedPeople(): Promise<number> {
   const byPerson = new Map<string, { photoId: string; faceIndex: number; e: number[] }[]>();
-  await db.analyses.each(a => {
+  await eachAnalysis(a => {
     (a.faces as Face[] | undefined ?? []).forEach((f, faceIndex) => {
       if (!f.personId || f.embeddingModel !== MODEL || !f.embedding?.length) return;
       const list = byPerson.get(f.personId) ?? [];
@@ -351,7 +352,7 @@ export async function photosLikeRejected(personName: string, rejectedPhotoIds: r
   if (!person) return [];
   const picked = new Set(rejectedPhotoIds);
   const rejected: number[][] = [], keep: number[][] = [], cand: { photoId: string; e: number[] }[] = [];
-  await db.analyses.each(a => {
+  await eachAnalysis(a => {
     for (const f of (a.faces as Face[] | undefined ?? [])) {
       if (f.personId !== person.id || f.embeddingModel !== MODEL || !f.embedding?.length) continue;
       if (picked.has(a.photoId)) rejected.push(f.embedding);
@@ -373,7 +374,7 @@ export async function photosUnlike(personName: string, refPhotoId: string): Prom
   const person = useStore.getState().persons.find(p => p.name.trim().toLowerCase() === personName.trim().toLowerCase());
   if (!person) return null;
   const byPhoto = new Map<string, number[][]>();
-  await db.analyses.each(a => {
+  await eachAnalysis(a => {
     for (const f of (a.faces as Face[] | undefined ?? [])) {
       if (f.personId !== person.id || f.embeddingModel !== MODEL || !f.embedding?.length) continue;
       byPhoto.set(a.photoId, [...(byPhoto.get(a.photoId) ?? []), f.embedding]);
@@ -404,7 +405,7 @@ export interface UnsureFace { photoId: string; faceIndex: number; box: [number, 
 export async function unsureFaces(personName: string, limit = 20): Promise<UnsureFace[]> {
   const out: UnsureFace[] = [];
   const key = personName.trim().toLowerCase();
-  await db.analyses.each(a => {
+  await eachAnalysis(a => {
     a.faces.forEach((f, faceIndex) => {
       // „Numită de aplicație” are două forme, iar verificarea trebuie să le vadă pe amândouă:
       // autoNameFaces pune `autoNamed`, dar potrivirea de la import/analiză
@@ -416,7 +417,7 @@ export async function unsureFaces(personName: string, limit = 20): Promise<Unsur
       if (!auto || (f.personName ?? '').trim().toLowerCase() !== key) return;
       out.push({ photoId: a.photoId, faceIndex, box: f.box, similarity: typeof f.similarity === 'number' ? f.similarity : 1 });
     });
-  });
+  }, { lean: true });
   return out.sort((a, b) => a.similarity - b.similarity).slice(0, limit);
 }
 

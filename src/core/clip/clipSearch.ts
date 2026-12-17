@@ -13,6 +13,7 @@ import { db } from '../db';
 import { englishGloss } from '../searchSynonyms';
 import { normalizeForSearch } from '../sceneTagLabels';
 import { ClipNative as ClipText, isClipPlatform, speciesMatches } from './clipEngine';
+import { scanClipVectors } from '../photoVectors';
 
 let dense: { w: Float32Array; out: number; inp: number } | null = null;
 async function loadDense() {
@@ -77,12 +78,12 @@ async function loadIndex(): Promise<SearchIndex> {
   building = (async () => {
     const ids: string[] = [];
     let m = new Float32Array(Math.max(1, count) * 512);
-    await db.analyses.each(a => {
-      const e = a.clipEmbedding;
-      if (e?.length !== 512) return;
+    // Direct din tabela vectorilor (core/vectorStore.ts): fără rândurile întregi de analiză.
+    await scanClipVectors((photoId, e) => {
+      if (e.length !== 512) return;
       if ((ids.length + 1) * 512 > m.length) { const g = new Float32Array(m.length * 2); g.set(m); m = g; }
       m.set(e, ids.length * 512);
-      ids.push(a.photoId);
+      ids.push(photoId);
     });
     const built: SearchIndex = { ids, m: m.subarray(0, ids.length * 512), at: Date.now(), count };
     index = built;

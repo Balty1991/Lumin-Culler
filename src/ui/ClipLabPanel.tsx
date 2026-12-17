@@ -82,9 +82,10 @@ export function ClipLabPanel() {
     setClipEnabled(on);
     setEnabled(on);
     if (!on) {
-      // Oprirea sterge datele functiei, nu doar o ascunde. De-aia vectorii stau
-      // in tabela lor — vezi core/db.ts, ClipEmbeddingRecord.
-      void db.clipEmbeddings.clear();
+      // Oprirea sterge datele laboratorului, nu doar le ascunde. DOAR ale lui: tabela
+      // tine acum si vectorii tuturor pozelor (core/vectorStore.ts, rândurile cu `v`), iar
+      // un clear() i-ar fi sters pe toti.
+      void db.clipEmbeddings.filter(r => r.v === undefined).delete();
       releaseClip();
     }
   };

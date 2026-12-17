@@ -24,6 +24,11 @@ vi.mock('../core/db', () => ({
     }
   }
 }));
+// Ajutoarele de citire în pagini (core/photoVectors.ts) peste aceeași bază simulată.
+vi.mock('../core/photoVectors', () => ({
+  eachAnalysis: async (cb: (a: { photoId: string; faces: Record<string, unknown>[] }) => void) => { for (const a of h.analyses) cb(a); },
+  filterAnalyses: async (pred: (a: { photoId: string; faces: Record<string, unknown>[] }) => boolean) => h.analyses.filter(pred)
+}));
 vi.mock('../state/store', () => ({ useStore: { getState: () => ({ persons: h.persons, photos: [] }) } }));
 
 import { photosLikeRejected } from './faceIdentity';

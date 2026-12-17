@@ -7,11 +7,12 @@
 import { db } from '../core/db';
 import { aestheticOf } from '../core/clip/clipEngine';
 import { useStore } from '../state/store';
+import { filterAnalyses } from '../core/photoVectors';
 
 export const AESTHETIC_MIG_KEY = 'cp.mig.aesthetic1113'; // gitleaks:allow — nume de cheie localStorage, nu un secret
 
 export async function migrateAesthetic(): Promise<number> {
-  const rows = await db.analyses.filter(a => Array.isArray(a.clipEmbedding) && a.clipEmbedding.length === 512).toArray();
+  const rows = await filterAnalyses(a => Array.isArray(a.clipEmbedding) && a.clipEmbedding.length === 512);
   const changed = new Map<string, number>();
   for (const a of rows) {
     const next = aestheticOf(a.clipEmbedding as number[]);

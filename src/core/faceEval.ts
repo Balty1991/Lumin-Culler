@@ -1,4 +1,5 @@
 import { db } from './db';
+import { eachAnalysis } from './photoVectors';
 
 /**
  * core/faceEval.ts — setul de evaluare al recunoașterii fețelor, construit din
@@ -202,7 +203,7 @@ export function computeFaceEval(faces: readonly FaceEvalFace[], persons: readonl
 /** Citește toate analizele + persoanele de pe loc și calculează raportul. Fără rețea. */
 export async function loadFaceEval(): Promise<FaceEvalReport> {
   const faces: FaceEvalFace[] = [];
-  await db.analyses.each(a => {
+  await eachAnalysis(a => {
     for (const f of a.faces) {
       faces.push({
         personId: f.personId,
@@ -212,7 +213,7 @@ export async function loadFaceEval(): Promise<FaceEvalReport> {
         notPersonIds: f.notPersonIds
       });
     }
-  });
+  }, { lean: true });
   const persons = await db.persons.toArray();
   return computeFaceEval(faces, persons.map(p => ({ id: p.id, name: p.name })));
 }
