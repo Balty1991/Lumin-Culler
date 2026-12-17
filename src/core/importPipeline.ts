@@ -4,7 +4,7 @@
  * -> scor ContextEngine -> persistare IndexedDB -> grupare serii (persistata).
  * Preview-ul de 2048px (standard Lightroom) este cel pe care se judeca claritatea.
  */
-import { librarySnapshot, touchLibrarySession } from './librarySession';
+import { librarySnapshot, touchLibrarySession, ungroupedCandidates } from './librarySession';
 import { jankSpan } from './jankLog';
 import { waitForUserIdle } from './userIdle';
 import { decodeHeicToJpegBlob, isHeicDecodingSupported } from './nativeHeicDecoder';
@@ -1669,9 +1669,12 @@ export async function importFiles(
   const lo = times.length ? Math.min(...times) - near : -Infinity;
   const hi = times.length ? Math.max(...times) + near : Infinity;
   const batchHashes = new Set(hashes.map(h => h.hash));
-  const existingUngrouped = (await db.photos.where('groupId').equals('').toArray())
-    .filter(p => !currentBatchIds.has(p.id) && !p.aside
-      && (batchHashes.has(p.dHash) || p.capturedAt === undefined || (p.capturedAt >= lo && p.capturedAt <= hi)));
+  // În sesiunea de citire: aceeași mulțime prin indexuri, nu toată biblioteca negrupată per pachet
+  // (Muse val 16, D, pasul 4; core/librarySession.ts).
+  const existingUngrouped = await ungroupedCandidates(currentBatchIds, batchHashes, lo, hi)
+    ?? (await db.photos.where('groupId').equals('').toArray())
+      .filter(p => !currentBatchIds.has(p.id) && !p.aside
+        && (batchHashes.has(p.dHash) || p.capturedAt === undefined || (p.capturedAt >= lo && p.capturedAt <= hi)));
   let existingHashes: HashInput[] = [];
   if (existingUngrouped.length) {
     const analyses = await db.analyses.bulkGet(existingUngrouped.map(p => p.id));

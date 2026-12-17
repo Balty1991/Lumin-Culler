@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db, type AnalysisRecord, type PhotoRecord } from './db';
 import { buildLibraryIndex } from './alreadyImported';
 import { readLibraryScores } from './importPipeline';
-import { beginLibrarySession, endLibrarySession, librarySnapshot, touchLibrarySession } from './librarySession';
+import { beginLibrarySession, endLibrarySession, librarySnapshot, touchLibrarySession, ungroupedCandidates } from './librarySession';
 
 const photo = (i: number, extra: Partial<PhotoRecord> = {}): PhotoRecord => ({
   id: `p${i}`, fileName: `IMG_${i}.jpg`, importedAt: 1, status: 'review', width: 10, height: 10,
@@ -79,5 +79,27 @@ describe('indexul de sesiune al bibliotecii (val 16, D)', () => {
     const s = await librarySnapshot();
     s!.index.uris.add('content://nescris');
     expect((await librarySnapshot())!.index.uris.has('content://nescris')).toBe(false);
+  });
+
+  it('trecerea E prin indexuri ≡ interogarea de azi (mulțime și ordine)', async () => {
+    const DAY = 86_400_000;
+    const ps = Array.from({ length: 300 }, (_, i) => photo(i, {
+      capturedAt: i % 11 === 0 ? undefined : 1.7e12 + i * 0.4 * DAY,
+      groupId: i % 6 === 0 ? 'g' + i : '',
+      aside: i % 13 === 0 ? 'document' : undefined,
+      dHash: i % 17 === 0 ? 'ffff0000ffff0000' : (i * 2654435761 >>> 0).toString(16).padStart(16, '0')
+    } as Partial<PhotoRecord>));
+    await db.photos.bulkPut(ps);
+    beginLibrarySession();
+    await librarySnapshot();
+    const batch = new Set(['p100', 'p101', 'p102']);
+    const batchHashes = new Set(['ffff0000ffff0000', ps[100].dHash]);
+    for (const [lo, hi] of [[1.7e12 + 30 * DAY, 1.7e12 + 40 * DAY], [1.7e12 - DAY, 1.7e12 + 200 * DAY]]) {
+      const old = (await db.photos.where('groupId').equals('').toArray())
+        .filter(p => !batch.has(p.id) && !p.aside && (batchHashes.has(p.dHash) || p.capturedAt === undefined || (p.capturedAt >= lo && p.capturedAt <= hi)))
+        .map(p => p.id);
+      expect((await ungroupedCandidates(batch, batchHashes, lo, hi))!.map(p => p.id)).toEqual(old);
+    }
+    expect(await ungroupedCandidates(batch, batchHashes, -Infinity, Infinity)).toBeNull();
   });
 });
