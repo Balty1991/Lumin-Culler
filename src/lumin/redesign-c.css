@@ -1207,3 +1207,51 @@ html[data-sysfont-large] .rc .lx-sort .rc-shade .lx-why, html[data-text-scale] .
 /* Cipurile din detaliile pozei, lizibile pe tema luminoasă (K4-14). */
 :root[data-theme="light"] .rc .lx-chip.good { color: var(--pick-text, #0a7a3d); }
 :root[data-theme="light"] .rc .lx-chip.info { color: var(--text-dim); }
+
+/* ── Valul 12 · Textele care ies din butoane (Muse, L4) ───────────────────────
+   Rădăcina (L4-6/L4-13): butonul crește odată cu textul, în loc ca textul să iasă din el.
+   La font normal și etichete pe un rând arată identic (min-height = înălțimea de dinainte). */
+.rc .lx-btn { height: auto; min-height: 50px; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; }
+.rc .lx-btn.small { min-height: 44px; }
+
+/* Clasa comună pentru rândurile de acțiuni (L4-13). REGULĂ: orice rând nou de acțiuni folosește
+   .lx-actions; etichetele se verifică la 360 px cu cel mai lung text EN și cu un nume lung
+   („Alexandra-Maria Constantinescu”) acolo unde numele intră în buton. */
+.rc .lx-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rc .lx-actions > * { min-width: 0; white-space: normal; text-align: center; justify-content: center; }
+.rc .lx-actions > .primary, .rc .lx-actions > :only-child, .rc .lx-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Barele de corectare și de selecție din „Deoparte” (L4-1, L4-2): pe mai multe rânduri. */
+.lx .lx-pickbar { flex-wrap: wrap; height: auto; row-gap: 8px; }
+.lx .lx-pickbar > span { flex: 1 1 100%; }
+.lx .lx-pickbar > .lx-btn { flex: 1 1 40%; min-width: 0; white-space: normal; height: auto; min-height: 44px; padding: 6px 10px; line-height: 1.2; }
+.lx .lx-pickbar.lx-aside-bar > .lx-icon-btn { flex: 0 0 44px; }
+
+/* Segmentele de stare din Filtre (L4-3): 2×2 pe telefon, numele întregi. */
+@media (max-width: 480px) {
+  .rc .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 2px; }
+  .rc .lx-wall-seg button { flex-direction: row; gap: 4px; min-height: 44px; padding: 0 6px; }
+  .rc .lx-wall-seg button span { overflow: visible; text-overflow: clip; white-space: normal; }
+}
+
+/* Ideile din flux (L4-4): niciun buton mai lat decât bula. */
+.rc .lx-feed-actions .lx-btn { max-width: 100%; white-space: normal; }
+
+/* Poveste, film, „Cu cine seamănă” (L4-5): etichete întregi, pe două coloane. */
+.rc .lx-enhance .lx-decide-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rc .lx-enhance .lx-decide-actions > .lx-btn { white-space: normal; overflow: visible; text-overflow: clip; height: auto; min-height: 48px; min-width: 0; }
+.rc .lx-enhance .lx-decide-actions > .lx-btn.primary, .rc .lx-enhance .lx-decide-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.rc .lx-enhance .lx-decide-actions > .lx-share-ba { min-width: 52px; }
+
+/* Cardul curățeniei săptămânii (L4-7): butonul trece pe două rânduri, nu își varsă textul. */
+.rc .lx-card.lx-weekly > .lx-decide-actions .lx-btn, .rc .lx-card.lx-trashed > .lx-decide-actions .lx-btn { white-space: normal; }
+
+/* Antetul paginii persoanei la text mărit (L4-10): butonul trece sub titlu. */
+html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
+
+/* Creatorul de colaje (L4-11): segmentele de fundal de 44 px, textul înăuntru. */
+.rc .lx-cc-row .lx-seg button { height: auto; min-height: 44px; line-height: 1.2; white-space: normal; }
+
+/* Dialogul de confirmare (L4-12): confirmarea trece pe rândul următor, întreagă. */
+.lx .confirm-dialog-actions { flex-wrap: wrap; }
+.lx .confirm-dialog-actions button { flex: 1 1 auto; min-width: 0; white-space: normal; height: auto; }

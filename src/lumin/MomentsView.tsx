@@ -122,7 +122,7 @@ function BestOf({ album, title }: { album: MomentAlbum<PhotoView>; title: string
           </button>
         ))}
       </div>
-      <div className="lx-decide-actions">
+      <div className="lx-decide-actions lx-album-actions">
         <button className="lx-btn ghost" onClick={() => void exportSelection('apps', picks.map(p => p.id))}>↗ {tr('lx.wall.share')}</button>
         <CollageButton className="lx-btn ghost" photos={picks} title={title} subtitle={tr('lx.best.title', { count: picks.length })} />
         <button className="lx-btn primary" onClick={() => void keepAll()}>{tr('lx.best.keep')}</button>

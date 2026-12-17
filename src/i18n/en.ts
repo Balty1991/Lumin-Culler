@@ -2991,7 +2991,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.feed.monthsLeft": "{count} months left; we’ll do one a day.",
   "lx.feed.monthGo": "Start",
   "lx.feed.series": "I found {sets} groups of look-alike photos ({count} extra). Keep the best of each and move the rest to the bin?",
-  "lx.feed.seriesGo": "Yes, keep the best and move the rest to the bin",
+  "lx.feed.seriesGo": "Yes, keep the best one",
   "lx.feed.frees": "Frees {size}. You can put them back from Clean-up → Recently deleted.",
   "lx.feed.event": "I made the album “{title}” from {count} photos. Want to see it or make a film?",
   "lx.feed.eventGo": "Open album",

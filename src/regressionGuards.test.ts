@@ -14,6 +14,12 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('reparații care trebuie să rămână legate', () => {
+  it('butoanele cresc cu textul și există clasa comună de rânduri de acțiuni (Muse val 12, L4-13)', () => {
+    const css = src('./lumin/redesign-c.css');
+    expect(css).toMatch(/\.rc \.lx-btn \{ height: auto; min-height: 50px;/);
+    expect(css).toContain('.rc .lx-actions {');
+    expect(css).toContain('.lx .lx-pickbar { flex-wrap: wrap;');
+  });
   it('„Acceptă tot” nu se vinde ca Pro pentru câteva poze (raportat de Alin)', () => {
     const today = src('./lumin/TodayScreen.tsx');
     expect(today).toMatch(/const ACCEPT_ALL_MIN = 5;/);
