@@ -1569,6 +1569,18 @@ async function cleanupOrphanedOriginal(id: string, collectionsAfter: CollectionR
 /** Cât așteptăm deschiderea bazei la pornire înainte să spunem că s-a blocat. */
 const BOOT_OPEN_TIMEOUT_MS = 15_000;
 
+/** Câte schimbări de „momente” se aplică odată, înainte de a ceda firul (Muse val 12, E-3). */
+const MOMENT_SLICE = 150;
+function slices<T>(list: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+/** Cedează firul principal: atingerile și randarea trec înaintea feliei următoare. */
+function yieldToUi(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
 function quotaNotice(locale: Locale): string {
   return t(locale, 'store.quotaNotice');
 }
@@ -4785,18 +4797,28 @@ export const useStore = create<AppState>((set, get) => ({
       if (view && autopilotKeeps(view) === 'family') { changes.delete(id); protectedFamily += 1; }
     }
     if (protectedFamily > 0) set({ notice: t(get().locale, 'store.delete.protectedPeople', { count: protectedFamily }) });
+    // Aplicarea pe felii, cu cedare între ele: la 30.000 de poze era o singură sarcină de ~11 s
+    // care îngheța ecranul dacă omul atingea exact atunci (Muse val 12, E-3). Rezultatul e același.
     if (asides.size) {
-      await Promise.all([...asides].map(([id, aside]) => db.photos.update(id, { aside, status: 'review', aiDecided: true })));
-      set(state => ({ photos: state.photos.map(p => (asides.has(p.id) ? { ...p, aside: asides.get(p.id), status: 'review' as const, aiDecided: true } : p)) }));
+      for (const slice of slices([...asides], MOMENT_SLICE)) {
+        await Promise.all(slice.map(([id, aside]) => db.photos.update(id, { aside, status: 'review', aiDecided: true })));
+        const done = new Map(slice);
+        set(state => ({ photos: state.photos.map(p => (done.has(p.id) ? { ...p, aside: done.get(p.id), status: 'review' as const, aiDecided: true } : p)) }));
+        await yieldToUi();
+      }
     }
     if (!changes.size) return asides.size;
-    await Promise.all([...changes].map(async ([id, status]) => {
-      await db.photos.update(id, { status, aiDecided: true });
-      await syncOriginal(id, status);
-    }));
-    set(state => ({
-      photos: state.photos.map(p => { const status = changes.get(p.id); return status ? { ...p, status, aiDecided: true } : p; })
-    }));
+    for (const slice of slices([...changes], MOMENT_SLICE)) {
+      await Promise.all(slice.map(async ([id, status]) => {
+        await db.photos.update(id, { status, aiDecided: true });
+        await syncOriginal(id, status);
+      }));
+      const done = new Map(slice);
+      set(state => ({
+        photos: state.photos.map(p => { const status = done.get(p.id); return status ? { ...p, status, aiDecided: true } : p; })
+      }));
+      await yieldToUi();
+    }
     return changes.size + asides.size;
   },
 

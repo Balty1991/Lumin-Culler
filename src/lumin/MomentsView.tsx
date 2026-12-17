@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PhotoRange, useLxPhotos, usePacedPhotos } from './useLxPhotos';
 import { useArchive } from './archive';
 import { cachedWrite, cloudEnabled, cloudWrite } from './cloud';
@@ -48,6 +48,18 @@ export function MomentsView() {
   );
   // Vacanțele cu numele locului din poze („Vacanță · Grecia · 12–18 aug.”).
   const events = useTripPlaces(rawEvents, photos, locale);
+  const [shownAlbums, setShownAlbums] = useState(ALBUM_PAGE);
+  const albumSentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = albumSentinel.current;
+    if (!el || shownAlbums >= albums.length) return;
+    if (typeof IntersectionObserver === 'undefined') { setShownAlbums(albums.length); return; }
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) setShownAlbums(n => Math.min(albums.length, n + ALBUM_PAGE));
+    }, { rootMargin: '800px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shownAlbums, albums.length, open]);
   const album = open ? (events.find(a => a.id === open) ?? albums.find(a => a.id === open)) : undefined;
 
   if (album) return <AlbumView album={album} onBack={() => setOpen(null)} />;
@@ -70,7 +82,7 @@ export function MomentsView() {
       </section>
     )}
     <div className="lx-albums">
-      {albums.map((a, i) => (
+      {albums.slice(0, shownAlbums).map((a, i) => (
         <button key={a.id} className="lx-album" style={{ animationDelay: `${Math.min(i, 10) * 50}ms` }} onClick={() => setOpen(a.id)}>
           <Thumb id={a.cover.id} lqip={a.cover.lqip} edits={a.cover.edits} className="lx-album-cover" />
           <span className="lx-album-shade" />
@@ -81,9 +93,13 @@ export function MomentsView() {
         </button>
       ))}
     </div>
+    {shownAlbums < albums.length && <div ref={albumSentinel} className="lx-grid-sentinel" aria-hidden="true" style={{ height: 1 }} />}
     </>
   );
 }
+
+/** Câte albume se montează odată: la 30.000 de poze erau ~700 de coperți deodată (Muse val 12, E-1). */
+const ALBUM_PAGE = 40;
 
 const EVENT_ICON = { christmas: '🎄', newyear: '🎆', easter: '🐣', birthday: '🎂', party: '🎉', trip: '🧳' } as const;
 
