@@ -121,6 +121,7 @@ export function asideOf(s: {
   faceCount?: number;
   paperScore?: number;
   textCoverage?: number;
+  sceneTags?: readonly string[];
 }): PhotoAside | undefined {
   const faces = s.faceCount ?? 0;
   const category = classifyPhoto({
@@ -141,9 +142,20 @@ export function asideOf(s: {
   }
   if (faces > 0) return undefined;
   if ((s.paperScore ?? 0) >= PAPER_DOCUMENT_MIN) return 'document';
-  if ((s.textCoverage ?? 0) >= TEXT_DOCUMENT_MIN) return 'document';
+  if ((s.textCoverage ?? 0) >= TEXT_DOCUMENT_MIN) {
+    // Text mult nu face singur un act (Muse val 15, P1-1): memele, un ecran de laptop fotografiat
+    // sau o captură de joc ajungeau la „Acte”, iar explicația spunea „e un document”. Cu suprafața de
+    // hârtie MĂSURATĂ și mică, trebuie o etichetă de hârtie; fără măsurătoare, regula de dinainte.
+    if (s.paperScore === undefined || (s.sceneTags ?? []).some(t => PAPER_TAG.test(t))) return 'document';
+    const w = s.width ?? 0, h = s.height ?? 0;
+    const ratio = w && h ? Math.max(w, h) / Math.min(w, h) : 0;
+    if (ratio >= 1.7 && ratio <= 2.4) return 'screenshot';
+    return undefined;
+  }
   return undefined;
 }
+
+const PAPER_TAG = /^(paper|document|receipt|invoice|book|menu|letter|newspaper|ticket)$/i;
 
 /**
  * Decizia urmează scorul afișat: peste pragul de păstrare e păstrată, sub

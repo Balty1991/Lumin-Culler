@@ -950,7 +950,8 @@ async function processOne(file: File, genre?: string, project?: string, handle?:
           height: h,
           faceCount: analysis.faceCount,
           paperScore: prepared.paperScore,
-          textCoverage: analysis.textCoverage
+          textCoverage: analysis.textCoverage,
+          sceneTags: analysis.sceneTags
         });
         return aside ? { status: 'review' as const, aside } : undefined;
       })()
@@ -1381,7 +1382,7 @@ export async function importFiles(
       // „Nu păstrez” (și deci la ștergere). Analiza completă poate și descoperi un document.
       const aside = current.aside ?? asideOf({
         fileName: current.fileName, width: current.width, height: current.height,
-        faceCount: analysis.faceCount, paperScore: ready.paperScore, textCoverage: analysis.textCoverage
+        faceCount: analysis.faceCount, paperScore: ready.paperScore, textCoverage: analysis.textCoverage, sceneTags: analysis.sceneTags
       });
       const next = current.aiDecided === false ? current.status
         : aside ? 'review'

@@ -97,7 +97,9 @@ export function contentNotesOf(a: NoteInput): ContentNote[] {
   const area = main.box[2] * main.box[3];
   const contact = faces.map(f => f.eyeContact).filter((x): x is number => typeof x === 'number');
   // „Nu privește spre aparat” e deja spus de „privește în jos”: nu de două ori.
-  if (!down && contact.length && Math.max(...contact) < 0.35) out.push('lookingAway');
+  // Nici la un bebeluș sau la cineva care doarme (Muse val 15, P1-5): acolo e definiția somnului, nu un cusur.
+  const sleepingNow = main.isBlinking === true || (eyesLow && !laughing) || (a.sceneTags ?? []).some(t => BABY_TAG.test(t));
+  if (!down && !sleepingNow && contact.length && Math.max(...contact) < 0.35) out.push('lookingAway');
   if (area < SMALL_FACE_AREA) out.push('smallSubject');
   // Tăiat de margine: fața însăși atinge marginea din stânga, dreapta sau de jos; ori, la un om
   // întreg în cadru (față mică), mâinile sau picioarele sunt tăiate. La un portret de aproape

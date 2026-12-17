@@ -1877,7 +1877,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.reason.sharp": "sharp",
   "lx.reason.smile": "smile",
   "lx.reason.moment": "a moment",
-  "lx.reason.moment.why": "it’s a lovely moment (a celebration, play or laughter)",
+  "lx.reason.moment.why": "it's a lovely moment, with people enjoying themselves",
   "lx.reason.aside.document": "document",
   "lx.reason.aside.screenshot": "screenshot",
   "lx.brain.title": "Your AI",

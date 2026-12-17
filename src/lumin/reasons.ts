@@ -47,7 +47,10 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   if (p.faceCount > 0 && p.bestSmile >= 0.6) out.push({ key: 'lx.reason.smile', tone: 'good' });
   if (p.faceCount > 1 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesAll', tone: 'good' });
   else if (p.faceCount > 0 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesOpen', tone: 'good' });
-  if (sharp >= 70) out.push({ key: 'lx.reason.sharp', tone: 'good' });
+  // „Clară” lângă „prea întunecată” (Muse val 15, P1-3): în poza întunecată, lauda vine din claritatea brută,
+  // nu din curba de peisaj — întunericul e chiar motivul pentru care nu se vede.
+  const dark = p.exposure < 28 && !lowKeyWithLights(p);
+  if ((dark ? p.sharpness : sharp) >= 70) out.push({ key: 'lx.reason.sharp', tone: 'good' });
   if (p.goldenHourDetected && nearSunriseOrSunset(p.capturedAt)) out.push({ key: 'lx.reason.goldenHour', tone: 'good' });
   if (p.groupId) out.push({ key: 'lx.reason.series', tone: 'info' });
   return out.slice(0, 3);

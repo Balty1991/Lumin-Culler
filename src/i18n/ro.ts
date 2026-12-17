@@ -1963,7 +1963,7 @@ export const ro = {
   "lx.reason.sharp": "clară",
   "lx.reason.smile": "zâmbet",
   "lx.reason.moment": "un moment",
-  "lx.reason.moment.why": "e un moment frumos (sărbătoare, joacă sau râs)",
+  "lx.reason.moment.why": "e un moment frumos, cu oameni care se bucură",
   "lx.reason.aside.document": "document",
   "lx.reason.aside.screenshot": "captură de ecran",
   "lx.brain.title": "AI-ul tău",
