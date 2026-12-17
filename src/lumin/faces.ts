@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { PaneActive } from './useLxPhotos';
-import { db, type KnownPerson } from '../core/db';
+import { db, type AnalysisRecord, type KnownPerson } from '../core/db';
 import type { FaceCluster } from '../core/faceClustering';
 import { MODEL as SFACE, SAME_PERSON, type FaceRef } from './faceIdentity';
 import { clusterFacesAsync } from '../core/faceClusterPool';
@@ -67,11 +67,29 @@ type PeopleFaces = { people: PersonFace[]; unknown: FaceCluster[]; loose: LooseF
  * citeau fiecare toată tabela de analize și grupau fețele pe firul principal, la fiecare
  * placeFaces din timpul citirii (auditul de performanță).
  */
+/**
+ * Doar pozele cu fețe, citite în pagini cu cedare către UI (Muse val 15, partea 0): citirea
+ * integrală a celor 30.000 de analize (cu amprente) de pe Azi bloca interfața ~13 s la CPU ×4.
+ */
+const FACE_PAGE = 800;
+async function readFaceAnalyses(): Promise<{ photoId: string; faces: NonNullable<AnalysisRecord['faces']> }[]> {
+  const out: { photoId: string; faces: NonNullable<AnalysisRecord['faces']> }[] = [];
+  let last: string | null = null;
+  for (;;) {
+    const page: AnalysisRecord[] = await (last === null ? db.analyses.orderBy(':id') : db.analyses.where(':id').above(last)).limit(FACE_PAGE).toArray();
+    for (const a of page) if (a.faces?.length) out.push({ photoId: a.photoId, faces: a.faces });
+    if (page.length < FACE_PAGE) break;
+    last = page[page.length - 1].photoId;
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+  }
+  return out;
+}
+
 let shared: { key: string; persons: readonly KnownPerson[]; promise: Promise<PeopleFaces> } | null = null;
 function computePeopleFaces(persons: readonly KnownPerson[], refresh: number): Promise<PeopleFaces> {
   const key = `${refresh}`;
   if (shared && shared.key === key && shared.persons === persons) return shared.promise;
-  const promise = db.analyses.toArray().then(async analyses => {
+  const promise = readFaceAnalyses().then(async analyses => {
       const people: PersonFace[] = [];
     for (const person of persons) {
       const photoIds: string[] = [];
