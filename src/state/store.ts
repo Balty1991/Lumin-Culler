@@ -1583,6 +1583,25 @@ function yieldToUi(): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, 0));
 }
 
+/**
+ * „De văzut” pe multe poze deodată (softenAutoRejects/Keeps): o tranzacție pe felie, nu trei pe
+ * poză. Cu 2.500 de refuzuri ale AI-ului la un profil neantrenat, scrierile una câte una
+ * (update + syncOriginal) țineau interfața blocată zeci de secunde (măsurat la CPU ×4, val 14).
+ * Echivalent cu syncOriginal(id, 'review'): originalul și legătura spre fișier pleacă, doar dacă
+ * poza nu e într-un dosar al omului.
+ */
+async function markReviewInBulk(ids: string[], collections: readonly { memberIds: string[] }[]): Promise<void> {
+  const kept = new Set(collections.flatMap(c => c.memberIds));
+  for (const part of slices(ids, 500)) {
+    const free = part.filter(id => !kept.has(id));
+    await db.transaction('rw', db.photos, db.originals, db.fileHandles, async () => {
+      await db.photos.where(':id').anyOf(part).modify({ status: 'review', aiDecided: true });
+      if (free.length) { await db.originals.bulkDelete(free); await db.fileHandles.bulkDelete(free); }
+    });
+    if (ids.length > 500) await yieldToUi();
+  }
+}
+
 function quotaNotice(locale: Locale): string {
   return t(locale, 'store.quotaNotice');
 }
@@ -4252,10 +4271,7 @@ export const useStore = create<AppState>((set, get) => ({
       if (maybe.length > MOMENT_SLICE * 4) await yieldToUi();
     }
     if (!soft.length) return 0;
-    for (const part of slices(soft, MOMENT_SLICE)) {
-      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'review', aiDecided: true }); await syncOriginal(id, 'review'); }));
-      if (soft.length > MOMENT_SLICE) await yieldToUi();
-    }
+    await markReviewInBulk(soft, get().collections);
     const set_ = new Set(soft);
     set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'review' } : p)) }));
     return soft.length;
@@ -4344,10 +4360,7 @@ export const useStore = create<AppState>((set, get) => ({
       if (maybe.length > MOMENT_SLICE * 4) await yieldToUi();
     }
     if (!soft.length) return 0;
-    for (const part of slices(soft, MOMENT_SLICE)) {
-      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'review', aiDecided: true }); await syncOriginal(id, 'review'); }));
-      if (soft.length > MOMENT_SLICE) await yieldToUi();
-    }
+    await markReviewInBulk(soft, get().collections);
     const set_ = new Set(soft);
     set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'review' } : p)) }));
     return soft.length;
@@ -4371,28 +4384,39 @@ export const useStore = create<AppState>((set, get) => ({
     // biblioteca de 500+ poze facea sute de dute-vino DB secvential, blocand UI-ul cateva
     // secunde bune, exact clasa de bug deja reparata pentru applyBulkStatusChanges.
     const items: RedecideItem[] = [];
-    await Promise.all(photos.map(async p => {
-      const [analysis, photoRecord] = await Promise.all([db.analyses.get(p.id), db.photos.get(p.id)]);
-      if (!analysis || !photoRecord) return;
-      const prediction = await contextEngine.predict(analysis, photoRecord.genre);
-      await db.analyses.update(p.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, aiPersonalDelta: prediction.personalDelta });
-      // Ce a decis omul rămâne decizia lui: reclasificarea schimbă doar propunerile AI-ului.
-      items.push({ record: photoRecord, analysis, score: prediction.score, locked: lockedFromAutoDecision(photoRecord) });
-      updates.set(p.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, status: photoRecord.status });
-    }));
+    // Pe felii de 200, cu citiri și scrieri grupate (val 14, măsurat la 30.000 de poze și CPU ×4):
+    // câte trei tranzacții pe poză, toate deodată, țineau interfața blocată ~17–20 s.
+    for (const part of slices(photos.map(p => p.id), 200)) {
+      const [analyses, records] = await Promise.all([db.analyses.bulkGet(part), db.photos.bulkGet(part)]);
+      const scored: AnalysisRecord[] = [];
+      for (let i = 0; i < part.length; i++) {
+        const analysis = analyses[i], photoRecord = records[i];
+        if (!analysis || !photoRecord) continue;
+        const prediction = await contextEngine.predict(analysis, photoRecord.genre);
+        scored.push({ ...analysis, aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, aiPersonalDelta: prediction.personalDelta });
+        // Ce a decis omul rămâne decizia lui: reclasificarea schimbă doar propunerile AI-ului.
+        items.push({ record: photoRecord, analysis, score: prediction.score, locked: lockedFromAutoDecision(photoRecord) });
+        updates.set(photoRecord.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, status: photoRecord.status });
+      }
+      if (scored.length) await db.analyses.bulkPut(scored);
+      await yieldToUi();
+    }
     // Aceleasi reguli ca la import, cu tot cu seriile si „Deoparte” — vezi core/redecide.ts.
     const statusChanges = redecideLibrary(items, thresholds);
     const previous = new Map(items.map(it => [it.record.id, it.record]));
-    await Promise.all([...statusChanges].map(async ([id, newStatus]) => {
-      const before = previous.get(id)!;
-      changes.push({ photoId: id, previousStatus: before.status, previousAiDecided: before.aiDecided });
-      // Re-scorarea e tot motorul — vezi core/aiDecision.ts.
-      await db.photos.update(id, { status: newStatus, aiDecided: true });
-      const res = await syncOriginal(id, newStatus);
-      if (res.quotaError) quotaError = true;
-      const u = updates.get(id);
-      if (u) u.status = newStatus;
-    }));
+    for (const part of slices([...statusChanges], MOMENT_SLICE)) {
+      await Promise.all(part.map(async ([id, newStatus]) => {
+        const before = previous.get(id)!;
+        changes.push({ photoId: id, previousStatus: before.status, previousAiDecided: before.aiDecided });
+        // Re-scorarea e tot motorul — vezi core/aiDecision.ts.
+        await db.photos.update(id, { status: newStatus, aiDecided: true });
+        const res = await syncOriginal(id, newStatus);
+        if (res.quotaError) quotaError = true;
+        const u = updates.get(id);
+        if (u) u.status = newStatus;
+      }));
+      if (statusChanges.size > MOMENT_SLICE) await yieldToUi();
+    }
 
     set(state => ({
       photos: state.photos.map(p => {
