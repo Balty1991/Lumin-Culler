@@ -326,6 +326,76 @@ if (txt.includes(`ANR in ${PKG}`)) { console.log('::error::Aplicația a îngheț
 console.log(`── Erori din pagină în promo (${errors.length}) ──`);
 for (const e of [...new Set(errors)].slice(0, 20)) console.log(e);
 console.log(`Promo gata: limba=${lang}, decizii=${decided}/${decisions.length}, promo-1.mp4=${size1} octeți, promo-2.mp4=${size2} octeți`);
+// ── 6. Părțile video pe ramura ci-promo-video ───────────────────────────────
+// Artefactele rulării nu pot fi descărcate prin conector, dar fișierele de pe
+// ramuri da (așa se citesc și capturile ci-ecrane). Tăiem fiecare mp4 în bucăți
+// de cel mult 750 KB și le punem, cu un manifest, într-un director temporar
+// (NU în smoke-out, ca artefactele să rămână neschimbate), apoi le împingem
+// proaspăt (force) pe o ramură separată, ca materialul să poată fi reasamblat
+// în afara CI-ului. Publicarea NU are voie să schimbe verdictul sau ieșirea
+// turului: orice eșec se consemnează într-o linie și se merge mai departe.
+await (async () => {
+  const run = (cmd, args, cwd) => new Promise(res => {
+    const p = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    p.stdout.on('data', d => { out += d; });
+    p.stderr.on('data', () => {});
+    p.on('close', code => res({ code: code ?? -1, out }));
+    p.on('error', () => res({ code: -1, out }));
+  });
+  try {
+    const stage = `/tmp/promo-video-parts-${process.pid}`;
+    await run('rm', ['-rf', stage]);
+    mkdirSync(stage, { recursive: true });
+    const files = [];
+    let totalParts = 0;
+    for (const name of ['promo-1.mp4', 'promo-2.mp4']) {
+      let size = 0;
+      try { size = statSync(`${OUT}/${name}`).size; } catch { /* lipsă: se sare */ }
+      if (!size) continue;
+      const sp = await run('split', ['-b', '750k', '-d', '-a', '3', `${OUT}/${name}`, `${stage}/${name}.part-`]);
+      if (sp.code !== 0) throw new Error(`taierea lui ${name} a esuat`);
+      const parts = [];
+      for (let i = 0; ; i++) {
+        const part = `${name}.part-${String(i).padStart(3, '0')}`;
+        try { statSync(`${stage}/${part}`); } catch { break; }
+        parts.push(part);
+      }
+      if (!parts.length) throw new Error(`taierea lui ${name} nu a produs parti`);
+      files.push({ name, size, parts });
+      totalParts += parts.length;
+    }
+    if (!files.length) throw new Error('niciun fisier video de publicat');
+    writeFileSync(`${stage}/manifest.json`, JSON.stringify({ files }, null, 2));
+    // Autentificarea push-ului: antetul lăsat de checkout în configurația git a
+    // spațiului de lucru (nu se tipărește niciodată), cu rezerva adresei origin.
+    const repoRoot = process.cwd();
+    for (const [label, args] of [
+      ['init', ['init', '-q', '-b', 'ci-promo-video']],
+      ['config nume', ['config', 'user.name', 'github-actions[bot]']],
+      ['config email', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']],
+      ['add', ['add', '.']],
+      ['commit', ['commit', '-qm', 'Parti video promo (tur filmat)']],
+    ]) {
+      const r = await run('git', args, stage);
+      if (r.code !== 0) throw new Error(`git ${label} a esuat (cod ${r.code})`);
+    }
+    const hdr = await run('git', ['config', '--get', 'http.https://github.com/.extraheader'], repoRoot);
+    const header = hdr.code === 0 ? hdr.out.trim() : '';
+    let pushed;
+    if (header) {
+      pushed = await run('git', ['-c', `http.extraheader=${header}`, 'push', '--force', 'https://github.com/Balty1991/Lumin-Culler.git', 'ci-promo-video'], stage);
+    } else {
+      const origin = (await run('git', ['config', '--get', 'remote.origin.url'], repoRoot)).out.trim();
+      if (!origin) throw new Error('lipseste adresa origin si antetul de autentificare');
+      pushed = await run('git', ['push', '--force', origin, 'ci-promo-video'], stage);
+    }
+    if (pushed.code !== 0) throw new Error(`git push a esuat (cod ${pushed.code})`);
+    say(`parti video publicate pe ci-promo-video: ${totalParts} fisiere`);
+  } catch (e) {
+    say(`partile video NU au putut fi publicate: ${String(e.message || e).split('\n')[0].slice(0, 120)}`);
+  }
+})();
 live.kill();
 await device.close().catch(() => {});
 process.exit(fail ? 1 : 0);
