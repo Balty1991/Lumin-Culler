@@ -121,8 +121,20 @@
     native <methods>;
 }
 
-# Facturarea Google Play: raspunsurile vin deserializate prin reflexie.
--keep class com.android.billingclient.** { *; }
+# Facturarea Google Play — R8 pasul 3 (18 dec. 2026): regula larga
+# `-keep class com.android.billingclient.** { *; }` a fost SCOASA. Motivul ei
+# istoric era ca raspunsurile vin deserializate prin reflexie, dar fisierul
+# nu consemneaza nicio rupere reala de facturare la strangere: scoaterea de
+# proba a celor trei reguli largi (ML Kit, billing, cordova) a fost pusa
+# inapoi din precautie, neverificata pe telefon, cu riscul numit pe caile
+# ML Kit — nu pe plati. Biblioteca isi trimite singura regulile de consumator
+# in AAR (-keepnames pe cele doua ProxyBillingActivity, vezi nota din
+# sectiunea „DE FACUT MAI TARZIU” de mai jos), iar in afara regulii largi nu
+# exista in fisierul asta nicio alta regula tintita de billing.
+# ASTA E CALEA BANILOR: dovada finala nu e CI, ci testul de plata al lui Alin
+# pe un build minificat, inainte de orice AAB. Daca o cale de plata cade doar
+# in release, urma de stiva arata clasa exacta, iar reparatia e un -keep
+# TINTIT pe ea — NU regula larga inapoi.
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DE FACUT MAI TARZIU, NU INAINTE DE O LANSARE.
