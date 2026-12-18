@@ -1668,10 +1668,17 @@ export async function importFiles(
   // persoanele și amprentele ei. Înainte, în aplicație gruparea rula pe analiza ușoară (fără
   // nicio față) și doi oameni diferiți în aceeași scenă ieșeau „dubluri” — unul la „Nu păstrez”;
   // doar testele așteptau. Deciziile rapide sunt deja pe ecran cât se așteaptă.
+  // EXCEPȚIA primei priviri (A1): acolo upgrade-urile NU se așteaptă aici — pachetul
+  // se închide cu o grupare PROVIZORIE (doar apartenență, fără verdicte), iar
+  // gruparea completă se reface în fundal, când coada de upgrade-uri se golește
+  // (vezi finishFirstLook, la coada funcției). Plasa regresiei de mai sus rămâne:
+  // niciun verdict de serie nu se aplică înainte de analiza completă.
   onProgress({ done, total: images.length, fileName: '', phase: 'grupare' });
-  inUpgradeWait = true;
-  await Promise.all(upgrades);
-  inUpgradeWait = false;
+  if (!firstLook) {
+    inUpgradeWait = true;
+    await Promise.all(upgrades);
+    inUpgradeWait = false;
+  }
   // Ochii și animalele (după primul rezultat) continuă în fundal; în teste le așteptăm.
   const background = Promise.all(postJobs);
   if (import.meta.env.MODE === 'test') await background;
@@ -1693,8 +1700,19 @@ export async function importFiles(
   // Gruparea e masurata ca UN SINGUR bloc, nu per poza: costul ei e O(n^2) in
   // marimea bibliotecii, deci "cat a durat pe tot lotul" e singura cifra care
   // spune ceva. Vezi core/stageTiming.ts.
-  const groupingStart = performance.now();
   const groups = new Map<string, string>();
+  /** Membrii grupării provizorii (prima privire, A1): la gruparea finală, cei care
+      nu mai ies în nicio serie își primesc groupId-ul gol înapoi. */
+  let provisionalMemberIds = new Set<string>();
+  /** Candidații din bibliotecă se încarcă o singură dată; gruparea finală (A1) îi refolosește. */
+  let existingHashesCache: HashInput[] | null = null;
+  /**
+   * O trecere de grupare. `provisional` (doar la prima privire, A1): scrie doar
+   * apartenența (groupId), FĂRĂ verdictul seriei — nicio demovare, nicio
+   * ștergere de copii, niciun jurnal. Gruparea finală aplică totul, ca înainte.
+   */
+  const runGrouping = async (provisional: boolean): Promise<void> => {
+  const groupingStart = performance.now();
 
   // Procesare incrementala (plan 2.3.3): comparam si cu poze NEGRUPATE dintr-un
   // import ANTERIOR (acelasi eveniment, importat in doua sesiuni separate) — fara
@@ -1716,16 +1734,22 @@ export async function importFiles(
   const batchHashes = new Set(hashes.map(h => h.hash));
   // În sesiunea de citire: aceeași mulțime prin indexuri, nu toată biblioteca negrupată per pachet
   // (Muse val 16, D, pasul 4; core/librarySession.ts).
-  const existingUngrouped = await ungroupedCandidates(currentBatchIds, batchHashes, lo, hi)
-    ?? (await db.photos.where('groupId').equals('').toArray())
-      .filter(p => !currentBatchIds.has(p.id) && !p.aside
-        && (batchHashes.has(p.dHash) || p.capturedAt === undefined || (p.capturedAt >= lo && p.capturedAt <= hi)));
-  let existingHashes: HashInput[] = [];
-  if (existingUngrouped.length) {
-    const analyses = await db.analyses.bulkGet(existingUngrouped.map(p => p.id));
-    existingHashes = existingUngrouped
-      .map((p, i) => { const a = analyses[i]; return a ? toHashInput(p.id, p.dHash, a, p.capturedAt) : null; })
-      .filter((h): h is HashInput => h !== null);
+  let existingHashes: HashInput[];
+  if (existingHashesCache) {
+    existingHashes = existingHashesCache;
+  } else {
+    const existingUngrouped = await ungroupedCandidates(currentBatchIds, batchHashes, lo, hi)
+      ?? (await db.photos.where('groupId').equals('').toArray())
+        .filter(p => !currentBatchIds.has(p.id) && !p.aside
+          && (batchHashes.has(p.dHash) || p.capturedAt === undefined || (p.capturedAt >= lo && p.capturedAt <= hi)));
+    existingHashes = [];
+    if (existingUngrouped.length) {
+      const analyses = await db.analyses.bulkGet(existingUngrouped.map(p => p.id));
+      existingHashes = existingUngrouped
+        .map((p, i) => { const a = analyses[i]; return a ? toHashInput(p.id, p.dHash, a, p.capturedAt) : null; })
+        .filter((h): h is HashInput => h !== null);
+    }
+    existingHashesCache = existingHashes;
   }
 
   // Alegerea celui mai bun cadru din serie tine cont si de ce a invatat motorul
@@ -1737,7 +1761,7 @@ export async function importFiles(
   // De ce n-au ajuns unele poze in aceeasi serie — vezi core/groupingDiagnostics.ts.
   // Se scrie dupa fiecare import, fiindca intrebarea e mereu despre importul
   // care tocmai s-a terminat.
-  if (motive) writeGroupingMotive(motive);
+  if (motive && !provisional) writeGroupingMotive(motive);
   // Bug real gasit de auditul QA (bug/low-medium): bucla de mai jos facea, per
   // membru de grup, un db.photos.get() (pentru membrii non-best) urmat de un
   // db.photos.update() — pentru un import de 1000 de poze cu multe burst-uri
@@ -1764,9 +1788,11 @@ export async function importFiles(
   const flawedById = new Map<string, boolean>();
   const guardById = new Map<string, { hash?: string; faceCount?: number; persons?: string[]; clipEmbedding?: number[] }>();
   for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); guardById.set(h.id, { hash: h.hash, faceCount: h.faceCount, persons: h.persons, clipEmbedding: h.clipEmbedding }); }
+  const memberIdSet = new Set<string>();
   for (const g of groupResults) {
     // Din fiecare serie rămâne doar poza cu scorul cel mai mare. Vezi core/seriesVerdict.ts.
-    const outcome = seriesVerdict(
+    // Provizoriu: verdictul NU se calculează — apartenența se scrie, statuturile nu se ating.
+    const outcome = provisional ? null : seriesVerdict(
       g.memberIds.flatMap(id => {
         const rec = recordById.get(id);
         return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided, flawed: flawedById.get(id), ...guardById.get(id) }] : [];
@@ -1775,6 +1801,7 @@ export async function importFiles(
       g.bestId
     );
     for (const memberId of g.memberIds) {
+      memberIdSet.add(memberId);
       groups.set(memberId, g.groupId);
       const rec = recordById.get(memberId);
       if (!rec) continue;
@@ -1796,6 +1823,22 @@ export async function importFiles(
       void recordAiActivity({ kind: 'series', photoId: g.bestId, count: g.memberIds.length, changed: outcome.changes.size, seriesUndo });
     }
   }
+  // Gruparea finală de după una provizorie (A1): cine nu mai e în nicio serie
+  // își primește groupId-ul gol înapoi — starea de dinainte de import, pentru
+  // pozele din bibliotecă; negrupat, pentru cele din lot. Statuturile lor n-au
+  // fost atinse de trecerea provizorie, deci nu e nimic altceva de refăcut.
+  if (!provisional && provisionalMemberIds.size) {
+    const restoredIds = [...provisionalMemberIds].filter(id => !memberIdSet.has(id));
+    if (restoredIds.length) {
+      const recs = await db.photos.bulkGet(restoredIds);
+      recs.forEach((rec, i) => {
+        if (!rec) return;
+        groups.delete(restoredIds[i]);
+        if (rec.groupId) updates.push({ ...rec, groupId: '' });
+      });
+    }
+  }
+  if (provisional) provisionalMemberIds = memberIdSet;
   const dbWrite = performance.now();
   if (updates.length) await db.photos.bulkPut(updates);
   dbMs += performance.now() - dbWrite;
@@ -1803,6 +1846,9 @@ export async function importFiles(
   if (demotedIds.length) {
     await Promise.all(demotedIds.map(id => Promise.all([db.originals.delete(id), db.fileHandles.delete(id)])));
   }
+  };
+  if (firstLook) await runGrouping(true);
+  else await runGrouping(false);
 
   // Fara acest avertisment, un import in care TOATE pozele esueaza la decodare
   // (fisier corupt, format neasteptat, poza cu 0 fete detectabile pe un device
@@ -1869,8 +1915,6 @@ export async function importFiles(
       await upgradeIndex(i);
     }
   })();
-  if (import.meta.env.MODE === 'test') await deferredAnalysis;
-  else void deferredAnalysis.catch(() => {});
   // Semnalele amânate la prima privire — postura (B3) și căutarea de fețe pe
   // bucăți (B2) — se completează aici, în fundal, cu o rulare completă a
   // acelorași poze: una câte una, după liniștea omului, fără să țină importul
@@ -1882,7 +1926,26 @@ export async function importFiles(
       await upgradeIndex(i);
     }
   })();
-  if (import.meta.env.MODE === 'test') await deferredDeep;
-  else void deferredDeep.catch(() => {});
+  if (firstLook) {
+    // Fundalul primei priviri (A1): întâi se golesc upgrade-urile și gruparea se
+    // reface COMPLET (verdicte, jurnal, curățarea originalelor), abia apoi
+    // trecerile amânate de mai sus — ordinea lor față de grupare rămâne cea
+    // clasică. În teste se așteaptă tot lanțul, deci rezultatul final observat
+    // e identic cu fluxul obișnuit; în producție importul s-a întors deja.
+    const finishFirstLook = (async () => {
+      await Promise.all(upgrades);
+      if (!cancelToken?.cancelled) await runGrouping(false);
+      await deferredAnalysis;
+      await deferredDeep;
+    })();
+    if (import.meta.env.MODE === 'test') await finishFirstLook;
+    else void finishFirstLook.catch(() => {});
+  } else if (import.meta.env.MODE === 'test') {
+    await deferredAnalysis;
+    await deferredDeep;
+  } else {
+    void deferredAnalysis.catch(() => {});
+    void deferredDeep.catch(() => {});
+  }
   return groups;
 }
