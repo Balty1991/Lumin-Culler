@@ -400,7 +400,13 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         const unsub = useStore.subscribe(s => {
           const p = s.progress;
           if (p && p.total > 0 && p.phase !== 'finalizat') {
-            const d = Math.min(missing.length, chunkStart + Math.round((p.done / p.total) * files.length));
+            // Munca lotului = verdictele ușoare + upgrade-urile așteptate: în faza de
+            // grupare, `done` stă pe loc cât analizele complete se termină una câte una,
+            // deci numărăm și upgrade-urile încheiate (A3) — altfel cifra părea înghețată
+            // minute întregi în interiorul unui pachet greu.
+            const workTotal = p.total + (p.upgradesTotal ?? 0);
+            const workDone = p.done + (p.upgradesDone ?? 0);
+            const d = Math.min(missing.length, chunkStart + Math.round((workTotal > 0 ? workDone / workTotal : 0) * files.length));
             alive();
             useLx.getState().setReader({ done: base + d, total: all });
             // Notificarea urmează cifra din aplicație (raportat: 985 în aplicație, 936 în notificare),

@@ -108,6 +108,15 @@ export interface ImportProgress {
    * per poză: pozele rulează în paralel.
    */
   scanPhases?: { stage1Ms: number; stage2Ms: number; prepMs?: number; dbMs?: number };
+  /**
+   * Sub-progresul fazei de grupare: câte analize complete (upgrade-uri) s-au
+   * încheiat din câte așteaptă lotul. Fără el, numărul „N din total" stătea
+   * nemișcat minute întregi cât pachetul își aștepta upgrade-urile, deși munca
+   * înainta poză cu poză (măsurarea primei priviri, A3). Raportat doar în
+   * timpul așteptării upgrade-urilor; `done` rămâne numărul verdictelor ușoare.
+   */
+  upgradesDone?: number;
+  upgradesTotal?: number;
 }
 
 /** Numai cifre si motivul deja agregat — fara nume de fisier, fara cai. */
@@ -1405,11 +1414,22 @@ export async function importFiles(
     }
   };
   let batchTasks = new Map<number, Promise<void>>();
+  /** Câte upgrade-uri s-au încheiat + dacă suntem în așteptarea lor (A3). */
+  let upgradesSettled = 0;
+  let inUpgradeWait = false;
   const queueUpgrade = (index: number) => {
     if (upgrading.has(index)) return;
     upgrading.add(index);
     const wait = batchTasks.get(index) ?? Promise.resolve();
-    upgrades.push(wait.then(() => upgradeIndex(index)));
+    upgrades.push(wait.then(() => upgradeIndex(index)).then(() => {
+      upgradesSettled++;
+      if (inUpgradeWait) {
+        onProgress({
+          done, total: images.length, fileName: '', phase: 'grupare',
+          upgradesDone: upgradesSettled, upgradesTotal: upgrades.length
+        });
+      }
+    }));
   };
 
   const schedulePost = (item: ImportedPhoto, file: File, mediaUri?: string, queuedForUpgrade = false) => {
@@ -1631,7 +1651,9 @@ export async function importFiles(
   // nicio față) și doi oameni diferiți în aceeași scenă ieșeau „dubluri” — unul la „Nu păstrez”;
   // doar testele așteptau. Deciziile rapide sunt deja pe ecran cât se așteaptă.
   onProgress({ done, total: images.length, fileName: '', phase: 'grupare' });
+  inUpgradeWait = true;
   await Promise.all(upgrades);
+  inUpgradeWait = false;
   // Ochii și animalele (după primul rezultat) continuă în fundal; în teste le așteptăm.
   const background = Promise.all(postJobs);
   if (import.meta.env.MODE === 'test') await background;
