@@ -33,7 +33,7 @@ Faci 30 de poze pe zi și păstrezi 4? Cherrypic le alege pentru tine — ca tin
 Totul se întâmplă pe telefonul tău: nicio poză nu pleacă nicăieri, fără cont, fără reclame.
 
 ★ ALEGE CA TINE
-• Din fiecare serie de poze aproape la fel, păstrează cea clară, cu ochii deschiși
+• Din fiecare serie de poze aproape la fel, păstrează cea clară, cu ochii deschiși și zâmbetul cel mai frumos
 • Îți explică fiecare alegere: „Ai păstra-o: e Mia, în lumina caldă de apus"
 • Cu cât sortezi mai mult, cu atât te cunoaște mai bine — și vezi asta în cifre, nu în promisiuni
 
@@ -88,7 +88,7 @@ It learns your taste from every Keep and Don't keep, then shows you, in percent,
 Everything happens on your phone: no photo ever leaves it, no account, no ads.
 
 ★ PICKS LIKE YOU
-• From every burst of near-identical shots, it keeps the sharp one, eyes open
+• From every burst of near-identical shots, it keeps the sharp one, eyes open, best smile
 • It explains every pick: "You'd keep it: it's Mia, in warm sunset light"
 • The more you sort, the better it knows you — and you see it in numbers, not promises
 
@@ -190,12 +190,12 @@ Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele rulează pe t
 Din 2025, Play cere o declarație în Play Console că accesul permanent la poze e funcția de bază: aplicația e un manager de galerie și selector de poze (sortare zilnică, curățare, organizare). Atașează un video scurt: importul, ritualul de sortare, ștergerea în coș.
 
 ## Ordinea capturilor (8, setul `store/screenshots-pro/`)
-1. Doar pozele bune rămân
-2. Din 4 la fel, păstrez cea mai bună
-3. Învață gustul tău
+1. Sortează pozele ca tine
+2. Din 4 la fel, rămâne cea mai bună
+3. Păstrez sau nu, dintr-un gest
 4. Îți spune de ce
 5. Capturile nu-ți mai încurcă galeria
-6. Anul tău 2026, într-un card
+6. Alege deja în locul tău
 7. Colaje și coperte gata de trimis
 8. 100% pe telefonul tău
 
