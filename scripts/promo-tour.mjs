@@ -64,18 +64,25 @@ watch(page);
 await sleep(8000);
 
 // Etichetele în ambele limbi: turul merge pe ce găsește efectiv în pagină.
+// Valorile sunt cele randate REAL de aplicația lx (verificate în surse, nu presupuse):
+// navigarea din doc ia lx.nav.* (LuminApp), intrarea în sortare e lx.today.check
+// (TodayScreen), iar deciziile iau aria-label-urile din SwipeSort — lx.keep,
+// lx.notToday, lx.sort.later. „Candidat”/„Deoparte”/„Păstrează”/„Respinge” sunt din
+// interfața veche (TikTokSort/inspector) și nu există pe ecranul filmat.
 const L = {
   ro: {
     navToday: ['Azi'], navGallery: ['Galerie'], navClean: ['Curățenie'], navCreate: ['Creații'],
-    start: ['Începe', 'Start'], decide: ['Decide tu'],
-    keep: ['Păstrez', 'Păstrează'], reject: ['Nu păstrez', 'Respinge'], aside: ['Candidat', 'Deoparte'],
+    decide: ['Decide tu'], startRe: /^Începe \(\d+\)/,
+    keep: ['Păstrez'], reject: ['Nu păstrez'], aside: ['Revin mâine'],
+    viewDays: ['Zile'], seriesRe: /^Serie de \d+/,
     dismiss: ['Mai târziu', 'Nu acum', 'Am înțeles'],
     markers: ['Azi', 'Curățenie', 'Creații', 'Galerie', 'Începe', 'Setări'],
   },
   en: {
-    navToday: ['Today'], navGallery: ['Gallery'], navClean: ['Cleanup', 'Clean up'], navCreate: ['Create'],
-    start: ['Start'], decide: ['You decide'],
-    keep: ['Keep'], reject: ["Don't keep", 'Reject'], aside: ['Candidate', 'Set aside'],
+    navToday: ['Today'], navGallery: ['Gallery'], navClean: ['Cleanup'], navCreate: ['Create'],
+    decide: ['You decide'], startRe: /^Start \(\d+\)/,
+    keep: ['Keep'], reject: ["Don't keep"], aside: ['Back tomorrow'],
+    viewDays: ['Days'], seriesRe: /^Burst of \d+/,
     dismiss: ['Later', 'Not now', 'Got it'],
     markers: ['Today', 'Cleanup', 'Create', 'Gallery', 'Settings'],
   },
@@ -103,6 +110,9 @@ const clickBtn = async (names, { timeout = 12_000, first = false } = {}) => {
   }
   return null;
 };
+const clickBtnRe = async (re, { timeout = 15_000 } = {}) => {
+  try { await page.getByRole('button', { name: re }).first().click({ timeout, force: true }); return String(re); } catch { return null; }
+};
 const clickText = async (names, { timeout = 10_000 } = {}) => {
   for (const name of names) {
     try { await page.getByText(name, { exact: true }).first().click({ timeout, force: true }); return name; } catch { /* următorul */ }
@@ -115,7 +125,25 @@ const dismiss = async () => {
     if (await b.count().catch(() => 0)) { await b.last().click({ timeout: 3000 }).catch(() => {}); await sleep(1200); }
   }
 };
-const nav = async names => { await dismiss(); const hit = await clickBtn(names); if (!hit) throw new Error(`navigare negăsită: ${names.join('/')}`); await sleep(2200); };
+// Navigarea principală e docul de jos (nav.lx-dock din LuminApp): butoane reale cu
+// etichetele lx.nav.*. Le căutăm DOAR în doc (în restul paginii mai există butoane cu
+// același text) și, ca în turul de smoke, cu timeout mare + o reîncercare: după
+// importul pozelor firul principal e ocupat minute întregi, iar clicurile scurte
+// expiră fără ca eticheta să fie greșită.
+const nav = async names => {
+  await dismiss();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const name of names) {
+      try {
+        await page.locator('nav.lx-dock').getByRole('button', { name, exact: true }).first().click({ timeout: 30_000, force: true });
+        await sleep(2200);
+        return;
+      } catch { /* următorul nume, apoi încă o încercare */ }
+    }
+    await sleep(6000);
+  }
+  throw new Error(`navigare negăsită: ${names.join('/')}`);
+};
 const shot = async name => {
   try { writeFileSync(`${OUT}/${name}.png`, await page.screenshot({ timeout: 20_000 })); }
   catch (e) { warn(`captură ${name}: ${e.message.split('\n')[0]}`); }
@@ -211,14 +239,34 @@ await sleep(2000); await shot('azi');
 await recStart('promo-1.mp4');
 await sleep(2000); // ecran static la început de segment
 await step('incepe', async () => {
-  const hit = await clickBtn(labels.start) || await clickText(labels.start) || await clickBtn(labels.decide) || await clickText(labels.decide);
+  // Intrarea în sortare de pe „Azi” e „Decide tu” (lx.today.check, TodayScreen) —
+  // exact intrarea folosită și de turul de smoke. Întâi derulăm puțin (cartea de
+  // decizie e sub rândul de povești), apoi, dacă nu există lot de azi, rămâne butonul
+  // mare al ritualului de un minut: „Începe (N)” — lx.minute.go + numărul de poze,
+  // deci numele are sufix și se caută prin expresie, nu exact. „Începe” simplu nu
+  // există ca buton pe acest ecran.
+  await page.mouse.wheel(0, 600); await sleep(1500);
+  const hit = await clickBtn(labels.decide, { timeout: 30_000, first: true })
+    || await clickBtnRe(labels.startRe)
+    || await clickText(labels.decide);
   if (!hit) throw new Error('butonul de pornire a sortării nu a fost găsit');
 }, 3000);
+// Deciziile din sortare (SwipeSort): trei butoane rotunde doar cu pictogramă, în
+// .lx-sort-actions — numele accesibil vine din aria-label (lx.keep „Păstrez”,
+// lx.notToday „Nu păstrez”, lx.sort.later „Revin mâine”). Ancora principală e clasa,
+// independentă de limbă: button.keep / button.drop / button.later; eticheta rămâne
+// rezerva. Timeout 30 s ca în turul de smoke: dialogul se deschide greu sub sarcină.
+const decideOnce = async kind => {
+  const cls = kind === 'keep' ? 'keep' : kind === 'reject' ? 'drop' : 'later';
+  const names = kind === 'keep' ? labels.keep : kind === 'reject' ? labels.reject : labels.aside;
+  try { await page.locator(`.lx-sort-actions button.${cls}`).first().click({ timeout: 30_000, force: true }); return `.lx-sort-actions .${cls}`; } catch { /* rezerva pe etichetă, mai jos */ }
+  return clickBtn(names, { timeout: 30_000 });
+};
 const decisions = ['keep', 'keep', 'reject', 'keep', 'aside', 'keep', 'reject', 'aside'];
 let decided = 0;
 for (const d of decisions) {
   const names = d === 'keep' ? labels.keep : d === 'reject' ? labels.reject : labels.aside;
-  const hit = await clickBtn(names, { timeout: 15_000 });
+  const hit = await decideOnce(d);
   if (hit) { decided++; say(`decizie ${decided}: ${d} (buton „${hit}”)`); } else warn(`decizie ${d}: niciun buton găsit (${names.join('/')})`);
   await sleep(2300);
   if (decided === 3 || decided === 6) await shot(`sortare-${decided}`);
@@ -233,9 +281,21 @@ await recStart('promo-2.mp4');
 await sleep(1500);
 await step('galerie', () => nav(labels.navGallery), 2500);
 await step('serie-deschisa', async () => {
-  const byText = page.getByText(/Serie de \d+|Series of \d+|Serie|Series/).first();
-  if (await byText.count().catch(() => 0)) await byText.click({ timeout: 10_000, force: true });
-  else await page.locator('.lx-wall-wrap img').first().click({ timeout: 10_000 });
+  // Seria stă în vederea unei zile (DayView din DaysScreen), nu pe peretele implicit:
+  // Galerie → fila „Zile” (lx.days.view.days) → prima carte de zi (button.lx-daycard)
+  // → primul buton de serie (button.lx-series, aria-label lx.day.seriesOne:
+  // „Serie de {count}”). Pe perete nu există niciun text „Serie de N”.
+  const tab = page.locator('.lx-seg').getByRole('tab', { name: labels.viewDays[0], exact: true });
+  if (await tab.count().catch(() => 0)) { await tab.first().click({ timeout: 10_000, force: true }).catch(() => {}); await sleep(1800); }
+  await page.locator('button.lx-daycard').first().click({ timeout: 20_000, force: true });
+  await sleep(2500);
+  const series = page.locator('button.lx-series').first();
+  if (await series.count().catch(() => 0)) await series.click({ timeout: 15_000, force: true });
+  else {
+    const byName = page.getByRole('button', { name: labels.seriesRe });
+    if (await byName.count().catch(() => 0)) await byName.first().click({ timeout: 15_000, force: true });
+    else await page.locator('.lx-wall-wrap img').first().click({ timeout: 10_000 });
+  }
 }, 3000);
 await step('serie-derulare', async () => { await page.mouse.wheel(0, 700); await sleep(1800); await page.mouse.wheel(0, 700); }, 2500);
 await device.shell('input keyevent 4').catch(() => {}); await sleep(2000);
@@ -243,9 +303,15 @@ await step('curatenie', () => nav(labels.navClean), 3000);
 await step('curatenie-jos', async () => { await page.mouse.wheel(0, 600); }, 2500);
 await step('creatii', () => nav(labels.navCreate), 2500);
 await step('creatie-deschisa', async () => {
-  const cover = page.getByText(/Coperta|Cover|Colaj|Collage/).first();
-  if (await cover.count().catch(() => 0)) await cover.click({ timeout: 10_000, force: true });
-  else await page.locator('main img, .lx-wall-wrap img').first().click({ timeout: 10_000 });
+  // Uneltele din Studio sunt plăci button.lx-studio-tile (Studio.tsx): prima placă
+  // deschide o creație, indiferent de limbă. Căutarea pe text rămâne rezerva.
+  const tile = page.locator('button.lx-studio-tile').first();
+  if (await tile.count().catch(() => 0)) await tile.click({ timeout: 15_000, force: true });
+  else {
+    const cover = page.getByText(/Coperta|Cover|Colaj|Collage/).first();
+    if (await cover.count().catch(() => 0)) await cover.click({ timeout: 10_000, force: true });
+    else await page.locator('main img, .lx-wall-wrap img').first().click({ timeout: 10_000 });
+  }
 }, 3500);
 const size2 = await recStop('promo-2.mp4');
 
