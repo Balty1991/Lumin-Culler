@@ -1110,8 +1110,13 @@ export async function importFiles(
   /** URI-uri content:// Android, aliniate index-cu-index cu `files` (vezi nativeMediaLibrary.ts pickNativePhotos). Absent = import prin <input type="file"> sau pe web/PWA — vezi PhotoRecord.mediaUri. */
   mediaUris?: (string | undefined)[],
   /** Coordonatele citite nativ, pe URI (vezi nativeMediaLibrary.ts readNativePhotoLocations si comentariul din processOne despre redactarea GPS de catre MediaStore). */
-  mediaLocations?: Map<string, MediaLocation>
+  mediaLocations?: Map<string, MediaLocation>,
+  /** Prima privire (eșantionarea din citirea galeriei): analizele complete din timpul ei
+      amână semnalele scumpe, dar recuperabile în fundal (postura — B3; căutarea de fețe
+      pe bucăți — B2), ca eșantionul să se închidă repede. Importurile obișnuite nu-l setează. */
+  options?: { firstLook?: boolean }
 ): Promise<Map<string, string>> {
+  const firstLook = options?.firstLook === true;
   // Progresul trece printr-un invelis care retine ULTIMA stare trimisa.
   // Scanarea rapida de duplicate (mai jos) se termina intr-un moment
   // imprevizibil — trebuie sa ADAUGE cifra la starea curenta, nu sa inventeze
@@ -1360,7 +1365,10 @@ export async function importFiles(
   /** Pozele singure (fără serie și fără semn de întrebare): analiza completă
       nu le e refuzată, doar amânată după import — vezi trecerea de la final. */
   const deferredSingletons: number[] = [];
-  const upgradeIndex = async (myIndex: number) => {
+  /** Pozele a căror analiză completă de la prima privire a sărit postura (B3):
+      semnalul se completează la final, în fundal, printr-o rulare completă. */
+  const posePendingQueue: number[] = [];
+  const upgradeIndex = async (myIndex: number, firstLookRun = false) => {
     const row = committed.get(myIndex);
     const image = images[myIndex];
     const ready = staged[myIndex];
@@ -1377,8 +1385,13 @@ export async function importFiles(
       const bitmap = image.mediaUri && !raw && analysisPool.analyzesFromUri()
         ? sizeOnly(ready.w, ready.h)
         : await decode(image.file, image.mediaUri);
-      const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri);
+      const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri, firstLookRun ? { skipPose: true } : undefined);
       const analysis = { ...row.item.analysis, ...fresh, photoId: row.item.photo.id };
+      // O rulare completă chiar calculează postura, deci marcajul de amânare nu
+      // supraviețuiește în rezultat; o rulare de primă privire îl notează pentru
+      // completarea din fundal.
+      if (!firstLookRun) delete analysis.posePending;
+      else if (analysis.posePending) posePendingQueue.push(myIndex);
       const prediction = await contextEngine.predict(analysis, genre);
       analysis.aiScore = prediction.score;
       analysis.aiFactors = prediction.topFactors;
@@ -1421,7 +1434,7 @@ export async function importFiles(
     if (upgrading.has(index)) return;
     upgrading.add(index);
     const wait = batchTasks.get(index) ?? Promise.resolve();
-    upgrades.push(wait.then(() => upgradeIndex(index)).then(() => {
+    upgrades.push(wait.then(() => upgradeIndex(index, firstLook)).then(() => {
       upgradesSettled++;
       if (inUpgradeWait) {
         onProgress({
@@ -1853,5 +1866,18 @@ export async function importFiles(
   })();
   if (import.meta.env.MODE === 'test') await deferredAnalysis;
   else void deferredAnalysis.catch(() => {});
+  // Postura amânată la prima privire (B3) se completează aici, în fundal, cu o
+  // rulare completă a acelorași poze — ca analiza pozelor singure de mai sus:
+  // una câte una, după liniștea omului, fără să țină importul pe loc. La final,
+  // rezultatul e identic cu o analiză completă obișnuită.
+  const deferredPose = (async () => {
+    for (const i of posePendingQueue) {
+      if (cancelToken?.cancelled) return;
+      if (import.meta.env.MODE !== 'test') await waitForUserIdle();
+      await upgradeIndex(i);
+    }
+  })();
+  if (import.meta.env.MODE === 'test') await deferredPose;
+  else void deferredPose.catch(() => {});
   return groups;
 }

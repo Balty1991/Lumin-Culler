@@ -634,6 +634,14 @@ export interface AnalysisRecord {
    * de recalibrat daca la testare pe device se dovedeste prea sensibila/insensibila.
    */
   bodyCroppedAtEdge?: boolean;
+  /**
+   * Postura NU a fost calculată încă, deși poza are fețe: la prima privire,
+   * analiza completă sare peste Pose (un model MediaPipe întreg per poză cu
+   * oameni, pentru un singur semnal mic), iar semnalul se completează în
+   * fundal, după prima privire (vezi importPipeline, trecerea amânată).
+   * Absent = nimic de completat (fie s-a calculat, fie nu se aplică).
+   */
+  posePending?: boolean;
 }
 
 /**

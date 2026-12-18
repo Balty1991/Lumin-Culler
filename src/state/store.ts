@@ -826,7 +826,7 @@ interface AppState {
   selectMode: boolean;
 
   boot: () => Promise<void>;
-  runImport: (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean }) => Promise<void>;
+  runImport: (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean; firstLook?: boolean }) => Promise<void>;
   /** `opts.implicit`: semnal dedus (ex. poza trimisă cuiva), nu o decizie de sortare a omului. */
   setStatus: (id: string, status: PhotoRecord['status'], opts?: { implicit?: boolean }) => Promise<void>;
   /**
@@ -3315,7 +3315,7 @@ export const useStore = create<AppState>((set, get) => ({
     }
   },
 
-  runImport: async (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean }) => {
+  runImport: async (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean; firstLook?: boolean }) => {
     // Bug real gasit de auditul QA: fara aceasta garda, un al doilea import
     // pornit inainte ca primul sa se termine suprascria activeCancelToken —
     // "Anuleaza" nu mai putea opri decat importul cel mai recent, primul
@@ -3527,7 +3527,8 @@ export const useStore = create<AppState>((set, get) => ({
         get().projectName,
         handles,
         mediaUris,
-        mediaLocations
+        mediaLocations,
+        opts?.firstLook ? { firstLook: true } : undefined
       );
     } catch (err) {
       // fara asta, o promisiune respinsa (ex. retea slaba la incarcarea modelelor AI)

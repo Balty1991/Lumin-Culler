@@ -524,8 +524,14 @@ export async function analyzeNative(
    * skipOcr: hârtia recunoscută deja din prima trecere (bonuri, documente) nu mai așteaptă
    * citirea textului aici — o face trecerea de după citire (clipBackfill.deepPass). Raportat:
    * ~8 poze/min pe un șir de bonuri, cu OCR de până la 10 s pe poză.
+   *
+   * skipPose: la prima privire, postura (un model MediaPipe întreg per poză cu
+   * oameni, pentru un singur semnal mic — corp tăiat de margine) iese din calea
+   * critică; analiza se întoarce cu `posePending`, iar semnalul se completează
+   * în fundal, după prima privire (vezi importPipeline). Măsurarea primei
+   * priviri, B3.
    */
-  opts?: { skipOcr?: boolean }
+  opts?: { skipOcr?: boolean; skipPose?: boolean }
 ): Promise<AnalysisRecord> {
   /** Cap-coada, ca sa se poata scadea prep/valuri/assemble — vezi core/stageTiming.ts. */
   const bodyStart = performance.now();
@@ -730,6 +736,10 @@ export async function analyzeNative(
   // ...si cu un plafon al lui, sub cel al pozei. Vezi NATIVE_OCR_TIMEOUT_MS:
   // fara el, o singura citire de text lunga trecea poza intreaga peste
   // ANALYZE_TIMEOUT_MS si o pierdea cu tot ce se calculase deja.
+  // Postura era datorată, dar e amânată (skipPose)? Atunci rezultatul se marchează
+  // `posePending`, ca trecerea de fundal să știe exact ce are de completat.
+  const poseDue = faces.length > 0 && !lowMemoryDevice();
+  const poseSkipped = poseDue && !!opts?.skipPose;
   const ocrFn = () => !opts?.skipOcr && faces.length === 0
     && (!pickFolderSceneTag(sceneTags) || hasManufacturedTag(sceneTags))
     ? cuPlafon(
@@ -792,7 +802,8 @@ export async function analyzeNative(
     // (postura n-are subiect de verificat pe un peisaj/obiect).
     // Pe telefoanele slabe (4 GB sau mai puțin), fără postură la prima analiză: un model
     // MediaPipe întreg per poză cu oameni, pentru un singur semnal mic (corp tăiat de margine).
-    () => faces.length > 0 && !lowMemoryDevice()
+    // La prima privire (skipPose) e amânată la fel, pe orice telefon: vezi poseSkipped.
+    () => poseDue && !opts?.skipPose
       ? timed('mPose', () => detectPoseNative(source)).then(r => hasAwkwardBodyCrop(r.people))
       : Promise.resolve(undefined)
   ] as const;
@@ -849,7 +860,8 @@ export async function analyzeNative(
     ...(textCoverage !== undefined ? { textCoverage } : {}),
     ...(ocrText !== undefined ? { ocrText } : {}),
     ...(imageEmbedding ? { imageEmbedding } : {}),
-    ...(bodyCroppedAtEdge !== undefined ? { bodyCroppedAtEdge } : {})
+    ...(bodyCroppedAtEdge !== undefined ? { bodyCroppedAtEdge } : {}),
+    ...(poseSkipped ? { posePending: true } : {})
   };
   record('nativeAssemble', performance.now() - assembleStart);
   return inregistrare;
