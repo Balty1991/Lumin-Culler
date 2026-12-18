@@ -1,4 +1,4 @@
-// Compune capturile Play (1080×1920): titlul pe două rânduri cu fonturile aplicației și ecranul real în ramă. Rulează după capture.js: node compose.js
+// Compune capturile Play (1080×1920): titlul pe două rânduri cu fonturile aplicației și ecranul real, întreg, în ramă. Rulează după capture.js: node compose.js
 const { chromium } = require('playwright');
 const fs = require('fs'); const path = require('path');
 const NM = path.resolve('rc/node_modules/@fontsource-variable');
@@ -24,13 +24,13 @@ const html = (lang, [scr, kicker, title, sub]) => `<!doctype html><html><head><m
 *{margin:0;box-sizing:border-box}
 body{width:1080px;height:1920px;overflow:hidden;background:#100d0b;font-family:'Inter Variable';color:#f6efe5;position:relative}
 .glow{position:absolute;inset:0;background:radial-gradient(900px 700px at 50% 0%,rgba(201,47,71,.38),transparent 70%),radial-gradient(800px 900px at 50% 105%,rgba(236,90,111,.16),transparent 70%)}
-.txt{position:absolute;top:118px;left:80px;right:80px;text-align:center}
+.txt{position:absolute;top:100px;left:80px;right:80px;text-align:center}
 .k{font-weight:650;font-size:30px;letter-spacing:.22em;text-transform:uppercase;color:#ec5a6f}
 h1{text-wrap:balance;font-family:'Fraunces Variable';font-weight:560;font-size:92px;line-height:1.04;letter-spacing:-.015em;margin-top:30px}
 h1 em{font-style:normal;color:#ec5a6f}
 p{text-wrap:balance;font-size:36px;line-height:1.38;color:#c9bcae;margin-top:30px;font-weight:450}
-.ph{position:absolute;left:50%;top:590px;width:760px;transform:translateX(-50%);padding:14px;border-radius:84px;background:#2a231f;box-shadow:0 50px 120px rgba(0,0,0,.65),0 0 0 2px rgba(246,239,229,.07) inset}
-.ph img{display:block;width:100%;border-radius:70px}
+.ph{position:absolute;left:50%;top:540px;width:620px;transform:translateX(-50%);padding:12px;border-radius:72px;background:#2a231f;box-shadow:0 50px 120px rgba(0,0,0,.65),0 0 0 2px rgba(246,239,229,.07) inset}
+.ph img{display:block;width:100%;border-radius:60px}
 .brand{position:absolute;bottom:0;left:0;right:0;height:0}
 </style></head><body><div class="glow"></div>
 <div class="txt"><div class="k">${kicker}</div><h1>${title}</h1><p>${sub}</p></div>
