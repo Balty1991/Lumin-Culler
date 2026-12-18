@@ -1368,6 +1368,8 @@ export async function importFiles(
   /** Pozele a căror analiză completă de la prima privire a sărit postura (B3):
       semnalul se completează la final, în fundal, printr-o rulare completă. */
   const posePendingQueue: number[] = [];
+  /** La fel, pozele la care căutarea de fețe pe bucăți a fost amânată (B2). */
+  const tilesPendingQueue: number[] = [];
   const upgradeIndex = async (myIndex: number, firstLookRun = false) => {
     const row = committed.get(myIndex);
     const image = images[myIndex];
@@ -1385,13 +1387,16 @@ export async function importFiles(
       const bitmap = image.mediaUri && !raw && analysisPool.analyzesFromUri()
         ? sizeOnly(ready.w, ready.h)
         : await decode(image.file, image.mediaUri);
-      const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri, firstLookRun ? { skipPose: true } : undefined);
+      const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri, firstLookRun ? { skipPose: true, skipTiles: true } : undefined);
       const analysis = { ...row.item.analysis, ...fresh, photoId: row.item.photo.id };
-      // O rulare completă chiar calculează postura, deci marcajul de amânare nu
-      // supraviețuiește în rezultat; o rulare de primă privire îl notează pentru
-      // completarea din fundal.
-      if (!firstLookRun) delete analysis.posePending;
-      else if (analysis.posePending) posePendingQueue.push(myIndex);
+      // O rulare completă chiar calculează postura și bucățile, deci marcajele de
+      // amânare nu supraviețuiesc în rezultat; o rulare de primă privire le
+      // notează pentru completarea din fundal.
+      if (!firstLookRun) { delete analysis.posePending; delete analysis.tilesPending; }
+      else {
+        if (analysis.posePending) posePendingQueue.push(myIndex);
+        if (analysis.tilesPending) tilesPendingQueue.push(myIndex);
+      }
       const prediction = await contextEngine.predict(analysis, genre);
       analysis.aiScore = prediction.score;
       analysis.aiFactors = prediction.topFactors;
@@ -1866,18 +1871,18 @@ export async function importFiles(
   })();
   if (import.meta.env.MODE === 'test') await deferredAnalysis;
   else void deferredAnalysis.catch(() => {});
-  // Postura amânată la prima privire (B3) se completează aici, în fundal, cu o
-  // rulare completă a acelorași poze — ca analiza pozelor singure de mai sus:
-  // una câte una, după liniștea omului, fără să țină importul pe loc. La final,
-  // rezultatul e identic cu o analiză completă obișnuită.
-  const deferredPose = (async () => {
-    for (const i of posePendingQueue) {
+  // Semnalele amânate la prima privire — postura (B3) și căutarea de fețe pe
+  // bucăți (B2) — se completează aici, în fundal, cu o rulare completă a
+  // acelorași poze: una câte una, după liniștea omului, fără să țină importul
+  // pe loc. La final, rezultatul e identic cu o analiză completă obișnuită.
+  const deferredDeep = (async () => {
+    for (const i of [...posePendingQueue, ...tilesPendingQueue]) {
       if (cancelToken?.cancelled) return;
       if (import.meta.env.MODE !== 'test') await waitForUserIdle();
       await upgradeIndex(i);
     }
   })();
-  if (import.meta.env.MODE === 'test') await deferredPose;
-  else void deferredPose.catch(() => {});
+  if (import.meta.env.MODE === 'test') await deferredDeep;
+  else void deferredDeep.catch(() => {});
   return groups;
 }

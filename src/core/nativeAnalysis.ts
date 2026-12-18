@@ -530,8 +530,15 @@ export async function analyzeNative(
    * critică; analiza se întoarce cu `posePending`, iar semnalul se completează
    * în fundal, după prima privire (vezi importPipeline). Măsurarea primei
    * priviri, B3.
+   *
+   * skipTiles: la prima privire, căutarea de fețe pe bucăți 3×3 (9 detecții
+   * secvențiale + a doua trecere ImageAnalysis, cel mai mare cost singular per
+   * poză de grup) e amânată la fel: rămâne detecția pe cadrul întreg, analiza
+   * se întoarce cu `tilesPending`, iar bucățile rulează în fundal și
+   * actualizează rezultatul. Numărul de bucăți NU se reduce — 2×2 pierde
+   * fețe la cusături. Măsurarea primei priviri, B2(a).
    */
-  opts?: { skipOcr?: boolean; skipPose?: boolean }
+  opts?: { skipOcr?: boolean; skipPose?: boolean; skipTiles?: boolean }
 ): Promise<AnalysisRecord> {
   /** Cap-coada, ca sa se poata scadea prep/valuri/assemble — vezi core/stageTiming.ts. */
   const bodyStart = performance.now();
@@ -634,8 +641,12 @@ export async function analyzeNative(
   // Fețe prea mici pentru detector (oameni în picioare, în cadru întreg): etichetele văd oameni,
   // detectorul — făcut pentru fețe apropiate — n-a găsit niciuna. Se caută din nou pe bucăți mărite,
   // la rezoluție mai mare (raportat: doi copii cu Moș Crăciun, „nu li se văd fețele”, scor 45).
+  // La prima privire (skipTiles) căutarea pe bucăți e amânată în fundal: condiția ei
+  // se reține ca `tilesPending` pe rezultat, nu se pierde.
+  const tilesDue = faceEngine === 'landmarker' && !detected.faces.length && !!source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t));
+  const tilesSkipped = tilesDue && !!opts?.skipTiles;
   let imageAnalysis = firstImageAnalysis;
-  if (faceEngine === 'landmarker' && !detected.faces.length && source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t))) {
+  if (tilesDue && !opts?.skipTiles) {
     const retry = await timed('mFaceMesh', () => analyzeFaceMeshNative({ uri: source.uri!, maxSide: 1280 }, { tiles: true }))
       .then(r => fromLandmarker(r, imageWidth, imageHeight)).catch(() => null);
     if (retry?.faces.length) {
@@ -861,7 +872,8 @@ export async function analyzeNative(
     ...(ocrText !== undefined ? { ocrText } : {}),
     ...(imageEmbedding ? { imageEmbedding } : {}),
     ...(bodyCroppedAtEdge !== undefined ? { bodyCroppedAtEdge } : {}),
-    ...(poseSkipped ? { posePending: true } : {})
+    ...(poseSkipped ? { posePending: true } : {}),
+    ...(tilesSkipped ? { tilesPending: true } : {})
   };
   record('nativeAssemble', performance.now() - assembleStart);
   return inregistrare;

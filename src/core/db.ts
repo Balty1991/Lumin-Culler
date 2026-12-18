@@ -642,6 +642,13 @@ export interface AnalysisRecord {
    * Absent = nimic de completat (fie s-a calculat, fie nu se aplică).
    */
   posePending?: boolean;
+  /**
+   * Căutarea de fețe pe bucăți (3×3) NU a rulat încă, deși poza părea să aibă
+   * oameni fără nicio față găsită în cadrul întreg: la prima privire rămâne
+   * doar detecția întreagă, iar bucățile rulează în fundal, după prima privire
+   * (vezi importPipeline, trecerea amânată). Absent = nimic de completat.
+   */
+  tilesPending?: boolean;
 }
 
 /**
