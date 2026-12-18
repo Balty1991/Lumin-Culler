@@ -48,6 +48,8 @@ describe('sortatorul zilnic: anulări, verdict AI, pachet curat', () => {
     act(() => { useLx.getState().openSort(['c']); });
     const { container } = render(<SwipeSort />);
     fireEvent.click(container.querySelector('.lx-round.drop') as HTMLElement);
+    // Val 19, C-1: poza pleacă imediat, iar „De ce?” rămâne (aici, pe ecranul de final).
+    await wait(300);
     expect(await screen.findByText('De ce?')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Anulează ultima'));
     expect(restoreDecisions).toHaveBeenCalledWith([{ id: 'c', status: 'selected', aiDecided: true }]);

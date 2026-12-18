@@ -91,7 +91,7 @@ export function SwipeSort() {
   const [decisions, setDecisions] = useState(0);
   const [lesson, setLesson] = useState<string | null>(null);
   /** „De ce?” după o corectură: pentru poza tocmai trecută, fără să oprească pachetul. */
-  const [ask, setAsk] = useState<{ id: string; kept: boolean; names: string[]; f: ReasonFeatures } | null>(null);
+  const [ask, setAsk] = useState<{ id: string; kept: boolean; names: string[]; f: ReasonFeatures; age?: number } | null>(null);
   /** Poza rămâne pe ecran cât întrebăm „De ce?” (cerut): plecăm după motiv, „Treci mai departe” sau ~8 s. */
   const [pending, setPending] = useState<boolean | null>(null);
   const pendingRef = useRef<boolean | null>(null);
@@ -185,22 +185,20 @@ export function SwipeSort() {
     const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - startedAt.current) / 1000)), 250);
     return () => window.clearInterval(timer);
   }, [ritual, !current]);
-  // După ce rezultatul e pe ecran (coada s-a terminat), nu în timpul alegerilor.
-  useEffect(() => {
-    if (current || decisions < 7 || !useStore.getState().premiumLocked) return;
-    const timer = window.setTimeout(() => {
-      const st = useStore.getState();
-      // Oferta vine după valoare, nu după vechime (Muse val 3, T2-1): o sortare cu AI-ul
-      // ghicit des (≥70%) sau lungă (≥15 decizii), și pentru omul nou.
-      const percent = readTwin().percent;
-      if (!st.premiumLocked || !sortEarnedOffer(decisions, percent) || !claimPaywall()) return;
-      setPaywallContext(percent === null
-        ? t(st.locale, 'lx.paywall.afterSortPlain', { count: decisions })
-        : t(st.locale, 'lx.paywall.afterSort', { percent }));
-      useStore.setState({ premiumOpen: true, premiumReason: 'acceptAll' });
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [current, decisions]);
+  // Oferta de după sortare vine la „Gata”, nu peste ecranul de final (Muse val 19, C-2): întâi
+  // coșul, pentru care omul a sortat, apoi, dacă e cazul, oferta. Condițiile rămân aceleași.
+  const offerAfterSort = () => {
+    const st = useStore.getState();
+    if (decisions < 7 || !st.premiumLocked) return;
+    // Oferta vine după valoare, nu după vechime (Muse val 3, T2-1): o sortare cu AI-ul
+    // ghicit des (≥70%) sau lungă (≥15 decizii), și pentru omul nou.
+    const percent = readTwin().percent;
+    if (!sortEarnedOffer(decisions, percent) || !claimPaywall()) return;
+    setPaywallContext(percent === null
+      ? t(st.locale, 'lx.paywall.afterSortPlain', { count: decisions })
+      : t(st.locale, 'lx.paywall.afterSort', { percent }));
+    useStore.setState({ premiumOpen: true, premiumReason: 'acceptAll' });
+  };
 
   useEffect(() => {
     if (!lesson) return;
@@ -228,6 +226,19 @@ export function SwipeSort() {
   useEffect(() => { setWhyOpen(false); }, [shown?.id]);
   const whyText = useMemo(() => (shown ? personalWhy(shown, why, tr) : ''), [shown, why, tr]);
 
+  const reasonBand = ask ? (
+    <div className="lx-reason" role="group" aria-label={tr('lx.sort.reason.ask')} onPointerDown={e => e.stopPropagation()}>
+      {ask.id !== shown?.id && (() => {
+        const was = photos.find(p => p.id === ask.id);
+        return was ? <Thumb id={was.id} lqip={was.lqip} edits={was.edits} className="lx-reason-thumb" /> : null;
+      })()}
+      <span className="lx-reason-q">{tr('lx.sort.reason.ask')}</span>
+      {reasonsFor(ask.kept).map(r => (
+        <button key={r} type="button" className="lx-chip lx-reason-chip" onClick={() => giveReason(r)}>{tr(`lx.sort.reason.${r}`)}</button>
+      ))}
+      <button type="button" className="lx-chip lx-reason-chip skip" onClick={() => setAsk(null)} aria-label={tr('lx.sort.reason.skip')}><Icon name="x" size={14} /></button>
+    </div>
+  ) : null;
   if (!ids) return null;
 
   const resetCard = () => {
@@ -265,8 +276,11 @@ export function SwipeSort() {
     recordPersonDecision(shown.personNames, keep);
     const corrected = (ai === 'keep' && !keep) || (ai === 'drop' && keep);
     if (corrected) setLesson(tr(keep ? 'lx.sort.lessonKeep' : 'lx.sort.lessonDrop'));
-    // O decizie nouă închide întrebarea veche; o corectură nouă o pune pe a ei.
-    setAsk(corrected ? { id: shown.id, kept: keep, names: shown.personNames, f: featuresOf(shown) } : null);
+    // „De ce?” nu mai oprește pachetul (Muse val 19, C-1): poza pleacă, iar întrebarea rămâne
+    // deasupra butoanelor, cu poza corectată în miniatură, încă două carduri. O corectură nouă
+    // o pune pe a ei; răspunsul e opțional.
+    setAsk(a => corrected ? { id: shown.id, kept: keep, names: shown.personNames, f: featuresOf(shown), age: 0 }
+      : a && (a.age ?? 0) < 1 ? { ...a, age: (a.age ?? 0) + 1 } : null);
     // Și la pozele „nesigure” AI-ul are o înclinație (scorul față de mijloc), luată ÎNAINTE de
     // alegerea omului. Fără ea, sesiunile (făcute mai ales din poze nesigure) nu numărau nimic,
     // iar după 90 de alegeri tot scria „Antrenează-l” (raportat).
@@ -277,8 +291,6 @@ export function SwipeSort() {
     if (counted && aiKeep === keep) setGuessed(n => n + 1);
     if (peek && peek !== current?.id) { setPeek(null); return; }
     setDecisions(n => n + 1);
-    // Corectură: poza rămâne până răspunzi la „De ce?” (sau treci mai departe).
-    if (corrected) { setPending(keep); return; }
     setFlying(keep ? 'right' : 'left');
     window.setTimeout(() => { setFlying(null); resetCard(); setPeek(null); advance(); }, FLY_MS);
   };
@@ -551,15 +563,7 @@ export function SwipeSort() {
               sub butoane (raportat: „informația din spate nu se vede”). */}
           <div className="lx-sort-feedback">
             {lesson && <div className="lx-lesson" role="status">{lesson}</div>}
-            {ask && (
-              <div className="lx-reason" role="group" aria-label={tr('lx.sort.reason.ask')} onPointerDown={e => e.stopPropagation()}>
-                <span className="lx-reason-q">{tr('lx.sort.reason.ask')}</span>
-                {reasonsFor(ask.kept).map(r => (
-                  <button key={r} type="button" className="lx-chip lx-reason-chip" onClick={() => giveReason(r)}>{tr(`lx.sort.reason.${r}`)}</button>
-                ))}
-                {pending !== null && <button type="button" className="lx-chip lx-reason-chip skip" onClick={afterAsk}>{tr('lx.sort.reason.skip')} →</button>}
-              </div>
-            )}
+            {reasonBand}
             {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="lx-lesson" role="status">{tr('lx.ritual60.over')}</div>}
           </div>
 
@@ -578,11 +582,12 @@ export function SwipeSort() {
       ) : (
         <div className="lx-sort-done">
           {ritual && decisions >= 5 && <p className="lx-sort-guessed">{tr('lx.sort.guessed', { hits: guessed, count: decisions })}</p>}
+          {ask && <div className="lx-sort-feedback">{reasonBand}</div>}
           {ritual && decisions > 0 && <DayRecap ids={queue} seconds={took} />}
           <div className="lx-done-wrap">
             <RitualDone ids={queue} decided={decisions} />
           </div>
-          <button className="lx-btn primary wide" onClick={close}>{tr('lx.sort.finish')}</button>
+          <button className="lx-btn primary wide" onClick={() => { close(); offerAfterSort(); }}>{tr('lx.sort.finish')}</button>
         </div>
       )}
     </div>

@@ -2,6 +2,23 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.7.1
+
+```
+<ro>
+• Alege mai bine, ca un om: prietenii pe care nu i-ai numit nu mai sunt tratați ca străini, bebelușul care doarme nu mai e „cu ochii închiși”, noaptea cu lumini nu mai e „întunecată”.
+• Seriile: zâmbetul cântărește mai mult, deci câștigă cadrul în care râde.
+• Sortarea curge fără opriri: „De ce?” rămâne opțional, sub poza următoare.
+• Oferta Pro nu mai acoperă ecranul de final.
+</ro>
+<en-US>
+• Picks more like a person: friends you haven't named aren't treated as strangers, a sleeping baby isn't "eyes closed", a night with lights isn't "too dark".
+• Bursts: smiles count more, so the laughing frame wins.
+• Sorting flows without stops: "Why?" stays optional, under the next photo.
+• The Pro offer no longer covers the end screen.
+</en-US>
+```
+
 ## 3.7.0
 
 ```
