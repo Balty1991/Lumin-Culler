@@ -55,9 +55,24 @@
 }
 -keep class * extends com.getcapacitor.Plugin { *; }
 
-# Plugin-urile locale, pe nume: sunt instantiate prin registerPlugin(...) din
-# MainActivity si apelate din JS dupa numele din @CapacitorPlugin.
--keep class com.luminculler.app.plugins.** { *; }
+# Plugin-urile locale — R8 pasul 4 (18 dec. 2026): regula larga
+# `-keep class com.luminculler.app.plugins.** { *; }` a fost SCOASA. Istoric:
+# regulile de pastrare au aparut odata cu pornirea R8, din cauza bug-ului cu
+# plugin-ul de segmentare neinregistrat in release; dar regula larga pentru
+# pluginurile locale nu e consemnata nicaieri in fisierul asta ca fiind cea
+# care a reparat o cadere — spre deosebire de ML Kit/billing/cordova, nu a
+# fost niciodata scoasa si pusa la loc dupa un esec. Ce protejeaza puntea
+# acum: toate pluginurile locale sunt inregistrate in MainActivity prin
+# referinta directa de clasa (registerPlugin(X.class), 27 de pluginuri —
+# niciunul prin Class.forName sau nume-string), deci R8 vede legaturile;
+# clasele de plugin raman pastrate cu toti membrii de regulile tintite de
+# mai sus (cele cu @CapacitorPlugin, subclasele de Plugin, metodele
+# @PluginMethod), iar clasele ajutatoare din pachetul plugins (CrashLog,
+# serviciul de fundal, clasele de date) sunt atinse prin referinte directe
+# din codul pastrat. Judecatorul e CI (build + smoke pe emulator, care
+# ruleaza analiza prin pluginuri). Daca o cale a puntii cade doar in
+# release, urma de stiva arata clasa exacta, iar reparatia e un -keep
+# TINTIT pe ea — NU regula larga inapoi.
 -keep class com.luminculler.app.MainActivity { *; }
 # ModelRegistry e un `object` Kotlin chemat din Java ca `ModelRegistry.INSTANCE`
 # (vezi onTrimMemory in MainActivity). Interoperarea aceea trece prin campul
