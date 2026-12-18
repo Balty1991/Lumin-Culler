@@ -16,6 +16,7 @@ import { monthStart } from './coverage';
 import { reasonsFor } from './reasons';
 import { personalWhyFull, useWhyContext } from './why';
 import { TwinCompare, betterTwin } from './TwinCompare';
+import { NotPerson } from './NotPerson';
 import { learnFromOpen, learnFromShare } from './signals';
 import { findVisuallySimilar } from './visualSimilar';
 import { folderCounts, inFolder, SMART_FOLDERS, type SmartFolder } from './smartFolders';
@@ -1090,6 +1091,12 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
           <i aria-hidden="true" />
         </button>
         <p className="lx-why">{whyNow.sentence}</p>
+        {/* Cine e în poză, cu „Nu e X” la îndemână: o greșeală de persoană se repară pe loc. */}
+        {p.personNames.length > 0 && (
+          <div className="lx-viewer-people">
+            {[...new Set(p.personNames)].map(n => <NotPerson key={n} name={n} photoId={p.id} />)}
+          </div>
+        )}
         {bestFix.length > 0 && (
           <button className="lx-twin-link" disabled={bestBusy} onClick={() => void makeBestTake()}>
             <Icon name="sparkle" size={16} /> {tr('lx.bestTake.hint', { count: bestFix.length })}

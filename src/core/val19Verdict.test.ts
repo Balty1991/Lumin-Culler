@@ -37,3 +37,22 @@ describe('poarta de verdict (D-6, D-7)', () => {
     expect(decidePhotoStatus(67, { ...base, sceneTags: ['packaging'], textCoverage: 0.3 } as never)).toBe('rejected');
   });
 });
+
+import { contentNotesOf } from './contentNotes';
+import { isMoment } from './momentKind';
+
+describe('fetița cu pisica (raportat cu capturi)', () => {
+  const face = { box: [0.45, 0.35, 0.3, 0.35] as [number, number, number, number], smile: 0.05, eyesOpen: { left: 0.9, right: 0.9 }, isBlinking: false };
+  it('zâmbetul cu gura închisă, văzut de bucurie sau de eticheta „zâmbet”, nu e „nu zâmbește”', () => {
+    expect(contentNotesOf({ faces: [face], faceCount: 1, bestSmile: 0.05 })).toContain('noSmile');
+    expect(contentNotesOf({ faces: [face], faceCount: 1, bestSmile: 0.05, joy: 0.6 })).not.toContain('noSmile');
+    expect(contentNotesOf({ faces: [face], faceCount: 1, bestSmile: 0.05, sceneTags: ['Smile'] })).not.toContain('noSmile');
+  });
+  it('un om cu animalul lui e un moment, un animal singur nu', () => {
+    expect(isMoment({ faceCount: 1, sceneTags: ['cat'], bestSmile: 0.05 })).toBe(true);
+    expect(isMoment({ faceCount: 0, sceneTags: ['cat'] })).toBe(false);
+  });
+  it('cu marja de moment, scorul 45 fără cusur ajunge la păstrate', () => {
+    expect(decidePhotoStatus(45, { ...base, faceCount: 1, allEyesOpen: true, groupEyesOpenRatio: 1, sceneTags: ['cat'] } as never)).toBe('selected');
+  });
+});

@@ -42,6 +42,8 @@ export interface NoteInput {
   knownFaceCount?: number;
   strangerCount?: number;
   bestSmile?: number;
+  /** Bucuria măsurată pe față (FER+), 0..1; vede și zâmbetul cu gura închisă. */
+  joy?: number;
   headroom?: number;
   bodyCroppedAtEdge?: boolean;
   clipEmbedding?: ArrayLike<number>;
@@ -118,7 +120,10 @@ export function contentNotesOf(a: NoteInput, opts?: { clip?: boolean }): Content
   // „Nu zâmbește” nu se spune unui bebeluș, cuiva care doarme (ochii închiși) sau unei fețe acoperite.
   const asleep = main.isBlinking === true || (eyesLow && !laughing);
   const baby = (a.sceneTags ?? []).some(t => BABY_TAG.test(t));
-  if ((a.bestSmile ?? 0) < 0.15 && !hidden && !asleep && !baby) out.push('noSmile');
+  // Zâmbetul cu gura închisă scapă detectorului de zâmbet (raportat: fetița cu pisica, „nu zâmbește”):
+  // bucuria măsurată pe față sau eticheta „zâmbet” a pozei îl văd, deci nu se spune „nu zâmbește”.
+  const softSmile = (a.joy ?? 0) >= 0.4 || (a.sceneTags ?? []).some(t => /^(smile|smiling|happy|laugh|laughing)$/i.test(t));
+  if ((a.bestSmile ?? 0) < 0.15 && !hidden && !asleep && !baby && !softSmile) out.push('noSmile');
   if (contact.length && Math.max(...contact) >= 0.6 && !down) out.push('lookingAtCamera');
   if (area >= CLOSE_FACE_AREA && !hidden) out.push('closeUp');
   if ((a.bestSmile ?? 0) >= 0.6) out.push('smiling');

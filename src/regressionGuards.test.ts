@@ -40,10 +40,9 @@ describe('reparații care trebuie să rămână legate', () => {
     expect(css).toContain('.rc .lx-actions {');
     expect(css).toContain('.lx .lx-pickbar { flex-wrap: wrap;');
   });
-  it('„Acceptă tot” nu se vinde ca Pro pentru câteva poze (raportat de Alin)', () => {
-    const today = src('./lumin/TodayScreen.tsx');
-    expect(today).toMatch(/const ACCEPT_ALL_MIN = 5;/);
-    expect(today).toContain('(!premiumLocked || today.waiting.length >= ACCEPT_ALL_MIN)');
+  it('pozele nesigure nu se mută în bloc la „Nu păstrez” (raportat: „Pro la Nu păstrez, nu are logică”)', () => {
+    expect(src('./lumin/TodayScreen.tsx')).not.toContain("tr('lx.today.acceptAll')");
+    expect(src('./lumin/SampleFlow.tsx')).not.toContain("tr('lx.today.acceptAll')");
   });
   it('chestionarul de gust e pe designul nou, nu pe v3 (val 9, Y6-1)', () => {
     const quiz = src('./ui/TasteQuiz.tsx');

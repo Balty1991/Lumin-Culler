@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
+import { NotPerson } from './NotPerson';
 import { Thumb } from './Thumb';
 import { Icon } from './icons';
 import { useLx } from './lxStore';
@@ -46,6 +47,8 @@ export function MissingCard() {
             <div>
               <b>{i.kind === 'person' ? tr('lx.missing.person', { name: i.name, span: span(i.days) }) : tr('lx.missing.pair', { a: i.a, b: i.b, span: span(i.days) })}</b>
               <small>{i.kind === 'person' ? tr('lx.missing.personTip', { name: i.name }) : tr('lx.missing.pairTip')}</small>
+              {/* Greșeala de persoană se corectează aici, nu în galerie (cerut de Alin). */}
+              {i.kind === 'person' && <NotPerson name={i.name} photoId={i.lastId} className="lx-link lx-missing-fix" />}
             </div>
             <button className="lx-icon-btn small" onClick={() => hide(i.key)} aria-label={tr('lx.close')}><Icon name="x" size={14} /></button>
           </div>

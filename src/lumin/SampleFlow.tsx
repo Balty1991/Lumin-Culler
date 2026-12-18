@@ -141,14 +141,6 @@ export function SampleResultCard() {
           <b>{tr('lx.sample.waiting', { count: sum.waitingIds.length })}</b>
           <div className="lx-decide-actions">
             <button className="lx-btn ghost" onClick={() => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
-            <button className="lx-btn ghost" onClick={() => void (async () => {
-              const st = useStore.getState();
-              if (st.premiumLocked) { st.gatePremium('acceptAll'); return; }
-              const ok = await st.askConfirm(tr('lx.today.acceptAll.confirm', { count: sum.waitingIds.length }), { confirmLabel: tr('lx.today.acceptAll') });
-              if (ok) await st.acceptDayPicks([...sum.waitingIds]);
-            })()}>
-              {tr('lx.today.acceptAll')}{premiumLocked && <b className="lx-pro">PRO</b>}
-            </button>
           </div>
         </div>
       )}

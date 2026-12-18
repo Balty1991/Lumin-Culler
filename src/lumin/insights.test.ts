@@ -78,3 +78,12 @@ describe('forgottenPicks și personLinks', () => {
     expect(links).toEqual([{ a: 'A', b: 'B', ids: ['2', '3'] }]);
   });
 });
+
+describe('lipsesc din poze: fără capturi de ecran', () => {
+  it('o persoană văzută doar în capturi nu apare', () => {
+    const now = Date.UTC(2026, 11, 18);
+    const DAY = 86_400_000;
+    const shots = Array.from({ length: 14 }, (_, i) => ({ id: 's' + i, capturedAt: now - (60 + i) * DAY, personNames: ['Test'], aside: 'screenshot' }));
+    expect(missingInsights(shots as never, now)).toEqual([]);
+  });
+});

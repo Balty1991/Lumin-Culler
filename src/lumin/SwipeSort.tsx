@@ -15,6 +15,7 @@ import { CloudLine } from './CloudParts';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
+import { photoTime } from './days';
 import { haptic } from '../core/device';
 import { claimPaywall, markActivation, setPaywallContext, sortEarnedOffer } from './paywallMoment';
 import { clearSortSession, matchSortSession, readSortSession, remainingOf, writeSortSession, type SortSession } from './sortSession';
@@ -45,6 +46,12 @@ const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
  * decizie, dacă nu ați fost de acord, AI-ul spune că a notat lecția.
  * Swipe-ul doar marchează: la final, un singur buton mută „Nu azi” în coș.
  */
+/** Cadrele unei serii, în ordinea în care au fost făcute. */
+function framesOf<P extends { groupId?: string; aside?: string; id: string }>(photos: readonly P[], groupId: string): P[] {
+  return photos.filter(p => p.groupId === groupId && !p.aside)
+    .sort((a, b) => photoTime(a as never) - photoTime(b as never) || (a.id < b.id ? -1 : 1));
+}
+
 export function SwipeSort() {
   useHoldAnalysis();
   const ids = useLx(s => s.sortIds);
@@ -146,7 +153,20 @@ export function SwipeSort() {
 
   const byId = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
   // Fără dubluri: aceeași poză de două ori în pachet ar fi judecată de două ori (și învățată de două ori).
-  const baseQueue = useMemo(() => [...new Set((ids ?? []).filter(id => byId.has(id)))], [ids, byId]);
+  // O serie se ia cadru cu cadru, de la primul la ultimul (cerut: „ia pe fiecare în parte, începe cu
+  // prima”): oriunde apare în pachet un cadru dintr-o serie, intră toate cadrele ei, în ordinea în care
+  // au fost făcute. Banda de sub poză arată unde ești și bifa arată cadrul ales de AI.
+  const baseQueue = useMemo(() => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const id of ids ?? []) {
+      const p = byId.get(id);
+      if (!p || seen.has(id)) continue;
+      const frames = p.groupId && !p.aside ? framesOf(photos, p.groupId) : [];
+      for (const f of frames.length > 1 ? frames.map(x => x.id) : [id]) if (!seen.has(f)) { seen.add(f); out.push(f); }
+    }
+    return out;
+  }, [ids, byId]); // eslint-disable-line react-hooks/exhaustive-deps
   // La continuare, pachetul e exact ce n-a fost întrebat: hotărâtele sesiunii salvate
   // nu se mai întreabă, în ordinea lotului.
   const queue = useMemo(() => {
@@ -216,7 +236,7 @@ export function SwipeSort() {
   // Seria, cea mai bună din ea și motivul AI-ului: o dată pe poză, nu la fiecare mișcare.
   const seriesInfo = useMemo(() => {
     if (!shown?.groupId) return { series: [] as typeof photos, seriesBest: null as (typeof photos)[number] | null, compareMate: null as (typeof photos)[number] | null };
-    const series = photos.filter(p => p.groupId === shown.groupId && !p.aside);
+    const series = framesOf(photos, shown.groupId);
     const ranked = [...series].sort((a, b) => b.aiScore - a.aiScore);
     const seriesBest = series.length > 1 ? ranked[0] : null;
     const compareMate = seriesBest ? (seriesBest.id !== shown.id ? seriesBest : ranked.find(p => p.id !== shown.id) ?? null) : null;
@@ -526,6 +546,7 @@ export function SwipeSort() {
               {series.map((p, fi) => (
                 <button key={p.id} type="button" className={p.id === shown.id ? 'on' : ''} onClick={() => showFrame(p.id)} aria-pressed={p.id === shown.id} aria-label={tr('lx.sort.frameN', { index: fi + 1, count: series.length })}>
                   <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
+                  {seriesBest?.id === p.id && <span className="lx-series-aipick" aria-label={tr('lx.duel.aiPick')}><Icon name="check" size={12} /></span>}
                 </button>
               ))}
             </div>

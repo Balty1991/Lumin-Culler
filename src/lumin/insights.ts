@@ -27,7 +27,8 @@ export type MissingInsight =
  * cel mult două, cele mai importante întâi.
  */
 export function missingInsights(photos: readonly InsightPhoto[], now = Date.now()): MissingInsight[] {
-  const timed = photos.filter(p => p.capturedAt !== undefined && p.capturedAt <= now);
+  // Capturile de ecran și documentele nu sunt poze cu oamenii (raportat: „Test”, o față dintr-o captură a aplicației).
+  const timed = photos.filter(p => p.capturedAt !== undefined && p.capturedAt <= now && !(p as { aside?: string }).aside);
   const byPerson = new Map<string, InsightPhoto[]>();
   for (const p of timed) for (const n of p.personNames ?? []) byPerson.set(n, [...(byPerson.get(n) ?? []), p]);
   const top = [...byPerson.entries()].filter(([, l]) => l.length >= 12).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
