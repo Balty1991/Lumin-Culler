@@ -26,6 +26,24 @@ export interface WhyContext {
   groupBestSharp?: ReadonlyMap<string, number>;
   /** Câte cadre are fiecare serie (doar seriile de cel puțin două contează). */
   groupSize?: ReadonlyMap<string, number>;
+  /** Fețele celui mai bun cadru din fiecare serie: „…una în care are ochii deschiși / zâmbește”. */
+  groupBestFace?: ReadonlyMap<string, TwinFace>;
+}
+
+/** Ce se vede pe fețele cadrului mai reușit (doar ce s-a măsurat). */
+export interface TwinFace { faceCount: number; allEyesOpen: boolean; bestSmile: number }
+type Twin = { sharpness: number } & Partial<TwinFace>;
+
+/**
+ * Ce anume e mai bun la celălalt cadru, spus concret (raportat: „nu explică de ce poza e oprită”):
+ * ochii deschiși acolo unde aici sunt închiși, apoi mai clar, apoi zâmbetul. Doar diferențe măsurate.
+ */
+export function twinEdge(p: WhySignals, twin: Twin | undefined): { sharper: boolean; eyes?: boolean; smile?: boolean } {
+  const sharper = !!twin && twin.sharpness >= p.sharpness + SHARPER_BY;
+  if (!twin || p.faceCount <= 0 || !twin.faceCount) return { sharper };
+  const eyes = !p.allEyesOpen && twin.allEyesOpen === true;
+  const smile = p.bestSmile < 0.3 && (twin.bestSmile ?? 0) >= 0.6;
+  return { sharper, ...(eyes ? { eyes } : {}), ...(smile ? { smile } : {}) };
 }
 
 type Tr = (key: string, vars?: Record<string, string | number>) => string;
@@ -50,32 +68,37 @@ export function useWhyContext(): WhyContext {
     const best = new Map<string, number>();
     const sharp = new Map<string, number>();
     const size = new Map<string, number>();
+    const face = new Map<string, TwinFace>();
     for (const p of photos) {
       if (!p.groupId || p.aside) continue;
       size.set(p.groupId, (size.get(p.groupId) ?? 0) + 1);
-      if (p.aiScore > (best.get(p.groupId) ?? -1)) { best.set(p.groupId, p.aiScore); sharp.set(p.groupId, p.sharpness); }
+      if (p.aiScore > (best.get(p.groupId) ?? -1)) {
+        best.set(p.groupId, p.aiScore); sharp.set(p.groupId, p.sharpness);
+        face.set(p.groupId, { faceCount: p.faceCount, allEyesOpen: p.allEyesOpen, bestSmile: p.bestSmile });
+      }
     }
-    return { best, sharp, size };
+    return { best, sharp, size, face };
   }, [photos]);
-  return { loved: favoritePeople(), subjects, groupBest: series.best, groupBestSharp: series.sharp, groupSize: series.size };
+  return { loved: favoritePeople(), subjects, groupBest: series.best, groupBestSharp: series.sharp, groupSize: series.size, groupBestFace: series.face };
 }
 
 /**
  * Propoziția și etichetele pentru o poză. `twin` = cadrul mai reușit arătat pe ecran
  * (sau doar `true` când știm că e acolo, fără detalii).
  */
-export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boolean | { sharpness: number } | null): WhyResult {
+export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boolean | Twin | null): WhyResult {
   const inSeries = !!p.groupId && (ctx.groupSize?.get(p.groupId) ?? 0) > 1;
   const best = inSeries && p.groupId ? ctx.groupBest?.get(p.groupId) : undefined;
   const bestSharp = inSeries && p.groupId ? ctx.groupBestSharp?.get(p.groupId) : undefined;
-  let betterTwin: { sharper: boolean } | null = null;
-  if (twin && typeof twin === 'object') betterTwin = { sharper: twin.sharpness >= p.sharpness + SHARPER_BY };
+  let betterTwin: { sharper: boolean; eyes?: boolean; smile?: boolean } | null = null;
+  if (twin && typeof twin === 'object') betterTwin = twinEdge(p, twin);
   else if (twin) betterTwin = { sharper: false };
   // Din serie, doar unde verdictul e deja „n-ai păstra-o” (nu contrazice eticheta AI-ului).
   // Scoasă de AI dintr-o serie = dublura uneia păstrate, chiar cu nota apropiată (raportat: poza de
   // grup, „din 2 poze aproape la fel”, explicată cu „nu are un subiect clar”).
   else if (best !== undefined && ((p.status === 'rejected' && p.aiDecided !== false) || (best > p.aiScore + 3 && p.status !== 'selected' && p.aiScore < 50))) {
-    betterTwin = { sharper: bestSharp !== undefined && bestSharp >= p.sharpness + SHARPER_BY };
+    const face = p.groupId ? ctx.groupBestFace?.get(p.groupId) : undefined;
+    betterTwin = bestSharp !== undefined ? twinEdge(p, { sharpness: bestSharp, ...face }) : { sharper: false };
   }
   // „Genul de poză pe care o păstrezi” doar pe subiecte care spun ceva
   // (nu „persoană”, „zâmbet”, prezente pe orice poză).
@@ -88,6 +111,6 @@ export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boo
   }, tr);
 }
 
-export function personalWhy(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boolean | { sharpness: number } | null): string {
+export function personalWhy(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boolean | Twin | null): string {
   return personalWhyFull(p, ctx, tr, twin).sentence;
 }

@@ -39,7 +39,7 @@ export interface WhyKnowledge {
   /** Subiectul pozei e printre cele pe care omul le păstrează des. */
   keptSubject?: boolean;
   /** În aceeași serie e un cadru mai reușit; `sharper` doar când e chiar mai clar. */
-  betterTwin?: { sharper: boolean } | null;
+  betterTwin?: { sharper: boolean; eyes?: boolean; smile?: boolean } | null;
   /** E cel mai reușit cadru dintr-o serie de cel puțin două. */
   bestOfSeries?: boolean;
 }
@@ -90,7 +90,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
 
   // 1. Cel mai convingător motiv de plecare: e o copie mai slabă a alteia.
   if (!keep && k.betterTwin) {
-    add(tr(k.betterTwin.sharper ? 'lx.why2.twin.sharper' : 'lx.why2.twin.better'), tr('lx.why2.chip.twin'), 'bad');
+    // Ce anume e mai bun acolo, spus concret: ochii, claritatea, zâmbetul.
+    const edge = k.betterTwin.eyes ? 'eyes' : k.betterTwin.sharper ? 'sharper' : k.betterTwin.smile ? 'smile' : 'better';
+    add(tr(`lx.why2.twin.${edge}`), tr('lx.why2.chip.twin'), 'bad');
   }
 
   // 2. Oamenii: cei la care ții, cu cifra ta; altfel doar numele, dacă îl știm.
@@ -128,7 +130,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     // Același lucru nu se spune de două ori: „zâmbește” (din conținut) și „are un zâmbet frumos”;
     // „privește în jos” și „cineva are ochii închiși” pentru singurul om din poză.
     .filter(r => !(r.key === 'lx.reason.smile' && allNotes.includes('smiling'))
-      && !(r.key === 'lx.reason.eyesClosed' && p.faceCount === 1 && allNotes.includes('eyesDown')));
+      && !(r.key === 'lx.reason.eyesClosed' && p.faceCount === 1 && allNotes.includes('eyesDown'))
+      && !(r.key === 'lx.reason.eyesClosed' && !keep && k.betterTwin?.eyes));
   // „Chipul se vede clar” nu stă lângă „e mișcată”.
   const blurry = seen.some(r => r.key === 'lx.reason.blurry');
   const notes = allNotes.filter(n => BAD_NOTES.has(n) === !keep && !(n === 'closeUp' && blurry));

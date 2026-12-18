@@ -3616,6 +3616,8 @@ export const ro = {
   "lx.why2.droppedByYou": "Ai pus-o la Nu păstrez",
   "lx.why2.twin.sharper": "e aproape la fel cu una mai clară",
   "lx.why2.twin.better": "e aproape la fel cu una mai reușită",
+  "lx.why2.twin.eyes": "e aproape la fel cu una în care are ochii deschiși",
+  "lx.why2.twin.smile": "e aproape la fel cu una în care zâmbește",
   "lx.why2.chip.twin": "are o dublură mai bună",
   "lx.why2.taste.like": "seamănă cu pozele pe care le păstrezi tu",
   "lx.why2.taste.unlike": "nu seamănă cu pozele pe care le păstrezi de obicei",

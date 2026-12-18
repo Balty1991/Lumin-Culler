@@ -3530,6 +3530,8 @@ export const en: Record<TranslationKey, string> = {
   "lx.why2.droppedByYou": "You put it in Don't keep",
   "lx.why2.twin.sharper": "it's almost the same as a sharper one",
   "lx.why2.twin.better": "it's almost the same as a better one",
+  "lx.why2.twin.eyes": "it's almost the same as one with eyes open",
+  "lx.why2.twin.smile": "it's almost the same as one where they smile",
   "lx.why2.chip.twin": "a better look-alike exists",
   "lx.why2.taste.like": "it looks like the photos you keep",
   "lx.why2.taste.unlike": "it doesn't look like the photos you usually keep",

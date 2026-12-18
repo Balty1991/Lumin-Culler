@@ -28,3 +28,26 @@ describe('personalWhy', () => {
     expect(s).toMatch(/^Am păstrat-o: e cea mai reușită dintre pozele aproape la fel/);
   });
 });
+
+describe('cadrul mai reușit din serie, spus concret', () => {
+  const ctx = (face: { faceCount: number; allEyesOpen: boolean; bestSmile: number }) => ({
+    loved: [], subjects: [], groupBest: new Map([['g', 90]]), groupBestSharp: new Map([['g', 62]]), groupSize: new Map([['g', 3]]),
+    groupBestFace: new Map([['g', face]])
+  });
+  it('spune că în celălalt cadru are ochii deschiși, o singură dată', () => {
+    const s = personalWhy({ ...base, faceCount: 1, allEyesOpen: false, bestSmile: 0.2, sharpness: 60, aiScore: 40, status: 'rejected', aiDecided: true, groupId: 'g', personNames: [] },
+      ctx({ faceCount: 1, allEyesOpen: true, bestSmile: 0.2 }), tr);
+    expect(s).toContain(tr('lx.why2.twin.eyes'));
+    expect(s).not.toContain(tr('lx.reason.eyesClosed.why'));
+  });
+  it('spune că în celălalt cadru zâmbește', () => {
+    const s = personalWhy({ ...base, faceCount: 1, allEyesOpen: true, bestSmile: 0.1, sharpness: 60, aiScore: 40, status: 'rejected', aiDecided: true, groupId: 'g', personNames: [] },
+      ctx({ faceCount: 1, allEyesOpen: true, bestSmile: 0.8 }), tr);
+    expect(s).toContain(tr('lx.why2.twin.smile'));
+  });
+  it('fără diferență măsurată pe fețe rămâne „mai reușită”', () => {
+    const s = personalWhy({ ...base, faceCount: 1, allEyesOpen: true, bestSmile: 0.5, sharpness: 60, aiScore: 40, status: 'rejected', aiDecided: true, groupId: 'g', personNames: [] },
+      ctx({ faceCount: 1, allEyesOpen: true, bestSmile: 0.5 }), tr);
+    expect(s).toContain(tr('lx.why2.twin.better'));
+  });
+});
