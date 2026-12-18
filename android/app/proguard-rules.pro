@@ -100,9 +100,15 @@
 -keep class com.google.android.gms.internal.mlkit_vision_common** { *; }
 -keep class com.google.android.gms.internal.mlkit_vision_internal_vkp** { *; }
 -keep class com.google.android.gms.internal.mlkit_common** { *; }
-# Protobuf: înapoi întreg. Autotestul de pe emulator a arătat că, strâns doar la câmpurile
-# mesajelor, ML Kit Image Labeling cădea („getClass() on a null object reference”).
--keep class com.google.protobuf.** { *; }
+# Protobuf — R8 pasul 2 (18 dec. 2026): regula largă `-keep class com.google.protobuf.**`
+# a fost SCOASĂ. Istoric: o strângere anterioară (doar câmpurile mesajelor) a picat la
+# autotestul de pe emulator — ML Kit Image Labeling cădea cu „getClass() on a null object
+# reference" — și regula largă a fost pusă înapoi. Între timp etichetarea are regulile ei
+# țintite (mai sus, 25 nov.), iar câmpurile mesajelor protobuf-lite rămân păstrate prin
+# regula GeneratedMessageLite de mai jos; restul runtime-ului protobuf poate fi redenumit.
+# Judecătorul e CI (build + smoke pe emulator, care rulează analiza). Dacă vreo cale cade
+# în execuție, urma de stivă arată clasa exactă, iar reparația e un -keep ȚINTIT pe ea —
+# NU regula largă înapoi.
 # Câmpurile mesajelor protobuf-lite (inclusiv cele din MediaPipe, ex. `platform_`) se citesc
 # după nume: fără regula asta FaceLandmarker/Pose/Segmenter cad cu „Field platform_ not found”.
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
