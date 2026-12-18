@@ -34,6 +34,16 @@ on:
           aplicatiei, un import cu analiza, bokeh-ul, si exportul.
         type: boolean
         default: false
+      promo:
+        description: >-
+          Tur de PROMOVARE in locul turului de smoke: emulatorul e pus pe
+          romana, aplicatia e condusa in ritm natural prin fluxul de
+          prezentare (Azi, sortarea zilei, o serie, Curatenie, Creatii), iar
+          ecranul e inregistrat cu screenrecord. Videourile ajung in
+          artefactul „cherrypic-promo-video”. Doar la declansare manuala;
+          rularea normala de smoke ramane neschimbata.
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'android/**'
@@ -331,7 +341,7 @@ jobs:
       # Playwright pentru Android (doar nucleul, fără browsere), pentru turul ecranelor.
       - name: Unealta pentru turul ecranelor
         run: |
-          mkdir -p tour && cp scripts/smoke-tour.mjs tour/
+          mkdir -p tour && cp scripts/smoke-tour.mjs scripts/promo-tour.mjs tour/
           cd tour && npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 > /dev/null
       - name: Pornește KVM
         run: |
@@ -346,13 +356,29 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash scripts/smoke-start.sh smoke-x86_64.apk smoke-out smoke-photos && node tour/smoke-tour.mjs smoke-out
+          script: |
+            if [ "${{ inputs.promo }}" = "true" ]; then
+              bash scripts/smoke-start.sh smoke-x86_64.apk smoke-out smoke-photos && node tour/promo-tour.mjs smoke-out
+            else
+              bash scripts/smoke-start.sh smoke-x86_64.apk smoke-out smoke-photos && node tour/smoke-tour.mjs smoke-out
+            fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke-pornire
           path: smoke-out
           retention-days: 3
+      # Videourile turului de promovare (doar la rularea cu promo=true):
+      # promo-1.mp4 (Azi + sortarea), promo-2.mp4 (serie, Curatenie, Creatii),
+      # capturile si jurnalul de limba. Separat de smoke-pornire, cu pastrare
+      # mai lunga, ca materialul de promovare sa nu expire odata cu testele.
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.promo == true
+        with:
+          name: cherrypic-promo-video
+          path: smoke-out/promo
+          if-no-files-found: warn
+          retention-days: 7
       # Capturile turului, micșorate, în ramura ci-ecrane (suprascrisă de fiecare dată):
       # artefactele nu se pot citi din sesiunile de lucru, ramura da.
       - name: Capturile în ramura ci-ecrane
@@ -364,7 +390,7 @@ jobs:
           python3 -c "
           import glob, os
           from PIL import Image
-          for f in glob.glob('smoke-out/tur/*.png') + glob.glob('smoke-out/*.png'):
+          for f in glob.glob('smoke-out/tur/*.png') + glob.glob('smoke-out/*.png') + glob.glob('smoke-out/promo/*.png'):
               try:
                   im = Image.open(f).convert('RGB'); im.thumbnail((540, 1400))
                   im.save('ecrane/' + os.path.basename(f)[:-4] + '.jpg', quality=72)
