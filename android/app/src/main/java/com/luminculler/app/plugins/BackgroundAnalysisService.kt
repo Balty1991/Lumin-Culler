@@ -77,6 +77,17 @@ class BackgroundAnalysisService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * Android 15: un serviciu de tip „dataSync” are cel mult 6 ore în prim-plan pe zi. La limită,
+     * sistemul cheamă onTimeout și cere oprirea în câteva secunde; fără ea, aplicația cădea
+     * („ForegroundServiceDidNotStopInTimeException”, raportat în Play pe 3.6.3). Citirea continuă
+     * în aplicație cât e deschisă; doar ținerea-de-viu din fundal se oprește.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        runCatching { stopSelf() }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
