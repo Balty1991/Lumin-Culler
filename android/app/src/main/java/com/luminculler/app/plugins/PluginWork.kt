@@ -52,11 +52,18 @@ fun pluginExecutor(nume: String, fundal: Boolean = false): ExecutorService =
  * fir, deci nu e nevoie de nicio intoarcere pe firul puntii.
  */
 fun ExecutorService.ruleaza(call: PluginCall, mesajEroare: String, treaba: () -> Unit) {
-    execute {
-        try {
-            treaba()
-        } catch (e: Exception) {
-            call.reject("$mesajEroare: ${e.message}", e)
+    // Un apel sosit dupa ce plugin-ul si-a oprit firul (activitatea distrusa, aplicatia in
+    // inchidere) arunca RejectedExecutionException direct din execute — raportat in Play
+    // (3.6.3) ca blocare a aplicatiei. Apelul esueaza curat, aplicatia nu cade.
+    try {
+        execute {
+            try {
+                treaba()
+            } catch (e: Exception) {
+                call.reject("$mesajEroare: ${e.message}", e)
+            }
         }
+    } catch (e: java.util.concurrent.RejectedExecutionException) {
+        call.reject("$mesajEroare: plugin oprit", e)
     }
 }
