@@ -2571,6 +2571,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.year.line.days": "{count} days with photos",
   "lx.year.line.month": "Busiest month: {month}",
   "lx.year.line.person": "Most often: {name}",
+  "lx.year.saved": "The card is in your gallery, in Pictures/Cherrypic/Editate.",
   "lx.ask.year": "I’ll make a card with your best photos and your year’s numbers, ready to share.",
   "lx.ask.yearNone": "This year has too few photos for a recap yet.",
   "lx.morning.eyebrow": "Morning report",

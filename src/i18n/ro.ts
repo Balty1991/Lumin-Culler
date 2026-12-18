@@ -2657,6 +2657,7 @@ export const ro = {
   "lx.year.line.days": "{count} zile cu poze",
   "lx.year.line.month": "Luna cea mai plină: {month}",
   "lx.year.line.person": "Cel mai des: {name}",
+  "lx.year.saved": "Cardul e în galerie, în Pictures/Cherrypic/Editate.",
   "lx.ask.year": "Fac un card cu cele mai reușite poze și cifrele anului tău, gata de trimis.",
   "lx.ask.yearNone": "Anul acesta are încă prea puține poze pentru un rezumat.",
   "lx.morning.eyebrow": "Raportul de dimineață",

@@ -11,6 +11,7 @@ import { buildStories, type Story } from './stories';
 import { readRitualDays } from '../core/ritualStreak';
 import { startOfDay } from '../core/todayDigest';
 import { LocalBadge } from './LocalBadge';
+import { YearCardSheet } from './YearCardSheet';
 
 /**
  * lumin/TodayStories.tsx
@@ -36,6 +37,9 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
   const locale = useStore(s => s.locale);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Cardul anului se arată întâi în previzualizare (YearCardSheet), nu mai pleacă
+  // direct în fereastra de partajare.
+  const [yearCard, setYearCard] = useState<{ blob: Blob; year: number } | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const i = Math.min(index, stories.length - 1);
   const story = stories[i];
@@ -70,7 +74,11 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
     forgotten: { badge: tr('lx.story.forgotten.badge'), title: day, sub: tr('lx.story.forgotten.sub'), cta: tr('lx.story.see') }
   }[story.kind];
   const act = () => {
-    if (story.kind === 'year') { void import('./yearShare').then(m => m.shareYear(visiblePhotos(), story.year ?? new Date().getFullYear())); return; }
+    if (story.kind === 'year') {
+      const year = story.year ?? new Date().getFullYear();
+      void import('./yearShare').then(m => m.buildYearCard(visiblePhotos(), year)).then(blob => { if (blob) setYearCard({ blob, year }); });
+      return;
+    }
     if (story.kind === 'today') useLx.getState().openSort(ids, tr('lx.ritual60.title'), true);
     else if (story.kind === 'waiting') useLx.getState().openSort(ids, text.title);
     else if (story.kind === 'series') useLx.getState().openSort(ids, tr('lx.story.series.badge'));
@@ -121,6 +129,7 @@ export function TodayStories({ stories, greeting, date, streak }: { stories: Sto
         <p>{text.sub}</p>
         <button className="lx-story-cta" onClick={act}>{text.cta} <span aria-hidden="true">→</span></button>
       </div>
+      {yearCard && <YearCardSheet blob={yearCard.blob} year={yearCard.year} onClose={() => setYearCard(null)} />}
     </section>
   );
 }
