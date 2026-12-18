@@ -160,6 +160,17 @@ export function lowKeyWithLights(a: Pick<QualitySignals, 'exposure' | 'brightLev
   return (a.brightLevel ?? 0) >= NIGHT_BRIGHT_LEVEL || (a.highlightClipping ?? 0) >= NIGHT_LIGHTS;
 }
 
+/**
+ * Expunerea judecată ca de un om (Muse val 19, D-5), pentru scor: noaptea cu luminile aprinse e
+ * bine expusă (nu „sub mijloc”), iar un cadru aproape negru e cât de întunecat e de fapt
+ * (luminozitatea măsurată), nu cât spune media. Fără luminozitate măsurată: expunerea brută.
+ */
+export function judgedExposure(a: Pick<QualitySignals, 'exposure' | 'brightLevel' | 'highlightClipping'>): number {
+  if (lowKeyWithLights(a)) return Math.max(a.exposure, 50);
+  if (a.brightLevel !== undefined && a.exposure < 50 - DEFECT_EXPOSURE_OFF && a.brightLevel < a.exposure) return Math.max(0, a.brightLevel);
+  return a.exposure;
+}
+
 /** Peste atâta expunere medie, poza e arsă oricum ar fi. */
 const BRIGHT_ALWAYS = 80;
 /** Între 65 și 80, „prea luminoasă” cere și detaliu pierdut în lumini: zăpada, plaja, un perete alb nu sunt arse. */

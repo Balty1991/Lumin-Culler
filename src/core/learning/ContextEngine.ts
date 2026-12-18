@@ -22,7 +22,8 @@ import { db, type AnalysisRecord, type ContextModelRecord, type EmbeddingMemoryR
 import { affinity, readEmbeddingMemory, recordEmbeddingDecision, resetEmbeddingMemory } from './embeddingMemory';
 import { tagAffinity, readTagMemory, recordTagDecision, resetTagMemory } from './tagMemory';
 import { hasProminentFace, subjectProminence } from '../subjectProminence';
-import { judgedSharpness, personInFrame } from '../qualityJudge';
+import { judgedExposure, judgedSharpness, personInFrame } from '../qualityJudge';
+import { sleepingSubject } from '../sleeping';
 import { qualityOf } from '../clip/clipEngine';
 import { t, type Locale } from '../../i18n';
 
@@ -678,7 +679,9 @@ export function extractFeatures(
     // Pe o analiză veche, fără câmpurile noi, și la expunere normală: exact ca înainte.
     sharpness: judgedSharpness(a, hasProminentSubject(a)) / 100,
     // distance from mid-exposure — lets the model learn a *preference direction*
-    exposureBalance: 1 - Math.abs(a.exposure - 50) / 50,
+    // Judecată cu luminozitatea măsurată (Muse val 19, D-5): orașul noaptea, luminos, nu e subexpus;
+    // câmpul aproape negru e cât de întunecat e de fapt. Fără luminozitate: exact ca înainte.
+    exposureBalance: 1 - Math.abs(judgedExposure(a) - 50) / 50,
     exposureRaw: a.exposure / 100,           // raw value → can learn "prefers darker"
     // clipping: fara date (inregistrari vechi) = presupunem 0 (fara clipping), nu neutru —
     // altfel penalizam artificial poze analizate inainte de aceasta functie
@@ -763,10 +766,18 @@ export function extractFeatures(
     // (inregistrari mai vechi): "nu stiu" nu inseamna "subiect minuscul".
     const prominence = subjectProminence(a.faces);
     if (prominence !== null) features.subjectProminence = prominence;
-    features.bestSmile = a.bestSmile;
-    features.allEyesOpen = a.allEyesOpen ? 1 : 0;
+    // Cine doarme nu are ochii „închiși” și nu „nu zâmbește” (Muse val 19, D-3): ochii și zâmbetul
+    // lipsesc din vector, adică sunt neutre, ca orice semnal fără sens pentru poza asta.
+    const asleep = sleepingSubject(a);
+    if (!asleep) {
+      features.bestSmile = a.bestSmile;
+      features.allEyesOpen = a.allEyesOpen ? 1 : 0;
+    }
     features.faceCount = Math.min(a.faceCount, 6) / 6;
-    if (anyPersonEnrolled) {
+    // Nicio față cunoscută în cadru = „nu știu cine sunt”, nu „sunt străini” (Muse val 19, D-1):
+    // prietenii de la petrecere, neînrolați, nu mai plătesc penalizarea de străin. Identitatea
+    // rămâne activă unde spune ceva: cadrele cu cel puțin un om cunoscut.
+    if (anyPersonEnrolled && a.knownFaceCount > 0) {
       features.knownFaceRatio = a.faceCount ? a.knownFaceCount / a.faceCount : 0;
       features.strangerPenalty = a.faceCount ? a.strangerCount / a.faceCount : 0;
     }
@@ -775,9 +786,12 @@ export function extractFeatures(
       : 0;
     features.ruleOfThirds = a.ruleOfThirds ?? 0.5;
     features.headroom = a.headroom ?? 0.5;
-    features.groupEyesOpenRatio = a.groupEyesOpenRatio ?? 0.5;
-    features.groupSmileRatio = a.groupSmileRatio ?? 0.5;
-    features.groupAwkwardRatio = a.groupAwkwardRatio ?? 0.5;
+    if (!asleep) {
+      features.groupEyesOpenRatio = a.groupEyesOpenRatio ?? 0.5;
+      features.groupSmileRatio = a.groupSmileRatio ?? 0.5;
+    }
+    // Nemăsurat = absent, nu 0,5 (Muse val 19, D-2): media reală e 0,15, deci 0,5 era o taxă fixă.
+    if (a.groupAwkwardRatio !== undefined) features.groupAwkwardRatio = a.groupAwkwardRatio;
     features.groupGenuineSmileRatio = a.groupGenuineSmileRatio ?? 0.5;
     features.groupCatchlightRatio = a.groupCatchlightRatio ?? 0.5;
     features.groupSkinToneNaturalRatio = a.groupSkinToneNaturalRatio ?? 0.5;
@@ -788,7 +802,8 @@ export function extractFeatures(
     // Android nativ, NEVERIFICAT pe date reale (vezi hasAwkwardBodyCrop in
     // nativeAnalysis.ts) — absent pe web/PWA si pe inregistrari mai vechi,
     // tratat neutru (0.5), nu "asumat fara defect" (0), acelasi tipar ca restul.
-    features.bodyCroppedAtEdge = a.bodyCroppedAtEdge === undefined ? 0.5 : (a.bodyCroppedAtEdge ? 1 : 0);
+    // Nemăsurat = absent (Muse val 19, D-2): media reală e 0,1, deci 0,5 era o taxă fixă de ~0,4 logit.
+    if (a.bodyCroppedAtEdge !== undefined) features.bodyCroppedAtEdge = a.bodyCroppedAtEdge ? 1 : 0;
   }
 
   // Orizont: convertit din grade in scor 0..1 (1 = perfect drept). Poarta e

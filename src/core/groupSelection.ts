@@ -114,7 +114,9 @@ function fixedScore(c: GroupCandidate, rivalMoved = false): number {
   // trebuie sa iasa clar in urma celui curat.
   const faceQuality = c.faceCount > 0
     ? Math.max(0,
-        0.5 * (c.faceCount > 1 ? c.groupSmileRatio ?? c.bestSmile : c.bestSmile)
+        // Zâmbetul cântărit dublu (Muse val 19, D): acordul pe serii 89/90 → 90/90, fără regresii pe
+        // 113 cazuri. Copilul care râde nu mai pierde în fața unui cadru doar ceva mai clar.
+        1.0 * (c.faceCount > 1 ? c.groupSmileRatio ?? c.bestSmile : c.bestSmile)
         + 0.5 * eyes
         // ×1,5 (W2-9): gura la mijlocul unui cuvânt despărțea prea slab două cadre gemene.
         - 1.5 * (c.groupAwkwardRatio ?? 0))

@@ -35,13 +35,13 @@ import { pickBestInGroup, type GroupCandidate } from './groupSelection';
 
 /** Podeaua, pe familii (în bandă, corecte din totalul în bandă al familiei) — după W2 = ținta. */
 const FAMILY_FLOOR: Record<string, number> = {
-  F1: 20, F2: 6, F3: 4, F4: 5, F5: 3, F6: 3, F7: 9, F8: 4, F9: 3, F10: 3, F11: 6, F12: 7,
+  F1: 20, F2: 6, F3: 4, F4: 5, F5: 3, F6: 3, F7: 9, F8: 4, F9: 3, F10: 3, F11: 6, F12: 8,
 };
 /** Ținta după corecțiile W2 (aceeași măsurare, regula corectată). */
 const FAMILY_TARGET: Record<string, number> = {
   F1: 20, F2: 6, F3: 4, F4: 5, F5: 3, F6: 3, F7: 9, F8: 4, F9: 3, F10: 3, F11: 6, F12: 6,
 };
-const FLOOR = 73; // după W2 (72) și contra-lumina din valul 9 (înainte: 56)
+const FLOOR = 74; // val 19: zâmbetul cântărit dublu închide F12-s3 (copilul care râde) — 74/74
 const TARGET = 72;
 
 interface Serie {

@@ -130,6 +130,7 @@ describe('extractFeatures', () => {
   it('includes every face-only feature once at least one face is present', () => {
     const features = extractFeatures(baseAnalysis({
       sceneType: 'portrait', faceCount: 1, knownFaceCount: 1, strangerCount: 0,
+      groupAwkwardRatio: 0, bodyCroppedAtEdge: false,
       faces: [{
         box: [0, 0, 0.1, 0.1], faceScore: 0.9, smile: 0.8,
         eyesOpen: { left: 1, right: 1 }, isBlinking: false,
@@ -197,9 +198,11 @@ describe('extractFeatures', () => {
   // bodyCroppedAtEdge (Android nativ, PoseDetection) — absent pe web/PWA si pe
   // inregistrari mai vechi, tratat neutru (0.5), la fel ca subjectInFocus/
   // bokehQuality mai sus, nu "asumat fara defect" (0).
-  it('defaults bodyCroppedAtEdge to the neutral 0.5 when the signal was never computed (web, or older records)', () => {
-    const features = extractFeatures(baseAnalysis({ sceneType: 'portrait', faceCount: 1, bodyCroppedAtEdge: undefined }));
-    expect(features.bodyCroppedAtEdge).toBe(0.5);
+  // Muse val 19, D-2: 0,5 nu era neutru (media reală 0,1) — era o taxă fixă. Nemăsurat = absent.
+  it('leaves bodyCroppedAtEdge and groupAwkwardRatio out when never computed (web, or older records)', () => {
+    const features = extractFeatures(baseAnalysis({ sceneType: 'portrait', faceCount: 1, bodyCroppedAtEdge: undefined, groupAwkwardRatio: undefined }));
+    expect(features).not.toHaveProperty('bodyCroppedAtEdge');
+    expect(features).not.toHaveProperty('groupAwkwardRatio');
   });
 
   it('reflects a real bodyCroppedAtEdge value (true/false) as 1/0', () => {
@@ -721,10 +724,18 @@ describe('ce NU stie motorul nu trebuie sa conteze impotriva pozei', () => {
     expect(faraNimeniInrolat.strangerPenalty).toBeUndefined();
   });
 
-  it('de indata ce exista cineva inrolat, cele doua semnale revin', () => {
+  // Muse val 19, D-1: nicio față cunoscută în cadru = „nu știu cine sunt”, nu „străini”.
+  it('cu cineva inrolat, dar nimeni cunoscut in poza, tot lipsesc — necunoscut nu inseamna strain', () => {
     const cuCinevaInrolat = extractFeatures(cuOameni, undefined, true);
-    expect(cuCinevaInrolat.knownFaceRatio).toBe(0);
-    expect(cuCinevaInrolat.strangerPenalty).toBe(1);
+    expect(cuCinevaInrolat.knownFaceRatio).toBeUndefined();
+    expect(cuCinevaInrolat.strangerPenalty).toBeUndefined();
+  });
+
+  it('cand macar un om din poza e cunoscut, cele doua semnale revin', () => {
+    const amestec = { ...cuOameni, knownFaceCount: 1, strangerCount: 1 };
+    const f = extractFeatures(amestec, undefined, true);
+    expect(f.knownFaceRatio).toBe(0.5);
+    expect(f.strangerPenalty).toBe(0.5);
   });
 
   it('restul semnalelor despre fete raman neatinse in ambele cazuri', () => {
@@ -736,7 +747,7 @@ describe('ce NU stie motorul nu trebuie sa conteze impotriva pozei', () => {
   });
 
   it('implicit se comporta ca inainte — apelantii care nu stiu de parametru nu se schimba', () => {
-    expect(extractFeatures(cuOameni).strangerPenalty).toBe(1);
+    expect(extractFeatures({ ...cuOameni, knownFaceCount: 1, strangerCount: 1 }).strangerPenalty).toBe(0.5);
   });
 });
 

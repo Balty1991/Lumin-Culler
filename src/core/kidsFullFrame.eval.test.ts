@@ -25,6 +25,9 @@ function produced(a: Record<string, unknown>): AnalysisRecord {
 
 describe('copii în cadru întreg (val 16, C-1/C-2)', () => {
   it('statusul după corecție e cel așteptat de Muse, la fiecare caz', async () => {
+    // Contextul declarat cere persoane înrolate: init() le numără din bază, deci se pun acolo
+    // (Muse val 19, M-1: altfel suita rula fără firul identității).
+    await contextEngine.init();
     contextEngine.setEnrolledPersonCount(data.context.enrolledPersonCount);
     for (const c of data.cases) {
       if (!c.expectedAfterFix?.status) continue;

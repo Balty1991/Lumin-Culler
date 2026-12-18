@@ -14,6 +14,7 @@ import { pickFolderSceneTag } from './sceneTagLabels';
 import { hasManufacturedTag, looksManufactured } from './smartInbox';
 import { blurDefect, clippingDefect, exposureDefect } from './qualityJudge';
 import { qualityOf } from './clip/clipEngine';
+import { sleepingSubject } from './sleeping';
 import { peopleInFrame } from './contentNotes';
 import { isMoment, MOMENT_MARGIN } from './momentKind';
 import { FIXED_THRESHOLDS, type Thresholds } from './scoreThresholds';
@@ -167,7 +168,8 @@ export function hasNamedDefect(
   if (exposureDefect(a)) return true;
   if (clippingDefect(a)) return true;
   if (a.subjectInFocus === false) return true;
-  if (a.faceCount > 0) {
+  // Ochii închiși ai somnului nu sunt un cusur (Muse val 19, D-3).
+  if (a.faceCount > 0 && !sleepingSubject(a as Parameters<typeof sleepingSubject>[0])) {
     const eyesOpen = a.groupEyesOpenRatio ?? (a.allEyesOpen ? 1 : 0);
     if (eyesOpen < DEFECT_EYES_OPEN_RATIO) return true;
   }
@@ -237,6 +239,9 @@ export function decidePhotoStatus(
     // ca la pozele cu oameni. Capturile și imaginile fabricate („TOTAL CÂȘTIG”) pleacă în continuare.
     const named = hasNamedDefect(analysis);
     if (score < thresholds.select && (manufactured || (junk && named))) return 'rejected';
+    // Un ambalaj sau un afiș fotografiat bine rămâne gunoi (Muse val 19, D-7): scorul măsoară
+    // execuția, nu dacă poza e o amintire. Obiect fabricat cu text dominant → „Nu păstrez” la orice scor.
+    if (manufactured && (analysis.textCoverage ?? 0) >= TEXT_DOMINANT_THRESHOLD && !moment) return 'rejected';
     // Fără nimeni în poză și cu nota în jumătatea de jos (strada cu mașini, o clădire, un colț
     // oarecare): „Nu păstrez”, nu „de decis” — raportat: „poze nesemnificative păstrate”, „nu a
     // avut curaj să respingă nimic”. Nu se șterge nimic; peisajele frumoase au nota mai mare.
@@ -258,12 +263,14 @@ export function decidePhotoStatus(
   // O copie a ta păstrează o poză reușită cu oameni chiar dacă nu e „de expoziție”: fețe clare,
   // ochii deschiși, fără defect numit și un scor decent. Duplicatele le taie regula seriilor
   // (rămâne cel mai bun cadru). Raportat: 40 de poze bune cu copilul respinse, 7 păstrate.
+  // Și când omul e în cadru fără față găsită (fular, din spate): aplicația știe că e un om acolo
+  // (Muse val 19, D-6), deci aceeași marjă, nu doar protecția de respingere.
   if (
-    analysis.faceCount > 0
+    (analysis.faceCount > 0 || peopleSeen)
     // „Strict” (prag de păstrare peste cel implicit) înseamnă mai puține poze: fără excepție.
     && thresholds.select <= FIXED_THRESHOLDS.select
     && score >= thresholds.select - GOOD_PEOPLE_MARGIN
-    && analysis.allEyesOpen !== false
+    && (analysis.faceCount === 0 || analysis.allEyesOpen !== false)
     && !hasNamedDefect(analysis)
     && !subjectConfirmedOutOfFocus(analysis)
     && !hasNoRecognizableSubject(analysis)

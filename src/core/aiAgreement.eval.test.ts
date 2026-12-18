@@ -28,6 +28,9 @@ const tr = (k: string, p?: Record<string, string | number>) => t('ro', k, p);
 interface Outcome { c: Case; score: number; status: string; aside?: string; sentence: string; level: 'deplin' | 'partial' | 'dezacord' }
 
 async function run(): Promise<Outcome[]> {
+  // Contextul declarat cere persoane înrolate: init() le numără din bază, deci se pun acolo
+  // (Muse val 19, M-1: altfel suita rula fără firul identității).
+  await contextEngine.init();
   contextEngine.setEnrolledPersonCount(data.context.enrolledPersonCount);
   const scored: { c: Case; a: AnalysisRecord; score: number; factors: { feature: string; contribution: number }[] }[] = [];
   for (const c of data.cases) {
@@ -70,9 +73,11 @@ describe('acordul AI–om pe cele 42 de cazuri (val 15 A)', async () => {
   });
 
   it('acordul deplin pe categorii, cel puțin podeaua măsurată', () => {
-    const floors: Record<string, number> = { familie: 5, mancare: 3, capturi: 4, documente: 4, serii: 4, noapte: 3, animale: 2, peisaje: 2, selfie: 3 };
+    const floors: Record<string, number> = { familie: 6, mancare: 4, capturi: 4, documente: 4, serii: 4, noapte: 5, animale: 2, peisaje: 2, selfie: 3 };
     for (const [cat, min] of Object.entries(floors)) expect(full(cat), cat).toBeGreaterThanOrEqual(min);
-    expect(out.filter(o => o.level === 'deplin').length).toBeGreaterThanOrEqual(29);
+    expect(out.filter(o => o.level === 'deplin').length).toBeGreaterThanOrEqual(34);
+    // Val 19: F5, bebelușul care doarme, nu mai e la scor 2 (somnul nu e cusur).
+    expect(out.find(o => o.c.id === 'F5')!.score).toBeGreaterThanOrEqual(50);
     // Dezacordul acceptat (A3, animalul altcuiva) e singurul.
     expect(out.filter(o => o.level === 'dezacord').map(o => o.c.id)).toEqual(['A3']);
   });
