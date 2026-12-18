@@ -1412,8 +1412,13 @@ export async function importFiles(
     upgrades.push(wait.then(() => upgradeIndex(index)));
   };
 
-  const schedulePost = (item: ImportedPhoto, file: File, mediaUri?: string) => {
-    const eyes = !!mediaUri && isNativeFaceMeshAvailable() && !item.photo.aside && item.photo.status !== 'rejected' && item.analysis.faces.length === 0;
+  const schedulePost = (item: ImportedPhoto, file: File, mediaUri?: string, queuedForUpgrade = false) => {
+    // Poza deja programată pentru analiza completă NU mai primește și trecerea
+    // FaceMesh de fundal la 480px: analiza completă face Landmarker la 1280px,
+    // deci trecerea mică e redundantă — și rulează pe același executor cu un
+    // singur fir ca analiza completă, lungind coada exact când rafala are mai
+    // mare nevoie de ea (măsurarea primei priviri, A2).
+    const eyes = !!mediaUri && isNativeFaceMeshAvailable() && !item.photo.aside && item.photo.status !== 'rejected' && item.analysis.faces.length === 0 && !queuedForUpgrade;
     const people = wantPeople && !item.photo.aside;
     const pets = wantPets && !!mediaUri && !item.photo.aside && !item.analysis.petEmbedding?.length;
     if (!eyes && !people && !pets) return;
@@ -1579,7 +1584,7 @@ export async function importFiles(
           else deferredSingletons.push(myIndex);
           persistedWrites.push(persisted.then(() => {
             remember(item);
-            schedulePost(item, file, mediaUri);
+            schedulePost(item, file, mediaUri, upgrading.has(myIndex));
           }, err => noteFailure(file, err)));
         } catch (err) {
           await noteFailure(file, err);
