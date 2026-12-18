@@ -2,6 +2,27 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.7.0
+
+```
+<ro>
+• Un aspect nou, mai curat, pe toate ecranele.
+• Prima privire în câteva minute: AI-ul alege din 150 de poze înainte de citirea întregii galerii.
+• Seriile: cadrul bun mare, celelalte dedesubt, și de ce l-am ales (ochii deschiși, mai clar, zâmbetul).
+• „De ce?” spune concret ce vede: privirea, încadrarea, lumina, locul.
+• Vezi pozele înainte de orice ștergere: raportul, arhiva, curățenia.
+• Fețe mici găsite mai bine; aplicația pornește mai repede.
+</ro>
+<en-US>
+• A new, cleaner look on every screen.
+• A first look in minutes: the AI picks from 150 photos before reading your whole gallery.
+• Bursts: the best frame large, the rest below, and why it won (eyes open, sharper, smiling).
+• "Why?" says what it sees: gaze, framing, light, place.
+• See the photos before any deletion: the report, the archive, the clean-up.
+• Small faces found better; the app starts faster.
+</en-US>
+```
+
 ## 3.6.4
 
 ```
