@@ -356,12 +356,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: |
-            if [ "${{ inputs.promo }}" = "true" ]; then
-              bash scripts/smoke-start.sh smoke-x86_64.apk smoke-out smoke-photos && node tour/promo-tour.mjs smoke-out
-            else
-              bash scripts/smoke-start.sh smoke-x86_64.apk smoke-out smoke-photos && node tour/smoke-tour.mjs smoke-out
-            fi
+          script: if [ "${{ inputs.promo }}" = "true" ]; then bash scripts/smoke-start.sh smoke-x86_64.apk smoke-out smoke-photos && node tour/promo-tour.mjs smoke-out; else bash scripts/smoke-start.sh smoke-x86_64.apk smoke-out smoke-photos && node tour/smoke-tour.mjs smoke-out; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
