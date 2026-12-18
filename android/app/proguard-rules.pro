@@ -37,7 +37,18 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Puntea Capacitor: clasele, adnotarile si metodele expuse catre JS.
--keep class com.getcapacitor.** { *; }
+#
+# Regula larga `-keep class com.getcapacitor.** { *; }` a fost SCOASA la
+# 18 dec. 2026 (strangere treptata dupa lansarea versiunii 55, cand Play
+# masura optimizarea R8 la 41% si obscurizarea la 42%): tinea intreg
+# interiorul Capacitor neredenumit si nesters, desi legaturile prin reflexie
+# sunt acoperite de cele trei reguli tintite care raman mai jos (clasele cu
+# @CapacitorPlugin, metodele @PluginMethod si subclasele de Plugin), iar
+# Capacitor isi trimite singur regulile de consumator in AAR. Verificarea:
+# testul smoke din CI (APK trecut prin R8, pornire + analiza pe emulator)
+# si un APK minificat pe telefon, inainte de orice AAB. Daca o cale a
+# puntii cade doar in release, reparatia e un -keep tintit pe clasa din
+# urma de stiva, nu regula larga inapoi.
 -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
 -keepclassmembers class * {
     @com.getcapacitor.PluginMethod public <methods>;
