@@ -516,10 +516,14 @@ export class AnalysisPool {
       // a 2 poze ocupau toate nucleele și ecranul îngheța ~1 s (raportul din 12 nov.,
       // blocajele chiar în timpul FaceMesh/ImageAnalysis/OCR). Cu ecranul stins merge plin.
       if (this.gentle) return Math.min(thermal, 1);
-      // Pe ecran, chiar „pe viteză maximă” (prima privire, „Lucrez la galeria ta”): cel mult 2.
+      // Pe ecran, chiar „pe viteză maximă” (prima privire, „Lucrez la galeria ta”): cel mult 3.
       // Cu 6 în lucru, ecranul nu s-a mai redesenat 52 s și chiar 128 s (raportul din 12 nov.,
       // „zbor 6”), iar pe total nu mergea mai repede: procesorul era oricum plin.
-      if (this.focus) return Math.min(thermal, 2);
+      // Ridicat de la 2 la 3 (dec. 2026, măsurarea primei priviri): după ce calea
+      // critică a fost subțiată (A1/A2/B2/B3), plafonul de 2 rămânea blocajul pe
+      // rafale. REVERSIBIL INDIVIDUAL: dacă pe telefon apar înghețuri, se revine
+      // la 2 doar aici — verificarea e proba pe telefon, nu CI/emulatorul.
+      if (this.focus) return Math.min(thermal, 3);
     }
     // Citirea galeriei (și cu ecranul stins): cel mult 2 poze în lucru. Cu 6, memoria se umplea,
     // Android închidea aplicația („Închidere neașteptată la: ImageLabeling”, raportul din 13 nov.,
