@@ -67,6 +67,46 @@ for (let i = 0; i < 40 && !booted; i++) {
 say(`emulator pornit din nou: ${booted}`);
 await sleep(5000);
 
+// ── 1b. Dublurile mari, DIRECT în galeria aparatului, înainte de prima citire ─
+// Strategia pentru scenariul de curățenie (vezi comentariul mare de la
+// scenariul A): raportul de curățenie vede doar poze cu `mediaUri`, iar
+// mediaUri îl pune doar cititorul de galerie al aplicației. Dublurile de mai
+// jos sunt copii ale primei poze de referință, umflate la ~19,5 MB cu
+// segmente COM valide: aceeași imagine decodată → același dHash → o singură
+// serie; semnătura unică din primul segment face ca nicio deduplicare să nu
+// le sară. Le împingem în MediaStore ÎNAINTE ca aplicația să pornească, fără
+// niciun „Trimite către Cherrypic”: prima citire (pornită din FirstRun, la
+// secțiunea 2) le importă cu mediaUri, ca la un utilizator real.
+const N_DUP = 8;
+let dupInStore = 0;
+try {
+  const srcD0 = readFileSync('docs/design/referinta/photos.js', 'utf8');
+  const urisD0 = JSON.parse(srcD0.replace(/^const P=/, '').replace(/;\s*$/, ''));
+  const baseJpeg0 = Buffer.from(urisD0[0].split(',')[1], 'base64');
+  const makeBigCopy = idx => {
+    const parts = [baseJpeg0.subarray(0, 2)]; // SOI
+    for (let s = 0; s < 300; s++) {
+      const seg = Buffer.alloc(65_004);
+      seg[0] = 0xFF; seg[1] = 0xFE; // COM
+      seg.writeUInt16BE(65_002, 2);
+      seg.fill(0x61 + (idx % 20), 4);
+      if (s === 0) seg.write(`cherrypic-promo-dup-${idx}`, 4, 'ascii');
+      parts.push(seg);
+    }
+    parts.push(baseJpeg0.subarray(2));
+    return Buffer.concat(parts);
+  };
+  const tmpD0 = '/tmp/dup-photos'; mkdirSync(tmpD0, { recursive: true });
+  for (let i = 1; i <= N_DUP; i++) writeFileSync(`${tmpD0}/dup-${String(i).padStart(2, '0')}.jpg`, makeBigCopy(i));
+  await adb(['shell', 'mkdir', '-p', '/sdcard/Pictures/smoke']);
+  for (let i = 1; i <= N_DUP; i++) await adb(['push', `${tmpD0}/dup-${String(i).padStart(2, '0')}.jpg`, '/sdcard/Pictures/smoke/']);
+  await adb(['shell', 'content', 'call', '--method', 'scan_volume', '--uri', 'content://media', '--arg', 'external_primary']);
+  await sleep(4000);
+  const q0 = await adb(['shell', 'content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name'], true);
+  dupInStore = [...q0.matchAll(/_display_name=dup-\d+\.jpg/g)].length;
+  say(`dubluri mari în MediaStore, înainte de pornirea aplicației: ${dupInStore}/${N_DUP}`);
+} catch (e) { warn(`însămânțarea timpurie a dublurilor: ${e.message.split('\n')[0]}`); }
+
 const [device] = await android.devices();
 if (!device) { console.log('::error::Promo: niciun emulator după repornire'); process.exit(1); }
 await device.shell('wm size 720x1600');
@@ -229,7 +269,15 @@ const tapNativeConfirm = async (timeoutMs = 25_000) => {
 // pe docul de jos), iar sortarea automată a zilei — cea care produce cartea
 // „Decide tu" de pe Azi — e condiționată de welcomeSeen în LuminApp.tsx, deci
 // nu apărea nimic de sortat. Aici facem lanțul explicit, în ambele limbi, cu
-// etichetele reale: fr.start → fr.later (sărit) → fereastra motoarelor.
+// etichetele reale: fr.start („Începe”) → pasul 2 → fr.photos.readAll
+// („Analizează galeria”), butonul care pornește citirea galeriei.
+// ATENȚIE la pasul 2: „Mai târziu” de acolo NU e un pas al lanțului, e
+// săritul peste tot (FirstRun.tsx: skip() = stopGalleryReader() +
+// dismissWelcome) — apăsat, oprește cititorul cu flag persistent
+// (lumin-gallery-read-stopped) și nicio citire de galerie nu mai pornește în
+// tur. Așa au ratat rulările #1315–#1319: fără citire, nicio poză nu primea
+// mediaUri, iar raportul de curățenie (weeklyReport.ts:26) rămânea gol.
+// „Mai târziu” rămâne doar rezervă, dacă butonul citirii lipsește.
 const frRoot = () => page.locator('.v3-screen.fr');
 const firstRunOpen = async () => (await frRoot().count().catch(() => 0)) > 0;
 const frClickText = async (names, timeout = 15_000) => {
@@ -243,8 +291,18 @@ const completeFirstRun = async (waitMs = 0) => {
   if (!(await firstRunOpen())) return true;
   await frClickText(['Începe', 'Start']);
   await sleep(2500);
-  if (await firstRunOpen()) { await frClickText(['Mai târziu', 'Later']); await sleep(2500); }
-  if (await firstRunOpen()) { await frClickText(['Analizează galeria', 'Analyze my gallery']); await sleep(3000); }
+  if (await firstRunOpen()) {
+    // Pasul 2 („Galeria ta”): butonul principal e citirea galeriei —
+    // fr.photos.readAll, „Analizează galeria” / „Analyze my gallery”
+    // (src/i18n/{ro,en}.ts), al cărui onClick e FirstRun.auto() →
+    // readWholeGallery(true). El importă dublurile puse în MediaStore la
+    // secțiunea 1b, CU mediaUri. NU apăsăm „Mai târziu” (vezi comentariul
+    // de deasupra): ar opri cititorul și citirea n-ar mai porni deloc.
+    const read = await frClickText(['Analizează galeria', 'Analyze my gallery']);
+    say(`primii pași: butonul citirii galeriei din onboarding: ${read || 'NEGĂSIT'}`);
+    await sleep(3000);
+    if (!read && (await firstRunOpen())) { await frClickText(['Mai târziu', 'Later']); await sleep(2500); }
+  }
   await dismiss();
   const done = !(await firstRunOpen());
   say(`primii pași (FirstRun): ${done ? 'parcurși' : 'ecranul a rămas deschis'}`);
@@ -257,6 +315,11 @@ const reconnect = async () => {
   webview = await device.webView({ pkg: PKG }, { timeout: 60_000 });
   page = await webview.page(); watch(page); await sleep(3000);
 };
+// Cititorul face pauză la nesfârșit cu bateria sub 20% neîncărcată
+// (galleryReader.lowBattery); un emulator raportat greșit ar bloca prima
+// citire fără niciun semn. Îl punem pe priză, cu bateria plină.
+await adb(['shell', 'dumpsys', 'battery', 'set', 'ac', '1']);
+await adb(['shell', 'dumpsys', 'battery', 'set', 'level', '100']);
 await step('bun-venit', async () => { await completeFirstRun(20_000); });
 await dismiss();
 lang = await detectLang();
@@ -277,6 +340,55 @@ if (lang !== 'ro') {
 }
 labels = L[lang];
 console.log(`Promo: interfața rulează în ${lang === 'ro' ? 'ROMÂNĂ' : 'ENGLEZĂ'} (vezi promo/limba.txt)`);
+
+// ── 2b. Prima citire a galeriei: așteptarea ei și verificarea dublurilor ────
+// Citirea pornită la FirstRun (secțiunea 2) importă pozele din MediaStore cu
+// mediaUri. O așteptăm și o verificăm DIRECT în baza aplicației (IndexedDB
+// „lumin-culler-v2”, tabela photos — src/core/db.ts): câte poze sunt în
+// bibliotecă, câte au mediaUri și câte sunt dublurile mari (potrivire după
+// nume dup-*.jpg sau după mărime > 15 MB — singurele fișiere mari din
+// galerie; referința are cel mult ~46 KB). Dacă dublurile nu intră, jurnalul
+// o spune explicit aici, nu abia la cardul lipsă din Curățenie.
+const libraryState = async () => {
+  try {
+    const work = page.evaluate(async () => {
+      const db = await new Promise((res, rej) => {
+        const r = indexedDB.open('lumin-culler-v2');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const rows = await new Promise((res, rej) => {
+        const q = db.transaction('photos', 'readonly').objectStore('photos').getAll();
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => rej(q.error);
+      });
+      const dups = rows.filter(p => (p.fileName || '').startsWith('dup-') || (p.sizeBytes || 0) > 15_000_000);
+      return {
+        total: rows.length,
+        withUri: rows.filter(p => !!p.mediaUri).length,
+        dupsWithUri: dups.filter(p => !!p.mediaUri).length,
+      };
+    });
+    return await Promise.race([work, sleep(20_000).then(() => null)]);
+  } catch { return null; }
+};
+let dupRead = { total: 0, withUri: 0, dupsWithUri: 0 };
+{
+  const t0 = Date.now();
+  while (Date.now() - t0 < 300_000) {
+    const st = await libraryState();
+    if (st) {
+      dupRead = st;
+      say(`citirea galeriei: ${st.total} poze în bibliotecă, ${st.withUri} cu mediaUri, dubluri mari importate de cititor: ${st.dupsWithUri}/${N_DUP} (în MediaStore erau ${dupInStore}/${N_DUP})`);
+      if (st.dupsWithUri >= N_DUP) break;
+    }
+    await sleep(15_000);
+  }
+  const board = (await pageText()).replace(/\s+/g, ' ').slice(0, 200);
+  say(`starea ecranului după prima citire: „${board}”`);
+  if (dupRead.dupsWithUri >= N_DUP) say('dublurile mari sunt în bibliotecă, cu mediaUri — raportul de curățenie le poate vedea');
+  else warn(`dublurile NU au fost importate de prima citire (${dupRead.dupsWithUri}/${N_DUP} cu mediaUri) — raportul de curățenie nu le va vedea; ăsta e motivul ratării, dacă cardul lipsește`);
+}
 
 // ── 3. Aceleași poze de test ca în turul de smoke: referința din docs/design ─
 // (galerie populată + serii), importate prin „Trimite către Cherrypic”, ca acolo.
@@ -469,104 +581,36 @@ say(`scenariul serii: ${scen.serii}`);
 // etichetă prin uiautomator; rezultatul rămâne în card: „…e curată: {count}
 // poze în coșul galeriei” + „Ai eliberat {size}” (lx.*.done + lx.weekly.freed).
 //
-// CAUZA REALĂ a eșecurilor (dovedită din cod, nu din cadre — ipoteza veche cu
-// safeSeriesExtra era greșită): raportul NU vede nicio poză fără `mediaUri`.
-// weeklyReport.ts:26 își construiește lista doar din poze cu URI-ul nativ
-// MediaStore (raportul propune ștergeri reale, deci cere poze ștergibile
-// nativ), iar filtrul ăsta taie AMBELE drumuri (respinse și cadre în plus)
-// înainte de orice altă verificare. Or, pozele intrate prin „Trimite către
-// Cherrypic” nu au niciodată mediaUri: DevicePlugin.kt le copiază în cache ca
-// share-<milisecunde>-<i>.jpg și întoarce doar calea; takeSharedFiles
-// (core/device.ts) face File-uri simple; importShared (modernPhone.ts) cheamă
-// runImport(files) FĂRĂ mediaUris, iar processOne (importPipeline.ts) pune
-// mediaUri pe înregistrare doar dacă l-a primit. Deci dublurile importate prin
-// SEND erau invizibile pentru raport oricât am fi așteptat — cardul nu avea
-// cum să existe. Restul porților treceau: fără EXIF, data copiei = momentul
-// importului (azi); dHash identic (distanță 0 ≤ 10 în trustGuard.ts) și
-// același număr de fețe trec safeSeriesExtra; cardul zilnic cere o singură
-// poză (WeeklyClean.tsx).
+// DE CE AU RATAT rulările #1315–#1319 (dovedit din cod și din jurnale, nu din
+// cadre): raportul (weeklyReport.ts:26) își construiește lista DOAR din poze
+// cu `mediaUri` — filtrul taie ambele drumuri (respinse și cadre în plus)
+// înainte de orice altă verificare. Trei cauze, în lanț:
+// (1) pozele intrate prin „Trimite către Cherrypic” nu au niciodată mediaUri:
+//     DevicePlugin.kt le copiază în cache ca share-<milisecunde>-<i>.jpg și
+//     întoarce doar calea; takeSharedFiles (core/device.ts) face File-uri
+//     simple; modernPhone.ts cheamă runImport(files) FĂRĂ mediaUris, iar
+//     importPipeline.ts pune mediaUri pe înregistrare doar dacă l-a primit;
+// (2) lanțul vechi de primii pași apăsa la pasul 2 „Mai târziu” — skip() din
+//     FirstRun.tsx, adică stopGalleryReader() cu flag persistent: cititorul
+//     de galerie nu rula NICIODATĂ în tur, deci nimic nu intra cu mediaUri
+//     (reparat la secțiunea 2: se apasă „Analizează galeria”);
+// (3) butonul de rezervă din Galerie → Zile („Adaugă și sortează toată
+//     galeria”, cardul .lx-coverage din DaysScreen.tsx) nu exista pe ecran
+//     în starea aceea (#1319: „NICIUN buton găsit”) — nu ne mai bazăm pe el.
 //
-// REPARAȚIA: dublurile mari de mai jos intră prin SEND ca până acum (acoperă
-// calea „Trimite”), dar sunt împinse ȘI în MediaStore, iar după însămânțare
-// declanșăm citirea galeriei din butonul real al aplicației („Adaugă și
-// sortează toată galeria” din Galerie → Zile; DaysScreen.tsx →
-// readWholeGallery). Cititorul (galleryReader.ts) listează MediaStore, vede
-// URI-urile ca neimportate (înregistrările SEND se numesc share-…, deci
-// deduplicarea nume+dimensiune din alreadyImported.ts nu le oprește) și le
-// importă CU mediaUri, cele mai noi întâi — adică tocmai copiile. Abia
-// înregistrările astea umplu raportul: ~7 cadre în plus × ~19 MB ≈ 130 MB.
-try {
-  const adbRun2 = (...args) => new Promise(res => { const p = spawn('adb', args, { stdio: 'ignore' }); p.on('close', () => res()); p.on('error', () => res()); });
-  const importCount2 = async () => (await device.shell('logcat -d').catch(() => Buffer.from(''))).toString().split('Cherrypic: shared import done').length - 1;
-  const srcD = readFileSync('docs/design/referinta/photos.js', 'utf8');
-  const urisD = JSON.parse(srcD.replace(/^const P=/, '').replace(/;\s*$/, ''));
-  const baseJpeg = Buffer.from(urisD[0].split(',')[1], 'base64');
-  const makeBigCopy = idx => {
-    const parts = [baseJpeg.subarray(0, 2)]; // SOI
-    for (let s = 0; s < 300; s++) {
-      const seg = Buffer.alloc(65_004);
-      seg[0] = 0xFF; seg[1] = 0xFE; // COM
-      seg.writeUInt16BE(65_002, 2);
-      seg.fill(0x61 + (idx % 20), 4);
-      if (s === 0) seg.write(`cherrypic-promo-dup-${idx}`, 4, 'ascii');
-      parts.push(seg);
-    }
-    parts.push(baseJpeg.subarray(2));
-    return Buffer.concat(parts);
-  };
-  const tmpD = '/tmp/dup-photos'; mkdirSync(tmpD, { recursive: true });
-  const N_DUP = 8;
-  for (let i = 1; i <= N_DUP; i++) writeFileSync(`${tmpD}/dup-${String(i).padStart(2, '0')}.jpg`, makeBigCopy(i));
-  await device.shell('mkdir -p /sdcard/Pictures/smoke');
-  for (let i = 1; i <= N_DUP; i++) await adbRun2('push', `${tmpD}/dup-${String(i).padStart(2, '0')}.jpg`, '/sdcard/Pictures/smoke/');
-  await device.shell('content call --method scan_volume --uri content://media --arg external_primary').catch(() => {});
-  await sleep(4000);
-  const qD = (await device.shell('content query --uri content://media/external/images/media --projection _id:_display_name').catch(() => Buffer.from(''))).toString();
-  const idsD = [...qD.matchAll(/_id=(\d+)[^\n]*_display_name=dup-\d+\.jpg/g)].map(m => m[1]);
-  say(`dubluri mari în MediaStore: ${idsD.length}/${N_DUP}`);
-  let baseD = await importCount2();
-  for (const id of idsD) {
-    await device.shell(`am start -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "content://media/external/images/media/${id}" -n ${PKG}/.MainActivity`).catch(() => {});
-    for (let i = 0; i < 12 && (await importCount2()) <= baseD; i++) await sleep(5000);
-    baseD = await importCount2();
-  }
-  await sleep(20000);
-  await dismiss();
-  await reconnect();
-  await completeFirstRun();
-  lang = await detectLang();
-  labels = L[lang];
-  say(`limba reconfirmată înainte de curățenie: ${lang}`);
-} catch (e) { warn(`însămânțarea dublurilor mari: ${e.message.split('\n')[0]}`); }
+// STRATEGIA ACUM: dublurile mari sunt în MediaStore dinainte de pornirea
+// aplicației (secțiunea 1b), iar prima citire — pornită din onboarding, ca la
+// un utilizator real — le-a importat cu mediaUri; verificarea de la
+// secțiunea 2b a consemnat câte au intrat. Restul porților trec de la sine:
+// fără EXIF, data copiei = ziua importului (azi); dHash identic (distanță
+// 0 ≤ 10 în trustGuard.ts) și același număr de fețe trec safeSeriesExtra;
+// cardul zilnic cere o singură poză (WeeklyClean.tsx).
 await ensureAlive();
-// Declanșatorul citirii galeriei (vezi explicația de mai sus): Galerie → Zile,
-// butonul „Adaugă și sortează toată galeria (N)” de pe cardul de acoperire
-// (.lx-coverage, DaysScreen.tsx). Jurnalul spune ce arăta acoperirea înainte
-// și ce s-a apăsat, ca rularea să se diagnosticheze dintr-o privire.
-try {
-  await nav(labels.navGallery).catch(() => {});
-  await sleep(1500);
-  const tabD = page.locator('.lx-seg').getByRole('tab', { name: labels.viewDays[0], exact: true });
-  if (await tabD.count().catch(() => 0)) { await tabD.first().click({ timeout: 10_000, force: true }).catch(() => {}); await sleep(1800); }
-  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -700).catch(() => {}); await sleep(300); }
-  const coverage = page.locator('.lx-coverage').first();
-  if (await coverage.count().catch(() => 0)) {
-    const covText = await coverage.innerText({ timeout: 5000 }).catch(() => '');
-    say(`acoperirea galeriei înainte de citire: ${covText.replace(/\s+/g, ' ').slice(0, 160)}`);
-  } else say('acoperirea galeriei: cardul .lx-coverage NEGĂSIT pe ecranul Zile');
-  let readHit = null;
-  const sortBtn = page.getByRole('button', { name: labels.sortAllRe });
-  if (await sortBtn.count().catch(() => 0)) {
-    await preTap();
-    readHit = await sortBtn.first().click({ timeout: 15_000, force: true }).then(() => 'butonul de acoperire').catch(() => null);
-  }
-  if (!readHit) {
-    const item = page.getByRole('menuitem', { name: labels.sortAllRe });
-    if (await item.count().catch(() => 0)) { await preTap(); readHit = await item.first().click({ timeout: 10_000, force: true }).then(() => 'meniul ⋯').catch(() => null); }
-  }
-  say(`citirea galeriei declanșată: ${readHit || 'NICIUN buton găsit (rămâne doar citirea automată)'}`);
-  if (readHit) await sleep(5000);
-} catch (e) { warn(`declanșarea citirii galeriei: ${e.message.split('\n')[0]}`); }
+{
+  const st = await libraryState();
+  if (st) say(`înainte de curățenie: ${st.total} poze în bibliotecă, ${st.withUri} cu mediaUri, dubluri mari cu mediaUri: ${st.dupsWithUri}/${N_DUP}`);
+  if (!st || st.dupsWithUri < N_DUP) warn('dublurile mari NU sunt în bibliotecă cu mediaUri — raportul de curățenie nu le vede; dacă cardul lipsește, ăsta e motivul');
+}
 await nav(labels.navClean).catch(e => warn(`nav Curățenie: ${e.message.split('\n')[0]}`));
 await sleep(1500);
 {
