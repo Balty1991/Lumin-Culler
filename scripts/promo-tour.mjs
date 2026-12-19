@@ -16,7 +16,7 @@
 // spune asta în jurnal și în promo/limba.txt.
 // Ieșirea merge în <argv[2]>/promo: cele trei mp4-uri, capturi și jurnale.
 import { _android as android } from 'playwright-core';
-import { mkdirSync, writeFileSync, readFileSync, openSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, openSync, statSync, utimesSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 
 const OUT = `${process.argv[2] || 'smoke-out'}/promo`;
@@ -76,15 +76,54 @@ await sleep(5000);
 // serie; semnătura unică din primul segment face ca nicio deduplicare să nu
 // le sară. Le împingem în MediaStore ÎNAINTE ca aplicația să pornească, fără
 // niciun „Trimite către Cherrypic”: prima citire (pornită din FirstRun, la
-// secțiunea 2) le importă cu mediaUri, ca la un utilizator real.
+// secțiunea 2) le importă cu mediaUri, ca la un utilizator real. Fiecare
+// copie poartă în EXIF data de IERI (vezi exifApp1 mai jos): raportul
+// săptămânii (fereastra de 7 zile) le cuprinde, dar sortarea zilei de azi
+// nu le vede — la rularea #1321 sesiunea de sortare s-a deschis cu seria
+// lor de 8 × 19,5 MB, niciun buton de decizie n-a răspuns ~8 minute, iar
+// pagina a murit; cu data de ieri, seria nu mai e „de azi” deloc.
 const N_DUP = 8;
 let dupInStore = 0;
 try {
   const srcD0 = readFileSync('docs/design/referinta/photos.js', 'utf8');
   const urisD0 = JSON.parse(srcD0.replace(/^const P=/, '').replace(/;\s*$/, ''));
   const baseJpeg0 = Buffer.from(urisD0[0].split(',')[1], 'base64');
+  // Data de IERI, la prânz (ora aparatului): photoTime = capturedAt ??
+  // importedAt (days.ts:37), iar capturedAt vine din EXIF-ul fișierului —
+  // importPipeline.ts:901 (parseExif → DateTimeOriginal, exifParser.ts:57)
+  // — și din listarea nativă, MediaStore DATE_TAKEN cu rezervă DATE_ADDED
+  // (MediaLibraryPlugin.kt:689). Prânzul de ieri e „ieri” în orice fus.
+  const dupWhen = new Date(Date.now() - 86_400_000); dupWhen.setHours(12, 0, 0, 0);
+  const pad2 = n => String(n).padStart(2, '0');
+  const dupDateStr = `${dupWhen.getFullYear()}:${pad2(dupWhen.getMonth() + 1)}:${pad2(dupWhen.getDate())} ${pad2(dupWhen.getHours())}:${pad2(dupWhen.getMinutes())}:${pad2(dupWhen.getSeconds())}`;
+  // Segment APP1 EXIF minimal și valid: TIFF little-endian; IFD0 (la 8) cu
+  // DateTime (0x0132) și pointerul ExifIFD (0x8769 → 38); ExifIFD cu
+  // DateTimeOriginal (0x9003). Șirurile (19 caractere + NUL = 20) stau la
+  // 56 și 76; exact etichetele pe care le citește parseExif.
+  const exifApp1 = (() => {
+    const tiff = Buffer.alloc(96);
+    tiff.write('II', 0, 'ascii'); tiff.writeUInt16LE(42, 2); tiff.writeUInt32LE(8, 4);
+    const entry = (off, tag, type, count, valOff) => {
+      tiff.writeUInt16LE(tag, off); tiff.writeUInt16LE(type, off + 2);
+      tiff.writeUInt32LE(count, off + 4); tiff.writeUInt32LE(valOff, off + 8);
+    };
+    tiff.writeUInt16LE(2, 8);
+    entry(10, 0x0132, 2, 20, 56);
+    entry(22, 0x8769, 4, 1, 38);
+    tiff.writeUInt32LE(0, 34);
+    tiff.writeUInt16LE(1, 38);
+    entry(40, 0x9003, 2, 20, 76);
+    tiff.writeUInt32LE(0, 52);
+    tiff.write(dupDateStr, 56, 'ascii');
+    tiff.write(dupDateStr, 76, 'ascii');
+    const data = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+    const seg = Buffer.alloc(4 + data.length);
+    seg[0] = 0xFF; seg[1] = 0xE1; seg.writeUInt16BE(data.length + 2, 2);
+    data.copy(seg, 4);
+    return seg;
+  })();
   const makeBigCopy = idx => {
-    const parts = [baseJpeg0.subarray(0, 2)]; // SOI
+    const parts = [baseJpeg0.subarray(0, 2), exifApp1]; // SOI + EXIF (ieri)
     for (let s = 0; s < 300; s++) {
       const seg = Buffer.alloc(65_004);
       seg[0] = 0xFF; seg[1] = 0xFE; // COM
@@ -97,7 +136,11 @@ try {
     return Buffer.concat(parts);
   };
   const tmpD0 = '/tmp/dup-photos'; mkdirSync(tmpD0, { recursive: true });
-  for (let i = 1; i <= N_DUP; i++) writeFileSync(`${tmpD0}/dup-${String(i).padStart(2, '0')}.jpg`, makeBigCopy(i));
+  for (let i = 1; i <= N_DUP; i++) {
+    const f = `${tmpD0}/dup-${String(i).padStart(2, '0')}.jpg`;
+    writeFileSync(f, makeBigCopy(i));
+    utimesSync(f, dupWhen, dupWhen); // și mtime ieri (adb push îl păstrează): a doua plasă, dacă scanarea ar cădea pe el
+  }
   await adb(['shell', 'mkdir', '-p', '/sdcard/Pictures/smoke']);
   for (let i = 1; i <= N_DUP; i++) await adb(['push', `${tmpD0}/dup-${String(i).padStart(2, '0')}.jpg`, '/sdcard/Pictures/smoke/']);
   await adb(['shell', 'content', 'call', '--method', 'scan_volume', '--uri', 'content://media', '--arg', 'external_primary']);
@@ -105,6 +148,7 @@ try {
   const q0 = await adb(['shell', 'content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name'], true);
   dupInStore = [...q0.matchAll(/_display_name=dup-\d+\.jpg/g)].length;
   say(`dubluri mari în MediaStore, înainte de pornirea aplicației: ${dupInStore}/${N_DUP}`);
+  say(`dublurile sunt datate ieri (${dupDateStr}) — le ia raportul săptămânii, nu sortarea de azi`);
 } catch (e) { warn(`însămânțarea timpurie a dublurilor: ${e.message.split('\n')[0]}`); }
 
 const [device] = await android.devices();
@@ -140,7 +184,7 @@ const L = {
     trashRe: /^Mută \d+ în coș/,
     freedRe: /Ai eliberat|Ziua e curată|Săptămâna e curată/,
     sortAllRe: /Adaugă și sortează toată galeria|Sortează tot/,
-    pickGo: ['Păstrez asta'],
+    pickGo: ['Păstrez asta'], resumeNew: ['Începe lotul de la capăt'],
     dismiss: ['Mai târziu', 'Nu acum', 'Am înțeles'],
     markers: ['Azi', 'Curățenie', 'Creații', 'Galerie', 'Începe', 'Setări'],
   },
@@ -152,7 +196,7 @@ const L = {
     trashRe: /^Move \d+ to trash/,
     freedRe: /You freed|is clean/,
     sortAllRe: /Add and sort the whole gallery|Sort all/,
-    pickGo: ['Keep this one'],
+    pickGo: ['Keep this one'], resumeNew: ['Start the batch over'],
     dismiss: ['Later', 'Not now', 'Got it'],
     markers: ['Today', 'Cleanup', 'Create', 'Gallery', 'Settings'],
   },
@@ -474,10 +518,31 @@ const decideOnce = async kind => {
 };
 const scen = { 'prima-privire': 'nepornit', serii: 'nepornit', curatenie: 'nepornit' };
 const sizes = {};
+// Fiecare scenariu rulează învelit: o cădere (pagină moartă, clic imposibil)
+// se consemnează ca verdict al scenariului, sesiunea se reînvie și turul
+// merge la scenariul următor. La rularea #1321 pagina a murit în prima
+// privire, iar reîncercarea neprotejată a clicului de zi din „serii”
+// (rândul cu daycard.click din catch) a omorât tot procesul — curățenia
+// n-a mai pornit deloc.
+const runScenario = async (key, file, fn) => {
+  try { await fn(); }
+  catch (e) {
+    const msg = e.message.split('\n')[0];
+    warn(`scenariul ${key} a căzut: ${msg}`);
+    if (scen[key] === 'nepornit') scen[key] = `eșuat (${msg.slice(0, 90)})`;
+    await recStop(file).catch(() => {});
+    await reconnect().catch(err => warn(`reconectare după cădere: ${err.message.split('\n')[0]}`));
+    await dismiss().catch(() => {});
+    await completeFirstRun().catch(() => {});
+    lang = await detectLang().catch(() => lang);
+    labels = L[lang];
+  }
+};
 
 // ── Scenariul C: „Prima privire / Un minut azi” ─────────────────────────────
 // Pregătirea (navigarea la Azi, derularea până la cartea de decizie) se face
 // ÎNAINTE de înregistrare; pe cameră rămân doar intrarea în sortare și deciziile.
+await runScenario('prima-privire', 'prima-privire.mp4', async () => {
 await nav(labels.navToday).catch(e => warn(`nav Azi: ${e.message.split('\n')[0]}`));
 await sleep(1500);
 await smoothWheel(600).catch(() => {});
@@ -493,10 +558,27 @@ await sleep(1200); // ecran stabil la început de segment
 }
 const decisions = ['keep', 'keep', 'reject', 'keep', 'aside', 'keep'];
 let decided = 0;
+let failures = 0;
 for (const d of decisions) {
   await readPause(); // omul se uită la poză înainte să decidă
   const hit = await decideOnce(d);
-  if (hit) { decided++; say(`decizie ${decided}: ${d} (buton „${hit}”)`); } else warn(`decizie ${d}: niciun buton găsit`);
+  if (hit) { decided++; say(`decizie ${decided}: ${d} (buton „${hit}”)`); }
+  else {
+    failures++;
+    warn(`decizie ${d}: niciun buton găsit`);
+    if (failures === 1) {
+      // Singurul ecran de sortare fără butoane de decizie, prin construcție,
+      // e oferta de reluare a unui lot neterminat (SwipeSort: „if (offer)”):
+      // dacă e ea, începem lotul de la capăt și continuăm deciziile.
+      const fresh = await clickBtn(labels.resumeNew, { timeout: 5000 }).catch(() => null);
+      if (fresh) say(`sortarea arăta oferta de reluare; am apăsat „${fresh}” și continui`);
+    }
+    if (failures === 2) {
+      // Dovada pentru diagnostic, dacă blocajul nu e oferta: ce arată ecranul.
+      say(`pagina la blocaj: „${(await pageText()).replace(/\s+/g, ' ').slice(0, 220)}”`);
+      await shot('prima-privire-blocat');
+    }
+  }
   await dwell(600, 900); // trecerea la poza următoare
   if (decided === 3) await shot('prima-privire-mijloc');
 }
@@ -507,11 +589,13 @@ await shot('prima-privire-rezultat');
 sizes['prima-privire.mp4'] = await recStop('prima-privire.mp4');
 scen['prima-privire'] = decided >= 4 ? `ok (${decided}/${decisions.length} decizii)` : `parțial (${decided}/${decisions.length} decizii)`;
 say(`scenariul prima-privire: ${scen['prima-privire']}`);
+});
 
 // ── Scenariul B: „Serii” — cadrul bun dintr-o serie ──────────────────────────
 // Pregătire pe nevăzute: Galerie → fila „Zile” → prima carte de zi. Pe cameră:
 // deschiderea seriei (button.lx-series, aria-label lx.day.seriesOne „Serie de
 // {count}”), privirea cadrelor și alegerea celui păstrat.
+await runScenario('serii', 'serii.mp4', async () => {
 await ensureAlive();
 await nav(labels.navGallery).catch(e => warn(`nav Galerie: ${e.message.split('\n')[0]}`));
 {
@@ -519,7 +603,7 @@ await nav(labels.navGallery).catch(e => warn(`nav Galerie: ${e.message.split('\n
   if (await tab.count().catch(() => 0)) { await tab.first().click({ timeout: 10_000, force: true }).catch(() => {}); await sleep(1800); }
   const daycard = page.locator('button.lx-daycard').first();
   try { await daycard.click({ timeout: 30_000, force: true }); }
-  catch { await sleep(5000); await daycard.click({ timeout: 30_000, force: true }); }
+  catch { await sleep(5000); await daycard.click({ timeout: 30_000, force: true }).catch(() => {}); }
   await sleep(2500);
 }
 await recStart('serii.mp4');
@@ -572,6 +656,7 @@ let seriesOpened = false;
 sizes['serii.mp4'] = await recStop('serii.mp4');
 await device.shell('input keyevent 4').catch(() => {}); await sleep(2000);
 say(`scenariul serii: ${scen.serii}`);
+});
 
 // ── Scenariul A: „Curățenie” — spațiul eliberat, pe ecran ────────────────────
 // Cardul de raport (WeeklyClean, [data-clean-report]) e pe ecranul Curățenie:
@@ -602,9 +687,15 @@ say(`scenariul serii: ${scen.serii}`);
 // aplicației (secțiunea 1b), iar prima citire — pornită din onboarding, ca la
 // un utilizator real — le-a importat cu mediaUri; verificarea de la
 // secțiunea 2b a consemnat câte au intrat. Restul porților trec de la sine:
-// fără EXIF, data copiei = ziua importului (azi); dHash identic (distanță
-// 0 ≤ 10 în trustGuard.ts) și același număr de fețe trec safeSeriesExtra;
-// cardul zilnic cere o singură poză (WeeklyClean.tsx).
+// dHash identic (distanță 0 ≤ 10 în trustGuard.ts) și același număr de fețe
+// trec safeSeriesExtra. Din rularea #1321, copiile sunt DATATE IERI în EXIF
+// (secțiunea 1b): ziua lor nu e „azi”, deci seria lor nu deschide sortarea
+// zilei, iar cardul care le ia e cel al SĂPTĂMÂNII (prag 3 poze în
+// WeeklyClean.tsx; cleanReports din weeklyReport.ts ia săptămâna întreagă
+// când ziua nu are nimic al ei). Rezultatul filmat e același: „Săptămâna e
+// curată: {count} poze în coșul galeriei” + „Ai eliberat {size}”
+// (lx.weekly.done / lx.weekly.freed, ro.ts).
+await runScenario('curatenie', 'curatenie.mp4', async () => {
 await ensureAlive();
 {
   const st = await libraryState();
@@ -614,14 +705,18 @@ await ensureAlive();
 await nav(labels.navClean).catch(e => warn(`nav Curățenie: ${e.message.split('\n')[0]}`));
 await sleep(1500);
 {
-  // Cardul apare abia după ce cititorul importă copiile din MediaStore (cu
-  // mediaUri), le analizează și le grupează: îl așteptăm ACTIV până la ~300 s
-  // și jurnalizăm la fiecare ~30 s placa mare a ecranului, ca o nouă ratare să
-  // arate unde s-a oprit lanțul (citire în curs / cifre nemișcate / card).
-  const card = page.locator('[data-clean-report]').first();
+  // Cardurile apar abia după ce cititorul importă copiile din MediaStore
+  // (cu mediaUri), le analizează și le grupează: le așteptăm ACTIV până la
+  // ~300 s și jurnalizăm la fiecare ~30 s placa mare a ecranului, ca o nouă
+  // ratare să arate unde s-a oprit lanțul (citire în curs / cifre / card).
+  // Dublurile sunt datate IERI: cardul lor e cel al SĂPTĂMÂNII
+  // ([data-clean-report="weekly"]); cardul zilei poate exista în paralel, cu
+  // alte poze ale zilei. Le citim pe toate și filmăm cardul cu eliberarea
+  // cea mai mare — al dublurilor (~136 MB), nu primul din pagină.
+  const cards = page.locator('[data-clean-report]');
   let hasCard = false;
   for (let waited = 0; waited < 300_000 && !hasCard; waited += 5000) {
-    hasCard = (await card.count().catch(() => 0)) > 0;
+    hasCard = (await cards.count().catch(() => 0)) > 0;
     if (!hasCard && waited > 0 && waited % 30_000 === 0) {
       const tile = page.locator('.rc-tile').first();
       const tileText = (await tile.count().catch(() => 0)) ? await tile.innerText({ timeout: 4000 }).catch(() => '') : '';
@@ -630,10 +725,26 @@ await sleep(1500);
     if (!hasCard) await sleep(5000);
   }
   say(`card de curățenie prezent: ${hasCard}`);
+  let card = cards.first();
   if (hasCard) {
+    const sizeOf = text => {
+      const m = text.replace(/\s+/g, ' ').match(/Eliberezi\s+([\d]+(?:[.,]\d+)?)\s*(KB|MB|GB)/i);
+      if (!m) return 0;
+      const v = parseFloat(m[1].replace(',', '.'));
+      return m[2].toUpperCase() === 'GB' ? v * 1024 : m[2].toUpperCase() === 'KB' ? v / 1024 : v;
+    };
+    let best = -1;
+    const nCards = await cards.count().catch(() => 0);
+    for (let i = 0; i < nCards; i++) {
+      const c = cards.nth(i);
+      const kind = await c.getAttribute('data-clean-report').catch(() => '?');
+      const text = await c.innerText({ timeout: 5000 }).catch(() => '');
+      say(`card de curățenie [${kind}]: ${text.replace(/\s+/g, ' ').slice(0, 160)}`);
+      const sz = sizeOf(text);
+      if (sz > best) { best = sz; card = c; }
+    }
+    say(`cardul filmat: cel cu eliberarea de ~${best} MB`);
     await card.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
-    const cardText = await card.innerText({ timeout: 5000 }).catch(() => '');
-    say(`card de curățenie: ${cardText.replace(/\s+/g, ' ').slice(0, 160)}`);
   }
   await sleep(1500);
   await recStart('curatenie.mp4');
@@ -671,6 +782,7 @@ await sleep(1500);
 }
 sizes['curatenie.mp4'] = await recStop('curatenie.mp4');
 say(`scenariul curatenie: ${scen.curatenie}`);
+});
 writeFileSync(`${OUT}/scenarii.txt`,
   `prima-privire: ${scen['prima-privire']}\nserii: ${scen.serii}\ncuratenie: ${scen.curatenie}\n`);
 
