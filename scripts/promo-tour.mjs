@@ -466,14 +466,84 @@ say(`scenariul serii: ${scen.serii}`);
 // Confirmarea trece prin dialogul NATIV Android (MediaStore), apăsat după
 // etichetă prin uiautomator; rezultatul rămâne în card: „…e curată: {count}
 // poze în coșul galeriei” + „Ai eliberat {size}” (lx.*.done + lx.weekly.freed).
+//
+// CAUZA eșecului de la rularea anterioară (dovedită din cadre + surse): cardul
+// de raport NU exista pe ecran. Raportul (weeklyReport.ts) se umple doar din
+// poze respinse azi sau din cadrele „în plus” ale seriilor care trec poarta de
+// siguranță safeSeriesExtra (dHash aproape identic cu cadrul păstrat, aceleași
+// fețe/persoane). Pozele de referință sunt scene distincte (36 de fișiere de
+// 10–46 KB, ~0,95 MB în total): seriile lor sunt grupate după timp, nu sunt
+// dubluri vizuale, deci poarta nu le lasă în raport, iar „Pe dosare” arăta
+// „0 KB de eliberat”. Fără card, scenariul filma rezerva (derulare + așteptare)
+// și verdictul ieșea „fără rezultat”. Reparația: înainte de scenariu, importăm
+// prin aceeași cale „Trimite către Cherrypic” un set de DUBLURI mari ale
+// aceleiași poze — aceeași imagine (același dHash, zero fețe în plus), dar
+// fiecare copie umflată la ~19 MB cu segmente COM valide în JPEG (decodarea nu
+// le vede; dimensiunea fișierului da) și cu o semnătură unică per copie, ca
+// deduplicarea la import să nu le sară. Copiile formează o serie de azi;
+// toate în afară de cea mai bună trec poarta de siguranță și intră în raportul
+// zilei cu ~7 × 19 MB ≈ 130 MB de eliberat — un rezultat care se citește.
+try {
+  const adbRun2 = (...args) => new Promise(res => { const p = spawn('adb', args, { stdio: 'ignore' }); p.on('close', () => res()); p.on('error', () => res()); });
+  const importCount2 = async () => (await device.shell('logcat -d').catch(() => Buffer.from(''))).toString().split('Cherrypic: shared import done').length - 1;
+  const srcD = readFileSync('docs/design/referinta/photos.js', 'utf8');
+  const urisD = JSON.parse(srcD.replace(/^const P=/, '').replace(/;\s*$/, ''));
+  const baseJpeg = Buffer.from(urisD[0].split(',')[1], 'base64');
+  const makeBigCopy = idx => {
+    const parts = [baseJpeg.subarray(0, 2)]; // SOI
+    for (let s = 0; s < 300; s++) {
+      const seg = Buffer.alloc(65_004);
+      seg[0] = 0xFF; seg[1] = 0xFE; // COM
+      seg.writeUInt16BE(65_002, 2);
+      seg.fill(0x61 + (idx % 20), 4);
+      if (s === 0) seg.write(`cherrypic-promo-dup-${idx}`, 4, 'ascii');
+      parts.push(seg);
+    }
+    parts.push(baseJpeg.subarray(2));
+    return Buffer.concat(parts);
+  };
+  const tmpD = '/tmp/dup-photos'; mkdirSync(tmpD, { recursive: true });
+  const N_DUP = 8;
+  for (let i = 1; i <= N_DUP; i++) writeFileSync(`${tmpD}/dup-${String(i).padStart(2, '0')}.jpg`, makeBigCopy(i));
+  await device.shell('mkdir -p /sdcard/Pictures/smoke');
+  for (let i = 1; i <= N_DUP; i++) await adbRun2('push', `${tmpD}/dup-${String(i).padStart(2, '0')}.jpg`, '/sdcard/Pictures/smoke/');
+  await device.shell('content call --method scan_volume --uri content://media --arg external_primary').catch(() => {});
+  await sleep(4000);
+  const qD = (await device.shell('content query --uri content://media/external/images/media --projection _id:_display_name').catch(() => Buffer.from(''))).toString();
+  const idsD = [...qD.matchAll(/_id=(\d+)[^\n]*_display_name=dup-\d+\.jpg/g)].map(m => m[1]);
+  say(`dubluri mari în MediaStore: ${idsD.length}/${N_DUP}`);
+  let baseD = await importCount2();
+  for (const id of idsD) {
+    await device.shell(`am start -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM "content://media/external/images/media/${id}" -n ${PKG}/.MainActivity`).catch(() => {});
+    for (let i = 0; i < 12 && (await importCount2()) <= baseD; i++) await sleep(5000);
+    baseD = await importCount2();
+  }
+  await sleep(20000);
+  await dismiss();
+  await reconnect();
+  await completeFirstRun();
+  lang = await detectLang();
+  labels = L[lang];
+  say(`limba reconfirmată înainte de curățenie: ${lang}`);
+} catch (e) { warn(`însămânțarea dublurilor mari: ${e.message.split('\n')[0]}`); }
 await ensureAlive();
 await nav(labels.navClean).catch(e => warn(`nav Curățenie: ${e.message.split('\n')[0]}`));
 await sleep(1500);
 {
+  // Cardul apare abia după ce analiza termină amprentele și gruparea noilor
+  // poze: îl așteptăm ACTIV (până la ~150 s), nu îl verificăm o singură dată.
   const card = page.locator('[data-clean-report]').first();
-  const hasCard = (await card.count().catch(() => 0)) > 0;
+  let hasCard = false;
+  for (let waited = 0; waited < 150_000 && !hasCard; waited += 5000) {
+    hasCard = (await card.count().catch(() => 0)) > 0;
+    if (!hasCard) await sleep(5000);
+  }
   say(`card de curățenie prezent: ${hasCard}`);
-  if (hasCard) await card.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
+  if (hasCard) {
+    await card.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
+    const cardText = await card.innerText({ timeout: 5000 }).catch(() => '');
+    say(`card de curățenie: ${cardText.replace(/\s+/g, ' ').slice(0, 160)}`);
+  }
   await sleep(1500);
   await recStart('curatenie.mp4');
   await sleep(1200);
@@ -490,7 +560,7 @@ await sleep(1500);
     if (hit) {
       const native = await tapNativeConfirm(25_000);
       say(`confirmarea nativă: ${native || 'niciun dialog găsit'}`);
-      outcome = await waitText(labels.freedRe, 35_000);
+      outcome = await waitText(labels.freedRe, 60_000);
       if (!outcome) {
         // Poarta Pro peste curățenia mare ar fi deschis foaia de abonare în
         // WebView, nu dialogul nativ: o închidem și consemnăm, fără rezultat.
