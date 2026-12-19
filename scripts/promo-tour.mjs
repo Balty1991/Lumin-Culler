@@ -1,12 +1,20 @@
-// Turul de PROMOVARE (pentru material video TikTok), separat de turul de smoke:
-// același emulator și aceleași poze de test, dar condus în ritm natural, cu
-// ecranul înregistrat (adb screenrecord) cât timp parcurge fluxul de prezentare:
-// „Azi” → sortarea zilei cu decizii reale → o serie din „Galerie” → „Curățenie” →
-// „Creații”. Interfața e pusă întâi pe română (locala sistemului + repornirea
-// emulatorului; aplicația își ia limba din navigator.languages când omul n-a
-// ales una explicit — vezi src/i18n/index.ts). Dacă româna nu prinde, turul
-// continuă în engleză și spune asta în jurnal și în promo/limba.txt.
-// Ieșirea merge în <argv[2]>/promo: promo-1.mp4, promo-2.mp4, capturi și jurnale.
+// Turul de PROMOVARE v2 (pentru material video TikTok), separat de turul de smoke:
+// același emulator și aceleași poze de test, dar filmat ca utilizare reală, în
+// ritm uman, în TREI scenarii scurte, fiecare construit în jurul UNUI rezultat
+// vizibil, ținut pe ecran destul cât să se citească:
+//   C „prima-privire.mp4” — „Un minut azi”: intri în sortarea zilei, iei decizii
+//       reale (Păstrez / Nu păstrez / Revin mâine) cu pauze de citire între ele;
+//   B „serii.mp4” — Galerie → Zile → o serie: alegi cadrul bun din serie;
+//   A „curatenie.mp4” — Curățenie: cardul „Curățenia zilei/săptămânii”, apeși
+//       „Mută N în coș”, confirmi dialogul Android, iar rezultatul „Ai eliberat
+//       {size}” rămâne pe ecran.
+// Navigarea și încărcările se fac ÎNAINTE de pornirea înregistrării fiecărui
+// scenariu, ca materialul să nu conțină așteptări moarte. Interfața e pusă
+// întâi pe română (locala sistemului + repornirea emulatorului; aplicația își
+// ia limba din navigator.languages când omul n-a ales una explicit — vezi
+// src/i18n/index.ts). Dacă româna nu prinde, turul continuă în engleză și
+// spune asta în jurnal și în promo/limba.txt.
+// Ieșirea merge în <argv[2]>/promo: cele trei mp4-uri, capturi și jurnale.
 import { _android as android } from 'playwright-core';
 import { mkdirSync, writeFileSync, readFileSync, openSync, statSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -25,6 +33,20 @@ const adb = (args, capture = false) => new Promise(res => {
   p.on('close', () => res(out));
   p.on('error', () => res(out));
 });
+
+// ── Ritm uman ────────────────────────────────────────────────────────────────
+// Pauze scurte și variate înainte de atingeri (omul întâi se uită, apoi apasă),
+// timp de citire pe fiecare poză și rezultate ținute pe ecran. Variația e
+// pseudo-aleatoare deterministă (același tur → același ritm), nu un metronom.
+let paceN = 0;
+const dwell = (min, max) => { paceN += 1; return sleep(min + ((paceN * 173) % Math.max(1, max - min))); };
+const preTap = () => dwell(500, 900);            // ochii ajung pe buton înaintea degetului
+const readPause = () => dwell(900, 1500);        // timp de citire pe o poză/un card
+const holdResult = () => sleep(3500);            // rezultatul rămâne pe ecran, lizibil
+const smoothWheel = async (total = 600, steps = 6) => {
+  const each = Math.round(total / steps);
+  for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, each); await sleep(130); }
+};
 
 // ── 1. Limba română pe emulator, înainte de orice pornire a aplicației ──────
 // persist.sys.locale se citește la pornire; system_locales și locala per-aplicație
@@ -75,6 +97,9 @@ const L = {
     decide: ['Decide tu'], startRe: /^Începe \(\d+\)/,
     keep: ['Păstrez'], reject: ['Nu păstrez'], aside: ['Revin mâine'],
     viewDays: ['Zile'], seriesRe: /^Serie de \d+/,
+    trashRe: /^Mută \d+ în coș/,
+    freedRe: /Ai eliberat|Ziua e curată|Săptămâna e curată/,
+    pickGo: ['Păstrez asta'],
     dismiss: ['Mai târziu', 'Nu acum', 'Am înțeles'],
     markers: ['Azi', 'Curățenie', 'Creații', 'Galerie', 'Începe', 'Setări'],
   },
@@ -83,6 +108,9 @@ const L = {
     decide: ['You decide'], startRe: /^Start \(\d+\)/,
     keep: ['Keep'], reject: ["Don't keep"], aside: ['Back tomorrow'],
     viewDays: ['Days'], seriesRe: /^Burst of \d+/,
+    trashRe: /^Move \d+ to trash/,
+    freedRe: /You freed|is clean/,
+    pickGo: ['Keep this one'],
     dismiss: ['Later', 'Not now', 'Got it'],
     markers: ['Today', 'Cleanup', 'Create', 'Gallery', 'Settings'],
   },
@@ -93,6 +121,14 @@ let labels = L.en;
 const pageText = async () => {
   try { return await page.evaluate(() => (document.body ? document.body.innerText.slice(0, 6000) : '')); }
   catch { return ''; }
+};
+const waitText = async (re, timeoutMs = 30_000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (re.test(await pageText())) return true;
+    await sleep(1500);
+  }
+  return false;
 };
 const detectLang = async () => {
   const txt = await pageText();
@@ -130,8 +166,6 @@ const dismiss = async () => {
 // accesibil în toată pagina, .last(), clic forțat cu timeout de 30 s și o
 // reîncercare după 6 s. După importul pozelor firul principal e ocupat minute
 // întregi, iar clicurile scurte expiră fără ca eticheta să fie greșită.
-// (Varianta anterioară căuta doar în nav.lx-dock cu .first() — altă rețetă
-// decât cea dovedită, fără motiv.)
 const nav = async names => {
   for (const name of names) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -153,6 +187,35 @@ const step = async (name, fn, holdMs = 2200) => {
   try { await fn(); await sleep(holdMs); await shot(name); say(`pas ok: ${name}`); }
   catch (e) { warn(`${name}: ${e.message.split('\n')[0]}`); }
 };
+// Dialogul nativ Android (confirmarea mutării în coșul galeriei NU e în WebView:
+// vine de la MediaStore, ca fereastră de sistem). Îl citim cu uiautomator și
+// apăsăm butonul de confirmare după eticheta vizibilă, în română sau engleză.
+const tapNativeConfirm = async (timeoutMs = 25_000) => {
+  const want = ['Mută în coșul de gunoi', 'Mută în coș', 'Move to trash', 'Șterge definitiv', 'Șterge', 'Delete', 'Permite', 'Allow', 'OK'];
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    await device.shell('uiautomator dump /sdcard/ui.xml').catch(() => {});
+    const xml = await adb(['shell', 'cat', '/sdcard/ui.xml'], true);
+    if (xml) {
+      const nodes = [...xml.matchAll(/<node[^>]*>/g)].map(m => m[0]);
+      for (const label of want) {
+        for (const n of nodes) {
+          if (!n.includes(`text="${label}"`) && !n.includes(`content-desc="${label}"`)) continue;
+          const b = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+          if (!b) continue;
+          const cx = Math.round((+b[1] + +b[3]) / 2);
+          const cy = Math.round((+b[2] + +b[4]) / 2);
+          await preTap();
+          await device.shell(`input tap ${cx} ${cy}`);
+          say(`dialog nativ: am apăsat „${label}” la ${cx},${cy}`);
+          return label;
+        }
+      }
+    }
+    await sleep(1500);
+  }
+  return null;
+};
 
 // ── 2. Primii pași (FirstRun) + verificarea limbii ──────────────────────────
 // CAUZA scorului 0/8 de la rularea #1300: turul nu încheia NICIODATĂ primii
@@ -163,11 +226,8 @@ const step = async (name, fn, holdMs = 2200) => {
 // rămânea pe loc: modalul prindea apoi toate clicurile la coordonate (inclusiv
 // pe docul de jos), iar sortarea automată a zilei — cea care produce cartea
 // „Decide tu" de pe Azi — e condiționată de welcomeSeen în LuminApp.tsx, deci
-// nu apărea nimic de sortat. Turul de smoke reușește pentru că, în engleză,
-// clicurile lui generice pe text („Start", apoi „Later") parcurg din întâmplare
-// tot lanțul: fr.start → pasul 2 → fr.later (sărit) → fereastra motoarelor
-// (lx.intro.later, în EnginesIntro.tsx). Aici facem același lanț, explicit, în
-// ambele limbi, cu etichetele reale.
+// nu apărea nimic de sortat. Aici facem lanțul explicit, în ambele limbi, cu
+// etichetele reale: fr.start → fr.later (sărit) → fereastra motoarelor.
 const frRoot = () => page.locator('.v3-screen.fr');
 const firstRunOpen = async () => (await frRoot().count().catch(() => 0)) > 0;
 const frClickText = async (names, timeout = 15_000) => {
@@ -177,21 +237,12 @@ const frClickText = async (names, timeout = 15_000) => {
   return null;
 };
 const completeFirstRun = async (waitMs = 0) => {
-  // La prima apelare, dialogul poate să nu fie desenat încă (pornirea pe
-  // emulator e lentă): îl așteptăm puțin înainte de a declara că nu există.
   for (let waited = 0; !(await firstRunOpen()) && waited < waitMs; waited += 4000) await sleep(4000);
   if (!(await firstRunOpen())) return true;
-  // Pasul 0 → pasul 2 (CTA-ul fr.start), apoi „Mai târziu" (fr.later) = sărit
-  // peste citirea galeriei: exact ieșirea turului de smoke. Pozele filmate vin
-  // oricum prin importurile „Trimite către Cherrypic", nu din citirea galeriei.
   await frClickText(['Începe', 'Start']);
   await sleep(2500);
   if (await firstRunOpen()) { await frClickText(['Mai târziu', 'Later']); await sleep(2500); }
-  // Rezervă: CTA-ul pasului 2, „Analizează galeria" (fr.photos.readAll), care
-  // închide la fel bun-venitul (pornește citirea în loc s-o sară).
   if (await firstRunOpen()) { await frClickText(['Analizează galeria', 'Analyze my gallery']); await sleep(3000); }
-  // Fereastra motoarelor AI (EnginesIntro) apare abia după welcomeSeen:
-  // „Mai târziu" (lx.intro.later) o amână, ca în turul de smoke.
   await dismiss();
   const done = !(await firstRunOpen());
   say(`primii pași (FirstRun): ${done ? 'parcurși' : 'ecranul a rămas deschis'}`);
@@ -249,7 +300,6 @@ try {
   }
   await sleep(30000);
   await dismiss();
-  // Pagina se reia după importuri (WebView recreat) — reconectare ca în turul de smoke.
   await reconnect();
   const responsive = async () => {
     try { return await Promise.race([page.evaluate(() => document.readyState), sleep(6000).then(() => null)]) !== null; }
@@ -267,11 +317,11 @@ try {
   say(`limba reconfirmată înainte de filmare: ${lang}`);
 } catch (e) { warn(`import referință: ${e.message.split('\n')[0]}`); }
 
-// ── 4. Înregistrarea ecranului, în două bucăți (limita screenrecord: 180 s) ──
+// ── 4. Înregistrarea: trei scenarii, fiecare pornit pe un ecran deja încărcat ─
 const recStart = async file => {
   await device.shell(`rm -f /sdcard/${file}`).catch(() => {});
-  spawn('adb', ['shell', 'screenrecord', '--size', '720x1600', '--bit-rate', '4000000', '--time-limit', '170', `/sdcard/${file}`], { stdio: 'ignore' });
-  await sleep(1800);
+  spawn('adb', ['shell', 'screenrecord', '--size', '720x1600', '--bit-rate', '6000000', '--time-limit', '170', `/sdcard/${file}`], { stdio: 'ignore' });
+  await sleep(1500);
   say(`înregistrare pornită: ${file}`);
 };
 const recStop = async file => {
@@ -284,106 +334,184 @@ const recStop = async file => {
   if (!size) warn(`${file} nu a putut fi descărcat sau e gol; rămân capturile din promo/`);
   return size;
 };
-
-// Bucata 1: „Azi” + sortarea zilei, cu decizii reale.
-await nav(labels.navToday).catch(e => warn(`nav Azi: ${e.message.split('\n')[0]}`));
-await sleep(2000); await shot('azi');
-await recStart('promo-1.mp4');
-await sleep(2000); // ecran static la început de segment
-await step('incepe', async () => {
-  // Intrarea în sortare de pe „Azi” e „Decide tu” (lx.today.check, TodayScreen) —
-  // exact intrarea folosită și de turul de smoke. Întâi derulăm puțin (cartea de
-  // decizie e sub rândul de povești), apoi, dacă nu există lot de azi, rămâne butonul
-  // mare al ritualului de un minut: „Începe (N)” — lx.minute.go + numărul de poze,
-  // deci numele are sufix și se caută prin expresie, nu exact. „Începe” simplu nu
-  // există ca buton pe acest ecran.
-  await page.mouse.wheel(0, 600); await sleep(1500);
-  const hit = await clickBtn(labels.decide, { timeout: 30_000, first: true })
-    || await clickBtnRe(labels.startRe)
-    || await clickText(labels.decide);
-  if (!hit) throw new Error('butonul de pornire a sortării nu a fost găsit');
-}, 3000);
-// Deciziile din sortare (SwipeSort.tsx, .lx-sort-actions): trei butoane rotunde
-// doar cu pictogramă — button.drop (aria-label lx.notToday „Nu păstrez”),
-// button.later (lx.sort.later „Revin mâine”), button.keep (lx.keep „Păstrez”).
-// Turul de smoke apasă „Keep” după NUMELE accesibil, .last(), clic forțat, 30 s:
-// facem la fel ca ancoră principală (e același buton, dovedit), iar clasa rămâne
-// rezerva independentă de limbă. Timeout 30 s: dialogul se deschide greu sub sarcină.
-const decideOnce = async kind => {
-  const cls = kind === 'keep' ? 'keep' : kind === 'reject' ? 'drop' : 'later';
-  const names = kind === 'keep' ? labels.keep : kind === 'reject' ? labels.reject : labels.aside;
-  try { await page.getByRole('button', { name: names[0], exact: true }).last().click({ timeout: 30_000, force: true }); return names[0]; } catch { /* rezerva pe clasă, mai jos */ }
-  try { await page.locator(`.lx-sort-actions button.${cls}`).first().click({ timeout: 30_000, force: true }); return `.lx-sort-actions .${cls}`; } catch { /* rezerva generică, mai jos */ }
-  return clickBtn(names, { timeout: 30_000 });
-};
-const decisions = ['keep', 'keep', 'reject', 'keep', 'aside', 'keep', 'reject', 'aside'];
-let decided = 0;
-for (const d of decisions) {
-  const names = d === 'keep' ? labels.keep : d === 'reject' ? labels.reject : labels.aside;
-  const hit = await decideOnce(d);
-  if (hit) { decided++; say(`decizie ${decided}: ${d} (buton „${hit}”)`); } else warn(`decizie ${d}: niciun buton găsit (${names.join('/')})`);
-  await sleep(3000);
-  if (decided === 3 || decided === 6) await shot(`sortare-${decided}`);
-}
-await shot('sortare-final');
-await device.shell('input keyevent 4').catch(() => {}); await sleep(2500);
-const size1 = await recStop('promo-1.mp4');
-say(`sortare: ${decided}/${decisions.length} decizii reușite`);
-
-// Bucata 2: serie din Galerie, Curățenie, Creații.
-// Dacă mânerul paginii a murit între bucăți („Target page, context or browser
-// has been closed”, văzut la rularea #1300 după pașii grei), o reconectare ca
-// după import e singura continuare posibilă; fără ea, fiecare clic aruncă și
-// bucata a doua se pierde întreagă.
 const pageAlive = async () => {
   try { return await Promise.race([page.evaluate(() => document.readyState), sleep(6000).then(() => null)]) !== null; }
   catch { return false; }
 };
-if (!(await pageAlive())) {
-  warn('pagina nu mai răspunde înainte de bucata a doua; încerc reconectarea');
+const ensureAlive = async () => {
+  if (await pageAlive()) return;
+  warn('pagina nu mai răspunde; încerc reconectarea');
   await reconnect().catch(e => warn(`reconectare: ${e.message.split('\n')[0]}`));
   await dismiss();
   await completeFirstRun().catch(() => {});
-}
-await recStart('promo-2.mp4');
+};
+// Deciziile din sortare (SwipeSort.tsx, .lx-sort-actions): trei butoane rotunde
+// doar cu pictogramă — button.drop (aria-label lx.notToday „Nu păstrez”),
+// button.later (lx.sort.later „Revin mâine”), button.keep (lx.keep „Păstrez”).
+// Apăsăm după NUMELE accesibil, .last(), clic forțat, 30 s (dovedit în turul de
+// smoke), cu rezerva pe clasă, independentă de limbă.
+const decideOnce = async kind => {
+  const cls = kind === 'keep' ? 'keep' : kind === 'reject' ? 'drop' : 'later';
+  const names = kind === 'keep' ? labels.keep : kind === 'reject' ? labels.reject : labels.aside;
+  await preTap();
+  try { await page.getByRole('button', { name: names[0], exact: true }).last().click({ timeout: 30_000, force: true }); return names[0]; } catch { /* rezerva pe clasă, mai jos */ }
+  try { await page.locator(`.lx-sort-actions button.${cls}`).first().click({ timeout: 30_000, force: true }); return `.lx-sort-actions .${cls}`; } catch { /* rezerva generică, mai jos */ }
+  return clickBtn(names, { timeout: 30_000 });
+};
+const scen = { 'prima-privire': 'nepornit', serii: 'nepornit', curatenie: 'nepornit' };
+const sizes = {};
+
+// ── Scenariul C: „Prima privire / Un minut azi” ─────────────────────────────
+// Pregătirea (navigarea la Azi, derularea până la cartea de decizie) se face
+// ÎNAINTE de înregistrare; pe cameră rămân doar intrarea în sortare și deciziile.
+await nav(labels.navToday).catch(e => warn(`nav Azi: ${e.message.split('\n')[0]}`));
 await sleep(1500);
-await step('galerie', () => nav(labels.navGallery), 2500);
-await step('serie-deschisa', async () => {
-  // Seria stă în vederea unei zile (DayView din DaysScreen), nu pe peretele implicit:
-  // Galerie → fila „Zile” (lx.days.view.days) → prima carte de zi (button.lx-daycard)
-  // → primul buton de serie (button.lx-series, aria-label lx.day.seriesOne:
-  // „Serie de {count}”). Pe perete nu există niciun text „Serie de N”.
+await smoothWheel(600).catch(() => {});
+await sleep(1200);
+await recStart('prima-privire.mp4');
+await sleep(1200); // ecran stabil la început de segment
+{
+  const hit = await clickBtn(labels.decide, { timeout: 20_000, first: true })
+    || await clickBtnRe(labels.startRe)
+    || await clickText(labels.decide);
+  say(`intrarea în sortare: ${hit || 'NEGĂSITĂ'}`);
+  await sleep(1800);
+}
+const decisions = ['keep', 'keep', 'reject', 'keep', 'aside', 'keep'];
+let decided = 0;
+for (const d of decisions) {
+  await readPause(); // omul se uită la poză înainte să decidă
+  const hit = await decideOnce(d);
+  if (hit) { decided++; say(`decizie ${decided}: ${d} (buton „${hit}”)`); } else warn(`decizie ${d}: niciun buton găsit`);
+  await dwell(600, 900); // trecerea la poza următoare
+  if (decided === 3) await shot('prima-privire-mijloc');
+}
+await shot('prima-privire-final-lot');
+await device.shell('input keyevent 4').catch(() => {}); await sleep(2000);
+await holdResult(); // ecranul Azi, cu progresul zilei, rămâne citibil
+await shot('prima-privire-rezultat');
+sizes['prima-privire.mp4'] = await recStop('prima-privire.mp4');
+scen['prima-privire'] = decided >= 4 ? `ok (${decided}/${decisions.length} decizii)` : `parțial (${decided}/${decisions.length} decizii)`;
+say(`scenariul prima-privire: ${scen['prima-privire']}`);
+
+// ── Scenariul B: „Serii” — cadrul bun dintr-o serie ──────────────────────────
+// Pregătire pe nevăzute: Galerie → fila „Zile” → prima carte de zi. Pe cameră:
+// deschiderea seriei (button.lx-series, aria-label lx.day.seriesOne „Serie de
+// {count}”), privirea cadrelor și alegerea celui păstrat.
+await ensureAlive();
+await nav(labels.navGallery).catch(e => warn(`nav Galerie: ${e.message.split('\n')[0]}`));
+{
   const tab = page.locator('.lx-seg').getByRole('tab', { name: labels.viewDays[0], exact: true });
   if (await tab.count().catch(() => 0)) { await tab.first().click({ timeout: 10_000, force: true }).catch(() => {}); await sleep(1800); }
   const daycard = page.locator('button.lx-daycard').first();
   try { await daycard.click({ timeout: 30_000, force: true }); }
   catch { await sleep(5000); await daycard.click({ timeout: 30_000, force: true }); }
   await sleep(2500);
+}
+await recStart('serii.mp4');
+await sleep(1200);
+let seriesOpened = false;
+{
   const series = page.locator('button.lx-series').first();
-  if (await series.count().catch(() => 0)) await series.click({ timeout: 15_000, force: true });
-  else {
+  if (await series.count().catch(() => 0)) {
+    await preTap();
+    await series.click({ timeout: 15_000, force: true });
+    seriesOpened = true;
+  } else {
     const byName = page.getByRole('button', { name: labels.seriesRe });
-    if (await byName.count().catch(() => 0)) await byName.first().click({ timeout: 15_000, force: true });
-    else await page.locator('.lx-wall-wrap img').first().click({ timeout: 10_000 });
+    if (await byName.count().catch(() => 0)) { await preTap(); await byName.first().click({ timeout: 15_000, force: true }); seriesOpened = true; }
   }
-}, 3000);
-await step('serie-derulare', async () => { await page.mouse.wheel(0, 700); await sleep(1800); await page.mouse.wheel(0, 700); }, 2500);
+  say(`seria deschisă: ${seriesOpened}`);
+  await sleep(2200);
+  await shot('serii-deschisa');
+  await smoothWheel(500).catch(() => {}); // privirea alunecă peste cadre
+  await readPause();
+  // Alegerea cadrului bun, pe scara de rezerve: (1) grupul „Alege din N” cu
+  // butonul „Păstrez asta” (lx.sort.pickGo); (2) vizualizatorul cu butoanele
+  // de decizie — „Păstrez” pe cadrul ales; (3) atingerea unui cadru, apoi (2).
+  let picked = null;
+  const pickGo = page.getByRole('button', { name: labels.pickGo[0], exact: true });
+  if (await pickGo.count().catch(() => 0)) {
+    const thumbs = page.locator('.lx-sort-pick img, .lx-pick img, [class*=pick] img');
+    if ((await thumbs.count().catch(() => 0)) > 1) { await preTap(); await thumbs.nth(1).click({ timeout: 10_000, force: true }).catch(() => {}); await sleep(1200); }
+    await preTap();
+    picked = await clickBtn(labels.pickGo, { timeout: 15_000 });
+  }
+  if (!picked) {
+    const keepHit = await decideOnce('keep').catch(() => null);
+    if (keepHit) picked = keepHit;
+  }
+  if (!picked) {
+    const frame = page.locator('.lx-wall-wrap img, main img').first();
+    if (await frame.count().catch(() => 0)) {
+      await preTap();
+      await frame.click({ timeout: 10_000, force: true }).catch(() => {});
+      await sleep(2000);
+      picked = await decideOnce('keep').catch(() => null);
+    }
+  }
+  say(`cadrul ales din serie: ${picked || 'NIMIC apăsat'}`);
+  await holdResult(); // starea de după alegere rămâne pe ecran
+  await shot('serii-rezultat');
+  scen.serii = seriesOpened ? (picked ? 'ok' : 'parțial (seria s-a deschis, alegerea nu e confirmată)') : 'eșuat (nicio serie găsită)';
+}
+sizes['serii.mp4'] = await recStop('serii.mp4');
 await device.shell('input keyevent 4').catch(() => {}); await sleep(2000);
-await step('curatenie', () => nav(labels.navClean), 3000);
-await step('curatenie-jos', async () => { await page.mouse.wheel(0, 600); }, 2500);
-await step('creatii', () => nav(labels.navCreate), 2500);
-await step('creatie-deschisa', async () => {
-  // Uneltele din Studio sunt plăci button.lx-studio-tile (Studio.tsx): prima placă
-  // deschide o creație, indiferent de limbă. Căutarea pe text rămâne rezerva.
-  const tile = page.locator('button.lx-studio-tile').first();
-  if (await tile.count().catch(() => 0)) await tile.click({ timeout: 15_000, force: true });
-  else {
-    const cover = page.getByText(/Coperta|Cover|Colaj|Collage/).first();
-    if (await cover.count().catch(() => 0)) await cover.click({ timeout: 10_000, force: true });
-    else await page.locator('main img, .lx-wall-wrap img').first().click({ timeout: 10_000 });
+say(`scenariul serii: ${scen.serii}`);
+
+// ── Scenariul A: „Curățenie” — spațiul eliberat, pe ecran ────────────────────
+// Cardul de raport (WeeklyClean, [data-clean-report]) e pe ecranul Curățenie:
+// titlul spune câte poze pleacă și cât se eliberează („Eliberezi {size}”),
+// butonul primar e „Mută {count} în coș” (lx.weekly.go / lx.daily.go).
+// Confirmarea trece prin dialogul NATIV Android (MediaStore), apăsat după
+// etichetă prin uiautomator; rezultatul rămâne în card: „…e curată: {count}
+// poze în coșul galeriei” + „Ai eliberat {size}” (lx.*.done + lx.weekly.freed).
+await ensureAlive();
+await nav(labels.navClean).catch(e => warn(`nav Curățenie: ${e.message.split('\n')[0]}`));
+await sleep(1500);
+{
+  const card = page.locator('[data-clean-report]').first();
+  const hasCard = (await card.count().catch(() => 0)) > 0;
+  say(`card de curățenie prezent: ${hasCard}`);
+  if (hasCard) await card.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
+  await sleep(1500);
+  await recStart('curatenie.mp4');
+  await sleep(1200);
+  await readPause(); // cardul se citește: câte poze, cât spațiu
+  await shot('curatenie-card');
+  let outcome = false;
+  if (hasCard) {
+    const goBtn = card.getByRole('button', { name: labels.trashRe });
+    await preTap();
+    const hit = (await goBtn.count().catch(() => 0))
+      ? await goBtn.first().click({ timeout: 20_000, force: true }).then(() => 'Mută în coș').catch(() => null)
+      : await clickBtnRe(labels.trashRe, { timeout: 20_000 });
+    say(`butonul de curățenie: ${hit || 'NEGĂSIT'}`);
+    if (hit) {
+      const native = await tapNativeConfirm(25_000);
+      say(`confirmarea nativă: ${native || 'niciun dialog găsit'}`);
+      outcome = await waitText(labels.freedRe, 35_000);
+      if (!outcome) {
+        // Poarta Pro peste curățenia mare ar fi deschis foaia de abonare în
+        // WebView, nu dialogul nativ: o închidem și consemnăm, fără rezultat.
+        await dismiss();
+        outcome = await waitText(labels.freedRe, 6_000);
+      }
+    }
+  } else {
+    // Rezervă filmată: cardul de criterii („poze în plus, aproape la fel”),
+    // deschis și ținut pe ecran — fără rezultat de spațiu, o spunem clar.
+    await smoothWheel(400).catch(() => {});
+    await holdResult();
   }
-}, 3500);
-const size2 = await recStop('promo-2.mp4');
+  if (outcome) await holdResult();
+  await shot('curatenie-rezultat');
+  scen.curatenie = outcome ? 'ok (rezultatul „Ai eliberat” e pe ecran)' : 'fără rezultat vizibil de spațiu eliberat';
+}
+sizes['curatenie.mp4'] = await recStop('curatenie.mp4');
+say(`scenariul curatenie: ${scen.curatenie}`);
+writeFileSync(`${OUT}/scenarii.txt`,
+  `prima-privire: ${scen['prima-privire']}\nserii: ${scen.serii}\ncuratenie: ${scen.curatenie}\n`);
 
 // ── 5. Verdict ca în turul de smoke: căderi/înghețuri = eșec, restul = material ─
 const log = await device.shell('logcat -d').catch(() => Buffer.from('(emulatorul nu mai răspunde)'));
@@ -395,7 +523,8 @@ if (pid && /FATAL EXCEPTION[\s\S]{0,3000}com\.luminculler\.app/.test(txt)) { con
 if (txt.includes(`ANR in ${PKG}`)) { console.log('::error::Aplicația a înghețat (ANR) în turul de promovare'); fail = true; }
 console.log(`── Erori din pagină în promo (${errors.length}) ──`);
 for (const e of [...new Set(errors)].slice(0, 20)) console.log(e);
-console.log(`Promo gata: limba=${lang}, decizii=${decided}/${decisions.length}, promo-1.mp4=${size1} octeți, promo-2.mp4=${size2} octeți`);
+console.log(`Promo gata: limba=${lang}, scenarii: prima-privire=${scen['prima-privire']}, serii=${scen.serii}, curatenie=${scen.curatenie}`);
+for (const [name, size] of Object.entries(sizes)) console.log(`Promo: ${name} = ${size} octeți`);
 // ── 6. Părțile video pe ramura ci-promo-video ───────────────────────────────
 // Artefactele rulării nu pot fi descărcate prin conector, dar fișierele de pe
 // ramuri da (așa se citesc și capturile ci-ecrane). Tăiem fiecare mp4 în bucăți
@@ -419,7 +548,7 @@ await (async () => {
     mkdirSync(stage, { recursive: true });
     const files = [];
     let totalParts = 0;
-    for (const name of ['promo-1.mp4', 'promo-2.mp4']) {
+    for (const name of ['prima-privire.mp4', 'serii.mp4', 'curatenie.mp4']) {
       let size = 0;
       try { size = statSync(`${OUT}/${name}`).size; } catch { /* lipsă: se sare */ }
       if (!size) continue;
