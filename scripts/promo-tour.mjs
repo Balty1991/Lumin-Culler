@@ -99,6 +99,7 @@ const L = {
     viewDays: ['Zile'], seriesRe: /^Serie de \d+/,
     trashRe: /^Mută \d+ în coș/,
     freedRe: /Ai eliberat|Ziua e curată|Săptămâna e curată/,
+    sortAllRe: /Adaugă și sortează toată galeria|Sortează tot/,
     pickGo: ['Păstrez asta'],
     dismiss: ['Mai târziu', 'Nu acum', 'Am înțeles'],
     markers: ['Azi', 'Curățenie', 'Creații', 'Galerie', 'Începe', 'Setări'],
@@ -110,6 +111,7 @@ const L = {
     viewDays: ['Days'], seriesRe: /^Burst of \d+/,
     trashRe: /^Move \d+ to trash/,
     freedRe: /You freed|is clean/,
+    sortAllRe: /Add and sort the whole gallery|Sort all/,
     pickGo: ['Keep this one'],
     dismiss: ['Later', 'Not now', 'Got it'],
     markers: ['Today', 'Cleanup', 'Create', 'Gallery', 'Settings'],
@@ -467,22 +469,32 @@ say(`scenariul serii: ${scen.serii}`);
 // etichetă prin uiautomator; rezultatul rămâne în card: „…e curată: {count}
 // poze în coșul galeriei” + „Ai eliberat {size}” (lx.*.done + lx.weekly.freed).
 //
-// CAUZA eșecului de la rularea anterioară (dovedită din cadre + surse): cardul
-// de raport NU exista pe ecran. Raportul (weeklyReport.ts) se umple doar din
-// poze respinse azi sau din cadrele „în plus” ale seriilor care trec poarta de
-// siguranță safeSeriesExtra (dHash aproape identic cu cadrul păstrat, aceleași
-// fețe/persoane). Pozele de referință sunt scene distincte (36 de fișiere de
-// 10–46 KB, ~0,95 MB în total): seriile lor sunt grupate după timp, nu sunt
-// dubluri vizuale, deci poarta nu le lasă în raport, iar „Pe dosare” arăta
-// „0 KB de eliberat”. Fără card, scenariul filma rezerva (derulare + așteptare)
-// și verdictul ieșea „fără rezultat”. Reparația: înainte de scenariu, importăm
-// prin aceeași cale „Trimite către Cherrypic” un set de DUBLURI mari ale
-// aceleiași poze — aceeași imagine (același dHash, zero fețe în plus), dar
-// fiecare copie umflată la ~19 MB cu segmente COM valide în JPEG (decodarea nu
-// le vede; dimensiunea fișierului da) și cu o semnătură unică per copie, ca
-// deduplicarea la import să nu le sară. Copiile formează o serie de azi;
-// toate în afară de cea mai bună trec poarta de siguranță și intră în raportul
-// zilei cu ~7 × 19 MB ≈ 130 MB de eliberat — un rezultat care se citește.
+// CAUZA REALĂ a eșecurilor (dovedită din cod, nu din cadre — ipoteza veche cu
+// safeSeriesExtra era greșită): raportul NU vede nicio poză fără `mediaUri`.
+// weeklyReport.ts:26 își construiește lista doar din poze cu URI-ul nativ
+// MediaStore (raportul propune ștergeri reale, deci cere poze ștergibile
+// nativ), iar filtrul ăsta taie AMBELE drumuri (respinse și cadre în plus)
+// înainte de orice altă verificare. Or, pozele intrate prin „Trimite către
+// Cherrypic” nu au niciodată mediaUri: DevicePlugin.kt le copiază în cache ca
+// share-<milisecunde>-<i>.jpg și întoarce doar calea; takeSharedFiles
+// (core/device.ts) face File-uri simple; importShared (modernPhone.ts) cheamă
+// runImport(files) FĂRĂ mediaUris, iar processOne (importPipeline.ts) pune
+// mediaUri pe înregistrare doar dacă l-a primit. Deci dublurile importate prin
+// SEND erau invizibile pentru raport oricât am fi așteptat — cardul nu avea
+// cum să existe. Restul porților treceau: fără EXIF, data copiei = momentul
+// importului (azi); dHash identic (distanță 0 ≤ 10 în trustGuard.ts) și
+// același număr de fețe trec safeSeriesExtra; cardul zilnic cere o singură
+// poză (WeeklyClean.tsx).
+//
+// REPARAȚIA: dublurile mari de mai jos intră prin SEND ca până acum (acoperă
+// calea „Trimite”), dar sunt împinse ȘI în MediaStore, iar după însămânțare
+// declanșăm citirea galeriei din butonul real al aplicației („Adaugă și
+// sortează toată galeria” din Galerie → Zile; DaysScreen.tsx →
+// readWholeGallery). Cititorul (galleryReader.ts) listează MediaStore, vede
+// URI-urile ca neimportate (înregistrările SEND se numesc share-…, deci
+// deduplicarea nume+dimensiune din alreadyImported.ts nu le oprește) și le
+// importă CU mediaUri, cele mai noi întâi — adică tocmai copiile. Abia
+// înregistrările astea umplu raportul: ~7 cadre în plus × ~19 MB ≈ 130 MB.
 try {
   const adbRun2 = (...args) => new Promise(res => { const p = spawn('adb', args, { stdio: 'ignore' }); p.on('close', () => res()); p.on('error', () => res()); });
   const importCount2 = async () => (await device.shell('logcat -d').catch(() => Buffer.from(''))).toString().split('Cherrypic: shared import done').length - 1;
@@ -527,15 +539,50 @@ try {
   say(`limba reconfirmată înainte de curățenie: ${lang}`);
 } catch (e) { warn(`însămânțarea dublurilor mari: ${e.message.split('\n')[0]}`); }
 await ensureAlive();
+// Declanșatorul citirii galeriei (vezi explicația de mai sus): Galerie → Zile,
+// butonul „Adaugă și sortează toată galeria (N)” de pe cardul de acoperire
+// (.lx-coverage, DaysScreen.tsx). Jurnalul spune ce arăta acoperirea înainte
+// și ce s-a apăsat, ca rularea să se diagnosticheze dintr-o privire.
+try {
+  await nav(labels.navGallery).catch(() => {});
+  await sleep(1500);
+  const tabD = page.locator('.lx-seg').getByRole('tab', { name: labels.viewDays[0], exact: true });
+  if (await tabD.count().catch(() => 0)) { await tabD.first().click({ timeout: 10_000, force: true }).catch(() => {}); await sleep(1800); }
+  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -700).catch(() => {}); await sleep(300); }
+  const coverage = page.locator('.lx-coverage').first();
+  if (await coverage.count().catch(() => 0)) {
+    const covText = await coverage.innerText({ timeout: 5000 }).catch(() => '');
+    say(`acoperirea galeriei înainte de citire: ${covText.replace(/\s+/g, ' ').slice(0, 160)}`);
+  } else say('acoperirea galeriei: cardul .lx-coverage NEGĂSIT pe ecranul Zile');
+  let readHit = null;
+  const sortBtn = page.getByRole('button', { name: labels.sortAllRe });
+  if (await sortBtn.count().catch(() => 0)) {
+    await preTap();
+    readHit = await sortBtn.first().click({ timeout: 15_000, force: true }).then(() => 'butonul de acoperire').catch(() => null);
+  }
+  if (!readHit) {
+    const item = page.getByRole('menuitem', { name: labels.sortAllRe });
+    if (await item.count().catch(() => 0)) { await preTap(); readHit = await item.first().click({ timeout: 10_000, force: true }).then(() => 'meniul ⋯').catch(() => null); }
+  }
+  say(`citirea galeriei declanșată: ${readHit || 'NICIUN buton găsit (rămâne doar citirea automată)'}`);
+  if (readHit) await sleep(5000);
+} catch (e) { warn(`declanșarea citirii galeriei: ${e.message.split('\n')[0]}`); }
 await nav(labels.navClean).catch(e => warn(`nav Curățenie: ${e.message.split('\n')[0]}`));
 await sleep(1500);
 {
-  // Cardul apare abia după ce analiza termină amprentele și gruparea noilor
-  // poze: îl așteptăm ACTIV (până la ~150 s), nu îl verificăm o singură dată.
+  // Cardul apare abia după ce cititorul importă copiile din MediaStore (cu
+  // mediaUri), le analizează și le grupează: îl așteptăm ACTIV până la ~300 s
+  // și jurnalizăm la fiecare ~30 s placa mare a ecranului, ca o nouă ratare să
+  // arate unde s-a oprit lanțul (citire în curs / cifre nemișcate / card).
   const card = page.locator('[data-clean-report]').first();
   let hasCard = false;
-  for (let waited = 0; waited < 150_000 && !hasCard; waited += 5000) {
+  for (let waited = 0; waited < 300_000 && !hasCard; waited += 5000) {
     hasCard = (await card.count().catch(() => 0)) > 0;
+    if (!hasCard && waited > 0 && waited % 30_000 === 0) {
+      const tile = page.locator('.rc-tile').first();
+      const tileText = (await tile.count().catch(() => 0)) ? await tile.innerText({ timeout: 4000 }).catch(() => '') : '';
+      say(`aștept cardul (${waited / 1000}s): placa mare = „${tileText.replace(/\s+/g, ' ').slice(0, 120)}”`);
+    }
     if (!hasCard) await sleep(5000);
   }
   say(`card de curățenie prezent: ${hasCard}`);
