@@ -17,6 +17,11 @@ if [ "$pct" -lt 25 ]; then echo "::warning::Obscurizarea R8 e ${pct}%, sub pragu
 echo "── Clase neredenumite, pe pachete ──"
 grep -E '^[^ #].* -> .*:$' "$map" | awk '{orig=$1; sub(/:$/,"",$3); if (orig == $3) { n=split(orig,a,"."); k=a[1]; for(i=2;i<=3 && i<n;i++) k=k"."a[i]; c[k]++ } } END {for (k in c) print c[k], k}' | sort -rn | head -20 | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
+# Detaliere pe pachete: redenumite/total per grup (primele 3 segmente), sortat după
+# câte clase au rămas neredenumite în grup — arată unde ar mișca procentul o strângere.
+echo "── Detaliere pe pachete: redenumite/total (sortat după neredenumite) ──"
+grep -E '^[^ #].* -> .*:$' "$map" | awk '{orig=$1; sub(/:$/,"",$3); n=split(orig,a,"."); k=a[1]; for(i=2;i<=3 && i<=n;i++) k=k"."a[i]; t[k]++; if (orig != $3) r[k]++} END {for (k in t) print (t[k]-r[k]), r[k]+0, t[k], k}' | sort -rn -k1,1 | head -30 | awk '{printf "%6d neredenumite | %6d/%6d redenumite | %s\n", $1, $2, $3, $4}' | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
 # De ce e mic procentul: cine oprește obscurizarea (-dontobfuscate) și ce reguli păstrează tot.
 conf="$(dirname "$map")/configuration.txt"
 if [ -f "$conf" ]; then
