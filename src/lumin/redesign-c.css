@@ -1253,7 +1253,7 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
   html[data-sysfont-large] .lx .lx-dock > button:not(.lx-dock-add) { font-size: 10.5px; padding: 0 2px; }
   html[data-sysfont-large] .lx-seg:not(.scroll) { flex-wrap: wrap; }
   html[data-sysfont-large] .lx-seg:not(.scroll) button { flex: 1 1 0; min-width: min-content; height: auto; min-height: 44px; padding: 4px 6px; white-space: normal; line-height: 1.15; }
-  html[data-sysfont-large] .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 2px; }
+  html[data-sysfont-large] .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 4px; padding: 4px; border-radius: 26px; }
   html[data-sysfont-large] .lx-wall-seg button { flex-direction: row; gap: 4px; min-height: 44px; padding: 0 4px; }
   html[data-sysfont-large] .lx-wall-seg button span { overflow: visible; }
 }
@@ -1286,7 +1286,10 @@ html[data-sysfont-large] .rc .lx-sort .rc-shade .lx-why, html[data-text-scale] .
 
 /* Segmentele de stare din Filtre (L4-3): 2×2 pe telefon, numele întregi. */
 @media (max-width: 480px) {
-  .rc .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 2px; }
+  /* Pe două rânduri, grupul nu mai e o pastilă (999px): colțurile rotunjite tăiau butonul selectat
+     din stânga sus (raportat cu captură, „Toate”). Raza grupului = raza butonului + spațiul dintre ele. */
+  :root .rc .lx-wall-seg { display: grid; grid-template-columns: 1fr 1fr; height: auto; gap: 4px; padding: 4px; border-radius: 26px; }
+  :root .rc .lx-wall-seg button { border-radius: 22px; }
   .rc .lx-wall-seg button { flex-direction: row; gap: 4px; min-height: 44px; padding: 0 6px; }
   .rc .lx-wall-seg button span { overflow: visible; text-overflow: clip; white-space: normal; }
 }
@@ -1507,3 +1510,11 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 /* Banda seriei: bifa pe cadrul ales de AI (cerut de Alin). */
 .lx-sort-series > button { position: relative; }
 .lx-series-aipick { position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #3ecf8e; color: #08140e; box-shadow: 0 1px 4px rgb(0 0 0 / .5); pointer-events: none; }
+
+/* „Poți elibera acum”: o veste bună, nu o alarmă (raportat: placa toată roșie „pare o eroare”).
+   Fundalul obișnuit al cardurilor, cifra și butonul în cireașă. */
+.rc .rc-tile.rc-tile-free { background: var(--rc-surface); color: var(--rc-ink); border: 1px solid rgb(var(--rc-accent-rgb) / .28); }
+.rc .rc-tile.rc-tile-free .rc-lab { color: var(--rc-dim); }
+.rc .rc-tile.rc-tile-free .rc-num { color: var(--rc-accent); }
+.rc .rc-tile.rc-tile-free .rc-sub { color: var(--rc-dim); }
+.rc .rc-tile.rc-tile-free .rc-pill { background: var(--rc-pill-bg); color: var(--rc-pill-ink); border: 0; }

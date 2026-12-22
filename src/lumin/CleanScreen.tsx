@@ -93,7 +93,7 @@ export function CleanScreen() {
       ) : (sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && (
         <div className="rc-tiles">
           {/* Cireașa doar când e ceva de făcut; „Galeria e curată” e o placă liniștită. */}
-          <div className={sum.count > 0 ? 'rc-tile span accent' : 'rc-tile span rc-tile-calm'}>
+          <div className={sum.count > 0 ? 'rc-tile span rc-tile-free' : 'rc-tile span rc-tile-calm'}>
             {sum.count > 0 ? (
               <>
                 <span className="rc-lab">{tr('lx.clean.heroEyebrow')}</span>
