@@ -2,6 +2,19 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.7.4
+
+```
+<ro>
+• Mai sigur: o poză lipsă pentru o clipă din galerie nu mai e scoasă din aplicație, odată cu alegerile tale.
+• Mai puține întreruperi și aceeași alegere ca în 3.7.3.
+</ro>
+<en-US>
+• Safer: a photo briefly missing from the gallery is no longer dropped from the app along with your choices.
+• Fewer interruptions, same picks as in 3.7.3.
+</en-US>
+```
+
 ## 3.7.1
 
 ```

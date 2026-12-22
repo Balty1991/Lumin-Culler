@@ -146,3 +146,11 @@ describe('recenzia și oferta Pro nu se calcă pe picioare (Muse val 4, U5-1/U5-
   });
 });
 
+
+describe('pragurile cererii de recenzie (Play, 22 dec.: 0 recenzii)', () => {
+  it('trei zile de sortare sau o curățenie mică ajung', async () => {
+    const m = await import('./reviewPrompt');
+    expect(m.REVIEW_DECIDED).toBe(30);
+    expect(m.REVIEW_CLEANED).toBe(10);
+  });
+});

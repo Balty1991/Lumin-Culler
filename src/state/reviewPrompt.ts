@@ -136,9 +136,11 @@ export function maybeAskForReview(exported: number): void {
  * i-a fost de folos; o singură dată pe dispozitiv, ca la export.
  */
 export const REVIEW_FREED_BYTES = 1024 * 1024 * 1024;
-export const REVIEW_DECIDED = 100;
+// 30, nu 100 (Play, 22 dec.: 0 recenzii la 68 de instalări): cu „Un minut azi” (10 poze pe zi) și
+// oameni care revin rar, aproape nimeni nu ajungea la 100. 30 = trei zile de sortare.
+export const REVIEW_DECIDED = 30;
 /** O curățenie făcută acum, cu cel puțin atâtea poze scoase, e un moment bun de cerut recenzia. */
-export const REVIEW_CLEANED = 20;
+export const REVIEW_CLEANED = 10;
 export function maybeAskForReviewAfterWin(win: { freedBytes?: number; decided?: number; cleaned?: number }): void {
   const earned = (win.freedBytes ?? 0) >= REVIEW_FREED_BYTES || (win.decided ?? 0) >= REVIEW_DECIDED || (win.cleaned ?? 0) >= REVIEW_CLEANED;
   if (!earned || !isInAppReviewAvailable() || readReviewAsked()) return;
