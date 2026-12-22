@@ -109,6 +109,14 @@ export function useModernPhone(booted: boolean, runImport: RunImport): void {
         try { localStorage.setItem(am.AESTHETIC_MIG_KEY, '1'); } catch { /* fără stocare */ }
         if (await am.migrateAesthetic().catch(() => 0) > 0) await useStore.getState().rescorePhotos().catch(() => undefined);
       }
+      // O dată, după 23 dec.: pozele cu fețe clare tăiate la 45 de părerea CLIP („mișcată”) se renotează
+      // cu regula nouă (fețele măsurate clare bat CLIP-ul). Doar deciziile AI-ului; ale omului rămân.
+      let blurAgain = false;
+      try { blurAgain = localStorage.getItem('cp.mig.rescore1223') !== '1'; } catch { /* fără stocare */ }
+      if (blurAgain && useStore.getState().photos.length > 0 && !useStore.getState().progress && !useLx.getState().reader) {
+        try { localStorage.setItem('cp.mig.rescore1223', '1'); } catch { /* fără stocare */ }
+        await useStore.getState().rescorePhotos().catch(() => undefined);
+      }
       await m.holdUntilLearned(); await m.protectNamedPeople(); await m.keepBestOfDays();
       // Gustul învățat din alegerile omului (model pe amprenta CLIP), la pornire.
       await (await import('./tasteApply')).trainAndApplyTaste();

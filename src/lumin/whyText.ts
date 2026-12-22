@@ -204,12 +204,16 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     && allNotes.includes('noSmile') && (allNotes.includes('lookingAway') || allNotes.includes('eyesDown'))) {
     top.push({ text: tr('lx.why.noMoment'), chip: { label: '', tone: 'bad' } });
   }
+  const peopleSeen = p.faceCount > 0 || allNotes.includes('peopleFar') || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
   if (!top.length) {
     const factors = (p.aiFactors ?? [])
       .filter(f => (keep ? f.contribution > 0.03 : f.contribution < -0.03) && WHY_FACTORS.has(f.feature))
       // Un cusur se spune doar dacă semnalele judecate îl țin (Muse val 15, P1-2): „nu e destul de clară”
       // doar sub pragul de cusur, „orizontul e strâmb” doar cu înclinarea chiar măsurată.
       .filter(f => !(f.feature === 'leadingLines' && !keep))
+      // Cu oameni în poză, o părere vagă a modelului („calitate slabă”, „neinteresantă”) nu e un motiv
+      // de aruncat: omul vede copiii, nu o notă. Rămâne rezerva cinstită (raportat cu video, 23 dec.).
+      .filter(f => keep || !(peopleSeen && (f.feature === 'aesthetic' || f.feature === 'clipQuality')))
       .filter(f => keep || ((f.feature !== 'sharpness' || judgedSharpness(p) < DEFECT_SHARPNESS)
         && (f.feature !== 'horizonLevel' || Math.abs(p.horizonTiltDeg ?? 0) >= 3)))
       // „Clară” nu stă lângă „prea întunecată” nici pe drumul factorilor (Muse val 15, N5): în poza

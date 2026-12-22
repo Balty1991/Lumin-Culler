@@ -328,6 +328,8 @@ export const PRIOR_WEIGHTS: FeatureVector = {
 const CLIP_BLUR_CAP_AT = 0.3;
 /** Nota maximă a unei poze văzute mișcate: sub pragul de „Păstrez”, deci rămâne „de decis”. */
 const BLUR_SCORE_CAP = 45;
+/** Claritatea măsurată (cu fețe) peste care CLIP nu mai poate declara poza „mișcată”. */
+const FACES_SHARP = 60;
 
 export function priorAnchor(feature: string): number {
   return PRIOR_WEIGHTS[feature] ?? 0;
@@ -991,7 +993,10 @@ export class ContextEngine {
     let score = Math.round(probability * 100);
     let top = contributions.slice(0, 4);
     const e = analysis.clipEmbedding;
-    if (e && e.length === 512 && analysis.subjectInFocus !== true) {
+    // Fețele măsurate clare (claritatea stocată e 70 % a fețelor) bat părerea CLIP: decorul încărcat și
+    // luminițele de Crăciun îl păcăleau, iar pozele reușite cu copiii ieșeau toate „45, de decis” (raportat cu video, 23 dec.).
+    const facesSharp = (analysis.faceCount ?? 0) > 0 && (analysis.sharpness ?? 0) >= FACES_SHARP;
+    if (e && e.length === 512 && analysis.subjectInFocus !== true && !facesSharp) {
       const sharp = qualityOf(e).parts.sharp;
       if (sharp !== undefined && sharp < CLIP_BLUR_CAP_AT && score > BLUR_SCORE_CAP) {
         score = BLUR_SCORE_CAP;

@@ -678,7 +678,9 @@ export function scoreFocusAndBokeh(
   const subjectVar = regionLaplacianVariance(gray, w, h, mask, true);
   const bgVar = regionLaplacianVariance(gray, w, h, mask, false);
   if (subjectVar < 0 || bgVar < 0) return { bokehQuality: 'n/a' };
-  const subjectInFocus = subjectVar > 40 && subjectVar >= bgVar * 0.5;
+  // Un subiect clar în sine e în focus și pe un fundal la fel de detaliat (decor, luminițe): fundalul
+  // ascuțit nu face fețele neclare (raportat cu video, 23 dec.).
+  const subjectInFocus = subjectVar > 40 && (subjectVar >= bgVar * 0.5 || varianceToSharpnessScore(subjectVar) >= 60);
   const ratio = bgVar / Math.max(subjectVar, 1);
   const bokehQuality: NonNullable<AnalysisRecord['bokehQuality']> =
     subjectVar < 40 ? 'n/a' // subiectul insusi e neclar -> nu putem judeca bokeh-ul fundalului
