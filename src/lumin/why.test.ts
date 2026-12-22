@@ -45,9 +45,9 @@ describe('cadrul mai reușit din serie, spus concret', () => {
       ctx({ faceCount: 1, allEyesOpen: true, bestSmile: 0.8 }), tr);
     expect(s).toContain(tr('lx.why2.twin.smile'));
   });
-  it('fără diferență măsurată pe fețe rămâne „mai reușită”', () => {
+  it('fără diferență pe fețe, cu claritatea un pic mai bună acolo: „un pic mai clară” (val 19, V12)', () => {
     const s = personalWhy({ ...base, faceCount: 1, allEyesOpen: true, bestSmile: 0.5, sharpness: 60, aiScore: 40, status: 'rejected', aiDecided: true, groupId: 'g', personNames: [] },
       ctx({ faceCount: 1, allEyesOpen: true, bestSmile: 0.5 }), tr);
-    expect(s).toContain(tr('lx.why2.twin.better'));
+    expect(s).toContain(tr('lx.why2.twin.slightlySharper'));
   });
 });

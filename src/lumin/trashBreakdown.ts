@@ -28,9 +28,9 @@ export function trashKind(p: TrashPhoto): TrashKind {
   if (p.aiDecided === false) return 'yours';
   if (p.aside === 'document' || p.aside === 'screenshot') return 'aside';
   const bad = reasonsFor(p).find(r => r.tone === 'bad')?.key;
-  if (bad === 'lx.reason.blurry') return 'blurry';
-  if (bad === 'lx.reason.eyesClosed') return 'eyesClosed';
-  if (bad === 'lx.reason.dark' || bad === 'lx.reason.bright') return 'light';
+  if (bad === 'lx.reason.blurry' || bad === 'lx.reason.blurSevere') return 'blurry';
+  if (bad === 'lx.reason.eyesClosed' || bad === 'lx.reason.eyesMinor') return 'eyesClosed';
+  if (bad === 'lx.reason.dark' || bad === 'lx.reason.noVisible' || bad === 'lx.reason.bright') return 'light';
   if (p.groupId) return 'duplicate';
   return 'other';
 }

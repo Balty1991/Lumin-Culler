@@ -144,7 +144,7 @@ export function blurDefect(a: QualitySignals): boolean {
 /** Sub atât, cadrul e practic negru (buzunar, capac): nu poate fi „noapte”. */
 const BLACK_FRAME_EXPOSURE = 6;
 /** Peste atât, cele mai luminoase 1% din cadru sunt lumini adevărate (felinare, ferestre, ecrane). */
-const NIGHT_BRIGHT_LEVEL = 60;
+export const NIGHT_BRIGHT_LEVEL = 60;
 /** Sau: măcar atâția pixeli arși, adică surse de lumină în cadru. */
 const NIGHT_LIGHTS = 0.003;
 /** O scenă de noapte are lumini arse; abia peste atât e prea mult. */

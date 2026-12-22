@@ -7,6 +7,7 @@
 import { isMoment } from '../core/momentKind';
 import { PEOPLE_TAG } from '../core/contentNotes';
 import { cameraShake, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
+import { sleepingSubject } from '../core/sleeping';
 
 export interface ReasonInput {
   sharpness: number;
@@ -26,7 +27,14 @@ export interface ReasonInput {
   peakSharpness?: number;
   motionRatio?: number;
   brightLevel?: number;
+  /** Cât din grup are ochii deschiși (0..1), când s-a măsurat. */
+  groupEyesOpenRatio?: number;
 }
+
+/** Râsul cu ochii strânși (la nivel de motiv, fără fața cu `isBlinking`, pragul sigur e 0,85). */
+const LAUGH_SMILE = 0.85;
+/** Sub claritatea asta (judecată), expresia unui om nu se mai citește. */
+export const BLUR_SEVERE = 20;
 
 export interface Reason {
   key: string;
@@ -36,18 +44,31 @@ export interface Reason {
 export function reasonsFor(p: ReasonInput): Reason[] {
   const out: Reason[] = [];
   if (p.aside) out.push({ key: `lx.reason.aside.${p.aside}`, tone: 'info' });
-  if (p.faceCount > 0 && !p.allEyesOpen) out.push({ key: 'lx.reason.eyesClosed', tone: 'bad' });
+  // Ochii închiși, spus ca un fotograf (Muse val 19, V1–V3): somnul și râsul nu sunt cusururi,
+  // iar la un grup aproape reușit e „unul singur clipește”, nu „ochi închiși”.
+  if (p.faceCount > 0 && !p.allEyesOpen) {
+    if (sleepingSubject(p)) out.push({ key: 'lx.reason.sleeping', tone: 'good' });
+    else if (p.faceCount === 1 && p.bestSmile >= LAUGH_SMILE) out.push({ key: 'lx.reason.laughEyes', tone: 'good' });
+    else if (p.faceCount >= 3 && (p.groupEyesOpenRatio ?? 0) >= 0.7 && (p.groupEyesOpenRatio ?? 0) < 1) out.push({ key: 'lx.reason.eyesMinor', tone: 'bad' });
+    else out.push({ key: 'lx.reason.eyesClosed', tone: 'bad' });
+  }
   // Claritatea judecată ca la decizie: un peisaj neted, noaptea și fundalul topit nu sunt „mișcate”.
   const sharp = judgedSharpness(p);
-  if (sharp < 40 || cameraShake(p)) out.push({ key: 'lx.reason.blurry', tone: 'bad' });
-  // Noaptea cu luminile aprinse nu e „prea întunecată”.
-  if (p.exposure < 28 && !lowKeyWithLights(p)) out.push({ key: 'lx.reason.dark', tone: 'bad' });
+  // Prea mișcată ca expresia să se mai citească (V7): zâmbetul și ochii nu se mai laudă.
+  const severe = p.faceCount > 0 && sharp < BLUR_SEVERE;
+  if (severe) out.push({ key: 'lx.reason.blurSevere', tone: 'bad' });
+  else if (sharp < 40 || cameraShake(p)) out.push({ key: 'lx.reason.blurry', tone: 'bad' });
+  // Noaptea cu luminile aprinse nu e „prea întunecată”; cadrul aproape negru e „nu se distinge nimic” (V8).
+  if (p.exposure < 28 && !lowKeyWithLights(p)) {
+    const black = p.faceCount === 0 && p.brightLevel !== undefined && p.brightLevel < 15;
+    out.push({ key: black ? 'lx.reason.noVisible' : 'lx.reason.dark', tone: 'bad' });
+  }
   else if (p.exposure > 78) out.push({ key: 'lx.reason.bright', tone: 'bad' });
   // Momentul întâi: e motivul pentru care omul ține la poză (tortul, joaca, râsul).
   if (isMoment(p)) out.push({ key: 'lx.reason.moment', tone: 'good' });
-  if (p.faceCount > 0 && p.bestSmile >= 0.6) out.push({ key: 'lx.reason.smile', tone: 'good' });
-  if (p.faceCount > 1 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesAll', tone: 'good' });
-  else if (p.faceCount > 0 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesOpen', tone: 'good' });
+  if (!severe && p.faceCount > 0 && p.bestSmile >= 0.6) out.push({ key: 'lx.reason.smile', tone: 'good' });
+  if (!severe && p.faceCount > 1 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesAll', tone: 'good' });
+  else if (!severe && p.faceCount > 0 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesOpen', tone: 'good' });
   // „Clară” lângă „prea întunecată” (Muse val 15, P1-3): în poza întunecată, lauda vine din claritatea brută,
   // nu din curba de peisaj — întunericul e chiar motivul pentru care nu se vede.
   const dark = p.exposure < 28 && !lowKeyWithLights(p);

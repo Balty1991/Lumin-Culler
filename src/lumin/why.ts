@@ -38,12 +38,15 @@ type Twin = { sharpness: number } & Partial<TwinFace>;
  * Ce anume e mai bun la celălalt cadru, spus concret (raportat: „nu explică de ce poza e oprită”):
  * ochii deschiși acolo unde aici sunt închiși, apoi mai clar, apoi zâmbetul. Doar diferențe măsurate.
  */
-export function twinEdge(p: WhySignals, twin: Twin | undefined): { sharper: boolean; eyes?: boolean; smile?: boolean } {
+export function twinEdge(p: WhySignals, twin: Twin | undefined): { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean } {
   const sharper = !!twin && twin.sharpness >= p.sharpness + SHARPER_BY;
-  if (!twin || p.faceCount <= 0 || !twin.faceCount) return { sharper };
+  // Treapta dintre „mai clară” și „mai reușită” (Muse val 19, V12): un pic mai clară, sub 10 puncte.
+  const slight = !!twin && !sharper && twin.sharpness > p.sharpness;
+  const base = slight ? { sharper, slight } : { sharper };
+  if (!twin || p.faceCount <= 0 || !twin.faceCount) return base;
   const eyes = !p.allEyesOpen && twin.allEyesOpen === true;
   const smile = p.bestSmile < 0.3 && (twin.bestSmile ?? 0) >= 0.6;
-  return { sharper, ...(eyes ? { eyes } : {}), ...(smile ? { smile } : {}) };
+  return { ...base, ...(eyes ? { eyes } : {}), ...(smile ? { smile } : {}) };
 }
 
 type Tr = (key: string, vars?: Record<string, string | number>) => string;
@@ -90,7 +93,7 @@ export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boo
   const inSeries = !!p.groupId && (ctx.groupSize?.get(p.groupId) ?? 0) > 1;
   const best = inSeries && p.groupId ? ctx.groupBest?.get(p.groupId) : undefined;
   const bestSharp = inSeries && p.groupId ? ctx.groupBestSharp?.get(p.groupId) : undefined;
-  let betterTwin: { sharper: boolean; eyes?: boolean; smile?: boolean } | null = null;
+  let betterTwin: { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean } | null = null;
   if (twin && typeof twin === 'object') betterTwin = twinEdge(p, twin);
   else if (twin) betterTwin = { sharper: false };
   // Din serie, doar unde verdictul e deja „n-ai păstra-o” (nu contrazice eticheta AI-ului).
