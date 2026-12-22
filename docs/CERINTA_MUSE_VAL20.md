@@ -40,3 +40,23 @@ Propune titlul, descrierea scurtă și ordinea capturilor, cu motivul pentru fie
 - Fără fețe de oameni reali în materialele de magazin.
 - Doar română și engleză.
 - ID-urile produselor și prețurile rămân cum sunt.
+
+---
+
+## Făcut direct de Claude, fără Muse (cerut de Alin, 22 dec.)
+
+**A. Pâlnia.** Oferta automată apare doar:
+- după o sortare de ≥ 7 decizii, cu AI-ul ghicit în ≥ 70 % din cazuri, sau după ≥ 15 decizii;
+- după o curățenie în bloc cu spațiu eliberat.
+
+Cel mult o dată pe sesiune și pe zi; după un refuz tace 48 de ore. Pe DAU 2,8, aproape nimeni nu ajunge acolo. Gâtul pâlniei e numărul de oameni care vin, nu oferta. Regulile rămân neschimbate.
+
+**B. Valoarea Pro.** Gratuit:
+- sortarea nelimitată, galeria, căutarea, oamenii, Creațiile;
+- o curățenie mare pe lună.
+
+Pro: „Decid tot”, curățenie nelimitată, fără semnătură pe creații, albumul PDF, XMP, prezentarea, locațiile, dosarul privat. Momentul în care Pro se simte e a doua curățenie mare din lună. Rămâne neschimbat.
+
+**C. ASO.** Fișa e deja pe cuvintele căutate (valul 4: „curățare galerie”, „poze duplicate și neclare”, „photo cleaner”). Neschimbată.
+
+**D. Recenziile — schimbat.** Prima curățenie în bloc reușită (≥ 10 poze) era exact momentul bun. Însă oferta Pro se deschidea la 1,2 s și amâna cererea de recenzie cu 48 de ore, adică, pentru cei mai mulți, pentru totdeauna. Acum, cât timp recenzia nu s-a cerut încă pe acel telefon, prima curățenie reușită cere recenzia, iar oferta vine la următorul câștig. Funcția e `reviewWinsCleanup` (`state/reviewPrompt.ts`), cu 3 teste.

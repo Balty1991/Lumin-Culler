@@ -154,3 +154,23 @@ describe('pragurile cererii de recenzie (Play, 22 dec.: 0 recenzii)', () => {
     expect(m.REVIEW_CLEANED).toBe(10);
   });
 });
+
+describe('reviewWinsCleanup — recenzia înaintea ofertei la prima curățenie', () => {
+  it('o curățenie reușită, recenzia încă necerută: recenzia are întâietate', async () => {
+    const { reviewWinsCleanup, REVIEW_CLEANED } = await modul();
+    expect(reviewWinsCleanup(REVIEW_CLEANED)).toBe(true);
+    expect(reviewWinsCleanup(REVIEW_CLEANED - 1)).toBe(false);
+  });
+
+  it('după ce s-a cerut o dată, oferta își recapătă locul', async () => {
+    const { reviewWinsCleanup, maybeAskForReviewAfterWin, REVIEW_CLEANED } = await modul();
+    maybeAskForReviewAfterWin({ cleaned: REVIEW_CLEANED });
+    expect(reviewWinsCleanup(REVIEW_CLEANED)).toBe(false);
+  });
+
+  it('fără Play Review pe telefon, oferta nu e oprită degeaba', async () => {
+    disponibil = false;
+    const { reviewWinsCleanup, REVIEW_CLEANED } = await modul();
+    expect(reviewWinsCleanup(REVIEW_CLEANED)).toBe(false);
+  });
+});

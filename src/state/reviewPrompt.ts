@@ -146,3 +146,12 @@ export function maybeAskForReviewAfterWin(win: { freedBytes?: number; decided?: 
   if (!earned || !isInAppReviewAvailable() || readReviewAsked()) return;
   decideToAsk();
 }
+
+/**
+ * O curățenie de acum ar consuma cererea de recenzie (încă nefăcută pe telefonul ăsta)? Atunci
+ * recenzia are întâietate față de oferta Pro: cu 0 recenzii, Play nu arată aplicația în căutări,
+ * iar oferta deschisă la 1,2 s amâna cererea 48 de ore — pentru cei mai mulți, pentru totdeauna.
+ */
+export function reviewWinsCleanup(cleaned: number): boolean {
+  return cleaned >= REVIEW_CLEANED && isInAppReviewAvailable() && !readReviewAsked();
+}

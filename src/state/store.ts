@@ -103,7 +103,7 @@ import { claimPaywall, markActivation, setPaywallContext } from '../lumin/paywal
 /** Etichetele de scenă care spun „animal” (ca la decidePhotoStatus, PET_TAG). */
 const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
-import { maybeAskForReview, maybeAskForReviewAfterWin } from './reviewPrompt';
+import { maybeAskForReview, maybeAskForReviewAfterWin, reviewWinsCleanup } from './reviewPrompt';
 import { contentNotesOf, peopleInFrame, PEOPLE_TAG } from '../core/contentNotes';
 import { passTrashGuard, setLastTrash } from './lastTrash';
 import { inAlbumIds } from '../lumin/trashBreakdown';
@@ -4699,7 +4699,10 @@ export const useStore = create<AppState>((set, get) => ({
     // și tace după un refuz (claimPaywall).
     const freedBytes = deletable.filter(p => idSet.has(p.id) && !favIds.has(p.id)).reduce((sum, p) => sum + (p.sizeBytes ?? 0), 0);
     // Nici oferta automată a zilei nu se consumă pe proba din eșantion (Muse val 17, D2).
-    if (bulk && freedBytes > 0 && get().premiumLocked && !sampleOnlyLibrary()) {
+    // Prima curățenie reușită cere întâi recenzia; oferta vine la următorul câștig.
+    const reviewFirst = bulk && reviewWinsCleanup(ids.length);
+    if (reviewFirst) maybeAskForReviewAfterWin({ cleaned: ids.length });
+    if (!reviewFirst && bulk && freedBytes > 0 && get().premiumLocked && !sampleOnlyLibrary()) {
       setTimeout(() => {
         const st = get();
         if (!st.premiumLocked || st.premiumOpen || !claimPaywall()) return;
