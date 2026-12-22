@@ -61,7 +61,7 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
   const trash = async () => {
     setTrashing(true);
     try {
-      const r = await deleteRejectedPhotos(session.trashIds);
+      const r = await deleteRejectedPhotos(session.trashIds, { justSeen: true });
       if (!r.cancelled) setTrashed(r.deleted);
     } finally {
       setTrashing(false);

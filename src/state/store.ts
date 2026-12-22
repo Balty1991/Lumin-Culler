@@ -946,7 +946,7 @@ interface AppState {
    * pozele nerespinse dintre `ids` (ștergerea unei singure poze din poza deschisă), fără să le
    * treacă întâi pe „Nu păstrez”: aceea ar fi învățat motorul că nu-ți place poza.
    */
-  deleteRejectedPhotos: (ids?: string[], opts?: { includeAside?: boolean; anyStatus?: boolean; previewAlways?: boolean }) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
+  deleteRejectedPhotos: (ids?: string[], opts?: { includeAside?: boolean; anyStatus?: boolean; previewAlways?: boolean; justSeen?: boolean }) => Promise<{ deleted: number; skipped: number; cancelled: boolean }>;
   /** Comuta o singura poza in/din selectia in masa — Ctrl/Cmd+Click sau, cat timp selectia nu e goala, orice click simplu pe card. */
   toggleMultiSelect: (id: string) => void;
   /** Selecteaza tot intervalul dintre ultimul anchor si `id`, in ordinea data (lista filtrata curenta) — Shift+Click. */
@@ -4579,7 +4579,9 @@ export const useStore = create<AppState>((set, get) => ({
     // gratuita, oricat de mult ai de golit.
 
     // Întâi omul vede ce pleacă (pentru loturile mari) — vezi state/lastTrash.ts.
-    const verdict = await passTrashGuard(deletable.map(p => p.id), { always: !!opts?.previewAlways });
+    // Pozele tocmai judecate una câte una în sortare nu mai trec prin foaia de verificare: o a doua
+    // confirmare pentru același act (Muse val 19, C-5). Dialogul telefonului rămâne.
+    const verdict = opts?.justSeen ? true : await passTrashGuard(deletable.map(p => p.id), { always: !!opts?.previewAlways });
     if (!verdict) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
     // Pozele atinse în previzualizare („păstrez-o”) au fost deja trecute la Păstrez de interfață;
     // aici doar nu mai pleacă. Dacă le-a păstrat pe toate, nu deschidem dialogul Android degeaba.

@@ -1020,6 +1020,13 @@ body:has(.lx-sort) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top
 .rc .lx-sort .rc-topbar .lx-sort-undo:disabled { opacity: .35; }
 .rc .lx-sort .rc-progress { order: 2; flex: none; margin: 2px 16px 10px; background: color-mix(in srgb, var(--rc-ink) 14%, transparent); }
 .rc .lx-sort .rc-progress > i { background: var(--rc-ink); }
+.rc .lx-sort .lx-sort-left { margin: 4px 0 8px; text-align: center; color: var(--rc-dim); font-size: 14px; }
+/* Reluarea fără ecran (val 19, C-7): un rând mic deasupra primului card. */
+.rc .lx-sort .lx-sort-resume-row {
+  order: 2; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 16px 8px; font-size: 13px; color: var(--rc-dim);
+}
+.rc .lx-sort .lx-sort-resume-row .lx-chip { flex: none; min-height: 36px; padding: 0 12px; border-radius: 99px; background: var(--rc-surface); color: var(--rc-ink); font-size: 13px; }
 .rc .lx-sort .rc-stage { order: 3; position: relative; inset: auto; flex: 1 1 auto; min-height: 0; margin: 0 12px; }
 .rc .lx-sort .rc-stage .lx-card-photo { border-radius: 22px; border: 0; background: #000; box-shadow: none; display: grid; place-items: center; }
 .rc .lx-sort .rc-stage .lx-card-photo .lx-card-img.lx-card-bg { display: none; }

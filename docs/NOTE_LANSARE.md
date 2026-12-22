@@ -2,6 +2,21 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.7.5
+
+```
+<ro>
+• „De ce?” explică ca un fotograf: copilul care doarme, râsul cu ochii strânși, un singur clipit în grup, orizontul strâmb, noaptea cu lumini, bonul față de actul lizibil.
+• Sortarea curge: atingerile rapide nu se mai pierd, lotul neterminat continuă direct, iar la ieșire poți muta în coș ce ai hotărât.
+• Coșul de la finalul sortării cere o singură confirmare.
+</ro>
+<en-US>
+• “Why?” explains like a photographer: a sleeping baby, laughing with eyes shut, one blink in a group, a tilted horizon, night lights, a receipt vs. a legible document.
+• Sorting flows: quick taps are no longer lost, an unfinished batch picks up right away, and on exit you can bin what you decided.
+• The bin at the end of sorting asks for one confirmation only.
+</en-US>
+```
+
 ## 3.7.4
 
 ```

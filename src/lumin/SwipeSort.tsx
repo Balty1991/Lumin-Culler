@@ -93,6 +93,13 @@ export function SwipeSort() {
    *  vizita asta plus, la continuare, cele din sesiunea salvată. */
   const [offer, setOffer] = useState<SortSession | null>(null);
   const [resumed, setResumed] = useState<SortSession | null>(null);
+  /** Câte rămăseseră la reluare: rândul „Începe de la capăt”, doar pe primul card. */
+  const [resumeRow, setResumeRow] = useState(0);
+  /** ✕ la jumătate, cu decizii luate: foaia de ieșire cu coșul pentru cele văzute (C-4). */
+  const [exitSheet, setExitSheet] = useState(false);
+  /** O atingere din timpul zborului cardului se ține minte și se aplică la aterizare (C-3). */
+  const queuedRef = useRef<'keep' | 'drop' | 'later' | null>(null);
+  const actRef = useRef<{ decide: (keep: boolean) => void; later: () => void } | null>(null);
   const passed = useRef(new Set<string>());
   const choiceRef = useRef<'none' | 'resumed' | 'new'>('none');
   const [decisions, setDecisions] = useState(0);
@@ -142,6 +149,9 @@ export function SwipeSort() {
     choiceRef.current = 'none';
     setOffer(null);
     setResumed(null);
+    setResumeRow(0);
+    setExitSheet(false);
+    queuedRef.current = null;
     steps.current = [];
     setComparing(null);
     setDecisions(0);
@@ -184,7 +194,16 @@ export function SwipeSort() {
   useEffect(() => {
     if (!ids || choiceRef.current !== 'none' || decisions > 0 || passed.current.size > 0) return;
     const found = matchSortSession(readSortSession(), baseQueue);
-    if (found) setOffer(found);
+    // Reluarea nu mai costă un ecran (Muse val 19, C-7): pachetul se deschide direct la pozele rămase,
+    // iar „Începe de la capăt” e un rând mic deasupra primului card.
+    if (found) {
+      choiceRef.current = 'resumed';
+      passed.current = new Set(found.decided);
+      setDecisions(found.decisions);
+      setGuessed(found.guessed);
+      setResumed(found);
+      setResumeRow(remainingOf(found).length);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, baseKey]);
   // Starea lotului se scrie pe măsură ce omul hotărăște (nu doar la închidere: o
@@ -244,6 +263,15 @@ export function SwipeSort() {
   }, [shown?.id, shown?.groupId, photos]); // eslint-disable-line react-hooks/exhaustive-deps
   // Motivul se strânge iar la un rând la fiecare poză nouă.
   useEffect(() => { setWhyOpen(false); }, [shown?.id]);
+  // Atingerea ținută minte în zbor se aplică pe cardul care tocmai a aterizat (C-3).
+  useEffect(() => {
+    if (flying || !queuedRef.current || !actRef.current) return;
+    const q = queuedRef.current;
+    queuedRef.current = null;
+    if (q === 'later') actRef.current.later(); else actRef.current.decide(q === 'keep');
+  }, [flying, index]);
+  // Rândul de reluare stă doar pe primul card al lotului reluat.
+  useEffect(() => { if (resumeRow && decisions > (resumed?.decisions ?? 0)) setResumeRow(0); }, [decisions]); // eslint-disable-line react-hooks/exhaustive-deps
   const whyText = useMemo(() => (shown ? personalWhy(shown, why, tr) : ''), [shown, why, tr]);
 
   const reasonBand = ask ? (
@@ -279,7 +307,8 @@ export function SwipeSort() {
   afterAskRef.current = afterAsk;
   const decide = (keep: boolean) => {
     if (pending !== null) { afterAsk(); return; }
-    if (!shown || flying) return;
+    if (flying) { queuedRef.current = keep ? 'keep' : 'drop'; return; }
+    if (!shown) return;
     markActivation('first_sort');
     haptic(keep ? 'confirm' : 'reject');
     if (!peek && index + 1 === queue.length) window.setTimeout(() => haptic('success'), 260);
@@ -326,7 +355,8 @@ export function SwipeSort() {
   };
   const later = () => {
     if (pending !== null) { afterAsk(); return; }
-    if (!shown || flying) return;
+    if (flying) { queuedRef.current = 'later'; return; }
+    if (!shown) return;
     haptic('tick');
     remember(index, [shown.id]);
     passed.current.add(shown.id);
@@ -337,6 +367,7 @@ export function SwipeSort() {
     setFlying('up');
     window.setTimeout(() => { setFlying(null); resetCard(); advance(); }, FLY_MS);
   };
+  actRef.current = { decide, later };
   /** Comparare: omul alege cadrul mai bun; acela rămâne, celălalt iese. Perechea se notează. */
   // O serie lungă se alege dintr-o privire, nu două câte două (raportat de Alin: „o serie lungă
   // nu poți s-o compari cum ar trebui”): toate cadrele într-o grilă, atingi pe cel bun.
@@ -383,6 +414,7 @@ export function SwipeSort() {
   };
   const back = () => {
     if (flying) return;
+    queuedRef.current = null;
     const step = steps.current.pop();
     if (!step) { if (index > 0) setIndex(i => i - 1); return; }
     // Pasul anulat își ia înapoi și numărătoarea, și întrebarea „De ce?” rămasă de la el:
@@ -448,6 +480,19 @@ export function SwipeSort() {
     setOffer(null);
     startedAt.current = Date.now(); setElapsed(0);
   };
+  /** „Începe de la capăt” din rândul de reluare: lotul întreg, starea salvată ștearsă. */
+  const restartBatch = () => {
+    choiceRef.current = 'new';
+    clearSortSession();
+    passed.current = new Set();
+    steps.current = [];
+    setResumed(null);
+    setResumeRow(0);
+    setDecisions(0);
+    setGuessed(0);
+    setIndex(0);
+    resetCard();
+  };
   /** Lot nou: starea salvată se șterge pe loc, pachetul pornește întreg. */
   const chooseNew = () => {
     choiceRef.current = 'new';
@@ -461,6 +506,31 @@ export function SwipeSort() {
   const intent = flying === 'up' ? 'later' : flying === 'right' ? 'keep' : flying === 'left' ? 'drop' : intentState;
   // Doar zborul trece prin React; tragerea scrie direct pe card (mai sus).
   const flyTransform = flying === 'right' ? 'translate(520px, 0px) rotate(23deg)' : flying === 'left' ? 'translate(-520px, 0px) rotate(-23deg)' : flying === 'up' ? 'translate(0px, -900px) rotate(0deg)' : 'translate(0px, 0px) rotate(0deg)';
+
+  // Ieșirea la jumătate nu mai pierde pasul de coș (Muse val 19, C-4): ce ai hotărât, coșul pentru
+  // cele văzute, câte au rămas — și „Continuă” înapoi în pachet. Fără decizii, ✕ închide direct.
+  const tryClose = () => { if (decisions > 0 && current && passed.current.size > 0) setExitSheet(true); else close(); };
+  if (exitSheet) {
+    const seen = queue.filter(id => passed.current.has(id));
+    const left = queue.length - seen.length;
+    return (
+      <div ref={layerRef} className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+        <header className="rc-topbar">
+          <button className="lx-icon-btn" onClick={() => setExitSheet(false)} aria-label={tr('lx.sort.exit.continue')}><Icon name="x" size={20} /></button>
+          <div className="rc-topbar-title"><b>{tr('lx.sort.exit.title')}</b></div>
+          <span />
+        </header>
+        <div className="lx-sort-done">
+          {left > 0 && <p className="lx-sort-left">{tr(plural(left, 'lx.sort.exit.left.one', 'lx.sort.exit.left'), { count: left })}</p>}
+          <div className="lx-done-wrap">
+            <RitualDone ids={seen} decided={seen.length} />
+          </div>
+          {left > 0 && <button className="lx-btn ghost wide" onClick={() => setExitSheet(false)}>{tr('lx.sort.exit.continue')}</button>}
+          <button className="lx-btn primary wide" onClick={() => { close(); offerAfterSort(); }}>{tr('lx.sort.finish')}</button>
+        </div>
+      </div>
+    );
+  }
 
   // Înainte de pachet: ai lăsat lotul ăsta neterminat — continui sau o iei de la capăt?
   if (offer) {
@@ -511,7 +581,7 @@ export function SwipeSort() {
 
       <header className="rc-topbar">
         {/* ✕, nu ‹: ieșirea din toată sortarea, la vedere (raportat: „nu ai un buton de închidere”). */}
-        <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
+        <button className="lx-icon-btn" onClick={tryClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <div className="rc-topbar-title">
           <b>{title ?? tr('lx.sort.title')}</b>
           {ritual && showTimer && current && (
@@ -526,6 +596,12 @@ export function SwipeSort() {
       </header>
       {/* Pentru TalkBack: după fiecare decizie se aude unde ești și ce crede AI-ul (Muse val 11, K4-2). */}
       <p className="sr-only" aria-live="polite">{current && shown ? tr('lx.sort.a11yNow', { index: index + 1, total: queue.length, verdict: tr(`lx.ai.${ai}`) }) : ''}</p>
+      {resumeRow > 0 && index === 0 && current && (
+        <div className="lx-sort-resume-row">
+          <span>{tr(plural(resumeRow, 'lx.sort.resumeRow.one', 'lx.sort.resumeRow'), { count: resumeRow })}</span>
+          <button type="button" className="lx-chip" onClick={restartBatch}>{tr('lx.sort.resumeNew')}</button>
+        </div>
+      )}
       {current && (
         <div className="rc-progress" aria-hidden="true"><i style={{ width: `${(index / queue.length) * 100}%` }} /></div>
       )}
