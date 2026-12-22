@@ -16,6 +16,10 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Barele de sistem transparente din temă, nu din cod (vezi MainActivity: fără
+             Window.setStatusBarColor, depășit din SDK 35). Conținutul se desenează sub ele. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
 

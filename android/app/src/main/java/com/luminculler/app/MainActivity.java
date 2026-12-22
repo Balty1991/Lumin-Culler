@@ -223,7 +223,23 @@ public class MainActivity extends BridgeActivity {
         // Ecran întreg (după super.onCreate, când fereastra are decorul) și pe Android 8–14 (pe 15+ e oricum impus): barele de sistem
         // devin transparente, iar --safe-top/--safe-bottom (mai jos) păstrează
         // conținutul în afara lor.
-        androidx.activity.EdgeToEdge.enable(this);
+        // Fără androidx.activity.EdgeToEdge.enable: pe Android 8–14 ea cheamă Window.setStatusBarColor /
+        // setNavigationBarColor, depășite din SDK 35, iar Play semnala „formatul fără margini s-ar putea să
+        // nu se afișeze pentru toți utilizatorii”. Același rezultat, fără ele: barele transparente vin din
+        // temă (styles.xml), conținutul se desenează sub ele, iar iconițele barelor urmează tema sistemului.
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode =
+                android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        }
+        {
+            boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            androidx.core.view.WindowInsetsControllerCompat bars =
+                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            bars.setAppearanceLightStatusBars(!night);
+            bars.setAppearanceLightNavigationBars(!night);
+        }
 
         // Analiza galeriei rulează în pagină (JS) și cheamă modelele native. Implicit, când
         // aplicația iese de pe ecran, Android coboară prioritatea procesului de randare al
