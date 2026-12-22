@@ -10,6 +10,12 @@ import { t } from '../i18n';
  */
 let running = false;
 let lastRun = 0;
+/** Pozele văzute lipsă la o verificare: uitate abia dacă lipsesc și la următoarea (aici: id → când). */
+const suspect = new Map<string, number>();
+/** Cât așteaptă a doua verificare; o listare trecător incompletă (raportat pe emulator: toate cele
+ *  8 poze uitate dintr-o dată) nu ține atât, o ștergere reală da. */
+export const CONFIRM_MS = 8_000;
+let recheck: ReturnType<typeof setTimeout> | null = null;
 
 export async function syncGalleryDeletions(onlyIds?: string[]): Promise<number> {
   if (running) return 0;
@@ -25,7 +31,18 @@ export async function syncGalleryDeletions(onlyIds?: string[]): Promise<number> 
     // Plasă de siguranță: dacă „lipsește” aproape toată galeria, e o problemă de permisiune,
     // nu o ștergere — nu scoatem nimic.
     if (!only && ids.length > Math.max(20, list.length * 0.5)) return 0;
-    const n = await st.forgetGonePhotos(ids);
+    // A doua confirmare: fără ea, o singură listare incompletă scotea din evidență până la 20 de poze
+    // (cu deciziile omului despre ele). După o ștergere eșuată (onlyIds) știm deja că poza e căutată.
+    const now = Date.now();
+    const confirmed = only ? ids : ids.filter(id => { const at = suspect.get(id); return at !== undefined && now - at >= CONFIRM_MS; });
+    for (const id of [...suspect.keys()]) if (!ids.includes(id)) suspect.delete(id);
+    for (const id of ids) if (!suspect.has(id)) suspect.set(id, now);
+    if (confirmed.length < ids.length && !recheck) {
+      recheck = setTimeout(() => { recheck = null; void syncGalleryDeletions(); }, CONFIRM_MS + 500);
+    }
+    if (!confirmed.length) return 0;
+    for (const id of confirmed) suspect.delete(id);
+    const n = await st.forgetGonePhotos(confirmed);
     if (n > 0) st.setNotice(t(st.locale, n === 1 ? 'lx.sync.goneOne' : 'lx.sync.gone', { count: n }));
     return n;
   } finally {
