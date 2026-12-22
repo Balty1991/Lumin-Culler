@@ -15,7 +15,7 @@ import { useLx } from '../lumin/lxStore';
  * marchează; nimic nu pleacă din galerie până nu apeși aici, iar pozele
  * ajung în coșul galeriei, de unde se pot recupera.
  */
-export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: number }) {
+export function RitualDone({ ids, decided, partial }: { ids: readonly string[]; decided: number; partial?: boolean }) {
   const photos = useStore(s => s.photos);
   const locale = useStore(s => s.locale);
   const deleteRejectedPhotos = useStore(s => s.deleteRejectedPhotos);
@@ -70,8 +70,9 @@ export function RitualDone({ ids, decided }: { ids: readonly string[]; decided: 
 
   return (
     <div className="rd">
-      <span className="v3-kicker">{tr('ritual.kicker')}</span>
-      <h3 className="rd-title">{tr('ritual.title')}</h3>
+      {/* La ieșirea la jumătate, „Ziua e pusă în ordine” ar minți (raportat cu video, 22 dec.). */}
+      <span className="v3-kicker">{tr(partial ? 'ritual.kickerPartial' : 'ritual.kicker')}</span>
+      <h3 className="rd-title">{tr(partial ? 'ritual.titlePartial' : 'ritual.title')}</h3>
       {decided > 0 && (
         <div className="v3-stats rd-stats">
           <div><b style={{ color: 'var(--pick)' }}>{session.kept}</b><span>{tr(plural(session.kept, 'ritual.kept.one', 'ritual.kept'))}</span></div>

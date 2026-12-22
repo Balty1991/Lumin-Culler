@@ -523,7 +523,7 @@ export function SwipeSort() {
         <div className="lx-sort-done">
           {left > 0 && <p className="lx-sort-left">{tr(plural(left, 'lx.sort.exit.left.one', 'lx.sort.exit.left'), { count: left })}</p>}
           <div className="lx-done-wrap">
-            <RitualDone ids={seen} decided={seen.length} />
+            <RitualDone ids={seen} decided={seen.length} partial={left > 0} />
           </div>
           {left > 0 && <button className="lx-btn ghost wide" onClick={() => setExitSheet(false)}>{tr('lx.sort.exit.continue')}</button>}
           <button className="lx-btn primary wide" onClick={() => { close(); offerAfterSort(); }}>{tr('lx.sort.finish')}</button>

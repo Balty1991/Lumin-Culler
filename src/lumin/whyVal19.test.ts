@@ -130,3 +130,22 @@ describe('val 19 B — zgomotul', () => {
     for (const k of noi) { expect(ro).toHaveProperty([k]); expect(en).toHaveProperty([k]); }
   });
 });
+
+describe('raportat cu video, 22 dec. — copiii cu Moș Crăciun', () => {
+  const kids: WhySignals = { ...base, faceCount: 4, bestSmile: 0.5, sharpness: 85, goldenHourDetected: true, sceneTags: ['child', 'group photo', 'room'] };
+  it('lumina caldă din casă nu e „apus”', () => {
+    expect(keys(kids)).not.toContain('lx.reason.goldenHour');
+    expect(keys({ ...kids, sceneTags: ['child'] })).toContain('lx.reason.goldenHour');
+  });
+  it('spune că sunt copiii, nu doar „e clară”', () => {
+    expect(explainWhy(kids, none, tr).sentence).toContain('sunt copiii');
+  });
+  it('o singură dată despre lumină', () => {
+    const r = explainWhy({ ...base, goldenHourDetected: true, exposure: 50 }, none, tr);
+    expect(r.sentence).toContain('lumina caldă de apus');
+    expect(r.sentence).not.toContain('lumina e echilibrată');
+  });
+  it('spectacolul și petrecerea se numesc', () => {
+    expect(explainWhy({ ...kids, sceneTags: ['concert'] }, none, tr).sentence).toContain('la un spectacol');
+  });
+});

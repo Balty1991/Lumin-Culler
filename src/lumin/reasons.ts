@@ -33,6 +33,7 @@ export interface ReasonInput {
 
 /** Râsul cu ochii strânși (la nivel de motiv, fără fața cu `isBlinking`, pragul sigur e 0,85). */
 const LAUGH_SMILE = 0.85;
+const INDOOR_TAG = /^(room|party|christmas tree|restaurant|concert|indoor|indoors)$/i;
 /** Sub claritatea asta (judecată), expresia unui om nu se mai citește. */
 export const BLUR_SEVERE = 20;
 
@@ -73,7 +74,8 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   // nu din curba de peisaj — întunericul e chiar motivul pentru care nu se vede.
   const dark = p.exposure < 28 && !lowKeyWithLights(p);
   if ((dark ? p.sharpness : sharp) >= 70) out.push({ key: 'lx.reason.sharp', tone: 'good' });
-  if (p.goldenHourDetected && nearSunriseOrSunset(p.capturedAt)) out.push({ key: 'lx.reason.goldenHour', tone: 'good' });
+  // Lumina caldă din casă (bradul, sala de serbare) nu e „apus” (raportat cu video, 22 dec.).
+  if (p.goldenHourDetected && nearSunriseOrSunset(p.capturedAt) && !(p.sceneTags ?? []).some(t => INDOOR_TAG.test(t))) out.push({ key: 'lx.reason.goldenHour', tone: 'good' });
   if (p.groupId) out.push({ key: 'lx.reason.series', tone: 'info' });
   return out.slice(0, 3);
 }

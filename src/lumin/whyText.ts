@@ -64,7 +64,8 @@ const RECEIPT_TAG = /^receipt$/i;
 /** Locul sau prilejul din etichete, spus în cuvinte (raportat: „nu spune nimic de conținut”). */
 const PLACES: readonly [RegExp, string][] = [
   [/^christmas tree$/i, 'tree'], [/^(cake|birthday)$/i, 'cake'], [/^beach$/i, 'beach'], [/^(park|playground)$/i, 'park'],
-  [/^snow$/i, 'snow'], [/^restaurant$/i, 'restaurant'], [/^mountain$/i, 'mountain']
+  [/^snow$/i, 'snow'], [/^restaurant$/i, 'restaurant'], [/^mountain$/i, 'mountain'],
+  [/^wedding$/i, 'wedding'], [/^concert$/i, 'show'], [/^party$/i, 'party']
 ];
 const WHY_FACTORS = new Set(['sharpness', 'exposureBalance', 'compositionScore', 'subjectProminence', 'bodyCroppedAtEdge', 'strangerPenalty', 'headroom', 'faceScore', 'avgEyeContact', 'bestSmile', 'aesthetic', 'clipQuality', 'highlightClipping', 'shadowClipping', 'horizonLevel', 'isoPenalty', 'joy', 'leadingLines']);
 
@@ -126,6 +127,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   if (keep) {
     const place = PLACES.find(([re]) => (p.sceneTags ?? []).some(t => re.test(t)));
     if (place) add(tr(`lx.why.place.${place[1]}`), '', 'info');
+    // Copiii, mai mulți în cadru: spus ce se vede, nu doar „e clară” (raportat: copiii cu Moș Crăciun).
+    if (p.faceCount >= 2 && (p.sceneTags ?? []).some(t => /^child$/i.test(t))) add(tr('lx.why.kids'), '', 'good');
   }
 
   // 5a. Conținutul (înaintea cusururilor tehnice: orizontul nu e motivul principal, raportat), spus concret: „fața e acoperită”, „nu privește spre aparat”, „e departe în cadru”
@@ -173,7 +176,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   if (keep && !severe && p.faceCount > 0 && (p.avgEyeContact ?? 0) >= 0.6 && !allNotes.includes('lookingAtCamera')) add(tr('lx.why.eyeContact'), '', 'good');
   if (keep && (p.ruleOfThirds ?? 0) >= 0.75) add(tr('lx.why.framed'), '', 'good');
   // Lumina echilibrată e adevărată aproape oriunde ziua: niciodată unicul motiv bun (Z2).
-  if (keep && parts.length > 0 && p.exposure >= 40 && p.exposure <= 68 && (p.highlightClipping ?? 0) < 0.02) add(tr('lx.why.lightBalanced'), '', 'good');
+  // „Lumina caldă” și „lumina echilibrată” în aceeași frază: o singură dată despre lumină.
+  const warmSaid = seen.some(r => r.key === 'lx.reason.goldenHour' && r.tone === 'good');
+  if (keep && !warmSaid && parts.length > 0 && p.exposure >= 40 && p.exposure <= 68 && (p.highlightClipping ?? 0) < 0.02) add(tr('lx.why.lightBalanced'), '', 'good');
   // Orizontul strâmb măsurat se spune oricâte laude ar fi (V5).
   const tilted = Math.abs(p.horizonTiltDeg ?? 0) >= 3;
   if (!keep && tilted) add(tr('lx.whyDown.horizonLevel'), '', 'bad');
