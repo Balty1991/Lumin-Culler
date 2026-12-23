@@ -6,14 +6,18 @@ Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximu
 
 ```
 <ro>
-• „De ce?” explică ca un fotograf: copilul care doarme, râsul cu ochii strânși, un singur clipit în grup, orizontul strâmb, noaptea cu lumini, bonul față de actul lizibil.
-• Sortarea curge: atingerile rapide nu se mai pierd, lotul neterminat continuă direct, iar la ieșire poți muta în coș ce ai hotărât.
-• Coșul de la finalul sortării cere o singură confirmare.
+• AI-ul citește scena: „Văd copii în costume populare lângă Moș Crăciun.” și explică ca un fotograf.
+• Pozele bune cu oameni nu mai rămân „nesigure” din cauza decorului sau a luminițelor.
+• Creații: „Săptămâna ta”, colaj sau Reel gata făcut.
+• „Trimite familiei” pozele păstrate, dintr-o atingere.
+• Sortare mai fluidă, coșul cu o singură confirmare.
 </ro>
 <en-US>
-• “Why?” explains like a photographer: a sleeping baby, laughing with eyes shut, one blink in a group, a tilted horizon, night lights, a receipt vs. a legible document.
-• Sorting flows: quick taps are no longer lost, an unfinished batch picks up right away, and on exit you can bin what you decided.
-• The bin at the end of sorting asks for one confirmation only.
+• The AI reads the scene: “I see kids in folk costumes next to Santa.” and explains like a photographer.
+• Good photos of people no longer stay “unsure” because of decor or fairy lights.
+• Create: “Your week”, a ready-made collage or Reel.
+• “Send to family” your kept photos in one tap.
+• Smoother sorting, the bin asks to confirm only once.
 </en-US>
 ```
 
