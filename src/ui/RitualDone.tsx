@@ -47,6 +47,8 @@ export function RitualDone({ ids, decided, partial }: { ids: readonly string[]; 
     const mine = photos.filter(p => set.has(p.id));
     return {
       kept: mine.filter(p => p.status === 'selected').length,
+      // Pozele păstrate acum, cu fișier pe telefon: „Trimite familiei” dintr-o atingere.
+      keptIds: mine.filter(p => p.status === 'selected' && p.mediaUri && !p.aside).map(p => p.id),
       notToday: mine.filter(p => p.status === 'rejected').length,
       // Doar ce ai văzut acum pe ecran: coșul nu mai ia toată biblioteca „Nu păstrez” fără s-o vezi
       // (raportat: „mă pune să mut 100 de poze în coș fără să știu care sunt”).
@@ -88,6 +90,12 @@ export function RitualDone({ ids, decided, partial }: { ids: readonly string[]; 
         const pct = Math.round((sc.hits / sc.total) * 100);
         return <p className="rd-match">{tr('ritual.match', { hits: sc.hits, total: sc.total, pct })}</p>;
       })()}
+      {/* Ce ai păstrat azi pleacă la familie dintr-o atingere (foaia de partajare: WhatsApp, mesaje…). */}
+      {isNativeMediaLibraryAvailable() && session.keptIds.length > 0 && (
+        <button className="v3-outline-btn rd-share" onClick={() => void useStore.getState().exportSelection('apps', session.keptIds)}>
+          {tr(plural(session.keptIds.length, 'ritual.shareKept.one', 'ritual.shareKept'), { count: session.keptIds.length })}
+        </button>
+      )}
       {isNativeMediaLibraryAvailable() && session.trashIds.length > 0 && trashed === null && (
         <button className="v3-cta" onClick={() => void trash()} disabled={trashing}>
           <span>{tr(plural(session.trashIds.length, 'ritual.trashSeen.one', 'ritual.trashSeen'), { count: session.trashIds.length })}</span>

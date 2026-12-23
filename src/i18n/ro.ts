@@ -1860,6 +1860,8 @@ export const ro = {
   "ritual.trash.one": "Mută {count} poză în coșul galeriei",
   "ritual.trash": "Mută {count} poze în coșul galeriei",
   "ritual.trashSeen.one": "Mută în coș poza scoasă acum",
+  "ritual.shareKept": "Trimite familiei cele {count} poze păstrate",
+  "ritual.shareKept.one": "Trimite familiei poza păstrată",
   "ritual.trashSeen": "Mută în coș cele {count} poze scoase acum",
   "ritual.seeRest": "Vezi încă {count} poze de la „Nu păstrez” ›",
   "ritual.trashHint": "Urmează confirmarea telefonului. Le găsești apoi 30 de zile în coșul galeriei, dacă te răzgândești.",

@@ -1774,6 +1774,8 @@ export const en: Record<TranslationKey, string> = {
   "ritual.trash.one": "Move {count} photo to the gallery bin",
   "ritual.trash": "Move {count} photos to the gallery bin",
   "ritual.trashSeen.one": "Move the photo you just dropped to the bin",
+  "ritual.shareKept": "Send the {count} kept photos to family",
+  "ritual.shareKept.one": "Send the kept photo to family",
   "ritual.trashSeen": "Move the {count} photos you just dropped to the bin",
   "ritual.seeRest": "See {count} more “not keeping” photos ›",
   "ritual.trashHint": "Your phone will ask to confirm. They then stay 30 days in the gallery bin if you change your mind.",
