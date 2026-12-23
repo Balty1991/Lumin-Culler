@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { facesNotMeasured, lightAnalysis } from '../core/lightAnalysis';
 import { displayScore } from '../core/learning/ContextEngine';
 import { useStore, type PhotoView } from '../state/store';
+import { libraryUnsureIds } from './autoSort';
 import { holdUntilLearned } from './trainingGate';
 import { pendingFaces } from './resumeFaces';
 
@@ -34,6 +35,12 @@ describe('pozele cu fețe încă nemăsurate', () => {
       view('nehotarata', { facesPending: true, status: 'review', capturedAt: 99 }), view('gata'),
       view('act', { facesPending: true, aside: 'document' }), view('web', { facesPending: true, mediaUri: undefined })
     ])).toEqual(['noua', 'veche', 'nehotarata']);
+  });
+});
+
+describe('hotărârea în lot', () => {
+  it('sare peste pozele la care nu s-au căutat încă fețe', () => {
+    expect(libraryUnsureIds([view('necitita', { status: 'review', facesPending: true }), view('obiect', { status: 'review' })])).toEqual(['obiect']);
   });
 });
 

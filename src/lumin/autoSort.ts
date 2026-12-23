@@ -37,7 +37,8 @@ export function libraryUnsureIds(photos: readonly PhotoView[]): string[] {
 }
 
 function unsureOf(pool: readonly PhotoView[]): string[] {
-  return pool.filter(p => autopilotKeeps(p) !== 'family' && (p.faceCount ?? 0) === 0 && (p.petNames?.length ?? 0) === 0 && !(p.sceneTags ?? []).some(t => /\b(cat|dog|kitten|puppy|pet)\b/i.test(t))).map(p => p.id);
+  // Fețe încă necăutate = nu știu dacă e cineva în poză: nu o hotărăsc în lot.
+  return pool.filter(p => !p.facesPending && autopilotKeeps(p) !== 'family' && (p.faceCount ?? 0) === 0 && (p.petNames?.length ?? 0) === 0 && !(p.sceneTags ?? []).some(t => /\b(cat|dog|kitten|puppy|pet)\b/i.test(t))).map(p => p.id);
 }
 
 /**

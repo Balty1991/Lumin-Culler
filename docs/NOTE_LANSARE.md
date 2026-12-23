@@ -2,6 +2,27 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.7.6
+
+```
+<ro>
+• Alege mai bine din serii: ochii închiși nu mai câștigă, iar steaua stă pe poza păstrată.
+• Pozele păstrate rămân așa și după repornire.
+• Când nu e sigur, AI-ul îți spune, nu aprobă singur.
+• O curățenie sub 20 de poze nu mai consumă curățenia gratuită a lunii.
+• Copia de siguranță ține minte toate alegerile tale.
+• Curățenie, Creații și oferta Pro, mai clare.
+</ro>
+<en-US>
+• Better picks from bursts: closed eyes no longer win, and the star sits on the photo you keep.
+• Kept photos stay kept after a restart.
+• When unsure, the AI says so instead of approving on its own.
+• Cleaning up fewer than 20 photos no longer uses your free monthly cleanup.
+• Backups remember every choice you made.
+• Clearer Clean up, Create and Pro screens.
+</en-US>
+```
+
 ## 3.7.5
 
 ```
