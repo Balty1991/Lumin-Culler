@@ -22,6 +22,7 @@ import { dataMode } from './dataMode';
 import { releaseTranslator, translateLangFor, translateTexts } from '../core/translate';
 import { ENGINES, engineReady, refreshEngines } from './engines';
 import { captionPhoto, closeFlorence, joyOf, prepareFlorence } from '../core/extraEngines';
+import { mergeCaptionTags } from '../core/captionTags';
 import { analysisIdsWithoutClip, filterAnalyses } from '../core/photoVectors';
 
 const BATCH = 12;
@@ -275,6 +276,9 @@ async function deepPass(): Promise<void> {
   // telefoanele slabe). Înainte intrau în listă toate pozele fără descriere, parcurse degeaba una
   // câte una (raportat: „Ultimele detalii: 50 din 150” după aproape jumătate de oră).
   const keptNow = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
+  // Și pozele nesigure (de decis): acolo citirea scenei schimbă alegerea, nu doar descrierea din galerie
+  // (raportat cu video, 23 dec.: copiii de la serbare, „nu sunt sigur”).
+  for (const p of useStore.getState().photos) if (!p.aside && p.status !== 'selected' && p.status !== 'rejected') keptNow.add(p.id);
   const weakNow = await weakDevice();
   // Descrierile doar cu motorul deja pe telefon: altfel pregătirea îl descărca pe loc (275 MB) și
   // notificarea stătea la „0 din 21” (raportat). Îl aduce descărcarea din fundal, pe rețeaua aleasă.
@@ -300,7 +304,8 @@ async function deepPass(): Promise<void> {
   const bgText = (d: number) => t(useStore.getState().locale, 'lx.models.polishing', { done: Math.min(d, rows.length), total: rows.length });
   if (!holding) { await holdBackgroundAnalysis(rows.length, bgText(0)); holding = true; }
   else void updateHeldBackground(0, rows.length, bgText(0));
-  const kept = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
+  const kept = keptNow;
+  let captioned = 0;
   // Descrierile (Florence-2, ~275 MB în lucru) doar pe telefoanele cu memorie destulă.
   const weak = await weakDevice();
   const needFlorence = !weak && rows.some(a => wantsCaption(a) && kept.has(a.photoId));
@@ -331,7 +336,12 @@ async function deepPass(): Promise<void> {
     }
     if (florence && wantsCaption(a) && kept.has(a.photoId)) {
       const cap = (await capped(captionPhoto(photo.mediaUri), 90_000)) ?? null;
-      if (cap) { next.aiDescription = cap; changed = true; } else skip.add(a.photoId);
+      if (cap) {
+        next.aiDescription = cap;
+        // Ce a citit în scenă intră în etichete: decizia, momentul și explicația îl folosesc.
+        next.sceneTags = mergeCaptionTags(next.sceneTags, cap);
+        changed = true; captioned++;
+      } else skip.add(a.photoId);
     }
     if (canTranslate && trLang && next.aiDescription && next.aiDescriptionLang !== trLang) {
       const [t] = (await capped(translateTexts(trLang, [next.aiDescription]), 30_000)) ?? [];
@@ -354,6 +364,8 @@ async function deepPass(): Promise<void> {
   flush();
   writeDeepSkip(skip);
   if (florence) await closeFlorence();
+  // Pozele citite acum pot fi momente (copiii cu Moș Crăciun): verdictul AI-ului se reia pe ele.
+  if (captioned > 0) await useStore.getState().rescorePhotos().catch(() => undefined);
   if (canTranslate) await releaseTranslator();
   setModelsState({ phase: getModelsState().textReady ? 'ready' : 'idle', scanned: rows.length });
 }

@@ -65,7 +65,7 @@ const RECEIPT_TAG = /^receipt$/i;
 const PLACES: readonly [RegExp, string][] = [
   [/^christmas tree$/i, 'tree'], [/^(cake|birthday)$/i, 'cake'], [/^beach$/i, 'beach'], [/^(park|playground)$/i, 'park'],
   [/^snow$/i, 'snow'], [/^restaurant$/i, 'restaurant'], [/^mountain$/i, 'mountain'],
-  [/^wedding$/i, 'wedding'], [/^concert$/i, 'show'], [/^party$/i, 'party']
+  [/^santa$/i, 'santa'], [/^wedding$/i, 'wedding'], [/^concert$/i, 'show'], [/^party$/i, 'party'], [/^folk costume$/i, 'folk']
 ];
 const WHY_FACTORS = new Set(['sharpness', 'exposureBalance', 'compositionScore', 'subjectProminence', 'bodyCroppedAtEdge', 'strangerPenalty', 'headroom', 'faceScore', 'avgEyeContact', 'bestSmile', 'aesthetic', 'clipQuality', 'highlightClipping', 'shadowClipping', 'horizonLevel', 'isoPenalty', 'joy', 'leadingLines']);
 

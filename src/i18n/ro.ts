@@ -2402,6 +2402,8 @@ export const ro = {
   "lx.why.place.show": "e la un spectacol",
   "lx.why.place.party": "e la petrecere",
   "lx.why.kids": "sunt copiii, împreună în cadru",
+  "lx.why.place.santa": "e cu Moș Crăciun",
+  "lx.why.place.folk": "sunt în costume populare",
   "lx.why.place.tree": "e lângă bradul de Crăciun",
   "lx.why.place.cake": "e momentul tortului",
   "lx.why.place.beach": "e la mare",

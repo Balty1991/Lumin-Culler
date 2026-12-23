@@ -2316,6 +2316,8 @@ export const en: Record<TranslationKey, string> = {
   "lx.why.place.show": "it's at a show",
   "lx.why.place.party": "it's at a party",
   "lx.why.kids": "the kids are together in the frame",
+  "lx.why.place.santa": "it's with Santa Claus",
+  "lx.why.place.folk": "they're in traditional costumes",
   "lx.why.place.tree": "it's by the Christmas tree",
   "lx.why.place.cake": "it's the cake moment",
   "lx.why.place.beach": "it's at the seaside",
