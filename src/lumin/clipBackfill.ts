@@ -23,6 +23,8 @@ import { releaseTranslator, translateLangFor, translateTexts } from '../core/tra
 import { ENGINES, engineReady, refreshEngines } from './engines';
 import { captionPhoto, closeFlorence, joyOf, prepareFlorence } from '../core/extraEngines';
 import { mergeCaptionTags } from '../core/captionTags';
+/** Câte poze nesigure descrie Florence-2 la o trecere (doar la încărcare, pe telefoane puternice). */
+const UNSURE_PER_PASS = 30;
 import { analysisIdsWithoutClip, filterAnalyses } from '../core/photoVectors';
 
 const BATCH = 12;
@@ -278,7 +280,11 @@ async function deepPass(): Promise<void> {
   const keptNow = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
   // Și pozele nesigure (de decis): acolo citirea scenei schimbă alegerea, nu doar descrierea din galerie
   // (raportat cu video, 23 dec.: copiii de la serbare, „nu sunt sigur”).
-  for (const p of useStore.getState().photos) if (!p.aside && p.status !== 'selected' && p.status !== 'rejected') keptNow.add(p.id);
+  // Cel mult UNSURE_PER_PASS pe trecere, cele mai noi întâi: aplicația nu se îngreunează (cerut de Alin).
+  const unsure = useStore.getState().photos
+    .filter(p => !p.aside && p.status !== 'selected' && p.status !== 'rejected' && !p.aiDescription)
+    .sort((x, y) => (y.capturedAt ?? 0) - (x.capturedAt ?? 0)).slice(0, UNSURE_PER_PASS);
+  for (const p of unsure) keptNow.add(p.id);
   const weakNow = await weakDevice();
   // Descrierile doar cu motorul deja pe telefon: altfel pregătirea îl descărca pe loc (275 MB) și
   // notificarea stătea la „0 din 21” (raportat). Îl aduce descărcarea din fundal, pe rețeaua aleasă.
