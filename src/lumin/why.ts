@@ -2,7 +2,7 @@ import { usePacedPhotos } from './useLxPhotos';
 import { useEffect, useMemo, useState } from 'react';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { favoritePeople } from '../core/personTaste';
-import { useStore } from '../state/store';
+import { seriesLeader, useStore, type PhotoView } from '../state/store';
 import { explainWhy, type WhyResult, type WhySignals } from './whyText';
 
 /**
@@ -73,13 +73,18 @@ export function useWhyContext(): WhyContext {
     const sharp = new Map<string, number>();
     const size = new Map<string, number>();
     const face = new Map<string, TwinFace>();
+    const members = new Map<string, PhotoView[]>();
     for (const p of photos) {
       if (!p.groupId || p.aside) continue;
-      size.set(p.groupId, (size.get(p.groupId) ?? 0) + 1);
-      if (p.aiScore > (best.get(p.groupId) ?? -1)) {
-        best.set(p.groupId, p.aiScore); sharp.set(p.groupId, p.sharpness);
-        face.set(p.groupId, { faceCount: p.faceCount, allEyesOpen: p.allEyesOpen, bestSmile: p.bestSmile });
-      }
+      const g = members.get(p.groupId);
+      if (g) g.push(p); else members.set(p.groupId, [p]);
+    }
+    // Același cadru ca steaua din sortare, nu nota cea mai mare.
+    for (const [id, g] of members) {
+      const p = seriesLeader(g);
+      if (!p) continue;
+      size.set(id, g.length); best.set(id, p.aiScore); sharp.set(id, p.sharpness);
+      face.set(id, { faceCount: p.faceCount, allEyesOpen: p.allEyesOpen, bestSmile: p.bestSmile });
     }
     return { best, sharp, size, face };
   }, [photos]);

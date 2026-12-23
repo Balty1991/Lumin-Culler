@@ -2069,6 +2069,19 @@ export async function todayMissingCount(): Promise<number | null> {
  * cadrul în care toți au ochii deschiși, apoi cel cu zâmbetul cel mai larg; scorul AI
  * decide doar între cadre la fel de bune. Altfel (o față sau niciuna), scorul AI.
  */
+/**
+ * Cadrul care reprezintă seria pe ecran (steaua, preselecția, comparația): cel păstrat, dacă e unul,
+ * altfel alegerea grupării. Cu „nota cea mai mare”, steaua putea sta pe alt cadru decât cel păstrat
+ * de AI, iar „Păstrez asta” îl scotea chiar pe cel bun.
+ */
+export function seriesLeader<P extends PhotoView>(series: readonly P[]): P | null {
+  if (!series.length) return null;
+  const kept = series.filter(p => p.status === 'selected');
+  const pool = kept.length ? kept : [...series];
+  const id = pickBestInGroup(pool);
+  return pool.find(p => p.id === id) ?? pool[0];
+}
+
 export function seriesRank(
   a: { aiScore: number; faceCount?: number; allEyesOpen?: boolean; bestSmile?: number; mainFaceArea?: number; aesthetic?: number },
   b: { aiScore: number; faceCount?: number; allEyesOpen?: boolean; bestSmile?: number; mainFaceArea?: number; aesthetic?: number }

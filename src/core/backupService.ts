@@ -58,6 +58,11 @@ export interface BackupPhotoDecision {
   capturedAt?: number;
   status: PhotoRecord['status'];
   rating?: number;
+  /**
+   * Cine a hotărât (true = AI-ul). Fără el, după restaurare o alegere a omului trecea drept părerea
+   * AI-ului și se pierdea la prima recalculare. Absent la copiile vechi: acolo nu se poate ști.
+   */
+  aiDecided?: boolean;
 }
 
 /**
@@ -232,7 +237,7 @@ export async function buildBackup(): Promise<BackupData> {
   // restul (poze inca nedecise) nu au nimic de "restaurat"
   const photoDecisions: BackupPhotoDecision[] = photos
     .filter(p => p.status !== 'pending' || (p.rating ?? 0) > 0)
-    .map(p => ({ fileName: p.fileName, capturedAt: p.capturedAt, status: p.status, rating: p.rating }));
+    .map(p => ({ fileName: p.fileName, capturedAt: p.capturedAt, status: p.status, rating: p.rating, aiDecided: p.aiDecided }));
 
   // Secțiunile v3: toate se leagă de poze prin amprentă (nume + data capturii).
   const byId = new Map(photos.map(p => [p.id, p]));
@@ -440,7 +445,7 @@ function isValidPerson(v: unknown): v is KnownPerson {
     && p.embeddings.every(e => Array.isArray(e) && e.length > 0 && e.every(isFiniteNumber));
 }
 
-const VALID_STATUSES: readonly PhotoRecord['status'][] = ['pending', 'selected', 'rejected', 'review'];
+const VALID_STATUSES: readonly PhotoRecord['status'][] = ['pending', 'selected', 'rejected', 'review', 'candidate'];
 
 function isValidDecision(v: unknown): v is BackupPhotoDecision {
   if (!v || typeof v !== 'object') return false;
@@ -448,7 +453,8 @@ function isValidDecision(v: unknown): v is BackupPhotoDecision {
   return typeof d.fileName === 'string'
     && (d.capturedAt === undefined || isFiniteNumber(d.capturedAt))
     && (VALID_STATUSES as readonly unknown[]).includes(d.status)
-    && (d.rating === undefined || isFiniteNumber(d.rating));
+    && (d.rating === undefined || isFiniteNumber(d.rating))
+    && (d.aiDecided === undefined || typeof d.aiDecided === 'boolean');
 }
 
 /** amprenta unei poze pentru potrivire intre sesiuni — id-ul (UUID) nu supravietuieste unui reimport. */
@@ -548,14 +554,15 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
     }
     // Scrierile grupate pe (stare, notă), nu câte un update pe decizie (Muse val 15, C-8): la
     // 30.000 de decizii, zeci de mii de scrieri în aceeași tranzacție țineau minute fără progres.
-    const byChange = new Map<string, { status: PhotoRecord['status']; rating: number | undefined; ids: string[] }>();
+    const byChange = new Map<string, { status: PhotoRecord['status']; rating: number | undefined; aiDecided: boolean | undefined; ids: string[] }>();
     for (const d of decisions) {
       const matches = byFingerprint.get(fingerprint(d));
       if (!matches) continue;
       for (const match of matches) {
-        if (match.status === d.status && (match.rating ?? 0) === (d.rating ?? 0)) continue;
-        const key = `${d.status}|${d.rating ?? ''}`;
-        const g = byChange.get(key) ?? { status: d.status, rating: d.rating, ids: [] };
+        if (match.status === d.status && (match.rating ?? 0) === (d.rating ?? 0)
+          && (d.aiDecided === undefined || match.aiDecided === d.aiDecided)) continue;
+        const key = `${d.status}|${d.rating ?? ''}|${d.aiDecided ?? ''}`;
+        const g = byChange.get(key) ?? { status: d.status, rating: d.rating, aiDecided: d.aiDecided, ids: [] };
         g.ids.push(match.id);
         byChange.set(key, g);
         decisionsMatched++;
@@ -563,7 +570,7 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
     }
     for (const g of byChange.values()) {
       for (let i = 0; i < g.ids.length; i += 1000) {
-        await db.photos.where(':id').anyOf(g.ids.slice(i, i + 1000)).modify({ status: g.status, rating: g.rating });
+        await db.photos.where(':id').anyOf(g.ids.slice(i, i + 1000)).modify({ status: g.status, rating: g.rating, ...(g.aiDecided === undefined ? {} : { aiDecided: g.aiDecided }) });
       }
     }
 

@@ -208,6 +208,19 @@ export function defectConfirmed(a: Parameters<typeof hasNamedDefect>[0] & { clip
   return (blur && (parts.sharp ?? 0) < CLIP_SHARP_CONFIRM) || (dark && (parts.exposure ?? 0) < CLIP_DARK_CONFIRM);
 }
 
+/** De la raportul ăsta în sus, într-un grup, cine clipește e o scăpare mică (ca „eyesMinor” din explicații). */
+const EYES_OK_RATIO = 0.7;
+/**
+ * O poză cu ochii închiși nu se aprobă singură, oricât de bună ar fi nota: te întreb. Excepții: cine
+ * doarme, cine râde singur cu ochii strânși și grupurile în care aproape toți au ochii deschiși.
+ */
+function eyesAcceptable(a: Partial<AnalysisRecord>): boolean {
+  const faces = a.faceCount ?? 0;
+  if (faces <= 0 || a.allEyesOpen !== false || sleepingSubject(a as Parameters<typeof sleepingSubject>[0])) return true;
+  if (faces === 1) return (a.bestSmile ?? 0) >= 0.4;
+  return (a.mainEyesOpenRatio ?? a.groupEyesOpenRatio ?? 0) >= EYES_OK_RATIO;
+}
+
 export function decidePhotoStatus(
   score: number,
   analysis: Pick<AnalysisRecord, 'faceCount' | 'knownFaceCount' | 'sceneTags' | 'textCoverage' | 'subjectInFocus'
@@ -281,6 +294,7 @@ export function decidePhotoStatus(
     && !hasNoRecognizableSubject(analysis)
     && !onlyManufacturedSubject(analysis)
     && !subjectConfirmedOutOfFocus(analysis)
+    && eyesAcceptable(analysis)
   ) return 'selected';
   return 'review';
 }

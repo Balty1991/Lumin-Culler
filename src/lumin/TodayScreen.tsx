@@ -215,7 +215,9 @@ export function TodayScreen() {
       </section>
   ) : null;
 
-  const minuteCard = !busy && !trainingShown && minute.ids.length >= 5 ? (
+  // Povestea de sus cere deja pozele nehotărâte: aceleași poze apăreau de patru ori pe ecran.
+  const heroAsks = showStories && stories.some(s => s.kind === 'waiting');
+  const minuteCard = !busy && !heroAsks && !trainingShown && minute.ids.length >= 5 ? (
         <section className="lx-card lx-decide lx-minute">
           <div>
             <b>⏱ {tr('lx.minute.title')}</b>
@@ -461,7 +463,7 @@ export function TodayScreen() {
       {(!today || today.waiting.length === 0) && minuteCard}
 
       {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
-      {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && decideCard}
+      {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && !heroAsks && decideCard}
       {today && today.waiting.length > 0 && minuteCard}
 
       {/* Ce a făcut Pro luna asta — sub pasul zilei, niciodată deasupra (val 9, Y2-4). */}

@@ -11,7 +11,9 @@ import { shareCollage } from './collage';
 export const CARD = 1080;
 export const STORY_W = 1080;
 export const STORY_H = 1920;
-export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.luminculler.app';
+/** Sursa se vede în Play Console (Achiziție), fără niciun SDK și fără date despre om. */
+export const playUrl = (source: string) => `https://play.google.com/store/apps/details?id=com.luminculler.app&referrer=${encodeURIComponent(`utm_source=app&utm_medium=${source}`)}`;
+export const PLAY_URL = playUrl('card');
 
 export function shareCaption(line: string, cta: string): string {
   return [line, cta, PLAY_URL].filter(Boolean).join('\n');

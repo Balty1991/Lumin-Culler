@@ -23,7 +23,7 @@ Cherrypic: Curățare galerie AI
 
 **Descriere scurtă (max. 80):**
 ```
-AI-ul îți învață gustul: ține pozele bune, șterge pozele duplicate și neclare.
+Curăță poze duplicate și asemănătoare. AI-ul alege una bună, tu confirmi.
 ```
 
 **Descriere completă:**
@@ -78,7 +78,7 @@ Cherrypic: AI Photo Cleaner
 
 **Short description:**
 ```
-AI learns your taste: deletes duplicate photos & blurry shots, frees up space.
+Clean duplicate & similar photos. AI picks the best shot, you confirm deletion.
 ```
 
 **Full description:**

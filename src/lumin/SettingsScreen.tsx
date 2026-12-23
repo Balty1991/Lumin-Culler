@@ -1,3 +1,4 @@
+import { playUrl } from './shareCards';
 import { jankSummary } from '../core/jankLog';
 import { Icon } from './icons';
 import { readTextScale, setTextScale, TEXT_SCALES, type TextScale } from './textSize';
@@ -333,7 +334,7 @@ async function sendReport(): Promise<void> {
 }
 
 /** „Recomandă unui prieten”: foaia de trimitere a telefonului, cu linkul din Play. */
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.luminculler.app';
+const PLAY_URL = playUrl('recomanda');
 async function recommend(text: string, copied: string): Promise<void> {
   try {
     if (Capacitor.isNativePlatform()) await Share.share({ text: `${text}\n${PLAY_URL}` });

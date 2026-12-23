@@ -16,6 +16,7 @@
 import type { AnalysisRecord, PhotoRecord, PhotoStatus } from './db';
 import { decidePhotoStatus, hasNamedDefect } from './importPipeline';
 import { seriesVerdict, type SeriesMember } from './seriesVerdict';
+import { facesNotMeasured } from './lightAnalysis';
 import { pickBestInGroup } from './groupSelection';
 import type { Thresholds } from './scoreThresholds';
 
@@ -33,6 +34,9 @@ export function redecideLibrary(items: readonly RedecideItem[], thresholds: Thre
   for (const it of items) {
     const { record } = it;
     if (it.locked || record.aside) continue;
+    // Fără fețe căutate nu hotărăsc nimic nou: o poză întunecată cu oameni ajungea la „Nu păstrez” fără
+    // să se fi uitat cineva după ei. O re-hotărăște analiza completă (importPipeline, lumin/resumeFaces.ts).
+    if (facesNotMeasured(it.analysis)) continue;
     next.set(record.id, decidePhotoStatus(it.score ?? it.analysis.aiScore, it.analysis, thresholds));
   }
   const groups = new Map<string, RedecideItem[]>();

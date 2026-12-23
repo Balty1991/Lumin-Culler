@@ -4,7 +4,7 @@ import { usePacedPhotos } from './useLxPhotos';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useStore, type PhotoView } from '../state/store';
+import { seriesLeader, useStore, type PhotoView } from '../state/store';
 import { RitualDone } from '../ui/RitualDone';
 import { recordDailyGuess } from '../core/tasteScore';
 import { recordPersonDecision } from '../core/personTaste';
@@ -257,7 +257,7 @@ export function SwipeSort() {
     if (!shown?.groupId) return { series: [] as typeof photos, seriesBest: null as (typeof photos)[number] | null, compareMate: null as (typeof photos)[number] | null };
     const series = framesOf(photos, shown.groupId);
     const ranked = [...series].sort((a, b) => b.aiScore - a.aiScore);
-    const seriesBest = series.length > 1 ? ranked[0] : null;
+    const seriesBest = series.length > 1 ? seriesLeader(series) : null;
     const compareMate = seriesBest ? (seriesBest.id !== shown.id ? seriesBest : ranked.find(p => p.id !== shown.id) ?? null) : null;
     return { series, seriesBest, compareMate };
   }, [shown?.id, shown?.groupId, photos]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -401,7 +401,10 @@ export function SwipeSort() {
     setIndex(i => {
       let j = i + 1;
       while (j < queue.length && doneIds.current.has(queue[j])) j++;
-      return j;
+      if (j < queue.length) return j;
+      // Un cadru atins mai în față sărea peste celelalte, iar finalul spunea „Gata” cu poze nehotărâte în urmă.
+      const left = queue.findIndex(id => !doneIds.current.has(id) && !passed.current.has(id));
+      return left >= 0 ? left : j;
     });
   }
   const showFrame = (id: string) => {
