@@ -21,6 +21,16 @@ export function reelPicks(allPhotos: readonly PhotoView[], max = 12, now = Date.
   return bestForReel(pool, max);
 }
 
+/**
+ * „Săptămâna ta”, gata făcută pe Creații: cele mai bune poze păstrate din ultimele 7 zile, una din
+ * fiecare serie. Doar săptămâna asta (fără pozele vechi aduse ca umplutură); sub 3, nimic.
+ */
+export function weekPicks(allPhotos: readonly PhotoView[], max = 6, now = Date.now()): string[] {
+  const kept = withoutHidden(allPhotos).filter(p => p.status === 'selected' && !p.aside && photoTime(p) >= now - 7 * DAY);
+  const ids = bestForReel(kept, max);
+  return ids.length >= 3 ? ids : [];
+}
+
 /** Cele mai bune `max` dintr-o listă (una din fiecare serie), în ordinea timpului. */
 export function bestForReel(pool: readonly PhotoView[], max = 12): string[] {
   const score = (p: PhotoView) => (p.status === 'selected' ? 1 : 0) + beautyScore(p) + (p.faceCount > 0 ? 0.6 : 0) + (p.bestSmile ?? 0);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { reelPicks } from './reelPicks';
+import { reelPicks, weekPicks } from './reelPicks';
 import { createPortal } from 'react-dom';
 import { useStore } from '../state/store';
 import { useTr } from './context';
@@ -268,10 +268,32 @@ export function StudioTab() {
     const k = tools.findIndex(t => t.id === id) * 3;
     return Array.from({ length: 12 }, (_, i) => covers[(k + i) % covers.length]);
   };
+  // Creația gata făcută, sus: săptămâna omului, din pozele lui, la o atingere de trimis.
+  const week = useMemo(() => weekPicks(photos), [photos]);
+  const [weekOpen, setWeekOpen] = useState<'collage' | 'reel' | null>(null);
   return (
     <div className="lx-screen lx-studio-page">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.studio.title')}</h1></header>
       <PageIntro textKey="lx.studio.intro" />
+      {week.length > 0 && (
+        <section className="lx-studio-week" aria-label={tr('lx.studio.week.title', { count: week.length })}>
+          <span className="lx-studio-week-shots" aria-hidden="true">
+            {week.slice(0, 3).map((id, i) => {
+              const p = photos.find(x => x.id === id);
+              return p ? <Thumb key={id} id={id} lqip={p.lqip} edits={p.edits} className={`w${i}`} /> : null;
+            })}
+          </span>
+          <span className="lx-eyebrow">{tr('lx.studio.week.eyebrow')}</span>
+          <b>{tr('lx.studio.week.title', { count: week.length })}</b>
+          <small>{tr('lx.studio.week.sub')}</small>
+          <div className="lx-studio-week-actions">
+            <button className="lx-btn primary" onClick={() => setWeekOpen('collage')}>{tr('lx.studio.week.collage')}</button>
+            {burstFilmAvailable() && <button className="lx-btn ghost" onClick={() => setWeekOpen('reel')}>{tr('lx.studio.week.reel')}</button>}
+          </div>
+        </section>
+      )}
+      {weekOpen === 'collage' && <CollageCreator onClose={() => setWeekOpen(null)} initialIds={week} initialTitle={tr('lx.studio.week.collageTitle')} sendAllLabel />}
+      {weekOpen === 'reel' && <FilmCreator startId={week[0]} initialIds={week} initialTransition="fade" preset="reel" onClose={() => setWeekOpen(null)} />}
       {CATS.map(c => {
         const list = tools.filter(t => t.cat === c);
         if (!list.length) return null;

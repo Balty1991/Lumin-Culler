@@ -18,3 +18,15 @@ describe('Reel / TikTok', () => {
     expect(ids[ids.length - 1]).toBe('a');
   });
 });
+
+describe('weekPicks — „Săptămâna ta” pe Creații', () => {
+  it('doar pozele păstrate din ultimele 7 zile, cel puțin 3', async () => {
+    const { weekPicks } = await import('./reelPicks');
+    const now = Date.UTC(2026, 11, 23);
+    const day = 86_400_000;
+    const mk = (id: string, ago: number, status = 'selected') => ({ id, status, capturedAt: now - ago * day, aiScore: 80, faceCount: 1, bestSmile: 0.5, personNames: [], sceneTags: [] }) as never;
+    expect(weekPicks([mk('a', 1), mk('b', 2), mk('c', 3), mk('old', 20)], 6, now).sort()).toEqual(['a', 'b', 'c']);
+    expect(weekPicks([mk('a', 1), mk('b', 2), mk('old', 20)], 6, now)).toEqual([]);
+    expect(weekPicks([mk('a', 1), mk('b', 2), mk('c', 3, 'rejected')], 6, now)).toEqual([]);
+  });
+});
