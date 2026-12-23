@@ -25,6 +25,9 @@ import { captionPhoto, closeFlorence, joyOf, prepareFlorence } from '../core/ext
 import { mergeCaptionTags } from '../core/captionTags';
 /** Câte poze nesigure descrie Florence-2 la o trecere (doar la încărcare, pe telefoane puternice). */
 const UNSURE_PER_PASS = 30;
+/** Pe baterie: mai puține, și doar cu bateria peste jumătate. */
+const UNSURE_ON_BATTERY = 10;
+const BATTERY_MIN = 0.5;
 import { analysisIdsWithoutClip, filterAnalyses } from '../core/photoVectors';
 
 const BATCH = 12;
@@ -277,13 +280,17 @@ async function deepPass(): Promise<void> {
   // Doar pozele la care chiar e ceva de făcut: descrierea se face numai la cele păstrate (și nu pe
   // telefoanele slabe). Înainte intrau în listă toate pozele fără descriere, parcurse degeaba una
   // câte una (raportat: „Ultimele detalii: 50 din 150” după aproape jumătate de oră).
-  const keptNow = new Set(useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
+  // Pe baterie (peste jumătate), Florence-2 citește doar câteva poze nesigure, unde schimbă alegerea; descrierile
+  // pozelor deja păstrate așteaptă încărcătorul (cerut de Alin: „să pornească și fără telefonul la încărcat”).
+  const bat = await (await import('./galleryReader')).batteryState();
+  const onBattery = !bat.charging;
+  const keptNow = new Set(onBattery ? [] : useStore.getState().photos.filter(p => p.status === 'selected').map(p => p.id));
   // Și pozele nesigure (de decis): acolo citirea scenei schimbă alegerea, nu doar descrierea din galerie
   // (raportat cu video, 23 dec.: copiii de la serbare, „nu sunt sigur”).
   // Cel mult UNSURE_PER_PASS pe trecere, cele mai noi întâi: aplicația nu se îngreunează (cerut de Alin).
   const unsure = useStore.getState().photos
     .filter(p => !p.aside && p.status !== 'selected' && p.status !== 'rejected' && !p.aiDescription)
-    .sort((x, y) => (y.capturedAt ?? 0) - (x.capturedAt ?? 0)).slice(0, UNSURE_PER_PASS);
+    .sort((x, y) => (y.capturedAt ?? 0) - (x.capturedAt ?? 0)).slice(0, onBattery ? UNSURE_ON_BATTERY : UNSURE_PER_PASS);
   for (const p of unsure) keptNow.add(p.id);
   const weakNow = await weakDevice();
   // Descrierile doar cu motorul deja pe telefon: altfel pregătirea îl descărca pe loc (275 MB) și
@@ -291,8 +298,7 @@ async function deepPass(): Promise<void> {
   const describeEngine = ENGINES.find(e => e.id === 'describe');
   // Descrierile durează câteva secunde pe poză: doar cât telefonul se încarcă (raportat: „se pierde
   // mult timp aici și sunt doar câteva poze”). Zâmbetele, rapide, se fac oricând.
-  const charging = await (await import('./galleryReader')).isCharging();
-  const describeReady = charging && !weakNow && !!describeEngine && engineReady(describeEngine);
+  const describeReady = (bat.charging || bat.level >= BATTERY_MIN) && !weakNow && !!describeEngine && engineReady(describeEngine);
   // Pozele la care treaba n-a reușit (descriere goală, poză mutată) nu mai intră la fiecare pornire.
   const skip = readDeepSkip();
   const wantsCaption = (a: { photoId: string; aiDescription?: string; clipEmbedding?: number[] }) =>

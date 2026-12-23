@@ -219,6 +219,14 @@ export function readerPace(s: { charging: boolean; visible: boolean; active: boo
   // aici utilizatorii erau pa”). O atingere o oprește oricum pe loc (AnalysisPool).
   return !s.visible || !s.active ? 'full' : 'gentle';
 }
+/** Încărcarea și nivelul bateriei (0..1). Necunoscute: prudent, „nu se încarcă, nivel 0”. */
+export async function batteryState(): Promise<{ charging: boolean; level: number }> {
+  try {
+    const b = await (navigator as unknown as { getBattery?: () => Promise<BatteryLike> }).getBattery?.();
+    return b ? { charging: !!b.charging, level: typeof b.level === 'number' ? b.level : 0 } : { charging: false, level: 0 };
+  } catch { return { charging: false, level: 0 }; }
+}
+
 export async function isCharging(): Promise<boolean> {
   try {
     const b = await (navigator as unknown as { getBattery?: () => Promise<BatteryLike> }).getBattery?.();
