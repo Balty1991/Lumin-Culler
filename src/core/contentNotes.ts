@@ -51,7 +51,8 @@ export interface NoteInput {
 }
 
 /** Etichetele de scenă care înseamnă „sunt oameni în poză” (ML Kit sau CLIP). */
-export const PEOPLE_TAG = /^(child|baby|person|people|girl|boy|man|woman|toddler)$/i;
+// „Poză de grup”, „selfie”, „mulțime”: oameni, chiar cu fețele prea mici pentru detector (raportat: clasa cu Moș Crăciun, de departe, „nu are un subiect clar”).
+export const PEOPLE_TAG = /^(child|baby|person|people|girl|boy|man|woman|toddler|selfie|group photo|crowd|santa|folk costume)$/i;
 /** Bebelușii (și cei care dorm) nu „trebuie” să zâmbească. */
 const BABY_TAG = /^(baby|toddler|newborn|infant|sleep|sleeping)$/i;
 

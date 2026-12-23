@@ -172,3 +172,10 @@ describe('întâi ce vede, ca un om', () => {
     expect(sceneLine('x'.repeat(200)).length).toBeLessThanOrEqual(110);
   });
 });
+
+describe('poza largă de grup, fețe prea mici pentru detector', () => {
+  it('nu mai e „fără subiect clar”', () => {
+    const r = explainWhy({ ...base, status: 'review', aiScore: 40, faceCount: 0, bestSmile: 0, sharpness: 55, sceneTags: ['group photo'] }, none, tr);
+    expect(r.sentence).not.toContain(tr('lx.why.fallbackDrop'));
+  });
+});
