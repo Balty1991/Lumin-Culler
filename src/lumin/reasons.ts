@@ -33,7 +33,7 @@ export interface ReasonInput {
 
 /** Râsul cu ochii strânși (la nivel de motiv, fără fața cu `isBlinking`, pragul sigur e 0,85). */
 const LAUGH_SMILE = 0.85;
-const INDOOR_TAG = /^(room|party|christmas tree|restaurant|concert|indoor|indoors)$/i;
+const INDOOR_TAG = /^(room|party|christmas|christmas tree|restaurant|concert|indoor|indoors|event|curtain|ceiling|shelf|furniture|couch|sofa|bed|toy|stage|nativity|santa|folk costume|costume)$/i;
 /** Sub claritatea asta (judecată), expresia unui om nu se mai citește. */
 export const BLUR_SEVERE = 20;
 

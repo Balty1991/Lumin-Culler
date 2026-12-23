@@ -995,7 +995,10 @@ export class ContextEngine {
     const e = analysis.clipEmbedding;
     // Fețele măsurate clare (claritatea stocată e 70 % a fețelor) bat părerea CLIP: decorul încărcat și
     // luminițele de Crăciun îl păcăleau, iar pozele reușite cu copiii ieșeau toate „45, de decis” (raportat cu video, 23 dec.).
-    const facesSharp = (analysis.faceCount ?? 0) > 0 && (analysis.sharpness ?? 0) >= FACES_SHARP;
+    // Două sau mai multe fețe găsite sunt ele însele dovada că poza nu e mișcată de nerecunoscut (detectorul
+    // nu găsește fețe pe o poză tremurată); pozele de grup de la serbare rămâneau la 45 (raportat, 23 dec.).
+    const faces = analysis.faceCount ?? 0;
+    const facesSharp = faces >= 2 || (faces === 1 && (analysis.sharpness ?? 0) >= FACES_SHARP);
     if (e && e.length === 512 && analysis.subjectInFocus !== true && !facesSharp) {
       const sharp = qualityOf(e).parts.sharp;
       if (sharp !== undefined && sharp < CLIP_BLUR_CAP_AT && score > BLUR_SCORE_CAP) {
