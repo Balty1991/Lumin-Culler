@@ -881,6 +881,19 @@ export function uncertaintyOf(probability: number, normalized: FeatureVector): n
   return Math.max(0, Math.min(1, Math.max(ambiguity, novelty)));
 }
 
+/**
+ * Nota arătată. Până la 85 e chiar probabilitatea; peste, curba e mai blândă, ca pozele bune să se poată
+ * deosebi între ele (19 din 31 de poze cu fețe ieșeau 100, inclusiv cele cu ochii închiși). Ordinea se păstrează.
+ */
+export function displayScore(probability: number, z: number): number {
+  return probability <= 0.85 || !Number.isFinite(z)
+    ? Math.round(probability * 100)
+    : Math.round(85 + 14 * (1 - Math.exp(-(z - 1.7346) / 2.5)));
+}
+
+/** Cât poate muta o singură decizie părerea despre poza ei (în logiți). */
+export const MAX_STEP_LOGIT = 1;
+
 export class ContextEngine {
   private models = new Map<string, ContextModelRecord>();
   /** Memoria de continut (vezi learning/embeddingMemory.ts) — tinuta aici ca predict() sa nu citeasca din DB pentru fiecare poza dintr-un import de sute. */
@@ -990,7 +1003,12 @@ export class ContextEngine {
     // întunericul, iar fundalul luminat e clar — copiii mișcați, fără fețe găsite, ieșeau „77 din 100”
     // (raportat). Când CLIP vede clar poza mișcată, nota nu trece de „de decis”. Nu respinge nimic:
     // doar nu mai lasă o poză neclară să pară reușită. Subiectul confirmat clar (fundal topit) e ocolit.
-    let score = Math.round(probability * 100);
+    let score = displayScore(probability, z);
+    // Ochi închiși în cadru (nu cine doarme și nici cine râde singur): nota nu mai poate egala cadrul bun.
+    if ((analysis.faceCount ?? 0) > 0 && !sleepingSubject(analysis) && !(analysis.faceCount === 1 && analysis.bestSmile >= 0.4)) {
+      const open = analysis.mainEyesOpenRatio ?? (analysis.faceCount > 1 ? analysis.groupEyesOpenRatio : undefined) ?? (analysis.allEyesOpen ? 1 : 0);
+      if (open < 1) score = Math.min(score, Math.round(95 - 40 * (1 - open)));
+    }
     let top = contributions.slice(0, 4);
     const e = analysis.clipEmbedding;
     // Fețele măsurate clare (claritatea stocată e 70 % a fețelor) bat părerea CLIP: decorul încărcat și
@@ -1132,7 +1150,11 @@ export class ContextEngine {
     // Adaptive learning rate: fast when cold, stable when trained.
     // Disagreements with the AI are stronger evidence → boosted step.
     const disagreement = input.aiDecision !== input.userDecision;
-    const lr = (BASE_LR / Math.sqrt(model.sampleCount + 1)) * (disagreement ? 1.6 : 1.0);
+    let lr = (BASE_LR / Math.sqrt(model.sampleCount + 1)) * (disagreement ? 1.6 : 1.0);
+    // Pasul creștea cu numărul de trăsături: un singur „Nu” ducea o poză de la 96 la 0 și muta tot restul
+    // cu 65 de puncte în medie (măsurat). Plafonat, aceeași decizie mută puțin, iar direcția rămâne.
+    const dz = lr * Math.abs(error) * (1 + Object.values(normalized).reduce((q, v) => q + v * v, 0));
+    if (dz > MAX_STEP_LOGIT) lr *= MAX_STEP_LOGIT / dz;
 
     // Regularizare spre ANCORA (prior), nu spre zero — vezi updateWeight/L2_LAMBDA.
     //

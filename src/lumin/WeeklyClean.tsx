@@ -66,7 +66,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
     setBusy(true);
     try {
       const r = await st.trashPhotos(ids);
-      settleFreeCleanup(!r.cancelled && r.deleted > 0);
+      settleFreeCleanup(r.cancelled ? 0 : r.deleted);
       if (!r.cancelled && r.deleted > 0) { markDone(report.week); setFreed({ count: r.deleted, bytes: report.bytes }); }
     } finally { setBusy(false); }
   };

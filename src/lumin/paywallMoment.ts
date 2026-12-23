@@ -127,6 +127,10 @@ export function setPaywallContext(text: string): void {
   try { localStorage.setItem(CONTEXT_KEY, text); } catch { /* fără stocare */ }
 }
 
+export function clearPaywallContext(): void {
+  try { localStorage.removeItem(CONTEXT_KEY); } catch { /* fără stocare */ }
+}
+
 export function readPaywallContext(): string {
   try { return localStorage.getItem(CONTEXT_KEY) ?? ''; } catch { return ''; }
 }

@@ -135,7 +135,8 @@ html:root[data-theme="light"] .lx {
   letter-spacing: 0.14em;
   font-size: var(--fs-micro);
 }
-.lx-sub, .lx-hint, .fr-sub { font-size: var(--fs-lead); line-height: 1.45; color: var(--text-dim); }
+.lx-hint { font-size: 14px; line-height: 1.45; color: var(--text-dim); }
+.lx-sub, .fr-sub { font-size: var(--fs-lead); line-height: 1.45; color: var(--text-dim); }
 
 .lx-card, .lx-row, .lx-dayrow, .lx-daycard, .v3-panel, .premium-perk, .premium-plan {
   border-radius: var(--radius-lg);

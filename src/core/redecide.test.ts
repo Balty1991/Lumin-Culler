@@ -30,10 +30,19 @@ describe('redecideLibrary', () => {
   it('cadrul cu mai mulți oameni decât cel păstrat nu e scos, ci întrebat', () => {
     const out = redecideLibrary([
       item('a', { groupId: 'g' }, { aiScore: 95, faceCount: 1 }),
-      item('b', { groupId: 'g' }, { aiScore: 90, faceCount: 2 })
+      item('b', { groupId: 'g' }, { aiScore: 72, faceCount: 2 })
     ], FIXED_THRESHOLDS);
     expect(out.get('a')).toBe('selected');
     expect(out.get('b') ?? 'review').toBe('review');
+  });
+
+  it('la scoruri apropiate câștigă cadrul cu mai mulți oameni (aceeași alegere ca gruparea)', () => {
+    const out = redecideLibrary([
+      item('a', { groupId: 'g' }, { aiScore: 95, faceCount: 1 }),
+      item('b', { groupId: 'g' }, { aiScore: 90, faceCount: 2 })
+    ], FIXED_THRESHOLDS);
+    expect(out.get('b')).toBe('selected');
+    expect(out.get('a')).not.toBe('selected');
   });
 
   it('o serie în care omul a păstrat deja un cadru nu se mai atinge', () => {

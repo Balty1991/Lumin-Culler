@@ -13,11 +13,13 @@ import { ProThisMonth } from './ProThisMonth';
 import { FREE_DAILY, cloudAvailable } from '../lumin/cloud';
 import { seriesExtras } from '../lumin/LumiFeed';
 import { formatBytes } from '../core/freedSpace';
-import { logPaywall, purchaseEvent, readPaywallContext, trialDaysLeft, trialEndAt } from '../lumin/paywallMoment';
+import { clearPaywallContext, logPaywall, purchaseEvent, readPaywallContext, trialDaysLeft, trialEndAt } from '../lumin/paywallMoment';
 import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { Icon } from '../lumin/icons';
 import { scheduleTrialReminder, trialEndSub } from '../lumin/trialReminder';
 import { Thumb } from '../lumin/Thumb';
+import { libraryUnsureIds } from '../lumin/autoSort';
+import { MIN_REJECTS, readAutonomy, readSafety, writeAutonomy } from '../lumin/twin';
 
 const FREE_CLOUD_WRITES = FREE_DAILY.write;
 
@@ -51,7 +53,6 @@ export function PremiumPanel() {
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   const premium = useStore(s => s.premium);
   const premiumReason = useStore(s => s.premiumReason);
-  const waitingCount = useStore(s => s.photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')).length);
   // Redesign C: sus, o poză păstrată de omul ăsta (cu oameni, dacă are) — Pro vinde
   // liniștea pentru pozele LUI, nu o listă de funcții. Fără păstrate, nu apare nimic.
   const heroPhoto = useStore(s => {
@@ -65,6 +66,9 @@ export function PremiumPanel() {
   });
   // Ce ar curăța Pro pe galeria omului: serii, capturi vechi, pozele lăsate la „Nu azi”.
   const photos = useStore(s => s.photos);
+  // Exact pozele pe care „Decid tot” le-ar hotărî: fără oameni, familie sau animale. Cifra veche număra
+  // și pozele cu oameni, pe care Pro nu le atinge niciodată.
+  const waitingCount = useMemo(() => (premium ? 0 : libraryUnsureIds(photos).length), [premium, photos]);
   // Mărimea reală a galeriei, nu doar pozele citite (Muse val 17, D10): după prima privire, „150 de
   // poze” făcea oferta să pară croită pentru o galerie mică. O interogare a galeriei, la deschidere.
   const [unread, setUnread] = useState(0);
@@ -131,11 +135,17 @@ export function PremiumPanel() {
   // (raport Muse val 1, R10-2: oferta mințea exact în momentul intenției de cumpărare).
   const [playSilent, setPlaySilent] = useState(false);
   const [reload, setReload] = useState(0);
+  /** Cât Play n-a răspuns încă, se spune „se încarcă”, nu „nu există o cale de plată”. */
+  const [loadingPlans, setLoadingPlans] = useState(true);
+  /** Schimbat la pornirea „Decid tot” de aici, ca rândul să se recitească. */
+  const [autonomy, setAutonomyState] = useState(() => readAutonomy());
 
   useEffect(() => {
     if (!open) { setFailed(false); setPending(false); setRestored(null); return; }
     let alive = true;
     setPlaySilent(false);
+    setLoadingPlans(true);
+    setAutonomyState(readAutonomy());
     const priceAnswer = queryPremiumPriceAnswer();
     void priceAnswer.then(({ price: p }) => { if (alive) setPrice(p); });
     void queryActiveProductAnswer().then(({ answered, productId }) => {
@@ -143,6 +153,7 @@ export function PremiumPanel() {
     });
     void Promise.all([queryPlansAnswer(), priceAnswer]).then(([{ answered, plans: list }, pa]) => {
       if (!alive) return;
+      setLoadingPlans(false);
       setPlaySilent(!answered && !pa.answered);
       setPlans(list);
       // Bifarea se reface la fiecare deschidere, nu se pastreaza intre ele: un
@@ -156,7 +167,8 @@ export function PremiumPanel() {
     // abonamentul poate fi expirat, anulat sau cumparat pe alt dispozitiv, iar
     // asta e exact ecranul pe care utilizatorul vine sa afle care e situatia.
     void refreshEntitlement();
-    return () => { alive = false; };
+    // Contextul e al momentului care a deschis panoul: rămas în stocare, apărea și la deschideri fără legătură.
+    return () => { alive = false; clearPaywallContext(); };
   }, [open, reload]);
 
   useEffect(() => {
@@ -190,6 +202,12 @@ export function PremiumPanel() {
   const switchOffer = premium ? planSwitchOffer(activeProductId, plans) : null;
   /** Reperul fata de care se citeste economia: primul plan, adica lunarul. */
   const referencePlan = plans[0] ?? null;
+
+  // Condiția lui „Decid tot”, spusă și înainte de plată: fără dovezi că AI-ul te nimerește, nu pornește.
+  const safety = open ? readSafety() : null;
+  const autoCondition = !safety || safety.safe ? null
+    : safety.rejects < MIN_REJECTS ? tr(plural(MIN_REJECTS - safety.rejects, 'premium.auto.needs.one', 'premium.auto.needs.other'), { count: MIN_REJECTS - safety.rejects })
+    : tr('premium.auto.needsPrecision');
 
   if (!open) return null;
 
@@ -278,7 +296,7 @@ export function PremiumPanel() {
         {/* Contextul momentului (ce tocmai a primit omul), DEASUPRA cumpărării: era randat sub
             ea, deci cea mai personală propoziție venea după buton (Muse val 3, T3-4). */}
         {readPaywallContext() && !premium && <p className="premium-personal">{readPaywallContext()}</p>}
-        {!premium && isBillingAvailable() && (picked ?? price) && (
+        {!premium && isBillingAvailable() && (picked ?? (price || plans.length > 0)) && (
           <div className="premium-buy">
             {plans.length > 1 && (
               <fieldset className="premium-plans">
@@ -384,7 +402,7 @@ export function PremiumPanel() {
             asta, si tocmai de-aia cantareste mai mult decat cele sapte
             beneficii de sub ea. */}
         <LifetimeProof locale={locale} premium={premium} />
-        {!premium && !(isBillingAvailable() && (picked ?? price)) && (
+        {!premium && !(isBillingAvailable() && (picked ?? (price || plans.length > 0))) && (
           <button className="ghost premium-restore" onClick={() => { logPaywall('paywall_dismissed', 'not_now'); setOpen(false); }}>{tr('premium.notNow')}</button>
         )}
 
@@ -395,7 +413,7 @@ export function PremiumPanel() {
           <h4 className="premium-group-head">{tr('premium.cp.pillar.pilot')}</h4>
           <div className={highlightedPerk === 'auto' ? 'premium-perk is-wanted' : 'premium-perk'}>
             <i aria-hidden="true"><Icon name="sparkle" size={18} /></i>
-            <span><b>{tr('premium.cp.auto.title')}</b><span>{tr('premium.cp.auto.sub')}</span></span>
+            <span><b>{tr('premium.cp.auto.title')}</b><span>{tr('premium.cp.auto.sub')}</span>{autoCondition && <span>{autoCondition}</span>}</span>
           </div>
           <div className={highlightedPerk === 'accept' ? 'premium-perk is-wanted' : 'premium-perk'}>
             <i aria-hidden="true"><Icon name="check" size={18} /></i>
@@ -520,6 +538,14 @@ export function PremiumPanel() {
                 platite — aplicatia nu promite nicio cifra a ei. Dupa o trecere
                 reusita reintrebam planul activ, ca randul sa dispara singur:
                 omul e anual acum, n-are unde trece a doua oara. */}
+            {/* „Decid tot” e funcția pentru care se plătește, dar plata nu o pornea: trebuia găsită separat
+                în Setări. Un buton, nu o pornire automată; frâna de siguranță rămâne și se spune. */}
+            {autonomy !== 'all' && (
+              <button className={resume ? 'ghost premium-restore' : 'btn-accent big premium-resume'} onClick={() => { writeAutonomy('all'); setAutonomyState('all'); }}>
+                {tr('premium.auto.turnOn')}
+              </button>
+            )}
+            {autonomy === 'all' && <p className="premium-soon" role="status">{autoCondition ?? tr('premium.auto.on')}</p>}
             {switchOffer && (
               <section className="premium-group">
                 <div className="premium-perk">
@@ -579,7 +605,7 @@ export function PremiumPanel() {
             </button>
             {restored === 'none' && <p className="premium-soon" role="status">{tr('premium.restore.none')}</p>}
             {restored === 'error' && <p className="premium-soon" role="alert">{tr('premium.restore.error')}</p>}
-            {!(picked ?? price) && (playSilent ? (
+            {!picked && !price && !plans.length && (loadingPlans ? <p className="premium-soon" role="status">{tr('premium.loading')}</p> : playSilent ? (
               <div className="premium-soon" role="alert">
                 <p>{tr('premium.offline')}</p>
                 <button className="ghost" onClick={() => setReload(n => n + 1)}>{tr('premium.retry')}</button>

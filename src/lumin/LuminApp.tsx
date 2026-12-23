@@ -474,7 +474,15 @@ export function LuminApp() {
       // Și CLIP pe pozele care nu l-au primit încă (și după fiecare import). Până acum pornea
       // doar după descărcarea motoarelor și la sfârșitul citirii galeriei: pozele noi rămâneau
       // „fără CLIP”, deci fără frumusețe, căutare după ce se vede și corectarea speciei (raportat).
-      void import('./clipBackfill').then(m => { m.watchImportsForClip(); void m.startClipBackfill(); });
+      // Întâi fețele la puține poze păstrate (importul întrerupt le-a lăsat necitite), apoi CLIP, apoi restul.
+      void (async () => {
+        const faces = await import('./resumeFaces');
+        await faces.resumePendingFaces(40).catch(() => 0);
+        const clip = await import('./clipBackfill');
+        clip.watchImportsForClip();
+        await clip.startClipBackfill().catch(() => undefined);
+        await faces.resumePendingFaces().catch(() => 0);
+      })().catch(() => undefined);
       // Lumi Cloud (doar dacă omul l-a pornit): a doua părere pe pozele rămase nesigure.
       const c = await superviseUnsure();
       if (c.decided) useStore.getState().setNotice(t(useStore.getState().locale, 'lx.cloud.auto', { decided: c.decided }));

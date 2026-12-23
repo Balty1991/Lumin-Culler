@@ -23,6 +23,8 @@ export interface WhySignals extends ReasonInput {
   /** Hotărârea e a AI-ului (true) sau a omului (false / absent, ca în magazin). */
   aiDecided?: boolean;
   aiScore: number;
+  /** Fețele n-au fost căutate încă: doar lumina și claritatea de pe miniatură. */
+  facesPending?: boolean;
   personNames: readonly string[];
   /** Subiectul e clar chiar dacă fundalul nu e (profunzime mică, nu mișcare). */
   subjectInFocus?: boolean;
@@ -97,6 +99,11 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
       chips: [{ label: tr(`lx.reason.aside.${p.aside}`), tone: 'info' }],
       keep: false
     };
+  }
+
+  // Doar prima citire: „e clară” despre o poză mișcată era o siguranță pe care aplicația nu o avea.
+  if (p.facesPending && p.aiDecided && p.status === 'selected' && !k.scene && !p.personNames.length) {
+    return { sentence: tr('lx.why2.pending'), chips: [], keep: true };
   }
 
   const decided = p.status === 'selected' || p.status === 'rejected';

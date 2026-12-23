@@ -271,7 +271,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
         action: tr('lx.feed.seriesGo'),
         run: () => {
           if (gatePremium('cleanup')) return;
-          void trashPhotos(series.extras.map(p => p.id), { previewAlways: true }).then(r => settleFreeCleanup(!r.cancelled && r.deleted > 0), () => settleFreeCleanup(false));
+          void trashPhotos(series.extras.map(p => p.id), { previewAlways: true }).then(r => settleFreeCleanup(r.cancelled ? 0 : r.deleted), () => settleFreeCleanup(0));
         },
         second: { label: tr('lx.feed.see'), run: () => openViewer(series.extras.map(p => p.id)) }
       });
@@ -298,7 +298,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
         action: tr('lx.feed.shotsGo'),
         run: () => {
           if (gatePremium('cleanup')) return;
-          void trashPhotos(shots.map(p => p.id), { previewAlways: true }).then(r => settleFreeCleanup(!r.cancelled && r.deleted > 0), () => settleFreeCleanup(false));
+          void trashPhotos(shots.map(p => p.id), { previewAlways: true }).then(r => settleFreeCleanup(r.cancelled ? 0 : r.deleted), () => settleFreeCleanup(0));
         },
         second: { label: tr('lx.feed.see'), run: () => openViewer(shots.map(p => p.id)) }
       });
@@ -317,7 +317,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
         action: tr('lx.feed.blurryGo'),
         run: () => {
           if (gatePremium('cleanup')) return;
-          void trashPhotos(blurry.map(p => p.id), { previewAlways: true }).then(r => settleFreeCleanup(!r.cancelled && r.deleted > 0), () => settleFreeCleanup(false));
+          void trashPhotos(blurry.map(p => p.id), { previewAlways: true }).then(r => settleFreeCleanup(r.cancelled ? 0 : r.deleted), () => settleFreeCleanup(0));
         },
         second: { label: tr('lx.feed.see'), run: () => openViewer(blurry.map(p => p.id)) }
       });

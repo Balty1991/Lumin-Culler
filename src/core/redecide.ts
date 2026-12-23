@@ -16,6 +16,7 @@
 import type { AnalysisRecord, PhotoRecord, PhotoStatus } from './db';
 import { decidePhotoStatus, hasNamedDefect } from './importPipeline';
 import { seriesVerdict, type SeriesMember } from './seriesVerdict';
+import { pickBestInGroup } from './groupSelection';
 import type { Thresholds } from './scoreThresholds';
 
 export interface RedecideItem {
@@ -58,7 +59,7 @@ export function redecideLibrary(items: readonly RedecideItem[], thresholds: Thre
       faceCount: m.analysis.faceCount,
       persons: Array.from(new Set(m.analysis.faces.map(f => f.personName).filter((n): n is string => !!n)))
     }));
-    const outcome = seriesVerdict(series, thresholds);
+    const outcome = seriesVerdict(series, thresholds, pickBestInGroup(members.map(m => ({ ...m.analysis, id: m.record.id, aiScore: m.score ?? m.analysis.aiScore }))));
     for (const [id, status] of outcome?.changes ?? []) next.set(id, status);
   }
   const changed = new Map<string, PhotoStatus>();

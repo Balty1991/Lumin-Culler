@@ -3,6 +3,8 @@ import { shareCaption } from './shareCards';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useLxPhotos } from './useLxPhotos';
 import { useStore, type PhotoView } from '../state/store';
+import { withoutHidden } from './hiddenPeople';
+import { weekPicks } from './reelPicks';
 import { startOfDay } from '../core/todayDigest';
 import { photoTime } from './days';
 import { makeCollage, shareCollage } from './collage';
@@ -37,8 +39,14 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
   const locale = useStore(s => s.locale);
   const [busy, setBusy] = useState<string | null>(null);
   const now = Date.now();
-  const kept = useMemo(() => photos.filter(p => p.status === 'selected' && !p.aside), [photos]);
-  const week = useMemo(() => bestPer(kept.filter(p => photoTime(p) >= startOfDay(now) - 6 * DAY_MS), p => startOfDay(photoTime(p)), 7), [kept, now]);
+  const kept = useMemo(() => withoutHidden(photos).filter(p => p.status === 'selected' && !p.aside), [photos]);
+  const week = useMemo(() => {
+    const daily = bestPer(kept.filter(p => photoTime(p) >= startOfDay(now) - 6 * DAY_MS), p => startOfDay(photoTime(p)), 7);
+    if (daily.length >= 3) return daily;
+    // Cerea trei ZILE, dar îi spunea omului „trei poze”: o ieșire de o zi rămânea fără rezumat.
+    const ids = new Set(weekPicks(photos, 7, now));
+    return kept.filter(p => ids.has(p.id)).sort((a, b) => photoTime(a) - photoTime(b));
+  }, [kept, photos, now]);
   const year = new Date(now).getFullYear();
   // „Cele mai frumoase”: ultimele 30 de zile, după frumusețea văzută de AI (CLIP),
   // cel mult una pe oră (o rafală nu umple colajul cu aceeași scenă).

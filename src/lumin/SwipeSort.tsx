@@ -140,7 +140,7 @@ export function SwipeSort() {
       // putea fi așa). Cinstit: „nu sunt sigur”, iar înclinația vine din scor, ca la orice
       // poză nesigură.
       const s = p?.aiDecided === false ? undefined : p?.status;
-      return [id, s === 'selected' ? 'keep' : s === 'rejected' ? 'drop' : 'unsure'] as [string, Verdict];
+      return [id, s === 'selected' ? (p?.facesPending ? 'unsure' : 'keep') : s === 'rejected' ? 'drop' : 'unsure'] as [string, Verdict];
     })));
     setIndex(0);
     off.current = { dx: 0, dy: 0 }; setIntentState(null);

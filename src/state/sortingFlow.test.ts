@@ -140,14 +140,14 @@ describe('ștergerea (Curățenie, Deoparte)', () => {
 });
 
 describe('momentele și seriile după import (applyMoments)', () => {
-  it('al doilea cadru păstrat cu alt om nu e scos: rămâne de decis', async () => {
+  it('cadrul cu mai mulți oameni e cel păstrat, nu cel cu nota puțin mai mare', async () => {
     await seed([
       [record('m1', { groupId: 'g', status: 'selected' }), analysis('m1', { faceCount: 1, aiScore: 95 })],
       [record('m2', { groupId: 'g', status: 'selected' }), analysis('m2', { faceCount: 2, aiScore: 90 })]
     ]);
     await useStore.getState().applyMoments();
-    expect((await db.photos.get('m1'))?.status).toBe('selected');
-    expect((await db.photos.get('m2'))?.status).toBe('review');
+    expect((await db.photos.get('m2'))?.status).toBe('selected');
+    expect((await db.photos.get('m1'))?.status).not.toBe('selected');
   });
 
   it('dublura adevărată (aceiași oameni, amprentă aproape identică) e scoasă', async () => {

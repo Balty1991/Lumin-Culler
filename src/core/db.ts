@@ -643,6 +643,11 @@ export interface AnalysisRecord {
    */
   posePending?: boolean;
   /**
+   * Fețele NU au fost căutate încă: poza are doar claritatea și lumina din prima citire (core/lightAnalysis.ts),
+   * deci `faceCount: 0` înseamnă „nemăsurat”, nu „fără oameni”. `false` = analiza completă s-a făcut.
+   */
+  facesPending?: boolean;
+  /**
    * Căutarea de fețe pe bucăți (3×3) NU a rulat încă, deși poza părea să aibă
    * oameni fără nicio față găsită în cadrul întreg: la prima privire rămâne
    * doar detecția întreagă, iar bucățile rulează în fundal, după prima privire

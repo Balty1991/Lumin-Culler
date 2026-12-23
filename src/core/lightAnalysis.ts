@@ -8,6 +8,15 @@
  */
 import type { AnalysisRecord } from './db';
 
+/**
+ * Doar prima citire, fără fețe căutate? Rândurile salvate înainte de `facesPending` se recunosc după
+ * ce le lipsește: nicio față și nicio etichetă. După reluare rămâne `false` scris, deci nu se reiau la nesfârșit.
+ */
+export function facesNotMeasured(a: Pick<AnalysisRecord, 'faceCount' | 'sceneTags' | 'facesPending'> | undefined): boolean {
+  if (!a) return false;
+  return a.facesPending ?? (a.faceCount === 0 && !a.sceneTags?.length);
+}
+
 export function lightAnalysis(
   photoId: string,
   metrics: { sharpness: number; exposure: number },
@@ -26,7 +35,8 @@ export function lightAnalysis(
     sceneType: 'landscape',
     aiScore: 0,
     analyzedAt: at,
-    sceneTags: []
+    sceneTags: [],
+    facesPending: true
     // highlightClipping, shadowClipping, horizonTiltDeg, ruleOfThirds și
     // faceCount NU se inventează aici. Coada de salvare (rescueQueue) le citește
     // ca pe măsurători. O poză fără serie nu le are: nu intră la „se poate

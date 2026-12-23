@@ -295,6 +295,9 @@
 .fr-dots i.done { background: rgb(var(--accent-rgb) / 0.5); }
 .fr-skip { background: none; border: none; color: var(--text-faint); font-size: 13px; padding: 8px; }
 .fr-step { display: flex; flex-direction: column; gap: 18px; animation: fr-in 0.5s cubic-bezier(.2,.8,.2,1) both; }
+/* Pasul cu puțin text: butonul jos, la îndemână, nu la mijlocul ecranului. */
+.fr-step:not(.fr-hero) { flex: 1; }
+.fr-step:not(.fr-hero) > .v3-cta { margin-top: auto; }
 @keyframes fr-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .fr-title { margin: 0; font-family: var(--font-display); font-size: 38px; font-weight: 600; line-height: 1.06; letter-spacing: -0.02em; }
 .fr-title em { font-style: normal; background: var(--accent-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }

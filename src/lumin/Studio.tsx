@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { reelPicks, weekPicks } from './reelPicks';
+import { withoutHidden } from './hiddenPeople';
 import { createPortal } from 'react-dom';
 import { useStore } from '../state/store';
 import { useTr } from './context';
@@ -82,8 +83,13 @@ function ToolSheet({ tool, onClose }: { tool: Tool; onClose: () => void }) {
     case 'family': {
       // „Luna pentru bunici”: cele mai bune 20 de poze cu oameni din ultima lună, colaj + pozele.
       const month = Date.now() - 31 * 86_400_000;
-      const ids = photos.filter(p => !p.aside && p.status === 'selected' && (p.faceCount ?? 0) > 0 && photoTime(p) >= month)
-        .sort((a, b) => b.aiScore - a.aiScore).slice(0, 20).map(p => p.id);
+      const recent = withoutHidden(photos).filter(p => !p.aside && p.status === 'selected' && photoTime(p) >= month);
+      const people = recent.filter(p => (p.faceCount ?? 0) > 0 || (p.personNames?.length ?? 0) > 0);
+      // Cât fețele încă se caută, „nicio poză cu oameni” ar fi fals: intră și cele necitite, după oameni.
+      const pool = people.length >= 3 ? people : [...people, ...recent.filter(p => p.facesPending && !people.includes(p))];
+      const rank = (p: PhotoView) => Number(people.includes(p)) * 1000 + p.aiScore;
+      const seen = new Set<string>();
+      const ids = pool.sort((a, b) => rank(b) - rank(a)).filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId))).slice(0, 20).map(p => p.id);
       // Mesajul lui, nu cel de la Reel (raportat la test: „Luna pentru bunici” spunea „fac un Reel”).
       if (ids.length < 3) return <NoReel onClose={onClose} msg="lx.grandMonth.needKept" />;
       const name = new Intl.DateTimeFormat(useStore.getState().locale, { month: 'long' }).format(new Date());
@@ -259,8 +265,9 @@ export function StudioTab() {
   // înaintea obiectelor), câte una diferită pe unealtă cât ajung; fără păstrate, dala
   // rămâne cum era.
   const covers = useMemo(() => photos
-    .filter(p => p.status === 'selected' && !p.aside)
-    .sort((a, b) => Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
+    // Cu puține păstrate, toate dalele arătau aceeași poză: completează cele de văzut, după ele.
+    .filter(p => (p.status === 'selected' || p.status === 'review') && !p.aside)
+    .sort((a, b) => Number(b.status === 'selected') - Number(a.status === 'selected') || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
     .slice(0, 40), [photos]);
   // Fiecare unealtă primește alte poze (deplasare pe index), ca dalele să nu repete aceeași poză.
   const shotsFor = (id: string) => {

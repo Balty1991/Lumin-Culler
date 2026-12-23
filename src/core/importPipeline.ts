@@ -1388,7 +1388,7 @@ export async function importFiles(
         ? sizeOnly(ready.w, ready.h)
         : await decode(image.file, image.mediaUri);
       const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri, firstLookRun ? { skipPose: true, skipTiles: true } : undefined);
-      const analysis = { ...row.item.analysis, ...fresh, photoId: row.item.photo.id };
+      const analysis: AnalysisRecord = { ...row.item.analysis, ...fresh, photoId: row.item.photo.id, facesPending: false };
       // O rulare completă chiar calculează postura și bucățile, deci marcajele de
       // amânare nu supraviețuiesc în rezultat; o rulare de primă privire le
       // notează pentru completarea din fundal.
@@ -1418,7 +1418,9 @@ export async function importFiles(
         fileName: current.fileName, width: current.width, height: current.height,
         faceCount: analysis.faceCount, paperScore: ready.paperScore, textCoverage: analysis.textCoverage, sceneTags: analysis.sceneTags
       });
-      const next = current.aiDecided === false ? current.status
+      // Poza prinsă deja într-o serie își păstrează verdictul seriei: completarea din fundal de după prima
+      // privire o re-hotăra după scor și lăsa ambele cadre păstrate (măsurat, 24 dec.).
+      const next = current.aiDecided === false || current.groupId ? current.status
         : aside ? 'review'
         : decidePhotoStatus(prediction.score, analysis, thresholds);
       if (next !== current.status || aside !== current.aside) await db.photos.update(current.id, { status: next, ...(aside ? { aside } : {}) });

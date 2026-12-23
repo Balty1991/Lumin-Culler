@@ -134,10 +134,10 @@ export function Housekeeping() {
     if (!ids.length) { onSettled?.(); return; }
     if (useStore.getState().gatePremium('cleanup')) return;
     void run(async () => {
-      let used = false;
+      let used = 0;
       try {
         const r = await trashPhotos(ids);
-        used = !r.cancelled && r.deleted > 0;
+        used = r.cancelled ? 0 : r.deleted;
       } finally { settleFreeCleanup(used); onSettled?.(); }
     });
   };

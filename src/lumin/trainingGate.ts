@@ -116,8 +116,8 @@ const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster|fish)$/
 const FOOD = /^(food|dish|meal|cuisine|pizza|cake|dessert|coffee|latte|cappuccino|espresso|tea|drink|beverage|cup|mug|breakfast|lunch|dinner|fruit|vegetable|bread|pancake|salad|soup|burger|pasta|sushi|wine|beer|cocktail|baked goods|snack|plate|tableware|cookie|ice cream|chocolate)$/i;
 const PLACE = /^(landscape|mountain|lake|sea|beach|ocean|sky|sunset|sunrise|nature|forest|tree|river|waterfall|field|park|garden|city|street|building|architecture|town|road|bridge|church|castle|tower|snow|cloud|hill|desert|valley|skyline|alley|house)$/i;
 
-export function tasteKind(p: Pick<PhotoView, 'faceCount' | 'sceneTags'>): TasteKind {
-  if ((p.faceCount ?? 0) > 0) return 'people';
+export function tasteKind(p: Pick<PhotoView, 'faceCount' | 'sceneTags'> & { personNames?: readonly string[] }): TasteKind {
+  if ((p.faceCount ?? 0) > 0 || (p.personNames?.length ?? 0) > 0) return 'people';
   const tags = p.sceneTags ?? [];
   if (tags.some(t => PET.test(t))) return 'pet';
   if (tags.some(t => FOOD.test(t))) return 'food';
@@ -149,8 +149,9 @@ export async function holdUntilLearned(ids?: string[]): Promise<number> {
   if ((await import('./twin')).readAutonomy() === 'all') return 0;
   const photos = useStore.getState().photos;
   const learned = learnedKinds(photos);
+  // Poza fără fețe căutate (facesPending) pare „obiect”: la repornire, păstrările cu oameni treceau la „de văzut” (38 → 3, măsurat).
   const only = ids ? new Set(ids) : null;
-  const hold = photos.filter(p => (!only || only.has(p.id)) && p.status === 'selected' && p.aiDecided === true && !p.aside && !learned.has(tasteKind(p))).map(p => p.id);
+  const hold = photos.filter(p => (!only || only.has(p.id)) && p.status === 'selected' && p.aiDecided === true && !p.aside && !p.facesPending && !learned.has(tasteKind(p))).map(p => p.id);
   if (!hold.length) return 0;
   return useStore.getState().softenAutoKeeps(hold);
 }

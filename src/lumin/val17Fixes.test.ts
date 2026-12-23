@@ -33,12 +33,22 @@ describe('curățenia de probă pe eșantion (Muse val 17, D1)', () => {
     localStorage.setItem('cp.sample.done', '1');
     expect(sampleOnlyLibrary()).toBe(true);
     expect(useStore.getState().gatePremium('cleanup')).toBe(false); // gratuită, armată
-    settleFreeCleanup(true);
+    settleFreeCleanup(40);
     expect(takeFreeMonthlyCleanup()).toBe(true);
   });
   it('fără eșantion, aceeași ștergere consumă luna (comportamentul de azi)', () => {
     expect(useStore.getState().gatePremium('cleanup')).toBe(false);
-    settleFreeCleanup(true);
+    settleFreeCleanup(40);
+    expect(takeFreeMonthlyCleanup()).toBe(false);
+  });
+  it('o curățenie mică (sub 20) sau anulată nu consumă luna', () => {
+    for (const n of [0, 1, 19]) {
+      expect(useStore.getState().gatePremium('cleanup')).toBe(false);
+      settleFreeCleanup(n);
+      expect(takeFreeMonthlyCleanup()).toBe(true);
+    }
+    expect(useStore.getState().gatePremium('cleanup')).toBe(false);
+    settleFreeCleanup(20);
     expect(takeFreeMonthlyCleanup()).toBe(false);
   });
   it('după citirea întreagă, consumul lunii rămâne cel de azi', () => {

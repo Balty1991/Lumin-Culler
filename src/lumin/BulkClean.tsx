@@ -113,10 +113,10 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
     if (!going.length) { if (keep.size) onClose(); return; }
     if (useStore.getState().gatePremium('cleanup')) return;
     setBusy(true);
-    let used = false;
+    let used = 0;
     try {
       const r = await trashPhotos(going.map(p => p.id));
-      used = !r.cancelled && r.deleted > 0;
+      used = r.cancelled ? 0 : r.deleted;
       onClose();
     } finally { setBusy(false); settleFreeCleanup(used); }
   };

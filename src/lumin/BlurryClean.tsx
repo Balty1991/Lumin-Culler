@@ -43,10 +43,10 @@ export function BlurryClean() {
     if (!ids.length) { onSettled?.(); return; }
     if (useStore.getState().gatePremium('cleanup')) return;
     setBusy(true);
-    let used = false;
+    let used = 0;
     try {
       const r = await trashPhotos(ids);
-      used = !r.cancelled && r.deleted > 0;
+      used = r.cancelled ? 0 : r.deleted;
     } finally { setBusy(false); settleFreeCleanup(used); onSettled?.(); }
   };
 

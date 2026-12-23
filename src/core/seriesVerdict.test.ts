@@ -72,7 +72,7 @@ describe('seriesVerdict', () => {
     expect(out.keepId).toBe('b');
     // peste marjă, scorul rămâne regula
     expect(seriesVerdict([
-      { hash: H, id: 'a', score: 85, status: 'selected' },
+      { hash: H, id: 'a', score: 95, status: 'selected' },
       { hash: H, id: 'b', score: 78, status: 'review' }
     ], T, 'b')!.keepId).toBe('a');
     // alegerea grupării nu aduce înapoi un cadru cu cusur peste unul curat

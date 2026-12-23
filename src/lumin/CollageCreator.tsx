@@ -198,7 +198,12 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
           <button className="lx-btn primary" disabled={busy || !imgs.length} onClick={() => void send()}>{tr('lx.collage.send')}</button>
         </div>
       </div>
-      {picking && <PhotoPicker pool={pool} chosen={ids} max={MODEL_MAX[opts.model]} onDone={next => { if (next.length) setIds(next); setPicking(false); }} />}
+      {picking && <PhotoPicker pool={pool} chosen={ids} max={MODEL_MAX[opts.model]} onDone={next => {
+        // Colajul ține cât încape în model; „Trimite și pozele (20)” păstrează restul listei, nu o taie la 7.
+        const rest = sendAllLabel ? ids.slice(MODEL_MAX[opts.model]).filter(id => !next.includes(id)) : [];
+        if (next.length) setIds([...next, ...rest]);
+        setPicking(false);
+      }} />}
     </div>,
     document.body
   );

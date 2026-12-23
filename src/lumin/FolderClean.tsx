@@ -55,11 +55,11 @@ export function FolderClean() {
     // Poarta deschisă lasă foaia deschisă sub panou (val 9, Y1-6).
     if (st.gatePremium('cleanup')) return;
     const ok = await st.askConfirm(tr('lx.folders.confirm', { count: ids.length, name }), { confirmLabel: tr('lx.folders.clean') });
-    if (!ok) { settleFreeCleanup(false); onSettled?.(); return; }
+    if (!ok) { settleFreeCleanup(0); onSettled?.(); return; }
     setBusy(folderId);
     try {
       const r = await st.trashPhotos(ids);
-      settleFreeCleanup(!r.cancelled && r.deleted > 0);
+      settleFreeCleanup(r.cancelled ? 0 : r.deleted);
     } finally { setBusy(null); onSettled?.(); }
   };
 

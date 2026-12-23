@@ -1,0 +1,75 @@
+/**
+ * core/firstLookSeries.test.ts
+ * Completarea din fundal de după prima privire nu are voie să pună la loc al doilea cadru al seriei.
+ */
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 100, height: 80, close: () => {} }) as unknown as ImageBitmap));
+const originalCreateElement = document.createElement.bind(document);
+vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+  if (tag !== 'canvas') return originalCreateElement(tag);
+  const canvas = originalCreateElement('canvas') as HTMLCanvasElement;
+  Object.defineProperty(canvas, 'getContext', {
+    value: () => ({ drawImage: () => {}, getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(Math.max(1, w * h) * 4) }) })
+  });
+  Object.defineProperty(canvas, 'toBlob', { value: (cb: (b: Blob | null) => void) => cb(new Blob(['x'], { type: 'image/jpeg' })) });
+  Object.defineProperty(canvas, 'toDataURL', { value: () => 'data:image/jpeg;base64,AA' });
+  return canvas;
+});
+
+let fullAnalysis: Record<string, unknown> = {};
+let fromUri = false;
+const defaultAnalyze = async (photoId: string): Promise<Record<string, unknown>> => ({
+  photoId, faces: [], faceCount: 0, knownFaceCount: 0, strangerCount: 0, bestSmile: 0, allEyesOpen: true,
+  sharpness: 5, exposure: 8, sceneType: 'landscape', aiScore: 0, analyzedAt: Date.now(), sceneTags: ['mountain'], ...fullAnalysis
+});
+const analyze = vi.fn(defaultAnalyze);
+vi.mock('./workerPool', async () => {
+  const actual = await vi.importActual<typeof import('./workerPool')>('./workerPool');
+  return {
+    ...actual,
+    analysisPool: {
+      waitWhileUiHeld: async () => undefined, size: 1, init: vi.fn(async () => {}), setKnownPersons: vi.fn(async () => {}),
+      analyzesFromUri: () => fromUri, analyze: async (id: string, _b?: ImageBitmap, _uri?: string, o?: { skipPose?: boolean }) => { return { ...(await analyze(id)), ...(o?.skipPose ? { posePending: true } : {}) }; }
+    }
+  };
+});
+vi.mock('./learning/ContextEngine', () => ({
+  contextEngine: {
+    init: vi.fn(async () => {}),
+    predict: vi.fn(async () => ({ score: 80, probability: 0.8, contextKey: 'k', confidence: 'cold', topFactors: [] })),
+    learnedWeight: vi.fn(async () => 0)
+  },
+  landscapeSharpness: (n: number) => Math.pow(Math.max(0, n) / 100, 0.6)
+}));
+vi.mock('./hashComparePool', () => ({ groupPhotosByHash: vi.fn(async (hs: { id: string }[]) => ({ groups: hs.length > 1 ? [{ groupId: 'g-1', memberIds: hs.map(h => h.id), bestId: hs[0].id }] : [], totalGroups: 1 })) }));
+vi.mock('./nativeFaceDetection', () => ({ isNativeFaceDetectionAvailable: () => false, detectFacesNative: vi.fn() }));
+
+import { importFiles } from './importPipeline';
+import { db } from './db';
+
+const jpeg = (name: string) => new File(['bytes'], name, { type: 'image/jpeg' });
+
+beforeEach(async () => {
+  await Promise.all([db.photos.clear(), db.analyses.clear()]);
+  analyze.mockClear();
+  analyze.mockImplementation(defaultAnalyze);
+  fullAnalysis = {};
+  fromUri = false;
+});
+
+
+describe('seria la prima privire', () => {
+  for (const firstLook of [false, true]) {
+    it(`un singur cadru păstrat (firstLook=${firstLook})`, async () => {
+      fromUri = true;
+      fullAnalysis = { faceCount: 1, sharpness: 90, exposure: 50, bestSmile: .5, faces: [{ box: [0, 0, .5, .5], faceScore: 1, smile: .5, eyesOpen: { left: 1, right: 1 }, isBlinking: false }] };
+      await importFiles([jpeg('a.jpg'), jpeg('b.jpg')], () => {}, () => {}, undefined, undefined, undefined, undefined, ['content://m/1', 'content://m/2'], undefined, { firstLook });
+      const rows = await db.photos.toArray();
+      expect(rows.every(r => r.groupId === 'g-1')).toBe(true);
+      expect(rows.filter(r => r.status === 'selected')).toHaveLength(1);
+      expect((await db.analyses.toArray()).every(a => a.facesPending === false)).toBe(true);
+    });
+  }
+});

@@ -98,6 +98,7 @@ import { keepScreenAwake } from '../core/wakeLock';
 import { repairSeriesOnce } from '../core/seriesRepair';
 import { redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
+import { facesNotMeasured } from '../core/lightAnalysis';
 import { claimPaywall, markActivation, setPaywallContext } from '../lumin/paywallMoment';
 
 /** Etichetele de scenă care spun „animal” (ca la decidePhotoStatus, PET_TAG). */
@@ -227,6 +228,8 @@ export interface PhotoView {
   leadingLinesDetected?: boolean;
   symmetryDetected?: boolean;
   negativeSpaceScore?: number;
+  /** Fețele încă nu au fost căutate (doar lumina și claritatea) — vezi core/lightAnalysis.ts. */
+  facesPending?: boolean;
   groupEyesOpenRatio?: number;
   groupSmileRatio?: number;
   /** Fractie de fete cu o expresie stanjenitoare (gura deschisa fara zambet/surpriza reala) — vezi ContextEngine PRIOR_WEIGHTS. Folosit pentru badge-ul "Zambet fortat" pe thumbnail. */
@@ -1132,7 +1135,7 @@ function bestMatchPerName(faces: AnalysisRecord['faces']): { name: string; simil
   return Array.from(best, ([name, similarity]) => ({ name, similarity }));
 }
 
-function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined, deferClip = false): PhotoView {
+export function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined, deferClip = false): PhotoView {
   // Vectorul CLIP nu mai e în rândul citit la pornire (core/vectorStore.ts): coada ține doar id-ul,
   // iar settlePeopleInFrame citește vectorii direct din tabela lor, pe felii.
   if (deferClip && analysis && analysis.faceCount === 0 && !analysis.faces?.length
@@ -1155,6 +1158,7 @@ function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined, deferC
     sceneType: analysis?.sceneType ?? 'detail',
     contextKey: analysis ? deriveContextKey(analysis, photo.genre) : 'detail',
     faceCount: analysis?.faceCount ?? 0,
+    facesPending: facesNotMeasured(analysis) || undefined,
     mainFaceArea: analysis?.faces?.length ? Math.max(...analysis.faces.map(f => (f.box?.[2] ?? 0) * (f.box?.[3] ?? 0))) : undefined,
     avgEyeContact: analysis?.avgEyeContact,
     knownFaceCount: analysis?.knownFaceCount ?? 0,
@@ -2030,12 +2034,15 @@ export function takeFreeMonthlyCleanup(now = new Date()): boolean {
 export function sampleOnlyLibrary(): boolean {
   try { return localStorage.getItem('cp.sample.done') === '1' && localStorage.getItem('cp.sample.full') !== '1'; } catch { return false; }
 }
-export function settleFreeCleanup(used: boolean): void {
+/** Sub atâtea poze, o curățenie nu e „mare”: nu consumă luna gratuită (o poză neclară ștearsă o ardea). */
+export const BIG_CLEANUP_MIN = 20;
+/** `deleted` = câte poze au plecat chiar; 0 = anulată sau eșuată. */
+export function settleFreeCleanup(deleted: number): void {
   if (!freeCleanupArmed) return;
   freeCleanupArmed = false;
   // Curățenia de probă pe eșantion nu consumă luna gratuită (Muse val 17, D1): valoarea gratuită
   // e pentru curățenia mare, de după citirea întreagă.
-  if (!used || sampleOnlyLibrary()) return;
+  if (deleted < BIG_CLEANUP_MIN || sampleOnlyLibrary()) return;
   const now = new Date();
   try { localStorage.setItem(FREE_CLEANUP_KEY, `${now.getFullYear()}-${now.getMonth() + 1}`); } catch { /* fără stocare */ }
 }
@@ -4934,6 +4941,7 @@ export const useStore = create<AppState>((set, get) => ({
       ...(mode === 'seller' ? { rankBy: 'sharpness' as const } : {})
     });
     // Seriile: un singur cadru păstrat de AI, cel mai bun (dacă omul n-a ales deja unul).
+    const viewOf = new Map(get().photos.map(p => [p.id, p]));
     const groups = new Map<string, typeof input>();
     for (const p of input) {
       if (!p.groupId || p.aside) continue;
@@ -4943,6 +4951,8 @@ export const useStore = create<AppState>((set, get) => ({
     for (const g of groups.values()) {
       if (g.length < 2 || g.some(p => p.locked && p.status === 'selected')) continue;
       const kept = g.filter(p => !p.locked && p.status === 'selected' && !changes.has(p.id)).sort(seriesRank);
+      // Aceeași alegere ca la import și în ecranul seriei (groupSelection), nu o a doua regulă.
+      if (kept.length > 1) { const best = pickBestInGroup(kept.map(p => viewOf.get(p.id)).filter((v): v is PhotoView => !!v)); kept.sort((a, b) => Number(b.id === best) - Number(a.id === best)); }
       // Scos doar cadrul care chiar e o dublură a celui păstrat, cu aceiași oameni; altfel
       // rămâne de decis (aceeași plasă ca la import, core/trustGuard.ts). Înainte se scotea orice
       // al doilea cadru păstrat al seriei, fără să se uite cine e în el.

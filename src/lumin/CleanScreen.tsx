@@ -59,6 +59,8 @@ export function CleanScreen() {
   // de dedesubt primesc ACELAȘI tablou (înainte, fiecare filtrare din JSX făcea un tablou
   // nou la fiecare randare, iar memorările din carduri porneau de la zero de fiecare dată).
   const visible = useMemo(() => photos.filter(p => !p.aside), [photos]);
+  // Nimic de șters, dar sunt poze nehotărâte: ecranul rămânea gol (o singură poză respinsă ascundea placa).
+  const waiting = useMemo(() => visible.filter(p => p.status === 'review' || p.status === 'pending' || p.status === 'candidate'), [visible]);
   // Galeria necitită sau în citire: „Galeria e curată” ar fi o minciună — n-am căutat încă
   // (Muse val 2, S5-1). Pe web, fără galerie nativă, placa rămâne ca înainte.
   const reader = useLx(s => s.reader);
@@ -88,6 +90,14 @@ export function CleanScreen() {
             <span className="rc-num">{tr('lx.clean.notRead')}</span>
             <span className="rc-sub">{tr('lx.clean.notReadSub')}</span>
             <button type="button" className="rc-pill" onClick={() => setTab('today')}>{tr('lx.clean.seeReading')}</button>
+          </div>
+        </div>
+      ) : sum.count === 0 && waiting.length > 0 ? (
+        <div className="rc-tiles">
+          <div className="rc-tile span rc-tile-free">
+            <span className="rc-num">{tr('lx.story.waiting.title', { count: waiting.length })}</span>
+            <span className="rc-sub">{tr('lx.story.waiting.sub')}</span>
+            <button type="button" className="rc-pill" onClick={() => useLx.getState().openSort(waiting.map(p => p.id), tr('lx.story.waiting.badge'))}>{tr('lx.story.waiting.cta')}</button>
           </div>
         </div>
       ) : (sum.count > 0 || (!sum.tidy && !sum.anyRejected)) && (

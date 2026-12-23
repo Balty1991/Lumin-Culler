@@ -368,6 +368,7 @@ export function ProfileOpen({ mode, onClose }: { mode: 'profile' | 'cover'; onCl
 /** Din Studio: duelul, cu perechile de acum (sau un mesaj dacă nu sunt serii). */
 export function DuelOpen({ onClose }: { onClose: () => void }) {
   const photos = useLxPhotos();
-  const pairs = useMemo(() => duelPairs(photos, ROUNDS), [photos]);
+  // Fixate la deschidere: recalculate după fiecare alegere, schimbau pozele sub deget și săreau perechi.
+  const [pairs] = useState(() => duelPairs(photos, ROUNDS));
   return <Duel pairs={pairs} onClose={onClose} />;
 }

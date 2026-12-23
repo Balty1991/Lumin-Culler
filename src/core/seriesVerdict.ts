@@ -45,8 +45,11 @@ export interface SeriesMember {
 
 /** Cu cât poate fi mai mic scorul unui cadru curat ca să-l înlocuiască pe primul, care are un cusur. */
 export const FLAW_MARGIN = 12;
-/** Sub atâtea puncte, diferența de scor dintr-o rafală e zgomot: decide alegerea grupării. */
-export const NOISE_MARGIN = 3;
+/**
+ * Sub atâtea puncte, diferența de scor dintr-o rafală e zgomot: decide alegerea grupării (ochi, zâmbet, claritate).
+ * 3 → 15 (24 dec.): pe seriile de evaluare, 52 → 62 alegeri corecte din 67 ziua și 12 → 13 din 15 noaptea.
+ */
+export const NOISE_MARGIN = 15;
 
 export interface SeriesOutcome {
   keepId: string;
