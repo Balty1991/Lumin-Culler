@@ -230,6 +230,11 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     const people = p.faceCount > 0 || allNotes.includes('peopleFar') || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
     top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : people ? 'lx.why.peopleFallbackDrop' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
   }
+  // Nehotărâtă, cu oameni, fără niciun cusur: „Cred că n-ai păstra-o: nu văd un cusur anume” se contrazice
+  // (raportat cu video, 23 dec.). Spus cinstit: nu e sigur, hotărăște omul.
+  if (!decided && !keep && top.length === 1 && top[0].text === tr('lx.why.peopleFallbackDrop')) {
+    return { sentence: `${tr('lx.why.unsureLead')}: ${tr('lx.why.unsurePeople')}.`, chips: [], keep };
+  }
   const texts = top.map(x => x.text);
   const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];
   // Fără nimic bun de spus, „arată bine, deși e prea întunecată” se contrazice (Z4): doar cusurul, cinstit.

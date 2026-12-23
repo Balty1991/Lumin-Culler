@@ -2404,6 +2404,8 @@ export const ro = {
   "lx.why.kids": "sunt copiii, împreună în cadru",
   "lx.why.place.santa": "e cu Moș Crăciun",
   "lx.why.place.folk": "sunt în costume populare",
+  "lx.why.unsureLead": "Nu sunt sigur",
+  "lx.why.unsurePeople": "nu văd un cusur, dar nici ceva care s-o scoată în evidență — hotărăște tu",
   "lx.why.place.tree": "e lângă bradul de Crăciun",
   "lx.why.place.cake": "e momentul tortului",
   "lx.why.place.beach": "e la mare",

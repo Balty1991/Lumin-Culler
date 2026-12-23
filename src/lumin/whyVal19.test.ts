@@ -149,3 +149,10 @@ describe('raportat cu video, 22 dec. — copiii cu Moș Crăciun', () => {
     expect(explainWhy({ ...kids, sceneTags: ['concert'] }, none, tr).sentence).toContain('la un spectacol');
   });
 });
+
+describe('raportat cu video, 23 dec. — „n-ai păstra-o: nu văd un cusur anume”', () => {
+  it('nehotărâtă, cu oameni, fără cusur: „Nu sunt sigur … hotărăște tu”', () => {
+    const r = explainWhy({ ...base, status: 'review', aiScore: 40, faceCount: 5, bestSmile: 0.1, allEyesOpen: true, sharpness: 50, exposure: 50, contentNotes: [] }, none, tr);
+    expect(r.sentence).toBe('Nu sunt sigur: nu văd un cusur, dar nici ceva care s-o scoată în evidență — hotărăște tu.');
+  });
+});

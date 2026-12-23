@@ -2318,6 +2318,8 @@ export const en: Record<TranslationKey, string> = {
   "lx.why.kids": "the kids are together in the frame",
   "lx.why.place.santa": "it's with Santa Claus",
   "lx.why.place.folk": "they're in traditional costumes",
+  "lx.why.unsureLead": "I'm not sure",
+  "lx.why.unsurePeople": "I see no flaw, but nothing that makes it stand out either — your call",
   "lx.why.place.tree": "it's by the Christmas tree",
   "lx.why.place.cake": "it's the cake moment",
   "lx.why.place.beach": "it's at the seaside",
