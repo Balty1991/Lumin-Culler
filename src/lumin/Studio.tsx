@@ -278,7 +278,7 @@ export function StudioTab() {
       {week.length > 0 && (
         <section className="lx-studio-week" aria-label={tr('lx.studio.week.title', { count: week.length })}>
           <span className="lx-studio-week-shots" aria-hidden="true">
-            {week.slice(0, 3).map((id, i) => {
+            {[...week].sort((x, y) => Number((photos.find(q => q.id === y)?.faceCount ?? 0) > 0) - Number((photos.find(q => q.id === x)?.faceCount ?? 0) > 0)).slice(0, 3).map((id, i) => {
               const p = photos.find(x => x.id === id);
               return p ? <Thumb key={id} id={id} lqip={p.lqip} edits={p.edits} className={`w${i}`} /> : null;
             })}

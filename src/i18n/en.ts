@@ -3469,6 +3469,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.rephoto.shareText': "Then and now",
   'lx.pair.then': "Then",
   'lx.joy.title': "Your year in smiles",
+  "lx.joy.none": "No big smiles found in this year's photos yet. They show up here as the AI reads your photos of people.",
   'lx.joy.happyDays': "{count} days with big smiles",
   'lx.joy.bestMonth': "happiest month: {month}",
   'lx.joy.dayPhotos': "{count} photos that day",

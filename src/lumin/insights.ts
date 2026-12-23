@@ -101,7 +101,11 @@ export function photoProfile(photos: readonly InsightPhoto[], from: number, to: 
     ['night', night * 1.6],
     ['light', (base.length ? golden / base.length : 0) * 2.5]
   ];
-  const best = scores.sort((a, b) => b[1] - a[1])[0];
+  // „Bufniță de noapte” doar când și ora preferată e noaptea: altfel fișa spunea „după apus” lângă
+  // „ora preferată: 13:00” (văzut la verificarea Creațiilor, 23 dec.).
+  const favHour = argmax(hours);
+  const nightHour = favHour !== null && (favHour >= 20 || favHour < 5);
+  const best = scores.filter(([a]) => a !== 'night' || nightHour).sort((a, b) => b[1] - a[1])[0] ?? ['storyteller', 0];
   const bestPhoto = (kept.length ? kept : inRange).reduce<InsightPhoto | null>((m, p) => (!m || p.aiScore > m.aiScore ? p : m), null);
   return {
     from, to,
@@ -109,7 +113,7 @@ export function photoProfile(photos: readonly InsightPhoto[], from: number, to: 
     kept: kept.length,
     keepRate: inRange.length ? Math.round(kept.length / inRange.length * 100) : 0,
     people: [...people.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, count]) => ({ name, count })),
-    hour: argmax(hours),
+    hour: favHour,
     weekday: argmax(days),
     bestId: bestPhoto?.id ?? null,
     archetype: best[1] >= 0.25 ? best[0] : 'storyteller',

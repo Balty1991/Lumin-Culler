@@ -70,7 +70,8 @@ export function EmotionYear({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <p className="lx-joy-sum">
-          {tr('lx.joy.happyDays', { count: happyDays })}
+          {/* Fără niciun zâmbet mare încă: spus ce lipsește, nu „0 zile” sec (verificarea Creațiilor, 23 dec.). */}
+          {happyDays > 0 ? tr('lx.joy.happyDays', { count: happyDays }) : tr('lx.joy.none')}
           {bestMonth >= 0 && <> · {tr('lx.joy.bestMonth', { month: new Date(year, bestMonth, 1).toLocaleDateString(tag, { month: 'long' }) })}</>}
         </p>
         <JoyMonths year={year} days={days} month={month} tag={tag} onMonth={m => { setMonth(m); setPicked(null); }} />

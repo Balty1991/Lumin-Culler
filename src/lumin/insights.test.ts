@@ -87,3 +87,17 @@ describe('lipsesc din poze: fără capturi de ecran', () => {
     expect(missingInsights(shots as never, now)).toEqual([]);
   });
 });
+
+describe('profilul foto nu se contrazice', () => {
+  it('„Bufniță de noapte” doar dacă ora preferată e noaptea', async () => {
+    const { photoProfile } = await import('./insights');
+    const at = (h: number, d: number) => new Date(2026, 11, d, h).getTime();
+    const ph = [
+      ...[1, 2, 3, 4, 5, 6].map(d => ({ id: `n${d}`, capturedAt: at(22, d), status: 'selected', aiScore: 60 })),
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => ({ id: `m${d}`, capturedAt: at(13, d), status: 'selected', aiScore: 60 }))
+    ];
+    const p = photoProfile(ph as never, at(0, 1), at(0, 31));
+    expect(p.hour).toBe(13);
+    expect(p.archetype).not.toBe('night');
+  });
+});

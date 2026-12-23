@@ -3555,6 +3555,7 @@ export const ro = {
   'lx.rephoto.shareText': "Atunci și acum",
   'lx.pair.then': "Atunci",
   'lx.joy.title': "Anul în zâmbete",
+  "lx.joy.none": "Încă n-am găsit zâmbete mari în pozele din anul ăsta. Apar aici pe măsură ce AI-ul citește pozele cu oameni.",
   'lx.joy.happyDays': "{countDe} zile cu zâmbete mari",
   'lx.joy.bestMonth': "cea mai zâmbitoare lună: {month}",
   'lx.joy.dayPhotos': "{countDe} poze în ziua asta",
