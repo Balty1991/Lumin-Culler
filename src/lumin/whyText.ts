@@ -44,6 +44,22 @@ export interface WhyKnowledge {
   betterTwin?: { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean } | null;
   /** E cel mai reușit cadru dintr-o serie de cel puțin două. */
   bestOfSeries?: boolean;
+  /** Ce vede în poză, în cuvinte (Florence-2, în limba omului): spus întâi, ca de un om. */
+  scene?: string;
+}
+
+/**
+ * Descrierea scenei, curățată pentru o frază: fără „Imaginea arată…”, cu literă mică, scurtă.
+ * Absentă sau prea scurtă = nimic (nu se inventează).
+ */
+export function sceneLine(text: string | undefined): string {
+  let s = (text ?? '').trim().replace(/\s+/g, ' ');
+  s = s.replace(/^(the image shows|this image shows|in this image,?( we can see)?|this is (an image|a picture|a photo) of|an image of|a picture of|a photo of|imaginea (arată|prezintă|înfățișează)|în (această|aceasta) imagine,?( se (vede|văd|poate vedea))?|aceasta este o (imagine|fotografie) (a|cu)|o (imagine|fotografie) (a|cu))\s*/i, '');
+  s = s.replace(/[.\s]+$/, '');
+  if (s.length < 8) return '';
+  const first = s.split(/(?<=[.!?])\s/)[0];
+  const cut = first.length > 110 ? `${first.slice(0, 107).replace(/\s+\S*$/, '')}…` : first;
+  return cut.charAt(0).toLowerCase() + cut.slice(1);
 }
 
 export interface WhyChip { label: string; tone: 'good' | 'bad' | 'info' }
@@ -233,14 +249,19 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Nehotărâtă, cu oameni, fără niciun cusur: „Cred că n-ai păstra-o: nu văd un cusur anume” se contrazice
   // (raportat cu video, 23 dec.). Spus cinstit: nu e sigur, hotărăște omul.
   if (!decided && !keep && top.length === 1 && top[0].text === tr('lx.why.peopleFallbackDrop')) {
-    return { sentence: `${tr('lx.why.unsureLead')}: ${tr('lx.why.unsurePeople')}.`, chips: [], keep };
+    const scene = sceneLine(k.scene);
+    const unsure = `${tr('lx.why.unsureLead')}: ${tr('lx.why.unsurePeople')}.`;
+    return { sentence: scene ? `${tr('lx.why.iSee', { scene })} ${unsure}` : unsure, chips: [], keep };
   }
   const texts = top.map(x => x.text);
   const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];
   // Fără nimic bun de spus, „arată bine, deși e prea întunecată” se contrazice (Z4): doar cusurul, cinstit.
-  const sentence = flaw
+  const core = flaw
     ? (texts.length ? `${lead}: ${list}, ${tr('lx.why.though')} ${flaw.text}.` : `${lead}, ${tr('lx.why.though')} ${flaw.text}.`)
     : `${lead}: ${list}.`;
+  // Întâi ce vede, ca un om care se uită la poză cu tine; apoi de ce.
+  const scene = sceneLine(k.scene);
+  const sentence = scene ? `${tr('lx.why.iSee', { scene })} ${core}` : core;
   const chips = top.map(x => x.chip).filter(c => c.label);
   if (flaw?.label && chips.length < 3) chips.push({ label: flaw.label, tone: 'bad' });
   return { sentence, chips: chips.slice(0, 3), keep };

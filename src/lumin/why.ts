@@ -2,6 +2,7 @@ import { usePacedPhotos } from './useLxPhotos';
 import { useEffect, useMemo, useState } from 'react';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { favoritePeople } from '../core/personTaste';
+import { useStore } from '../state/store';
 import { explainWhy, type WhyResult, type WhySignals } from './whyText';
 
 /**
@@ -106,7 +107,12 @@ export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boo
   // „Genul de poză pe care o păstrezi” doar pe subiecte care spun ceva
   // (nu „persoană”, „zâmbet”, prezente pe orice poză).
   const keptSubject = (p.sceneTags ?? []).some(t => !GENERIC.has(t.toLowerCase()) && ctx.subjects.includes(t.toLowerCase()));
+  // Descrierea scenei, doar în limba omului: traducerea locală sau, pentru engleză, originalul.
+  const lang = useStore.getState().locale.slice(0, 2);
+  const d = p as { aiDescription?: string; aiDescriptionTr?: string; aiDescriptionLang?: string };
+  const scene = d.aiDescriptionTr && d.aiDescriptionLang === lang ? d.aiDescriptionTr : lang === 'en' ? d.aiDescription : undefined;
   return explainWhy(p, {
+    scene,
     loved: ctx.loved,
     keptSubject,
     betterTwin,

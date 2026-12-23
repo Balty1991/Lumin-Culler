@@ -156,3 +156,19 @@ describe('raportat cu video, 23 dec. — „n-ai păstra-o: nu văd un cusur anu
     expect(r.sentence).toBe('Nu sunt sigur: nu văd un cusur, dar nici ceva care s-o scoată în evidență — hotărăște tu.');
   });
 });
+
+describe('întâi ce vede, ca un om', () => {
+  it('descrierea scenei deschide explicația', () => {
+    const r = explainWhy({ ...base, bestSmile: 0.8 }, { ...none, scene: 'Imaginea arată doi copii în costume populare lângă Moș Crăciun.' }, tr);
+    expect(r.sentence).toMatch(/^Văd doi copii în costume populare lângă Moș Crăciun\. Am păstrat-o: /);
+  });
+  it('fără descriere, explicația rămâne ca înainte', () => {
+    expect(explainWhy({ ...base, bestSmile: 0.8 }, none, tr).sentence).toMatch(/^Am păstrat-o: /);
+  });
+  it('descrierea lungă se scurtează, nu se inventează din nimic', async () => {
+    const { sceneLine } = await import('./whyText');
+    expect(sceneLine('ok')).toBe('');
+    expect(sceneLine('The image shows a girl hugging a cat on a sofa.')).toBe('a girl hugging a cat on a sofa');
+    expect(sceneLine('x'.repeat(200)).length).toBeLessThanOrEqual(110);
+  });
+});
