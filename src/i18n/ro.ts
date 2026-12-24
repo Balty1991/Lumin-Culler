@@ -55,7 +55,7 @@ export const ro = {
   'v40.album.kid.then': "Acum un an",
   'v40.album.kid.then.no': "Fără poza de acum un an",
   'v40.album.kid.q': "Ce a spus nou {name} în {month}?",
-  'v40.album.kid.q.hint': "Un rând, cu vorbele lor",
+  'v40.album.kid.q.hint': "Un rând, cu vorbele copilului",
   'v40.album.kid.q.put': "Pune în album",
   'v40.album.kid.q.later': "Altă dată",
   // 3.9 · Drumul unui om obișnuit

@@ -114,5 +114,5 @@ export function albumSheets(rec: Pick<AlbumRecord, 'id' | 'from' | 'title' | 'co
 
 /** Nume de fișier omenesc. Foaia de trimitere din Android citește felul fișierului din nume, deci fără semne care o încurcă. */
 export function humanFile(name: string, ext: string): string {
-  return `${name.replace(/[^\p{L}\p{N} .()–-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Cherrypic'}.${ext}`;
+  return `${name.replace(/[^\p{L}\p{N} .,()–-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Cherrypic'}.${ext}`;
 }

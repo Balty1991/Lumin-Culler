@@ -337,18 +337,19 @@ export function drawAlbumPage(ctx: CanvasRenderingContext2D, imgs: readonly Img[
     const list = arrange(sizes.slice(0, main), [M + inset, top + inset, TW - 2 * inset, floor - top - text - keep - 2 * inset], 24, number);
     const [bx, by, , bh] = around(list);
     // Pozele cu rândul lor stau împreună, puțin deasupra mijlocului.
-    const dy = Math.max(top, top + (floor - top - keep - bh - text) * 0.45) - by;
+    const dy = Math.max(top, top + (floor - top - keep - bh - text) * (old < 0 ? 0.45 : 0.1)) - by;
     for (const p of list) placed.push({ index: p.index, rect: photo(ctx, imgs[p.index], [p.rect[0], p.rect[1] + dy, p.rect[2], p.rect[3]]) });
     write(bx, by + dy + bh, W - M - bx);
     if (spec.then && old >= 0) {
-      const w0 = Math.min(430, 420 * Math.max(0.75, Math.min(1.2, sizes[old].w / sizes[old].h))), y = floor - 420;
-      const rect = photo(ctx, imgs[old], [W - M - w0, y, w0, 420]);
+      // Cât loc a rămas sub ziua de acum, atât de mare e cea de acum un an.
+      const h0 = Math.max(420, Math.min(640, floor - (by + dy + bh + text) - 70)), w0 = Math.min(560, h0 * Math.max(0.75, Math.min(1.2, sizes[old].w / sizes[old].h))), y = floor - h0;
+      const rect = photo(ctx, imgs[old], [W - M - w0, y, w0, h0]);
       placed.push({ index: old, rect });
       ctx.textAlign = 'right';
       ctx.fillStyle = INK; ctx.font = `italic 420 50px ${DISPLAY}`;
-      ctx.fillText(spec.then.title, rect[0] - 40, y + 330, rect[0] - 40 - M);
+      ctx.fillText(spec.then.title, rect[0] - 40, floor - 90, rect[0] - 40 - M);
       ctx.fillStyle = SOFT; ctx.font = `420 34px ${DISPLAY}`;
-      ctx.fillText(spec.then.sub, rect[0] - 40, y + 384, rect[0] - 40 - M);
+      ctx.fillText(spec.then.sub, rect[0] - 40, floor - 36, rect[0] - 40 - M);
       ctx.textAlign = 'left';
     }
   }
