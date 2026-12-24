@@ -24,6 +24,7 @@ import { SearchNothing, Understood } from './SearchBits';
 import { learnFromShare } from './signals';
 import { addVisual, placeOf, wantsVisual, warmSearch } from './smartSearch';
 import { StoryButton } from './Story';
+import { fold } from './textSearch';
 import { Thumb } from './Thumb';
 import { useLxPhotos } from './useLxPhotos';
 
@@ -153,6 +154,9 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       <button className="lx-btn primary v40-main" onClick={run}>{button}</button>
     </>
   );
+  /** Cererea ajunge aici cu litere mici, fără diacritice; numele oamenilor se scriu cum le-a scris omul. */
+  const known = useMemo(() => new Map(photos.flatMap(p => p.personNames ?? []).map(n => [fold(n), n])), [photos]);
+  const named = (q: string) => q.split(' ').map(w => known.get(w) ?? w).join(' ');
   const say = (text: string) => <p className="v40-say">{text}</p>;
   const byId = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
 
@@ -202,8 +206,8 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       case 'studio': return go(tr('lx.ask.studio'), tr('lx.ask.openStudio'), () => { onClose(); lx().setTab('brain'); });
       case 'year': return go(tr('lx.ask.year'), tr('lx.year.cta'), () => { void import('./yearShare').then(m => m.shareYear(photos, r.year)).then(ok => { if (!ok) useStore.getState().setNotice(tr('lx.ask.yearNone')); }); });
       case 'reel': return r.ids.length >= 2
-        ? go(tr(r.query ? 'lx.ask.reel' : 'lx.ask.reelWeek', { count: r.ids.length, query: r.query }), tr('lx.ask.reelGo'), () => setReel(r.ids), r.ids.map(id => byId.get(id)).filter((p): p is PhotoView => !!p))
-        : say(r.query ? tr('lx.ask.reelNone', { query: r.query }) : tr('lx.reel.needKept'));
+        ? go(tr(r.query ? 'lx.ask.reel' : 'lx.ask.reelWeek', { count: r.ids.length, query: named(r.query) }), tr('lx.ask.reelGo'), () => setReel(r.ids), r.ids.map(id => byId.get(id)).filter((p): p is PhotoView => !!p))
+        : say(r.query ? tr('lx.ask.reelNone', { query: named(r.query) }) : tr('lx.reel.needKept'));
       case 'cleanFolders': return go(tr('lx.ask.cleanFolders'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
       case 'recover': return go(tr('v40.test.ask.recover'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
       case 'cleanBlurry': return r.photos.length ? go(tr(plural(r.photos.length, 'v40.test.ask.blurry.one', 'v40.test.ask.blurry'), { count: r.photos.length }), tr('lx.story.series.cta'), () => sort(r.photos.map(p => p.id), tr('v39.fix.row.blurry')), r.photos) : say(tr('v40.test.ask.blurryNone'));
