@@ -146,3 +146,21 @@
 }
 /* Alegătorul de poze vine din colaj, unde ecranul e mereu întunecat; aici urmează tema. */
 .rc.v38-card .lx-cc-picker { background: var(--rc-bg); color: var(--rc-ink); }
+
+/* Duelul: aceeași liniște ca restul. Întrebarea stătea peste poză, de necitit, iar neonul era din altă aplicație. */
+.lx-duel.rc { background: var(--rc-bg); }
+.rc .lx-duel-arena { grid-template-rows: auto 1fr 1fr; }
+.rc .lx-duel-ask { position: static; order: -1; grid-column: 1 / -1; transform: none; font: 600 20px/1.3 var(--rc-font-display); letter-spacing: 0; text-transform: none; color: var(--rc-ink); text-wrap: balance; }
+.rc .lx-duel-arena .lx-duel-photo { border: 0; box-shadow: none; }
+.rc .lx-duel-arena .lx-duel-photo.win { box-shadow: 0 0 0 3px var(--rc-accent); }
+.rc .lx-duel-corner { display: none; }
+.rc .lx-duel-versus { top: calc(50% + 20px); background: var(--rc-pill-bg); border: 0; box-shadow: none; }
+.rc .lx-duel-versus b { color: var(--rc-pill-ink); text-shadow: none; font-weight: 700; }
+.rc .lx-duel-dots i { background: var(--rc-hair); }
+.rc .lx-duel-dots i.done { background: var(--rc-accent); }
+.rc .lx-duel-dots i.now { background: var(--rc-ink); box-shadow: none; }
+.rc .lx-duel-meter { font-family: inherit; }
+.rc .lx-duel-meter span { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--rc-dim); }
+.rc .lx-duel-meter b { color: var(--rc-ink); text-shadow: none; }
+/* Panoul colajului era albăstrui. */
+.lx-cc.rc .lx-cc-panel, .lx-cc.rc .lx-cc-actions { background: #171310; }

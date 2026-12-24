@@ -1,3 +1,4 @@
+import { useFirstAlbumFree } from '../lumin/firstAlbum';
 import '../lumin/v38-pro.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLxPhotos } from '../lumin/useLxPhotos';
@@ -53,6 +54,7 @@ export function PremiumPanel() {
   const premium = useStore(s => s.premium);
   const premiumReason = useStore(s => s.premiumReason);
   const photos = useLxPhotos();
+  const firstFree = useFirstAlbumFree();
   // Redesign C: sus, o poză păstrată de omul ăsta (cu oameni, dacă are) — Pro vinde
   // liniștea pentru pozele LUI, nu o listă de funcții. Fără păstrate, nu apare nimic.
   const heroPhoto = useMemo(() => {
@@ -292,10 +294,10 @@ export function PremiumPanel() {
     : premiumReason === 'cleanup' && !junk.length ? tr('v39.pro.clean.none')
     : personal === 'waiting' ? tr('v39.pro.hero.pilotLine', { count: waitingCount })
     // Mereu un rând cu cifrele lui, și în ziua 1 (B-4): fără el, panoul putea fi complet generic.
-    : month ? tr('v39.pro.hero.albumLine', { count: month.photos.length, month: new Intl.DateTimeFormat(intlTag(locale), { month: 'long' }).format(month.at) })
+    : month ? tr(firstFree ? 'v39.pro.hero.albumLine' : 'v39.om.pro.albumLine', { count: month.photos.length, month: new Intl.DateTimeFormat(intlTag(locale), { month: 'long' }).format(month.at) })
     : photos.length > 0 && unread > 0
-      ? tr('v39.pro.hero.partRead', { read: photos.length.toLocaleString(intlTag(locale)), total: (photos.length + unread).toLocaleString(intlTag(locale)) })
-    : tr('v39.pro.hero.albumFree');
+      ? tr(firstFree ? 'v39.pro.hero.partRead' : 'v39.om.pro.partRead', { read: photos.length.toLocaleString(intlTag(locale)), total: (photos.length + unread).toLocaleString(intlTag(locale)) })
+    : tr(firstFree ? 'v39.pro.hero.albumFree' : 'v39.om.pro.album');
 
   return (
     <div className="detail premium-layer" onClick={e => { if (e.target === e.currentTarget) dismiss(); }}>

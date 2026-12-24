@@ -272,7 +272,8 @@ function Duel({ pairs, onClose }: { pairs: [PhotoView, PhotoView][]; onClose: ()
       {!done && (
         <div className="lx-duel-hud">
           <div className="lx-duel-dots">{pairs.map((_, i) => <i key={i} className={i < round ? 'done' : i === round ? 'now' : undefined} />)}</div>
-          <div className="lx-duel-meter"><span>{tr('lx.duel.score')}</span><b>{round ? Math.round((agree / round) * 100) : 0}%</b></div>
+          {/* „0%” înainte de prima alegere arăta ca un eșec. */}
+          {round > 0 && <div className="lx-duel-meter"><span>{tr('lx.duel.score')}</span><b>{Math.round((agree / round) * 100)}%</b></div>}
         </div>
       )}
       {!pairs.length ? (

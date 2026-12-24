@@ -213,12 +213,12 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
               subtitle={tr('lx.story.daySub', { count: Math.min(12, c.list.length) })} />
             {c.kind === 'year' && calMissing.length === 0 && (
               <button className="lx-btn ghost small" disabled={busy !== null} onClick={() => void calendar()}>
-                {busy === 'calendar' ? `… ${bookProgress}` : `🗓 ${tr('lx.calendar.button', { year: year + 1 })}`}
+                {busy === 'calendar' ? `… ${bookProgress}` : tr('lx.calendar.button', { year: year + 1 })}
               </button>
             )}
             {c.kind === 'year' && bookMissing.length === 0 && (
               <button className="lx-btn ghost small" disabled={busy !== null} onClick={() => void book()}>
-                {busy === 'book' ? `… ${bookProgress}` : `📖 ${tr('lx.book.button')}`}
+                {busy === 'book' ? `… ${bookProgress}` : tr('lx.book.button')}
               </button>
             )}
             {c.kind === 'year' && (
@@ -241,12 +241,12 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
             <div className="lx-recap-anyway">
               {bookMissing.length > 0 && (
                 <button className="lx-link" disabled={busy !== null} onClick={() => void book()}>
-                  {busy === 'book' ? `… ${bookProgress}` : `📖 ${tr('lx.book.anyway', { months: monthNames(bookMissing) })}`}
+                  {busy === 'book' ? `… ${bookProgress}` : tr('lx.book.anyway', { months: monthNames(bookMissing) })}
                 </button>
               )}
               {calMissing.length > 0 && (
                 <button className="lx-link" disabled={busy !== null} onClick={() => void calendar()}>
-                  {busy === 'calendar' ? `… ${bookProgress}` : `🗓 ${tr('lx.calendar.anyway', { year: year + 1, months: monthNames(calMissing) })}`}
+                  {busy === 'calendar' ? `… ${bookProgress}` : tr('lx.calendar.anyway', { year: year + 1, months: monthNames(calMissing) })}
                 </button>
               )}
             </div>

@@ -490,7 +490,11 @@ export function LuminApp() {
     const run = () => {
       // A amânat sau a ales singur pozele la început: nu citim de capul nostru (nici pozele
       // zilei) până nu pornește el citirea o dată.
-      if (!readerStarted() || (readerStopped() && useStore.getState().photos.length === 0)) return;
+      if (!readerStarted() || (readerStopped() && useStore.getState().photos.length === 0)) {
+        // Pozele alese de mână au și ele dubluri: fără asta, Pilotul plătit nu se uita niciodată la ele.
+        if (useStore.getState().photos.length > 0) void decideRestIfAllowed().catch(() => 0);
+        return;
+      }
       void (async () => {
         const { enginesReadyForGallery } = await import('./engines');
         // După instalare: întâi motoarele, apoi analiza. „Mai târziu” nu blochează.

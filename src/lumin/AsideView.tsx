@@ -104,7 +104,7 @@ export function AsideView({ aside }: { aside: PhotoView[] }) {
         <button className={folder === ALL ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setFolder(ALL)}>{tr('lx.aside.all')} <b>{aside.length}</b></button>
         {auto.map(f => (
           <button key={f.id} className={folder === f.id ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setFolder(f.id)}>
-            ✨ {tr(`lx.autoFolder.${f.key}`, { year: f.year ?? '' })} <b>{f.ids.length}</b>
+            {tr(`lx.autoFolder.${f.key}`, { year: f.year ?? '' })} <b>{f.ids.length}</b>
           </button>
         ))}
         {folders.map(f => (

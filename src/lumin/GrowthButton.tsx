@@ -24,7 +24,7 @@ export function GrowthButton({ name, list }: { name: string; list: PhotoView[] }
   if (!burstFilmAvailable()) return null;
   return (
     <>
-      <button className="lx-btn primary small" onClick={() => setOpen(true)}>✨ {tr('lx.growth.button', { name })}</button>
+      <button className="lx-btn primary small" onClick={() => setOpen(true)}>{tr('lx.growth.button', { name })}</button>
       {open && <GrowthSheet name={name} list={list} onClose={() => setOpen(false)} />}
     </>
   );

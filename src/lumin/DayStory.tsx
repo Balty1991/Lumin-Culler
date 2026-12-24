@@ -53,8 +53,8 @@ export function DayStory({ photos }: { photos: readonly PhotoView[] }) {
       <div>
         <span className="lx-eyebrow">{tr('lx.story.day.eyebrow')}</span>
         {ai.sentences ? <p className="lx-daystory-ai">{ai.sentences.join(' ')}</p> : <p>{lines.join(' ')}</p>}
-        {ai.loading && <span className="lx-hint">☁ {tr('lx.story.ai.working')}</span>}
-        {ai.ask && <button className="lx-link" onClick={ai.ask}>✨ {tr('lx.story.ai.ask')}</button>}
+        {ai.loading && <span className="lx-hint">{tr('lx.story.ai.working')}</span>}
+        {ai.ask && <button className="lx-link" onClick={ai.ask}>{tr('lx.story.ai.ask')}</button>}
       </div>
     </section>
   );

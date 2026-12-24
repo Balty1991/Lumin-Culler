@@ -302,7 +302,7 @@ function MonthsView({ days }: { days: Day<PhotoView>[] }) {
             <div className="lx-section-head"><h2>{tr('lx.months.best')}</h2>
               <span className="lx-links">
                 {canMakePhoneAlbums() && kept.length >= 4 && (
-                  <button className="lx-link" onClick={() => void copyToPhoneAlbum(tr('lx.print.album', { month: monthLabel(openRow.start, locale) }), bestSpread(kept, 20))}>🖨 {tr('lx.print.button', { count: Math.min(20, kept.length) })}</button>
+                  <button className="lx-link" onClick={() => void copyToPhoneAlbum(tr('lx.print.album', { month: monthLabel(openRow.start, locale) }), bestSpread(kept, 20))}>{tr('lx.print.button', { count: Math.min(20, kept.length) })}</button>
                 )}
                 <CollageButton photos={kept} title={monthLabel(openRow.start, locale)} subtitle={tr('lx.story.daySub', { count: kept.length })} />
               </span>
@@ -467,7 +467,7 @@ function BirthdayRow({ name }: { name: string }) {
   };
   return (
     <button className="lx-row button" onClick={() => void edit()}>
-      <span><b>🎂 {b ? tr('lx.birthday.is', { name, date: formatBirthday(b, locale) }) : tr('lx.birthday.add', { name })}</b>
+      <span><b>{b ? tr('lx.birthday.is', { name, date: formatBirthday(b, locale) }) : tr('lx.birthday.add', { name })}</b>
         <small>{tr('lx.birthday.sub')}</small></span>
       <span className="lx-chev" aria-hidden="true">›</span>
     </button>
@@ -495,7 +495,7 @@ function FindPersonButton({ name, count }: { name: string; count: number }) {
   };
   return (
     <button className="lx-btn ghost wide" disabled={busy !== null} onClick={() => void run()}>
-      {busy ? `${tr('lx.people.searching', { name })} ${busy}` : `🔍 ${tr('lx.people.findAll', { name })}`}
+      {busy ? `${tr('lx.people.searching', { name })} ${busy}` : tr('lx.people.findAll', { name })}
     </button>
   );
 }

@@ -159,7 +159,7 @@ export function TodayScreen() {
       case 'reading': {
         const p = busy && progress ? { done: progress.done, total: progress.total } : reader;
         return {
-          title: tr(busy && progress?.phase === 'citire' ? 'v38.azi.read.open' : 'v38.azi.read.title'),
+          title: tr(busy && progress?.phase === 'citire' ? 'v38.azi.read.open' : busy && progress?.phase === 'grupare' ? 'v39.om.read.compare' : 'v38.azi.read.title'),
           accent: p && p.total > 0 ? tr('lx.today.progress', { done: p.done, total: p.total }) : undefined,
           sub: tr(sampling ? 'lx.sample.readingSub' : 'v38.azi.read.sub')
         };
@@ -430,8 +430,8 @@ function WorkStatus({ mode, wait }: { mode: HeroMode; wait: ReturnType<typeof us
       </div>
       {!inHero && <div className="lx-progress small"><i style={{ width: `${reader.total ? Math.round((reader.done / reader.total) * 100) : 0}%` }} /></div>}
       {!inHero && <span>{tr(sampling ? 'lx.sample.readingSub' : yielding && !reader.paused ? 'lx.reader.pausedUser' : 'lx.reader.sub')}</span>}
-      {!sampling && !reader.paused && <button className="lx-btn ghost small" onClick={() => useLx.getState().setWorkMode(true)}>⚡ {tr('lx.work.open')}</button>}
-      {!reader.paused && reader.total - reader.done > 200 && <span className="lx-reader-fast">{reader.fast ? `⚡ ${tr('lx.reader.fast')}` : tr('lx.reader.fastTip')}</span>}
+      {!sampling && !reader.paused && <button className="lx-btn ghost small" onClick={() => useLx.getState().setWorkMode(true)}>{tr('lx.work.open')}</button>}
+      {!reader.paused && reader.total - reader.done > 200 && <span className="lx-reader-fast">{reader.fast ? tr('lx.reader.fast') : tr('lx.reader.fastTip')}</span>}
       <BatteryHint />
     </section>
   );
@@ -657,7 +657,7 @@ function BatteryHint() {
   // Un buton adevărat, ca la notificări (cerut), nu un rând de text de urmat.
   return (
     <div className="lx-battery-ask">
-      <button className="lx-btn ghost small wide" onClick={() => void openBatterySettings()}>⚡ {tr('lx.reader.batteryBtn')}</button>
+      <button className="lx-btn ghost small wide" onClick={() => void openBatterySettings()}>{tr('lx.reader.batteryBtn')}</button>
       <small>{tr('lx.reader.batteryHow')}</small>
     </div>
   );

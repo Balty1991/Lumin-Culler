@@ -9,6 +9,7 @@ import { useStore, type PhotoView } from '../state/store';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { decideRestIfAllowed, notePilotCheck, pilotCheckIds, pilotLibraryPlan, pilotRules, planWords } from './autoSort';
 import { useTr } from './context';
+import { reasonOnly } from './whyText';
 import { Icon } from './icons';
 import { usePilotUi } from './pilotUi';
 import { Thumb } from './Thumb';
@@ -72,7 +73,7 @@ export function PilotCheck() {
   const top = (
     <div className="v39p-top">
       <button className="v38p-round plain" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
-      <b>{p ? tr('v39.pro.check.count', { index: at + 1, total: frozen.length }) : tr('v39.pro.check.title')}</b>
+      <b>{p ? tr('v39.pro.check.count', { index: at + 1, total: frozen.length }) : tr('v39.om.check.title')}</b>
       {undo}
     </div>
   );
@@ -80,9 +81,9 @@ export function PilotCheck() {
   if (p) {
     // Motivul se arată doar când spune același lucru ca părerea; altfel rămâne părerea, fără o explicație pe dos.
     const w = personalWhyFull(p, why, tr);
-    const reason = w.keep === aiKeep ? w.sentence : null;
+    const reason = w.keep === aiKeep ? reasonOnly(w.sentence, tr) : null;
     return createPortal(
-      <div className="lx rc v39p-layer" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v39.pro.check.title')}>
+      <div className="lx rc v39p-layer" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v39.om.check.title')}>
         {top}
         <div className="v39p-seg" aria-hidden="true">{frozen.map((x, i) => <i key={x.id} className={i <= at ? 'on' : ''} />)}</div>
         <div className="v39p-photo"><Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} full /></div>
@@ -121,7 +122,7 @@ export function PilotCheck() {
     </li>
   );
   return createPortal(
-    <div className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v39.pro.check.title')}>
+    <div className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v39.om.check.title')}>
       {top}
       <div className="v39p-end">
         <h2>{rules.ready ? tr('v39.pro.res.ready') : rules.missing > 0

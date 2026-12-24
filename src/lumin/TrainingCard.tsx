@@ -4,7 +4,7 @@ import { useLx } from './lxStore';
 import { useTr } from './context';
 import { useLxPhotos } from './useLxPhotos';
 import { readPairs } from '../core/learning/pairs';
-import { MIN_LESSONS, countLessons, redecideIfJustTrained, typicalTrainingSample } from './trainingGate';
+import { MIN_LESSONS, countLessons, redecideIfJustTrained, trainable, typicalTrainingSample } from './trainingGate';
 
 /**
  * lumin/TrainingCard.tsx
@@ -42,7 +42,7 @@ export function useTraining(enabled = true): Training | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sorting, enabled]);
 
-  if (!enabled || lessons === null || lessons >= MIN_LESSONS || photos.length < 50) return null;
+  if (!enabled || lessons === null || lessons >= MIN_LESSONS || photos.length < 50 || !trainable(photos, 1).length) return null;
   const left = MIN_LESSONS - lessons;
   return {
     lessons, pairs, left, total: photos.length,

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { db } from '../core/db';
 import { onLastTrash } from '../state/lastTrash';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { useLxPhotos } from './useLxPhotos';
 import { trustReport, trustReportHasData, type TrustCorrection } from './trustReport';
 
@@ -38,10 +39,10 @@ export function TrustReport() {
     <details className="lx-clean-how lx-trust rc-disclose">
       <summary><b>{tr('lx.trust.title')}</b></summary>
       <ul>
-        {r.shielded > 0 && <li><span aria-hidden="true">🛡</span>{tr('lx.trust.shielded', { count: r.shielded })}</li>}
-        {r.asked > 0 && <li><span aria-hidden="true">🤔</span>{tr('lx.trust.asked', { count: r.asked })}</li>}
-        {r.checked > 0 && <li><span aria-hidden="true">↩</span>{tr(r.rescued > 0 ? 'lx.trust.rescued' : 'lx.trust.agreed', { count: r.checked, rescued: r.rescued })}</li>}
-        {r.recoverable > 0 && <li><span aria-hidden="true">♻</span>{tr('lx.trust.recoverable', { count: r.recoverable })}</li>}
+        {r.shielded > 0 && <li><span aria-hidden="true"><Icon name="lock" size={16} /></span>{tr('lx.trust.shielded', { count: r.shielded })}</li>}
+        {r.asked > 0 && <li><span aria-hidden="true"><Icon name="target" size={16} /></span>{tr('lx.trust.asked', { count: r.asked })}</li>}
+        {r.checked > 0 && <li><span aria-hidden="true"><Icon name="check" size={16} /></span>{tr(r.rescued > 0 ? 'lx.trust.rescued' : 'lx.trust.agreed', { count: r.checked, rescued: r.rescued })}</li>}
+        {r.recoverable > 0 && <li><span aria-hidden="true"><Icon name="reset" size={16} /></span>{tr('lx.trust.recoverable', { count: r.recoverable })}</li>}
       </ul>
       <small>{tr('lx.trust.promise')}</small>
     </details>

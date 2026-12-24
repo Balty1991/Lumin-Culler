@@ -25,7 +25,8 @@ export function tidyGroups(photos: readonly PhotoView[]): Array<[string, PhotoVi
     const g = m.get(p.groupId);
     if (g) g.push(p); else m.set(p.groupId, [p]);
   }
-  return [...m.entries()].filter(([, v]) => v.length >= 2);
+  // Toate păstrate chiar de om: a hotărât deja, nu i se mai cere o dată (găsit după o sortare cu două „Păstrez”).
+  return [...m.entries()].filter(([, v]) => v.length >= 2 && v.some(p => p.status !== 'selected' || p.aiDecided !== false));
 }
 
 /** După „Mută”: rezultatul rămâne pe ecran, cu „Anulează” cât timp se mai poate. */

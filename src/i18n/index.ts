@@ -227,7 +227,8 @@ function roNumbers(str: string, params: Record<string, string | number>): string
     const v = params[name === 'countDe' ? 'count' : name];
     if (typeof v !== 'number') return whole;
     if (v === 1) return RO_SINGULAR[noun];
-    return `${v}${necesitaDe(v) ? ' de' : ''} ${noun}`;
+    // Participiile nu primesc „de”: „33 păstrate”, nu „33 de păstrate”.
+    return `${v}${necesitaDe(v) && !RO_SINGULAR[noun].startsWith('1 ') ? ' de' : ''} ${noun}`;
   });
 }
 

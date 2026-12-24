@@ -3,6 +3,7 @@ import { useLxActions, useTr } from './context';
 import { Icon } from './icons';
 import { useLx } from './lxStore';
 import { Shot } from './creationShots';
+import { coverable } from './coverable';
 import { useLxPhotos } from './useLxPhotos';
 import type { Need } from './studioNeeds';
 
@@ -18,7 +19,10 @@ export function NeedScreen({ need, title, onClose, extra }: { need: Need; title:
   const missing = need.need - need.have;
   // Pozele de arătat: cele de hotărât; fără ele, ce mai e recent, ca ecranul să nu fie gol.
   const byId = new Map(photos.map(p => [p.id, p]));
-  const shots = (need.ids.length ? need.ids.map(id => byId.get(id)) : photos.filter(p => !p.aside && p.status !== 'rejected').slice(0, 5)).filter(p => !!p).slice(0, 5);
+  // La „numește un om”, chipurile întâi: pizza și lacul nu spuneau despre cine e vorba.
+  const live = photos.filter(p => p.status !== 'rejected' && coverable(p));
+  const faces = need.what === 'names' || need.what === 'people' ? live.filter(p => (p.faceCount ?? 0) > 0) : [];
+  const shots = (need.ids.length ? need.ids.map(id => byId.get(id)) : (faces.length >= 3 ? faces : live).slice(0, 5)).filter(p => !!p).slice(0, 5);
   const go = () => {
     onClose();
     const lx = useLx.getState();

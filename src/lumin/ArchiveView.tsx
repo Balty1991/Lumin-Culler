@@ -4,6 +4,7 @@ import { haptic } from '../core/device';
 import { archiveCandidates, archiveNow, autoArchiveOn, setAutoArchive, useArchive } from './archive';
 import { useLx } from './lxStore';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { Thumb } from './Thumb';
 import { useLxPhotos, usePacedPhotos } from './useLxPhotos';
 
@@ -24,7 +25,7 @@ export function ArchiveEntry() {
   if (!archived.length && !candidates.length) return null;
   return (
     <button className="lx-card lx-archive-card" onClick={() => archived.length ? setOpen(true) : undefined}>
-      <span className="lx-archive-icon" aria-hidden="true">🗄</span>
+      <span className="lx-archive-icon" aria-hidden="true"><Icon name="folder" size={26} /></span>
       <div>
         <b>{tr('lx.archive.title')}{archived.length ? ` · ${archived.length}` : ''}</b>
         <span>{archived.length ? tr('lx.archive.sub') : tr('lx.archive.suggest', { count: candidates.length })}</span>

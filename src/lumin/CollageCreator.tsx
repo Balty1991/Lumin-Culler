@@ -14,6 +14,8 @@ import { appCaption } from './shareCards';
 import { learnFromShare } from './signals';
 import { useHoldAnalysis } from './useHoldAnalysis';
 import { photoTime } from './days';
+import { coverable } from './coverable';
+import { intlTag } from '../i18n';
 import {
   COLLAGE_BGS, COLLAGE_FORMATS, COLLAGE_MODELS, MODEL_MAX, collageBlob, formatSize, renderCollage,
   type CollageModel, type CollageOptions
@@ -152,7 +154,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
       <header className="lx-cc-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <b>{tr('lx.cc.title')}</b>
-        <button className="lx-chip-btn" onClick={shuffle} disabled={ids.length < 2}>🔀 {tr('lx.cc.shuffle')}</button>
+        <button className="lx-chip-btn" onClick={shuffle} disabled={ids.length < 2}>{tr('lx.cc.shuffle')}</button>
       </header>
       <div className="lx-cc-stage">
         {imgs.length ? <canvas ref={canvas} className={`lx-cc-canvas f-${opts.format}`} />
@@ -193,9 +195,9 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
         <input className="lx-cc-text" value={opts.title} maxLength={40} placeholder={tr('lx.cc.titlePh')} onChange={e => set('title', e.target.value)} />
         <input className="lx-cc-text small" value={opts.subtitle} maxLength={60} placeholder={tr('lx.cc.subPh')} onChange={e => set('subtitle', e.target.value)} />
         {sendAllLabel && ids.length > 0 && (
-          <button className="lx-btn ghost wide" disabled={busy} onClick={() => void useStore.getState().exportSelection('apps', ids)}>📤 {tr('lx.cc.sendAll', { count: ids.length })}</button>
+          <button className="lx-btn ghost wide" disabled={busy} onClick={() => void useStore.getState().exportSelection('apps', ids)}>{tr('lx.cc.sendAll', { count: ids.length })}</button>
         )}
-        <button className="lx-btn ghost wide" onClick={() => setPicking(true)}>🖼️ {tr('lx.cc.pick', { count: used.length })}</button>
+        <button className="lx-btn ghost wide" onClick={() => setPicking(true)}>{tr('lx.cc.pick', { count: used.length })}</button>
         <div className="lx-decide-actions lx-cc-actions">
           <button className="lx-btn ghost" disabled={busy || !imgs.length} onClick={() => void save()}>{tr('lx.collage.save')}</button>
           <button className="lx-btn primary" disabled={busy || !imgs.length} onClick={() => void send()}>{tr('lx.collage.send')}</button>
@@ -216,7 +218,14 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
 /** Alegerea pozelor: atingi în ordinea în care vrei să apară. `single`: prima atingere alege și închide (felicitarea). */
 export function PhotoPicker({ pool, chosen, max, single, onDone }: { single?: boolean; pool: ReturnType<typeof useLxPhotos>; chosen: string[]; max: number; onDone: (ids: string[]) => void }) {
   const tr = useTr();
+  const locale = useStore(s => s.locale);
   const [sel, setSel] = useState<string[]>(chosen.slice(0, max));
+  // Pozele bune întâi: lista începea cu degetul pe obiectiv, bonul și gluma primită.
+  const shown = useMemo(() => {
+    const good = (p: (typeof pool)[number]) => p.status === 'selected' && coverable(p);
+    return [...pool.filter(good), ...pool.filter(p => !good(p))].slice(0, 400);
+  }, [pool]);
+  const day = (at: number) => new Date(at).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' });
   const toggle = (id: string) => single ? onDone([id]) : setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length >= 12 ? s : [...s, id]));
   return (
     <div className="lx-cc-picker">
@@ -227,10 +236,10 @@ export function PhotoPicker({ pool, chosen, max, single, onDone }: { single?: bo
       </header>
       {!single && <p className="lx-hint">{tr('lx.cc.pickHint', { count: max })}</p>}
       <div className="lx-cc-grid">
-        {pool.slice(0, 400).map(p => {
+        {shown.map(p => {
           const i = sel.indexOf(p.id);
           return (
-            <button key={p.id} className={i >= 0 ? 'on' : ''} onClick={() => toggle(p.id)}>
+            <button key={p.id} className={i >= 0 ? 'on' : ''} onClick={() => toggle(p.id)} aria-pressed={single ? undefined : i >= 0} aria-label={day(photoTime(p))}>
               <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
               {i >= 0 && !single && <em>{i + 1}</em>}
             </button>

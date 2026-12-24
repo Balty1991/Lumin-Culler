@@ -32,8 +32,8 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
   /** Deasupra titlului: colajul pozelor păstrate. */
   top?: ReactNode;
   note?: string;
-  /** Potrivirea din sesiunea asta; fără ea, se spune cea a zilei. */
-  match?: string;
+  /** Potrivirea din sesiunea asta; `undefined` = se spune cea a zilei, `null` = nimic de spus. */
+  match?: string | null;
   extra?: ReactNode;
   /** Fără el (ecranul vechi de sortare), „Gata” e treaba părintelui. */
   onFinish?: () => void;
@@ -128,7 +128,7 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
   const seriesCount = series ? series.others.length + 1 : 0;
   // „Alege ca tine”, cu cifre: cât a ghicit AI-ul din deciziile tale reale.
   const day = readDailyScore();
-  const matchLine = match ?? (day.total >= 10 ? tr('ritual.match', { hits: day.hits, total: day.total, pct: Math.round((day.hits / day.total) * 100) }) : null);
+  const matchLine = match !== undefined ? match : (day.total >= 10 ? tr('ritual.match', { hits: day.hits, total: day.total, pct: Math.round((day.hits / day.total) * 100) }) : null);
 
   return (
     <div className={`rd v38r${onFinish ? ' full' : ''}`}>

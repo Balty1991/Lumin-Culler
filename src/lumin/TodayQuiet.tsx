@@ -228,7 +228,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       if (guess.length) items.push({ kind: 'guess', photo: byId.get(guess[0]), title: tr('lx.work.guessTitle'), sub: tr('v38.azi.guess.sub', { count: guess.length }), go: () => { markGuessDone(); lx.openSort(guess, tr('lx.work.guessTitle'), true, false); }, dismiss: markGuessDone });
       // Același lucru cerut o singură dată: antrenamentul sau minutul, nu amândouă (Muse val 5).
       if (training && mode !== 'train') items.push({ kind: 'training', icon: 'target', title: tr('v38.azi.train.row', { count: training.left }), sub: tr('v38.azi.train.rowSub'), go: training.start });
-      else if (!training && mode !== 'minute' && mode !== 'choose' && minute.ids.length >= 5) items.push({ kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('lx.minute.title'), sub: tr('lx.minute.sub', { count: minute.ids.length, left: minute.left }), go: () => lx.openSort(minute.ids, tr('lx.minute.title'), true) });
+      else if (!training && mode !== 'minute' && mode !== 'choose' && minute.ids.length >= 5) items.push({ kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('lx.minute.title'), sub: tr(minute.left > minute.ids.length ? 'lx.minute.sub' : 'v39.om.minute.all', { count: minute.ids.length, left: minute.left }), go: () => lx.openSort(minute.ids, tr('lx.minute.title'), true) });
       // Un singur rând despre Pro, doar cu o coadă adevărată și cât omul n-a refuzat de curând. Nu lângă
       // oferta de autonomie și nu în primele zile.
       if (!training && premiumLocked && !beginner && facts.queue >= 30 && !paywallSilenced() && !autonomyOfferNow(premiumLocked)) items.push({

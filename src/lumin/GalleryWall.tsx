@@ -219,7 +219,7 @@ function WallEmpty({ query, filter, hasPhotos, searching }: { query: string; fil
         <b>{tr('lx.wall.emptyAll.title')}</b>
         <p>{tr('lx.wall.emptyAll.sub')}</p>
         <button className="lx-btn primary small" onClick={() => actions.pick()}>{tr('lx.addPhotos')}</button>
-        <small className="lx-wall-empty-private">🔒 {tr('lx.privacy.stays')}</small>
+        <small className="lx-wall-empty-private">{tr('lx.privacy.stays')}</small>
       </div>
     );
   }
@@ -626,10 +626,10 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
       )}
       {query.trim() && devUnlimitedAvailable && list.length > 0 && <SearchDiag list={list} query={query} />}
       {query.trim() && visualCount.current > 0 && (
-        <p className="lx-hint">👁 {tr('lx.search.visual', { count: visualCount.current })}</p>
+        <p className="lx-hint">{tr('lx.search.visual', { count: visualCount.current })}</p>
       )}
       {query.trim() && aiTerms?.q === query.trim() && aiTerms.terms.length > 0 && list.length > 0 && (
-        <p className="lx-hint">☁ {tr('lx.search.ai', { terms: aiTerms.terms.map(t => translateSceneTag(t, baseLocale(locale))).join(', ') })}</p>
+        <p className="lx-hint">{tr('lx.search.ai', { terms: aiTerms.terms.map(t => translateSceneTag(t, baseLocale(locale))).join(', ') })}</p>
       )}
       {similar && (
         <div className="lx-similar-head">
@@ -647,7 +647,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
       )}
       {filtersOpen && createPortal(
         <div className="lx-sheet-wrap rc rc-sheet-wrap" onClick={() => setFiltersOpen(false)}>
-          <div className="lx-sheet rc-filter-sheet" role="dialog" aria-label={tr('lx.gallery.filters')} onClick={e => e.stopPropagation()}>
+          <div className="lx-sheet rc-filter-sheet" role="dialog" aria-modal="true" aria-label={tr('lx.gallery.filters')} onClick={e => e.stopPropagation()}>
             <h2>{tr('lx.gallery.filters')}</h2>
             <h3>{tr('lx.gallery.status')}</h3>
             <div className="lx-wall-seg" role="tablist">
@@ -872,8 +872,8 @@ function TimeRail({ months, locale, onPick }: { months: number[]; locale: string
  * „fixă” se calcula față de toată lista, iar poza ajungea sub bara de jos sau
  * în afara ecranului (raportat: „se vede ciudat”, „respinsa se vede negru”).
  */
-/** Cât rămân comenzile pe ecran după ultima atingere. */
-export const CHROME_MS = 2000;
+/** Cât rămân comenzile pe ecran după ultima atingere. La 2 s, degetul ajungea pe un buton deja ascuns. */
+export const CHROME_MS = 4000;
 /** Pauza în care o a doua atingere încă înseamnă „mărește”, nu „ascunde comenzile”. */
 const DOUBLE_TAP_MS = 280;
 
@@ -1238,7 +1238,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
         <section className="v38-vsheet" aria-label={tr('lx.viewer.moreInfo')}
           onPointerDown={e => { sheetY.current = e.currentTarget.scrollTop <= 0 ? e.clientY : null; }}
           onPointerUp={e => { if (sheetY.current !== null && e.clientY - sheetY.current > 48) setDetails(false); sheetY.current = null; }}>
-          <button className="v38-vhandle" onClick={() => setDetails(false)} aria-expanded aria-label={tr('lx.viewer.lessInfo')}><i aria-hidden="true" /></button>
+          <button className="v38-vhandle" data-back onClick={() => setDetails(false)} aria-expanded aria-label={tr('lx.viewer.lessInfo')}><i aria-hidden="true" /></button>
           <p className="v38-vfull">{whyNow.sentence}</p>
           <div className="lx-chips">
             <span className={`lx-chip ${p.status === 'selected' ? 'good' : p.status === 'rejected' ? 'bad' : 'info'}`}>{tr(`lx.wall.state.${state}`)}</span>

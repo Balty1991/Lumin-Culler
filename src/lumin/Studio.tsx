@@ -30,6 +30,7 @@ import { CapsuleCreator } from './Capsule';
 import { FamilyPickSheet } from './FamilyPick';
 import { FilmCreator } from './FilmCreator';
 import { photoTime } from './days';
+import { coverable } from './coverable';
 import { NeedScreen, toolTitle } from './NeedScreen';
 import { Recaps } from './Recaps';
 import { CollageCreator } from './CollageCreator';
@@ -40,7 +41,7 @@ import { familyMonth, needOf } from './studioNeeds';
 import './v39-album.css';
 import { db, type AlbumRecord } from '../core/db';
 import { drawAlbumPage, loadPageFonts, loadPagePhoto, PAGE_H, PAGE_W } from './albumPage';
-import { albumView, albumWeek, defaultMonth, viewIds, type ViewPage } from './monthAlbum';
+import { albumView, albumWeek, defaultMonth, monthId, viewIds, type ViewPage } from './monthAlbum';
 import { monthTitle } from './monthAlbumStore';
 import { openKid } from './KidRow';
 
@@ -82,6 +83,8 @@ const TOOLS: Tool[] = [
 const CATS: Cat[] = ['send', 'post', 'keep', 'play'];
 /** Uneltele despre oameni își arată previzualizarea cu oameni, nu cu peisaje. */
 const FACES = new Set<ToolId>(['month', 'kid', 'family', 'growth', 'firsts', 'links', 'look', 'together', 'profile', 'cover', 'capsule', 'joy']);
+/** Destul de clară pentru o previzualizare mare. */
+const clear = (p: PhotoView) => (p.sharpness ?? 100) >= 70;
 const own = (id: ToolId) => id === 'card' || id === 'week';
 const toolText = (id: ToolId, part: 't' | 'd' | 'info') => (id === 'month' ? `v39.album.tool.${part}` : id === 'kid' ? `v39.kid.tool.${part}` : own(id) ? `v38.cre.${part}.${id}` : `lx.studio.${part}.${id}`);
 const capital = (s: string) => s.replace(/^./, c => c.toUpperCase());
@@ -192,14 +195,11 @@ const MINI: Omit<CollageOptions, 'model'> = { format: 'portrait', bg: 'light', g
 function ToolPreview({ id, shots, card }: { id: ToolId; shots: PhotoView[]; card: DueCard }) {
   const tr = useTr();
   const locale = useStore(st => st.locale);
-  // Luna la care se deschide albumul, nu cea din calendar: pe 3 ianuarie, e tot Decembrie.
-  const photos = useLxPhotos();
-  const albumMonth = useMemo(() => (id === 'month' ? defaultMonth(withoutHidden(photos), [], Date.now()) : ''), [id, photos]);
   const sh = (i: number, cls = '') => <Shot key={i} photo={shots[i % shots.length]} className={cls} />;
   const mini = (n: number, o: Partial<CollageOptions> & Pick<CollageOptions, 'model'>) =>
     <MiniCanvas photos={shots.slice(0, n)} w={400} h={520} draw={(ctx, W, H, imgs) => renderCollage(ctx, W, H, imgs, { ...MINI, ...o }, /* branded: la 200 px semnătura ar fi o pată */ false)} />;
   switch (id) {
-    case 'month': return <span className="v38-pv v39-pv"><span className="v39-pv-page back">{sh(1)}{sh(2)}</span><span className="v39-pv-page front">{sh(0)}<b>{monthTitle(albumMonth, locale, false)}</b></span></span>;
+    case 'month': return <span className="v38-pv v39-pv"><span className="v39-pv-page back">{sh(1)}{sh(2)}</span><span className="v39-pv-page front">{sh(0)}<b>{monthTitle(monthId(photoTime(shots[0])), locale, false)}</b></span></span>;
     case 'kid': return <span className="v38-pv v39-pv kid"><span className="v39-pv-page back">{sh(1)}</span><span className="v39-pv-page front">{sh(0)}<b>1, 2, 3…</b></span></span>;
     case 'card': return <MiniCanvas photos={shots.slice(0, 1)} w={400} h={520} draw={async (ctx, W, H, [img]) => {
       const t = cardTexts(tr, card);
@@ -460,8 +460,9 @@ export function StudioTab() {
   const covers = useMemo(() => {
     const seen = new Set<string>();
     return withoutHidden(photos)
-      .filter(p => (p.status === 'selected' || p.status === 'review') && !p.aside)
-      .sort((a, b) => Number(b.status === 'selected') - Number(a.status === 'selected') || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
+      // Nici felicitarea primită, nici poza mișcată nu stau drept copertă a unei creații.
+      .filter(p => (p.status === 'selected' || p.status === 'review') && coverable(p))
+      .sort((a, b) => Number(clear(b)) - Number(clear(a)) || Number(b.status === 'selected') - Number(a.status === 'selected') || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
       .filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId)))
       .slice(0, 40);
   }, [photos]);
@@ -471,6 +472,7 @@ export function StudioTab() {
   const due = card.days > 0 || card.occasion !== 'birthday' || !!card.name;
   const ready = useMemo(() => readyCreation(photos, due ? card : null), [photos, card, due]);
   const people = useMemo(() => covers.filter(p => (p.faceCount ?? 0) > 0), [covers]);
+  const albumMonth = useMemo(() => defaultMonth(withoutHidden(photos), [], Date.now()), [photos]);
   const pair = useMemo(() => duelPairs(photos.filter(p => !p.aside), 1)[0], [photos]);
   const cardPhoto = useMemo(() => cardPicks(photos, card, Date.now(), 1)[0], [photos, card]);
   // Fiecare unealtă primește alte poze (deplasare pe index), ca rândurile să nu repete aceeași poză.
@@ -480,6 +482,12 @@ export function StudioTab() {
     if (mine.length) return mine;
     if (id === 'duel' && pair) return pair;
     if (!covers.length) return [];
+    // Luna la care se deschide albumul, cu pozele ei: pe 3 ianuarie, e tot Decembrie. Fără poze în ea, numele
+    // de pe copertă e al lunii pozelor arătate („Noiembrie” stătea peste pozele de Crăciun).
+    if (id === 'month') {
+      const inIt = covers.filter(p => monthId(photoTime(p)) === albumMonth);
+      if (inIt.length >= 3) return inIt;
+    }
     const from = people.length >= 3 && FACES.has(id) ? people : covers;
     const k = tools.findIndex(t => t.id === id) * 2;
     return Array.from({ length: Math.min(12, Math.max(from.length, 4)) }, (_, i) => from[(k + i) % from.length]);
