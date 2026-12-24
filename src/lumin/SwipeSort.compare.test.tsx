@@ -28,8 +28,8 @@ describe('sortatorul zilnic: anulări, verdict AI, pachet curat', () => {
     act(() => { useLx.getState().openSort(['u']); });
     render(<SwipeSort />);
     // Verdictul vizibil (anunțul pentru TalkBack repetă același text, val 11 K4-2).
-    expect((await screen.findAllByText(/nu sunt sigur/)).some(el => el.classList.contains('lx-verdict'))).toBe(true);
-    expect(screen.queryByText(/aș păstra-o/)).toBeNull();
+    expect((await screen.findAllByText(/nu sunt sigur/i)).some(el => el.classList.contains('lx-verdict'))).toBe(true);
+    expect(screen.queryByText(/aș păstra-o/i)).toBeNull();
   });
 
   it('aceeași poză de două ori în listă intră o singură dată în pachet', async () => {
@@ -37,7 +37,7 @@ describe('sortatorul zilnic: anulări, verdict AI, pachet curat', () => {
     useStore.setState({ photos: [photo('a', 70), photo('b', 60)], setStatus, locale: 'ro' } as never);
     act(() => { useLx.getState().openSort(['a', 'a', 'b']); });
     render(<SwipeSort />);
-    expect(await screen.findByText('1 / 2')).toBeTruthy();
+    expect(await screen.findByText('1 din 2')).toBeTruthy();
   });
 
   it('„Înapoi” închide întrebarea „De ce?” și reface hotărârea corectată', async () => {
@@ -109,5 +109,40 @@ describe('compararea a două cadre', () => {
     await act(async () => { await new Promise(r => setTimeout(r, 300)); });
     swipe(0, -200);
     expect(setStatus).toHaveBeenLastCalledWith('y', 'candidate');
+  });
+
+  it('tragerea întreruptă de telefon nu hotărăște nimic', async () => {
+    const setStatus = vi.fn(async () => undefined);
+    useStore.setState({ photos: [{ ...photo('q', 60), groupId: undefined } as unknown as PhotoView], setStatus, locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(['q']); });
+    const { container } = render(<SwipeSort />);
+    const card = container.ownerDocument.querySelector('.lx-card-photo.top') as HTMLElement;
+    fireEvent.pointerDown(card, { pointerId: 1, clientX: 100, clientY: 300 });
+    fireEvent.pointerMove(card, { pointerId: 1, clientX: 320, clientY: 300 });
+    fireEvent.pointerCancel(card, { pointerId: 1 });
+    expect(setStatus).not.toHaveBeenCalled();
+  });
+
+  it('atingerea comută umplut/întreg, nu hotărăște; tragerea pornește și de pe motiv', async () => {
+    const { db } = await import('../core/db');
+    Object.assign(window, { innerWidth: 412, innerHeight: 892 });
+    await db.photos.put({ id: 'lat', width: 4000, height: 3000 } as never);
+    const setStatus = vi.fn(async () => undefined);
+    useStore.setState({ photos: [{ ...photo('lat', 60), groupId: undefined } as unknown as PhotoView], setStatus, locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(['lat']); });
+    const { container } = render(<SwipeSort />);
+    // Lată pe ecran înalt: întâi întreagă.
+    fireEvent.click(await screen.findByLabelText('Umple ecranul'));
+    expect(container.querySelector('.v38s-photo.fill')).toBeTruthy();
+    const card = container.querySelector('.lx-card-photo.top') as HTMLElement;
+    fireEvent.pointerDown(card, { pointerId: 1, clientX: 100, clientY: 300 });
+    fireEvent.pointerUp(card, { pointerId: 1, clientX: 102, clientY: 301 });
+    expect(container.querySelector('.v38s-photo.whole')).toBeTruthy();
+    expect(setStatus).not.toHaveBeenCalled();
+    const text = container.querySelector('.v38s-ai') as HTMLElement;
+    fireEvent.pointerDown(text, { pointerId: 2, clientX: 300, clientY: 600 });
+    fireEvent.pointerMove(text, { pointerId: 2, clientX: 100, clientY: 600 });
+    fireEvent.pointerUp(text, { pointerId: 2, clientX: 100, clientY: 600 });
+    expect(setStatus).toHaveBeenLastCalledWith('lat', 'rejected');
   });
 });

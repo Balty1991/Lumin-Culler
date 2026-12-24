@@ -30,7 +30,7 @@ describe('reluarea sortării de unde ai rămas', () => {
     act(() => { useLx.getState().openSort(['a', 'b', 'c', 'd']); });
     const first = render(<SwipeSort />);
     const keep = () => fireEvent.click(first.container.querySelector('.lx-round.keep') as HTMLElement);
-    expect(await screen.findByText('1 / 4')).toBeTruthy();
+    expect(await screen.findByText('1 din 4')).toBeTruthy();
     keep(); await wait(300);
     keep(); await wait(300);
     // Ieși la jumătate: starea lotului e deja scrisă, fără niciun „salvează” explicit.
@@ -43,7 +43,7 @@ describe('reluarea sortării de unde ai rămas', () => {
     // cu exact pozele rămase: prima e c, totalul e 2; rândul de reluare stă deasupra.
     act(() => { useLx.getState().openSort(['a', 'b', 'c', 'd']); });
     render(<SwipeSort />);
-    expect(await screen.findByText('1 / 2')).toBeTruthy();
+    expect(await screen.findByText('1 din 2')).toBeTruthy();
     expect(screen.getByText('Lotul neterminat · mai ai 2 poze')).toBeTruthy();
     setStatus.mockClear();
     fireEvent.click(document.querySelector('.lx-round.keep') as HTMLElement);
@@ -63,9 +63,9 @@ describe('reluarea sortării de unde ai rămas', () => {
 
     act(() => { useLx.getState().openSort(['a', 'b', 'c', 'd']); });
     render(<SwipeSort />);
-    expect(await screen.findByText('1 / 3')).toBeTruthy();
+    expect(await screen.findByText('1 din 3')).toBeTruthy();
     fireEvent.click(screen.getByText('Începe lotul de la capăt'));
-    expect(await screen.findByText('1 / 4')).toBeTruthy();
+    expect(await screen.findByText('1 din 4')).toBeTruthy();
     expect(readSortSession()).toBeNull();
   }, 20000);
 
@@ -74,13 +74,13 @@ describe('reluarea sortării de unde ai rămas', () => {
     useStore.setState({ photos: ['a', 'b', 'c'].map(photo), setStatus, locale: 'ro' } as never);
     act(() => { useLx.getState().openSort(['a', 'b', 'c']); });
     const { container } = render(<SwipeSort />);
-    expect(await screen.findByText('1 / 3')).toBeTruthy();
+    expect(await screen.findByText('1 din 3')).toBeTruthy();
     const keep = () => fireEvent.click(container.querySelector('.lx-round.keep') as HTMLElement);
     keep(); keep();
     await wait(700);
     expect(setStatus).toHaveBeenCalledWith('a', 'selected');
     expect(setStatus).toHaveBeenCalledWith('b', 'selected');
-    expect(await screen.findByText('3 / 3')).toBeTruthy();
+    expect(await screen.findByText('3 din 3')).toBeTruthy();
   }, 20000);
 
   it('✕ la jumătate, cu decizii: foaia de ieșire, cu „Continuă sortarea” înapoi în pachet (val 19, C-4)', async () => {
@@ -88,14 +88,14 @@ describe('reluarea sortării de unde ai rămas', () => {
     useStore.setState({ photos: ['a', 'b', 'c'].map(photo), setStatus, locale: 'ro' } as never);
     act(() => { useLx.getState().openSort(['a', 'b', 'c']); });
     const { container } = render(<SwipeSort />);
-    expect(await screen.findByText('1 / 3')).toBeTruthy();
+    expect(await screen.findByText('1 din 3')).toBeTruthy();
     fireEvent.click(container.querySelector('.lx-round.keep') as HTMLElement);
     await wait(300);
     fireEvent.click(screen.getByLabelText('Închide'));
     expect(await screen.findByText('Închizi sortarea?')).toBeTruthy();
     expect(screen.getByText('Mai sunt 2 nehotărâte în lot')).toBeTruthy();
     fireEvent.click(screen.getByText('Continuă sortarea'));
-    expect(await screen.findByText('2 / 3')).toBeTruthy();
+    expect(await screen.findByText('2 din 3')).toBeTruthy();
   }, 20000);
 
   it('lot terminat → starea salvată se șterge, nu rămâne nimic de reluat', async () => {
