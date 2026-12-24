@@ -289,6 +289,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
 }
 
 const LEADS = ['lx.why2.keptByAi', 'lx.why2.droppedByAi', 'lx.why.maybeKeep', 'lx.why.maybeDrop', 'lx.why.unsureLead'];
+/** Începuturile frazelor care spun că AI-ul a păstrat poza. */
+const KEPT_LEADS = new Set<string>(['lx.why.maybeKeep', 'lx.why2.keptByAi']);
 
 /**
  * Motivul de pe cardul de sortare, unde verdictul e scris deja deasupra: „Aș păstra-o” urmat de
@@ -308,7 +310,7 @@ export function reasonOnly(sentence: string, tr: Tr, doubt = false): string {
     const cut = doubt ? rest.lastIndexOf(though) : -1;
     if (cut > 0) rest = `${rest.slice(cut + though.length).replace(/\.$/, '')}, ${tr('v39.om.why.but')} ${rest.slice(0, cut)}.`;
     // Fără niciun cusur, „E clară.” sub „Nu sunt sigur” nu spunea de ce nu sunt sigur.
-    else if (doubt && (key === 'lx.why.maybeKeep' || key === 'lx.why2.keptByAi') && ![tr('lx.why2.taste.like'), tr('lx.why.subject')].some(s => rest.includes(s))) {
+    else if (doubt && KEPT_LEADS.has(key) && ![tr('lx.why2.taste.like'), tr('lx.why.subject')].some(s => rest.includes(s))) {
       return `${sentence.slice(0, at)}${tr('v39.om.why.newTaste')} ${rest.charAt(0).toUpperCase()}${rest.slice(1)}`;
     }
     return sentence.slice(0, at) + rest.charAt(0).toUpperCase() + rest.slice(1);
