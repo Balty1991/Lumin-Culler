@@ -13,6 +13,7 @@
  * „de decis”, la „Deoparte”), și seriile în care omul a păstrat deja un cadru.
  * Fără DB: primește pozele cu analiza lor, întoarce doar statusurile care se schimbă.
  */
+import { cryingIn } from './evidence';
 import type { AnalysisRecord, PhotoRecord, PhotoStatus } from './db';
 import { decidePhotoStatus, hasNamedDefect } from './importPipeline';
 import { seriesVerdict, type SeriesMember } from './seriesVerdict';
@@ -68,6 +69,7 @@ export function redecideLibrary(items: readonly RedecideItem[], thresholds: Thre
       flawed: hasNamedDefect(m.analysis),
       hash: m.record.dHash,
       faceCount: m.analysis.faceCount,
+      crying: cryingIn(m.analysis),
       persons: Array.from(new Set(m.analysis.faces.map(f => f.personName).filter((n): n is string => !!n)))
     }));
     const outcome = seriesVerdict(series, thresholds, pickBestInGroup(members.map(m => ({ ...m.analysis, id: m.record.id, aiScore: m.score ?? m.analysis.aiScore }))));

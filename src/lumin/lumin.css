@@ -691,7 +691,6 @@ body.lx-viewer-open .lx-dock-scrim { visibility: hidden; }
 .lx-viewer-photo:not(.zoomed) { transition: transform .32s cubic-bezier(.2,.9,.25,1); }
 .lx-viewer-photo img { border-radius: inherit; }
 
-::view-transition-group(*) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.9,.25,1); }
 
 @media (prefers-reduced-motion: reduce) {
   .lx-bento .lx-tile { opacity: 1; transform: none; transition: none; }
@@ -1019,11 +1018,6 @@ html, body { overflow-x: hidden; }
 .lx-palette-dot.phone { background: conic-gradient(#f28b82, #fbbc04, #34a853, #4285f4, #a142f4, #f28b82); }
 .lx-search .lx-mic { display: grid; place-items: center; width: 34px; height: 34px; margin-right: -6px; border: none; border-radius: 50%; background: rgb(var(--accent-rgb) / 0.14); color: var(--accent); }
 
-/* Poza care zboară din grilă pe tot ecranul (lumin/viewTransition.ts). */
-.lx-viewer-photo:not(.zoomed) { view-transition-name: lx-photo; }
-::view-transition-group(lx-photo) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-::view-transition-old(lx-photo), ::view-transition-new(lx-photo) { height: 100%; object-fit: cover; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
 
 /* Arhiva (lumin/ArchiveView.tsx) */
 .lx-archive-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }

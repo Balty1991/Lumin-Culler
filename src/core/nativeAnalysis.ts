@@ -40,7 +40,7 @@ import { detectFacesNative, type NativeFaceBoundingBox, type NativeFaceDetection
 import { analyzeImageNative } from './nativeImageAnalysis';
 import { labelImageNative } from './nativeImageLabeling';
 import { clipAnalyze, refineTags } from './clip/clipEngine';
-import { analyzeFaceMeshNative, type NativeFaceMeshInsight } from './nativeFaceMesh';
+import { analyzeFaceMeshNative, facesMayBeMissing, mergeFaceMesh, type NativeFaceMeshResult, type NativeFaceMeshInsight } from './nativeFaceMesh';
 import { detectTextNative } from './nativeTextRecognition';
 import { embedImageNative } from './nativeImageEmbedder';
 import { detectPoseNative, type NativePose } from './nativePoseDetection';
@@ -616,8 +616,18 @@ export async function analyzeNative(
   // 'landmarker' scoate cu totul apelul ML Kit (masurat la 33% din timpul unei
   // poze) si aduce semnalele fine per fata, nu doar ca medie pe grup.
   const faceEngine: FaceEngine = readFaceEngine();
+  // Fețe găsite, dar toate mici: lângă ele rămân des altele nevăzute (o familie la brad: 2 din 4).
+  // Se caută și pe patru bucăți, înainte de restul modelelor, ca ele să primească toate fețele.
+  // La prima privire se amână, ca și căutarea pe bucăți de mai jos.
+  let groupSkipped = false;
+  const meshWithGroup = async (): Promise<NativeFaceMeshResult> => {
+    const whole = await analyzeFaceMeshNative(source);
+    if (!facesMayBeMissing(whole)) return whole;
+    if (opts?.skipTiles) { groupSkipped = true; return whole; }
+    return analyzeFaceMeshNative(source, { grid: 2 }).then(more => mergeFaceMesh(whole, more)).catch(() => whole);
+  };
   const faceProbe = faceEngine === 'landmarker'
-    ? timed('mFaceMesh', () => analyzeFaceMeshNative(source)).then(r => fromLandmarker(r, imageWidth, imageHeight))
+    ? timed('mFaceMesh', () => meshWithGroup()).then(r => fromLandmarker(r, imageWidth, imageHeight))
     : timed('mFaceDetect', () => detectFacesNative(source)).then(r => fromMlKit(r, imageWidth, imageHeight));
 
   record('nativePrep', performance.now() - bodyStart);
@@ -649,11 +659,14 @@ export async function analyzeNative(
   // La prima privire (skipTiles) căutarea pe bucăți e amânată în fundal: condiția ei
   // se reține ca `tilesPending` pe rezultat, nu se pierde.
   const tilesDue = faceEngine === 'landmarker' && !detected.faces.length && !!source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t));
-  const tilesSkipped = tilesDue && !!opts?.skipTiles;
+  const tilesSkipped = groupSkipped || (tilesDue && !!opts?.skipTiles);
   let imageAnalysis = firstImageAnalysis;
   if (tilesDue && !opts?.skipTiles) {
-    const retry = await timed('mFaceMesh', () => analyzeFaceMeshNative({ uri: source.uri!, maxSide: 1280 }, { tiles: true }))
-      .then(r => fromLandmarker(r, imageWidth, imageHeight)).catch(() => null);
+    const far = { uri: source.uri!, maxSide: 1280 };
+    const retry = await timed('mFaceMesh', async () => {
+      const near = await analyzeFaceMeshNative(far, { grid: 2 });
+      return mergeFaceMesh(near, await analyzeFaceMeshNative(far, { grid: 3 }));
+    }).then(r => fromLandmarker(r, imageWidth, imageHeight)).catch(() => null);
     if (retry?.faces.length) {
       detected = retry;
       const tiledBoxes = retry.faces.map(f => ({ x: f.box[0], y: f.box[1], w: f.box[2], h: f.box[3] }));

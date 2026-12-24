@@ -26,7 +26,7 @@ export interface SearchablePhoto {
 }
 
 /** Cuvinte pe care oamenii le caută, legate de etichetele modelului. */
-const SYNONYMS: Record<string, string[]> = {
+export const SYNONYMS: Record<string, string[]> = {
   copil: ['child', 'baby', 'person', 'persoana', 'copil', 'kid', 'toddler'],
   copii: ['child', 'baby', 'person', 'kid'],
   bebe: ['baby', 'child', 'infant'],
@@ -146,16 +146,16 @@ const SYNONYMS: Record<string, string[]> = {
 };
 
 /** Cuvintele de legătură nu se caută: „copil pe plajă la apus” = copil + plajă + apus. */
-const STOP = new Set(['pe', 'la', 'in', 'cu', 'de', 'si', 'din', 'un', 'o', 'cel', 'cea', 'lui', 'ei', 'al', 'ale', 'sau',
+export const STOP = new Set(['pe', 'la', 'in', 'cu', 'de', 'si', 'din', 'un', 'o', 'cel', 'cea', 'lui', 'ei', 'al', 'ale', 'sau',
   // Cererea în sine, nu ce se caută: „poze cu …”, „arată-mi toate …”, „fes pe cap”.
   'poze', 'poza', 'pozele', 'fotografii', 'fotografia', 'imagini', 'arata', 'aratami', 'gaseste', 'cauta', 'vreau', 'toate', 'mele', 'meu', 'mea', 'cap',
   'the', 'a', 'an', 'at', 'on', 'with', 'of', 'and', 'or', 'by', 'my']);
 
-const SEASONS_RO = ['iarna', 'iarna', 'primavara', 'primavara', 'primavara', 'vara', 'vara', 'vara', 'toamna', 'toamna', 'toamna', 'iarna'];
+export const SEASONS_RO = ['iarna', 'iarna', 'primavara', 'primavara', 'primavara', 'vara', 'vara', 'vara', 'toamna', 'toamna', 'toamna', 'iarna'];
 const SEASONS_EN = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
 
-const MONTHS_RO = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
-const MONTHS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+export const MONTHS_RO = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+export const MONTHS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
 export function fold(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -210,7 +210,7 @@ export function colorWords(hex: string): string[] {
   if (h < 290) return ['mov', 'violet', 'purple'];
   return l > 0.55 ? PINK : ['mov', 'roz', 'purple', 'pink'];
 }
-const COLOR_TERMS = new Set(['rosu', 'rosie', 'rosii', 'red', 'roz', 'pink', 'negru', 'neagra', 'negre', 'black', 'alb', 'alba', 'albe', 'white',
+export const COLOR_TERMS = new Set(['rosu', 'rosie', 'rosii', 'red', 'roz', 'pink', 'negru', 'neagra', 'negre', 'black', 'alb', 'alba', 'albe', 'white',
   'gri', 'gray', 'grey', 'maro', 'brown', 'portocaliu', 'portocalie', 'orange', 'galben', 'galbena', 'galbene', 'yellow', 'verde', 'verzi', 'green',
   'albastru', 'albastra', 'albastre', 'blue', 'mov', 'violet', 'purple']);
 

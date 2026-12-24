@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { useLxPhotos } from './useLxPhotos';
+import { learningAt } from './learning';
 import { readPairs } from '../core/learning/pairs';
 import { MIN_LESSONS, countLessons, redecideIfJustTrained, trainable, typicalTrainingSample } from './trainingGate';
 
@@ -43,7 +44,8 @@ export function useTraining(enabled = true): Training | null {
   }, [sorting, enabled]);
 
   if (!enabled || lessons === null || lessons >= MIN_LESSONS || photos.length < 50 || !trainable(photos, 1).length) return null;
-  const left = MIN_LESSONS - lessons;
+  // Același număr ca în „AI-ul tău” și la Pilot.
+  const { left } = learningAt(lessons);
   return {
     lessons, pairs, left, total: photos.length,
     start: () => { void typicalTrainingSample(photos, Math.min(20, Math.max(10, left))).then(ids => openSort(ids, tr('lx.train.sortTitle'))); }

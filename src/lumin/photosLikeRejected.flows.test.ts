@@ -4,7 +4,7 @@
  * respinsă pleacă odată cu ea (photosLikeRejected).
  *
  * Funcția asta nu avea niciun test — doar o santinelă în regressionGuards
- * care verifică faptul că DaysScreen o APELEAZĂ, nu și ce întoarce. Funcția
+ * care verifică faptul că PersonPage o APELEAZĂ, nu și ce întoarce. Funcția
  * pură din spate (alsoRejected) e testată în faceIdentity.test.ts; ce lipsea
  * e colectarea din baza de date: care fețe devin „respinse", care „candidați"
  * (doar cele puse de aplicație) și care „repere" (cele numite de om nu pleacă

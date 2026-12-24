@@ -9,6 +9,7 @@
  * lucra pe pozele nesigure. O dovadă despre unele nu spune nimic despre celelalte.
  */
 import { findExactDuplicates, identicalDuplicateSets, type DuplicateCandidate } from './exactDuplicates';
+import { cryingSeen, type FaceSignals } from './evidence';
 import { hasAnimal, hasLife, type LifeInput } from './life';
 import { REJECT_THRESHOLD, SELECT_THRESHOLD } from './scoreThresholds';
 import { safeToDropForDuplicate } from './trustGuard';
@@ -156,6 +157,7 @@ export function pilotMayTouch(p: PilotPhoto, skip: ReadonlySet<string>): boolean
  */
 export function samePeople(loser: PilotPhoto, kept: PilotPhoto): boolean {
   if (!hasLife(loser)) return true;
+  if (cryingSeen({ ...loser, faceCount: loser.faceCount ?? 0 } as FaceSignals)) return false;
   if (hasAnimal(loser) || (loser.contentNotes ?? []).includes('peopleFar')) return false;
   const faces = loser.faceCount ?? 0;
   return faces > 0 && faces <= (kept.faceCount ?? 0) && (loser.personNames ?? []).every(n => (kept.personNames ?? []).includes(n));

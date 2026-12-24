@@ -19,7 +19,10 @@ import { drawAdjusted, isNeutral, outputSize, type EditAdjustments } from '../co
  * Asa, orice regula existenta sau viitoare scrisa pe `img` se aplica identic
  * pozelor editate.
  */
-export function AdjustedImage({ src, edits, alt, className, style, loading, decoding, onLoad }: {
+export function AdjustedImage({ src, edits, alt, className, style, loading, decoding, onLoad, photoId, full }: {
+  /** Ale cui sunt pixelii: poza care zboară își găsește locul în pagină după asta (lumin/viewTransition.ts). */
+  photoId?: string;
+  full?: boolean;
   src: string;
   edits?: EditAdjustments;
   alt: string;
@@ -83,6 +86,8 @@ export function AdjustedImage({ src, edits, alt, className, style, loading, deco
 
   return (
     <img
+      data-photo-id={full ? undefined : photoId}
+      data-photo-full={full ? photoId : undefined}
       src={adjustedUrl ?? src}
       alt={alt}
       className={className}

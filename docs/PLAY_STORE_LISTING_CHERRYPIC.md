@@ -1,7 +1,7 @@
 # Fișa Play Store: Cherrypic
 
 > **Sursa unică** pentru fișa din Play și pentru declarațiile din Play Console (permisiuni, Data safety, produse).
-> Doar română și engleză (fișa DE/ES/FR/IT e arhivată în `docs/arhiva/`). Textele de mai jos: valul 4 Muse (ASO), 16 dec. 2026. Fișele vechi (Lumin Culler, v3) sunt în `docs/arhiva/`, doar istoric.
+> Doar română și engleză (fișa DE/ES/FR/IT e arhivată în `docs/arhiva/`). Textele de mai jos: 24 dec. 2026, pentru 4.0. Fișele vechi (Lumin Culler, v3) sunt în `docs/arhiva/`, doar istoric.
 
 Lumin AI devine **Cherrypic**. Pe Play e o **actualizare** a aceleiași aplicații:
 - pachetul rămâne `com.luminculler.app`;
@@ -11,142 +11,162 @@ Lumin AI devine **Cherrypic**. Pe Play e o **actualizare** a aceleiași aplicaț
 ## Imagini
 - **Dosarul unic de încărcare: `store/incarcare/`** (pictograma și grafica prezentată). Marca veche e în `store/arhiva/marca-veche/`, de NU încărcat.
 - Pictograma aplicației (512×512): `store/incarcare/icon-512.png` (cireașa)
-- Grafica prezentată (1024×500), tema black rose: `store/incarcare/feature-graphic-ro.png` și `feature-graphic-en.png` (fără „cele mai bune”: Play nu promovează fișele cu cuvinte de clasament)
-- Capturile (8 pe limbă, 1080×1920): **`store/screenshots-pro/ro/` și `en/`** (setul unic, decembrie 2026; generate de `scripts/store-promo.py`), cu poze generate de AI (fără oameni reali). Seturile mai vechi sunt în `store/arhiva/`.
+- Grafica prezentată (1024×500), „Din 4 la fel, rămâne cea bună”: `store/incarcare/feature-graphic-ro.png` și `feature-graphic-en.png` (fără „cele mai bune”: Play nu promovează fișele cu cuvinte de clasament)
+- Capturile (8 pe limbă, 1080×1920): se fac cu `scripts/store-v4/capturi.sh`, din aplicația reală, cu poze generate de AI, fără oameni reali. Setul din `store/screenshots-pro/` (decembrie 2026) rămâne până e încărcat cel nou.
 
 ## Română (ro-RO), limba implicită
 
-**Numele aplicației (max. 30):**
+**Nume (30/30)**
 ```
 Cherrypic: Curățare galerie AI
 ```
-
-**Descriere scurtă (max. 80):**
+**Descriere scurtă (79/80)**
 ```
-Curăță poze duplicate și asemănătoare. AI-ul alege una bună, tu confirmi.
+Curăță poze duplicate și asemănătoare. Păstrezi cea bună și faci albumul lunii.
 ```
-
-**Descriere completă:**
+**Descriere completă (3076/4000)**
 ```
-Faci 30 de poze pe zi și păstrezi 4? Cherrypic le alege pentru tine — ca tine.
-Îți învață gustul din fiecare „Păstrez" și „Nu păstrez" și îți arată, în procente, cât de des alege exact ca tine.
-Totul se întâmplă pe telefonul tău: nicio poză nu pleacă nicăieri, fără cont, fără reclame.
+Ai făcut 4 poze la fel. Una e cea bună. Cherrypic ți-o arată, îți spune de ce și te lasă pe tine să hotărăști.
+La sfârșitul lunii, din pozele pe care le-ai păstrat ai un album gata așezat, de trimis bunicilor.
+Pozele tale sunt analizate pe telefon și pleacă de acolo doar dacă le trimiți tu. Fără cont, fără reclame.
 
-★ ALEGE CA TINE
-• Din fiecare serie de poze aproape la fel, păstrează cea clară, cu ochii deschiși și zâmbetul cel mai frumos
-• Îți explică fiecare alegere: „Ai păstra-o: e Mia, în lumina caldă de apus"
-• Cu cât sortezi mai mult, cu atât te cunoaște mai bine — și vezi asta în cifre, nu în promisiuni
+DIN POZELE LA FEL RĂMÂNE CEA BUNĂ
+• Găsește singur pozele aproape identice și o propune pe cea clară, cu ochii deschiși
+• Îți spune de ce, pe scurt: „E Mia, privește spre aparat, zâmbește și are ochii deschiși.”
+• Păstrezi sau nu, dintr-un gest. Învață din alegerile tale și îți arată cât de des ar fi ales la fel
 
-★ CURĂȚĂ, FĂRĂ RISC
-• Poze duplicate și aproape la fel, poze neclare sau întunecate, capturi de ecran vechi
-• Nimic nu se șterge definitiv: totul trece prin coș, restaurabil 30 de zile
-• Pozele cu oamenii tăi numiți și favoritele sunt protejate la fiecare curățenie
-• Vezi cât spațiu ai eliberat — și cât mai poți elibera
+ALBUMUL LUNII
+• Cel mult 12 poze din luna încheiată, câte una din fiecare serie, așezate pe pagini cu copertă
+• Schimbi orice poză, scrii titlul și câte un rând pe pagină
+• Îl trimiți ca PDF, ca film cu muzică sau ca poze separate
+• Primul album PDF e gratuit și rămâne al tău. Pentru următoarele PDF-uri e nevoie de Pro. Filmul și trimiterea pozelor rămân gratuite
 
-★ PILOTUL CARE TE ÎNTREABĂ ÎNTÂI
-• Poate sorta singur, dar numai dacă îl lași tu, categorie cu categorie
-• Tot ce decide singur vezi în jurnalul AI — și poți anula de acolo
-• Nu șterge niciodată singur: ștergerea o confirmi mereu tu, din dialogul Android
+POVESTEA COPILULUI
+• O poză pe lună cu copilul tău, zilele lui de naștere și „prima dată” confirmată de tine: prima zăpadă, prima dată la mare
+• Tu îi spui numele și ziua de naștere. Vârsta apare pe pagini doar dacă ai scris anul
+• O vezi și o completezi gratuit. Ai și un jurnal simplu în PDF, gratuit. Povestea întreagă în PDF e în Pro
 
-★ SE ORGANIZEAZĂ SINGURĂ
-• Citește toată galeria în fundal, de la cele mai noi la cele vechi
-• Evenimente găsite singure: Crăciun, Paște, zile de naștere, vacanțe
-• Oameni recunoscuți după față, fiecare cu albumul lui
-• Căutare după ce se vede în poză, în română: „copii la mare la apus"
-• Bonuri, documente și capturi, puse deoparte în dosare
+FELICITĂRI CU POZELE VOASTRE
+• De Crăciun, Anul Nou, Paște, 8 Martie și zile de naștere
+• O poză propusă din galeria ta, trei stiluri, textul tău
+• Colaje și filme scurte, cu muzică făcută pe telefon
 
-★ CREAȚII DIN POZELE TALE
-• Filme 9:16 gata de postat, cu muzică generată pe loc de telefon, în 8 stări — fără probleme de drepturi de autor
-• Colaje în 7 modele, coperta lunii, capsula timpului, anul în zâmbete
-• „Cum a crescut": filmul copilului tău, de la bebeluș până azi
-• „Cu cine seamănă?", comparat după trăsăturile feței, direct pe telefon
-• Galerie 3D: un tunel prin anii tăi, lună cu lună
+CURĂȚENIE FĂRĂ EMOȚII
+• Poze duplicate, poze neclare, capturi de ecran vechi și poze în plus din serii
+• Vezi ce pleacă înainte să pleace, iar Android îți cere confirmarea
+• Pe Android 11 sau mai nou, pozele merg în coșul telefonului, de unde le poți aduce înapoi, de obicei timp de 30 de zile
+• Pozele cu oamenii pe care i-ai numit nu sunt propuse la „neclare” sau „întunecate”
 
-★ CINSTIT, DE LA ÎNCEPUT
-• Gratuit pentru totdeauna: sortarea nelimitată, galeria, căutarea, oamenii, toate Creațiile și o curățenie mare pe lună. Ce e gratuit azi rămâne gratuit.
-• Pro adaugă: „Decid tot” pe toată galeria dintr-o atingere, curățenie nelimitată (mereu cu confirmarea ta), creații fără semnătura Cherrypic și albumul de familie în PDF, gata de tipărit. Pilotul care învață gustul tău rămâne gratuit.
-• Fără plan săptămânal. Lunar, anual (cu probă gratuită de 7 zile) sau o singură plată, pe viață.
-• Anulezi oricând din Google Play; perioada deja plătită rămâne activă până la capăt.
+GĂSEȘTI REPEDE
+• Cauți după lună, după numele unui om sau după ce se vede în poză: tort, zăpadă, mare
+• Bonurile, documentele și capturile stau deoparte, nu printre amintiri
+• Poți copia pozele păstrate pe un card, pe un stick sau într-un folder ales de tine
+
+CE E GRATUIT ȘI CE E PRO
+• Gratuit: sortarea, seriile, galeria, căutarea, felicitările, colajele, filmele, primul album PDF și o curățenie mare pe lună. Ce e gratuit azi rămâne gratuit
+• Pro adaugă: albumul PDF în fiecare lună, povestea copilului în PDF, albumul mare al anului, curățenie fără limită, Pilotul Pro (hotărăște singur dublurile și îți arată motivul) și creații fără semnătura Cherrypic
+• Lunar, anual sau o singură plată. Prețul și condițiile le vezi înainte să plătești
+• Abonamentul îl anulezi din Google Play. Ce ai creat rămâne al tău
+
+BINE DE ȘTIUT
+• La început se descarcă motoarele care recunosc fețe și obiecte. De aceea e nevoie de internet
+• Harta, dacă o deschizi, își ia imaginile de pe internet
+• Cherrypic poate greși. De aceea ultimul cuvânt e mereu al tău
+
+Cherrypic e făcut în România, de Vanzo studio. Ceva nu merge? Adresa noastră de contact e în fișa aplicației.
+```
+**Ce e nou (411/500)**
+```
+Albumul lunii e acum ca o carte: întorci paginile, alegi din trei coperte și muți paginile unde vrei.
+„Trimite familiei”: ca PDF, ca film cu muzică sau ca poze. Primul album PDF e gratuit.
+Povestea copilului: o poză pe lună, zilele de naștere și, dacă vrei, o vorbă de-a lui în fiecare lună.
+Poți copia pozele păstrate pe un card, pe un stick sau într-un folder.
+Motivele pentru care aleg o poză sunt mai clare.
 ```
 
 ## English (en-US)
 
-**App name:**
+**Nume (27/30)**
 ```
 Cherrypic: AI Photo Cleaner
 ```
-
-**Short description:**
+**Descriere scurtă (76/80)**
 ```
-Clean duplicate & similar photos. AI picks the best shot, you confirm deletion.
+Clean duplicate & similar photos. Keep the good one and get a monthly album.
+```
+**Descriere completă (3036/4000)**
+```
+You took 4 photos of the same moment. One is the good one. Cherrypic shows you which, tells you why, and leaves the choice to you.
+When the month ends, the photos you kept are already laid out as an album you can send to the grandparents.
+Your photos are analyzed on your phone and leave it only if you send them. No account, no ads.
+
+OF THE SAME SHOTS, KEEP THE GOOD ONE
+• Finds near-identical photos by itself and suggests the clear one, with eyes open
+• Tells you why, in plain words: is it sharp, are they smiling, are their eyes open
+• Keep it or not, with one swipe. It learns from your choices and shows how often it would have picked the same
+
+THE ALBUM OF THE MONTH
+• Up to 12 photos from the month that just ended, one per series, laid out on pages with a cover
+• Swap any photo, write the title and a line on each page
+• Send it as a PDF, as a film with music, or as separate photos
+• Your first PDF album is free and stays yours. The next PDFs need Pro. The film and sending photos stay free
+
+YOUR CHILD'S STORY
+• One photo a month of your child, their birthdays, and the firsts you confirm: first snow, first time at the sea
+• You tell it the name and the birthday. The age appears on the pages only if you wrote the year
+• See it and fill it in for free. A simple PDF journal is free too. The full story as a PDF is part of Pro
+
+CARDS WITH YOUR OWN PHOTOS
+• For Christmas, New Year, Easter, March 8 and birthdays
+• A photo suggested from your gallery, three styles, your words
+• Collages and short films, with music made on your phone
+
+CLEAN UP WITHOUT WORRY
+• Duplicate photos, blurry photos, old screenshots and the extra shots in a series
+• See what goes before it goes, and Android asks you to confirm
+• On Android 11 or newer, photos go to your phone's trash, where you can usually restore them for 30 days
+• Photos of people you named are not suggested as “blurry” or “dark”
+
+FIND THINGS FAST
+• Search by month, by a person's name, or by what is in the photo: cake, snow, sea
+• Receipts, documents and screenshots are set aside, not mixed with memories
+• Copy the photos you kept to an SD card, a USB stick or a folder you choose
+
+WHAT IS FREE AND WHAT IS PRO
+• Free: sorting, series, gallery, search, cards, collages, films, your first PDF album and one big cleanup a month. What is free today stays free
+• Pro adds: a PDF album every month, your child's story as a PDF, the big yearly album, unlimited cleanups, Pilot Pro (settles duplicates by itself and shows you why) and creations without the Cherrypic signature
+• Monthly, yearly or a single payment. You see the price and the terms before you pay
+• Cancel the subscription in Google Play. What you made stays yours
+
+GOOD TO KNOW
+• At first, the engines that recognize faces and objects are downloaded, so you need internet
+• The map, if you open it, loads its tiles from the internet
+• Cherrypic can be wrong. That is why the last word is always yours
+
+Cherrypic is made in Romania by Vanzo studio. Something not working? Our contact address is on this page.
+```
+**Ce e nou (405/500)**
+```
+The album of the month is now like a book: turn the pages, pick one of three covers, move pages where you like.
+“Send to family”: as a PDF, a film with music, or photos. Your first PDF album is free.
+Your child’s story: one photo a month, birthdays and, if you like, something they said each month.
+Copy the photos you kept to an SD card, a USB stick or a folder.
+The reasons behind each pick are clearer.
 ```
 
-**Full description:**
-```
-Take 30 photos a day and keep 4? Cherrypic picks them for you — the way you would.
-It learns your taste from every Keep and Don't keep, then shows you, in percent, how often it picks exactly like you.
-Everything happens on your phone: no photo ever leaves it, no account, no ads.
+## De unde știm că e adevărat (verificat în cod, 24 dec. 2026)
+| Afirmația | Unde |
+|---|---|
+| Cel mult 12 poze, una din fiecare serie; albumul cere cel puțin 6 poze păstrate | `lumin/monthAlbum.ts` |
+| Primul PDF gratuit, următoarele cu Pro; filmul și pozele gratuite | `exportRight` în `monthAlbum.ts`, `AlbumSend.tsx` |
+| Povestea se vede gratuit, PDF-ul întreg e Pro, jurnalul simplu e gratuit; vârsta doar cu anul scris | `KidStory.tsx`, `kidStory.ts` |
+| Cinci ocazii, trei stiluri de felicitare | `cards.ts` |
+| Coșul: doar Android 11 sau mai nou. Pe Android 8–10 aplicația nu poate muta în coș | `MediaLibraryPlugin.kt`, `deletePhotos` |
+| Oamenii numiți nu apar la „neclare” și „întunecate” | `BulkClean.tsx`, `core/blurryClean.ts` |
+| Pilotul Pro scoate singur dublurile; nesigurele, după 15 verificări | `autoSort.ts`, textele `v39.pro.*` |
 
-★ PICKS LIKE YOU
-• From every burst of near-identical shots, it keeps the sharp one, eyes open, best smile
-• It explains every pick: "You'd keep it: it's Mia, in warm sunset light"
-• The more you sort, the better it knows you — and you see it in numbers, not promises
-
-★ CLEANS UP, WITH NO RISK
-• Duplicate photos and similar shots, blurry or dark ones, old screenshots
-• Nothing is deleted for good: everything goes to the bin, restorable for 30 days
-• Your named people and favorites are protected in every cleanup
-• See how much space you freed — and how much more you can free
-
-★ AN AUTOPILOT THAT ASKS FIRST
-• It can sort on its own, but only if you allow it, category by category
-• Everything it decides alone is in the AI journal — and you can undo it there
-• It never deletes on its own: you always confirm deletion, in the Android dialog
-
-★ ORGANIZES ITSELF
-• Reads your whole gallery in the background, newest to oldest
-• Events found on their own: Christmas, Easter, birthdays, trips
-• People recognized by face, each with their own album
-• Search by what's in the photo: "kids at the beach at sunset"
-• Receipts, documents and screenshots, set aside in folders
-
-★ CREATIONS FROM YOUR PHOTOS
-• Ready-to-post 9:16 films, with music generated on the spot by your phone, in 8 moods — no copyright worries
-• Collages in 7 layouts, cover of the month, time capsule, your year in smiles
-• "How they grew": a film of your child, from baby to today
-• "Who do they look like?", compared by facial features, right on your phone
-• 3D gallery: a tunnel through your years, month by month
-
-★ HONEST FROM THE START
-• Free forever: unlimited sorting, gallery, search, people, all Creations and one big cleanup a month. What's free today stays free.
-• Pro adds: “Decide everything” across your gallery in one tap, unlimited cleanups (always with your confirmation), creations without the Cherrypic signature and the family album as a print-ready PDF. The Pilot that learns your taste stays free.
-• No weekly plan. Monthly, yearly (with a 7-day free trial) or one payment, for life.
-• Cancel anytime in Google Play; the period you already paid for stays active until it ends.
-```
-
-## Noutăți pentru versiunea următoare (Play Console → „Ce este nou”, max. 500 de caractere)
-
-Varianta A din valul 4 Muse (U7). **Primul rând („Aspect nou…” / „A simpler new look…”) doar dacă versiunea iese cu designul „Album de familie”**; altfel se scoate.
-
-**ro-RO** (477 caractere)
-```
-Aspect nou, mai simplu: pe Azi ai un singur pas principal — restul ideilor te așteaptă la „Mai multe".
-Cardul „Primul minut": chiar în timpul citirii vezi câte copii identice ai și cât spațiu ocupă degeaba.
-Citirea nu se mai blochează pe o poză stricată: o sare și merge mai departe.
-Oferta Pro apare doar după ce ai primit ceva de la aplicație — și tace după un „Nu acum".
-Proba gratuită îți arată dinainte data primei plăți.
-Colajele abonaților nu mai au semnătura Cherrypic.
-```
-
-**en-US** (499 caractere)
-```
-A simpler new look: Today shows one main step — the other ideas wait under "More".
-The "First minute" card: during the first read you see how many identical copies you have and how much space they waste.
-Reading no longer gets stuck on a broken photo: it skips it and moves on.
-The Pro offer appears only after the app has done something for you — and stays quiet after a "Not now".
-The free trial shows your first payment date upfront.
-Subscribers' collages no longer carry the Cherrypic signature.
-```
+Neverificat pe telefon: durata de 30 de zile a coșului ține de Android și de producător (de aceea scrie „de obicei”).
+Înainte de publicare, „Ce e nou” trebuie potrivit cu ce intră chiar în versiunea încărcată.
 
 ## Verificare permisiuni (13 nov. 2026; recitit din manifest 11 dec. 2026: 11 în manifest + BILLING din biblioteca Play = 12)
 
@@ -189,15 +209,18 @@ Serverul (Cherrypic Cloud) e oprit în aplicație: toate analizele rulează pe t
 ## Permisiunea pentru poze (READ_MEDIA_IMAGES)
 Din 2025, Play cere o declarație în Play Console că accesul permanent la poze e funcția de bază: aplicația e un manager de galerie și selector de poze (sortare zilnică, curățare, organizare). Atașează un video scurt: importul, ritualul de sortare, ștergerea în coș.
 
-## Ordinea capturilor (8, setul `store/screenshots-pro/`)
-1. Sortează pozele ca tine
-2. Din 4 la fel, rămâne cea mai bună
-3. Păstrez sau nu, dintr-un gest
-4. Îți spune de ce
-5. Capturile nu-ți mai încurcă galeria
-6. Alege deja în locul tău
-7. Colaje și coperte gata de trimis
-8. 100% pe telefonul tău
+## Ordinea capturilor (8 pe limbă, 1080×1920)
+1. Din 4 la fel, rămâne cea bună
+2. Îți spune de ce
+3. Albumul lunii, gata făcut
+4. Povestea copilului
+5. Felicitări cu pozele voastre
+6. Curățenie fără emoții
+7. Pe telefon. Fără cont, fără reclame
+8. Pro adaugă. Nu ia nimic
+
+Se refac toate cu `scripts/store-v4/capturi.sh`. Rămân la 1080×1920: Play nu primește 1080×2400, fiindcă latura mare trebuie să fie cel mult dublul celei mici.
+Ce e pus de mână în ele: numele Mia și Luca (recunoașterea după nume merge doar pe telefon), ziua ei de naștere, datele pozelor și două poze păstrate cu butonul „Păstrez”. Seriile de 4 sunt rafale făcute dintr-o poză generată de AI (mișcată, neclară); gruparea, alegerea, motivele și albumul sunt ale aplicației.
 
 ## Prețuri și produse în Play Console (noiembrie 2026)
 - Abonamente (Generează bani cu Play → Produse → Abonamente):

@@ -1,3 +1,6 @@
+import { framesOf } from './seriesIndex';
+import { cryingSeen } from '../core/evidence';
+import { learningNow } from './learning';
 import { markPostponed, unmarkPostponed } from './postponed';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { usePacedPhotos } from './useLxPhotos';
@@ -14,6 +17,7 @@ import { forgetPilotVerdict } from '../core/pilot';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/importPipeline';
 import { personalWhy, useWhyContext } from './why';
 import { reasonOnly } from './whyText';
+import { sortCount } from './sortCount';
 import { CloudLine } from './CloudParts';
 import { useLx } from './lxStore';
 import { useTr } from './context';
@@ -38,6 +42,7 @@ import { SortCard, paintDrag, clearDrag, type StageSize } from './SortCard';
 import { fitPhoto, loadGeo, peekGeo } from './sortFit';
 import { canSharpen, SCREEN_SIZE, sharpUrl } from './sharp';
 import { KeptCollage } from './KeptCollage';
+import { seriesMoment } from './seriesMoment';
 import './v38-sort.css';
 
 type Verdict = 'keep' | 'drop' | 'unsure';
@@ -68,12 +73,6 @@ const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
  * decizie, dacă nu ați fost de acord, AI-ul spune că a notat lecția.
  * Swipe-ul doar marchează: la final, un singur buton mută „Nu azi” în coș.
  */
-/** Cadrele unei serii, în ordinea în care au fost făcute. */
-function framesOf<P extends { groupId?: string; aside?: string; id: string }>(photos: readonly P[], groupId: string): P[] {
-  return photos.filter(p => p.groupId === groupId && !p.aside)
-    .sort((a, b) => photoTime(a as never) - photoTime(b as never) || (a.id < b.id ? -1 : 1));
-}
-
 export function SwipeSort() {
   useHoldAnalysis();
   const ids = useLx(s => s.sortIds);
@@ -235,7 +234,7 @@ export function SwipeSort() {
       setDecisions(found.decisions);
       setGuessed(found.guessed);
       setResumed(found);
-      setResumeRow(remainingOf(found).length);
+      setResumeRow(sortCount(ids, remainingOf(found), 0).total);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, baseKey]);
@@ -266,7 +265,7 @@ export function SwipeSort() {
     // ghicit des (≥70%) sau lungă (≥15 decizii), și pentru omul nou.
     const percent = readTwin().percent;
     if (!sortEarnedOffer(decisions, percent) || !claimPaywall()) return;
-    setPaywallContext(percent === null
+    setPaywallContext(percent === null || (learningNow()?.left ?? 0) > 0
       ? t(st.locale, 'lx.paywall.afterSortPlain', { count: decisions })
       : t(st.locale, 'lx.paywall.afterSort', { percent }));
     useStore.setState({ premiumOpen: true, premiumReason: 'acceptAll' });
@@ -435,7 +434,8 @@ export function SwipeSort() {
   // O serie lungă se alege dintr-o privire, nu două câte două (raportat de Alin: „o serie lungă
   // nu poți s-o compari cum ar trebui”): toate cadrele într-o grilă, atingi pe cel bun.
   const pickFromSeries = (winner: string, all: readonly string[]) => {
-    haptic('success');
+    haptic('confirm');
+    const moment = momentOf('.lx-series-big-img, .v38s-pick-img', '.v38s-pick .v38s-frames button:not(.on) img', byId.get(winner)?.lqip);
     const others = all.filter(id => id !== winner);
     remember(index, [winner, ...others], { counted: true });
     passed.current.add(winner);
@@ -446,9 +446,11 @@ export function SwipeSort() {
     setPickingSeries(null);
     setPeek(null);
     if (current && doneIds.current.has(current.id)) advance();
+    moment();
   };
   const pickInCompare = (winner: string, loser: string) => {
-    haptic('success');
+    haptic('confirm');
+    const moment = momentOf(`.lx-compare-pane[data-id="${CSS.escape(winner)}"] img`, `.lx-compare-pane[data-id="${CSS.escape(loser)}"] img`, byId.get(winner)?.lqip);
     remember(index, [winner, loser], { counted: true });
     passed.current.add(winner); passed.current.add(loser);
     void setStatus(winner, 'selected');
@@ -459,6 +461,7 @@ export function SwipeSort() {
     setComparing(null);
     setPeek(null);
     if (current && doneIds.current.has(current.id)) advance();
+    moment();
   };
   function advance() {
     setIndex(i => {
@@ -600,7 +603,7 @@ export function SwipeSort() {
   const tryClose = () => { if (decisions > 0 && current && passed.current.size > 0) setExitSheet(true); else close(); };
   if (exitSheet) {
     const seen = queue.filter(id => passed.current.has(id));
-    const left = queue.length - seen.length;
+    const left = queue.filter(id => ids.includes(id) && !passed.current.has(id)).length;
     return (
       <div ref={layerRef} className="lx-sort v38s done" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
         <header className="v38s-head">
@@ -643,8 +646,9 @@ export function SwipeSort() {
     </button>
   );
   // Pe segmente se numără tot lotul: ce e în urmă plin, poza de acum la fel (ca în schița aprobată).
-  const progress = queue.length <= MAX_SEGMENTS
-    ? <div className="v38s-seg" aria-hidden="true">{queue.map((id, k) => <i key={id} className={k <= index ? 'on' : ''} />)}</div>
+  const count = sortCount(ids, queue, index);
+  const progress = count.total <= MAX_SEGMENTS
+    ? <div className="v38s-seg" aria-hidden="true">{Array.from({ length: count.total }, (_, k) => <i key={k} className={k < count.at ? 'on' : ''} />)}</div>
     : <div className="v38s-seg bar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, (index + 1) / queue.length)})` }} /></div>;
 
   if (!current || !shown) {
@@ -699,7 +703,7 @@ export function SwipeSort() {
           {/* ✕, nu ‹: ieșirea din toată sortarea, la vedere (raportat: „nu ai un buton de închidere”). */}
           <button className="v38s-glass" onClick={tryClose} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
           <div className="v38s-where">
-            <b>{tr('v38.sort.count', { index: index + 1, total: queue.length })}</b>
+            <b>{tr('v38.sort.count', { index: count.at, total: count.total })}</b>
             {ritual && showTimer && (
               <span className={`lx-ritual-ring${elapsed >= 60 ? ' over' : ''}`} style={{ ['--p' as string]: Math.min(1, elapsed / 60) }} role="timer" aria-label={`${Math.max(0, 60 - elapsed)} s`}>
                 <b>{Math.max(0, 60 - elapsed)}</b>
@@ -719,7 +723,7 @@ export function SwipeSort() {
         {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="v38s-lesson" role="status">{tr('lx.ritual60.over')}</div>}
       </div>
       {/* Pentru TalkBack: după fiecare decizie se aude unde ești și ce crede AI-ul (Muse val 11, K4-2). */}
-      <p className="sr-only" aria-live="polite">{tr('lx.sort.a11yNow', { index: index + 1, total: queue.length, verdict: tr(`lx.ai.${ai}`) })}</p>
+      <p className="sr-only" aria-live="polite">{tr('lx.sort.a11yNow', { index: count.at, total: count.total, verdict: tr(`lx.ai.${ai}`) })}</p>
 
       <div className="v38s-panel">
         {series.length > 1 && (
@@ -778,7 +782,7 @@ export function SwipeSort() {
             <span className={`v38s-note${whyOpen ? ' open' : ''}`}>
               {seriesBest.id === shown.id
                 ? tr('lx.sort.seriesBest', { count: series.length })
-                : tr('lx.sort.seriesOther', { count: series.length })}
+                : cryingSeen(shown) ? tr('v40.alege.sameMoment', { count: series.length }) : tr('lx.sort.seriesOther', { count: series.length })}
             </span>
           )}
         </div>
@@ -801,6 +805,11 @@ export function SwipeSort() {
       {comparing && <CompareView a={comparing[0]} b={comparing[1]} aiPick={seriesBest?.id ?? null} onPick={pickInCompare} onClose={() => setComparing(null)} />}
     </div>
   );
+}
+
+/** Cadrele de pe ecran, gata de strâns sub cel ales (seriesMoment.ts). */
+function momentOf(winner: string, others: string, lqip?: string): () => void {
+  return seriesMoment(document.querySelector<HTMLImageElement>(winner), Array.from(document.querySelectorAll<HTMLImageElement>(others)), lqip);
 }
 
 /** Săgeata „Înapoi” și colțurile „toată poza”, în conturul celorlalte pictograme. */
@@ -914,7 +923,7 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
           pozei o alege; mărită, alege doar butonul „✓” (ca tragerea să nu aleagă din greșeală). */}
       <div className={wide ? 'lx-compare-panes stack' : 'lx-compare-panes'}>
         {[[pa, pb], [pb, pa]].map(([w, l]) => (
-          <div key={w.id} className={`lx-compare-pane${zoom.z.s > 1 ? ' zoomed' : ''}`} role="button" tabIndex={0}
+          <div key={w.id} data-id={w.id} className={`lx-compare-pane${zoom.z.s > 1 ? ' zoomed' : ''}`} role="button" tabIndex={0}
             aria-label={`${tr('lx.sort.compareThis')}${w.id === aiPick ? ` · ${tr('lx.duel.aiPick')}` : ''}`}
             {...zoom.handlers}
             onClick={() => { if (zoom.canPick()) onPick(w.id, l.id); }}
@@ -1052,7 +1061,7 @@ function DayRecap({ ids, seconds, ofToday }: { ids: readonly string[]; seconds: 
         }}><Icon name="share" size={20} /><span>{tr('lx.ritual60.share')}</span></button>
       )}
       <div className="v38r-week">
-        <span>{tr('lx.ritual60.week')}{seconds ? ` · ${tr('lx.ritual60.time', { seconds })}` : ''}</span>
+        <span>{tr('lx.ritual60.week')}{seconds ? `\u00a0· ${tr('lx.ritual60.time', { seconds })}` : ''}</span>
         <div aria-hidden="true">{week.map((on, k) => <i key={k} className={on ? 'on' : ''} />)}</div>
       </div>
     </>

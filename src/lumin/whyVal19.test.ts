@@ -17,10 +17,11 @@ const keys = (p: Parameters<typeof reasonsFor>[0]) => reasonsFor(p).map(r => r.k
 
 describe('val 19 B — vocabularul', () => {
   it('V1: bebelușul care doarme nu are „ochi închiși”', () => {
-    const k = keys({ ...base, allEyesOpen: false, sceneTags: ['baby'] });
+    // 4.0: „doarme” cere dovadă; „bebeluș cu ochii închiși” nu ajunge (core/evidence.test.ts).
+    const k = keys({ ...base, allEyesOpen: false, sceneTags: ['baby', 'Bed'] });
     expect(k).toContain('lx.reason.sleeping');
     expect(k).not.toContain('lx.reason.eyesClosed');
-    expect(explainWhy({ ...base, allEyesOpen: false, sceneTags: ['baby'] }, none, tr).sentence).toContain('doarme liniștit');
+    expect(explainWhy({ ...base, allEyesOpen: false, sceneTags: ['baby', 'Bed'] }, none, tr).sentence).toContain('doarme');
   });
 
   it('V2: râsul cu ochii strânși, la un singur om', () => {
@@ -67,12 +68,12 @@ describe('val 19 B — vocabularul', () => {
 
   it('V9: noaptea reușită are un motiv al ei', () => {
     const r = explainWhy({ ...base, faceCount: 0, exposure: 20, brightLevel: 85, sharpness: 60 }, none, tr);
-    expect(r.sentence).toContain('luminile de noapte ies bine');
+    expect(r.sentence).toContain('luminile ies bine în întuneric');
   });
 
   it('V10: liniile din cadru se pot spune', () => {
-    const r = explainWhy({ ...base, faceCount: 0, sharpness: 50, exposure: 70, aiFactors: [{ feature: 'leadingLines', contribution: 0.26 }] }, none, tr);
-    expect(r.sentence).toContain('liniile din cadru duc ochiul');
+    const r = explainWhy({ ...base, faceCount: 0, sharpness: 50, exposure: 70, leadingLinesDetected: true, aiFactors: [{ feature: 'leadingLines', contribution: 0.26 }] }, none, tr);
+    expect(r.sentence).toContain('liniile din cadru îi dau adâncime');
   });
 
   it('V11: cascada cu apa mișcată nu e „mișcată” și nici „fără subiect”', () => {
@@ -135,13 +136,14 @@ describe('raportat cu video, 22 dec. — copiii cu Moș Crăciun', () => {
   const kids: WhySignals = { ...base, faceCount: 4, bestSmile: 0.5, sharpness: 85, goldenHourDetected: true, sceneTags: ['child', 'group photo', 'room'] };
   it('lumina caldă din casă nu e „apus”', () => {
     expect(keys(kids)).not.toContain('lx.reason.goldenHour');
-    expect(keys({ ...kids, sceneTags: ['child'] })).toContain('lx.reason.goldenHour');
+    expect(keys({ ...kids, sceneTags: ['child'], capturedAt: new Date(2026, 6, 10, 20, 30).getTime() })).not.toContain('lx.reason.goldenHour');
+    expect(keys({ ...kids, sceneTags: ['child', 'beach'], capturedAt: new Date(2026, 6, 10, 20, 30).getTime() })).toContain('lx.reason.goldenHour');
   });
   it('spune că sunt copiii, nu doar „e clară”', () => {
-    expect(explainWhy(kids, none, tr).sentence).toContain('sunt copiii');
+    expect(explainWhy({ ...kids, aiDescription: 'four children standing next to santa claus' }, none, tr).sentence).toContain('sunt copiii');
   });
   it('o singură dată despre lumină', () => {
-    const r = explainWhy({ ...base, goldenHourDetected: true, exposure: 50 }, none, tr);
+    const r = explainWhy({ ...base, goldenHourDetected: true, sceneTags: ['beach'], capturedAt: new Date(2026, 6, 10, 20, 30).getTime(), exposure: 50 }, none, tr);
     expect(r.sentence).toContain('lumina caldă de apus');
     expect(r.sentence).not.toContain('lumina e echilibrată');
   });

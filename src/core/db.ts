@@ -291,6 +291,8 @@ export interface FaceInsight {
    * nu doar zambet. Optional: inregistrarile vechi nu au acest camp.
    */
   emotion?: { happy: number; surprise: number; neutral: number; negative: number };
+  /** Supărarea (tristețe, furie, teamă) citită de FER+, 0..1; absentă = necitită. Cu geometria feței: plâns (core/evidence.ts). */
+  distress?: number;
   /**
    * Contact vizual estimat (0..1), din unghiul capului (yaw/pitch fata de
    * camera) + offset-ul irisului fata de centrul ochiului (Human.js

@@ -1,8 +1,10 @@
+import { lazyMap, membersOf } from './seriesIndex';
 import { usePacedPhotos } from './useLxPhotos';
 import { useEffect, useMemo, useState } from 'react';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { favoritePeople } from '../core/personTaste';
 import { seriesLeader, useStore, type PhotoView } from '../state/store';
+import { seenSharpness } from '../core/qualityJudge';
 import { explainWhy, type WhyResult, type WhySignals } from './whyText';
 
 /**
@@ -22,13 +24,13 @@ export interface WhyContext {
   loved: { name: string; rate: number }[];
   subjects: string[];
   /** Cel mai bun scor din fiecare serie: „mai e una aproape la fel, mai bună”. */
-  groupBest?: ReadonlyMap<string, number>;
+  groupBest?: Pick<ReadonlyMap<string, number>, 'get'>;
   /** Claritatea celui mai bun cadru din fiecare serie: „…una mai clară”. */
-  groupBestSharp?: ReadonlyMap<string, number>;
+  groupBestSharp?: Pick<ReadonlyMap<string, number>, 'get'>;
   /** Câte cadre are fiecare serie (doar seriile de cel puțin două contează). */
-  groupSize?: ReadonlyMap<string, number>;
+  groupSize?: Pick<ReadonlyMap<string, number>, 'get'>;
   /** Fețele celui mai bun cadru din fiecare serie: „…una în care are ochii deschiși / zâmbește”. */
-  groupBestFace?: ReadonlyMap<string, TwinFace>;
+  groupBestFace?: Pick<ReadonlyMap<string, TwinFace>, 'get'>;
 }
 
 /** Ce se vede pe fețele cadrului mai reușit (doar ce s-a măsurat). */
@@ -40,9 +42,9 @@ type Twin = { sharpness: number } & Partial<TwinFace>;
  * ochii deschiși acolo unde aici sunt închiși, apoi mai clar, apoi zâmbetul. Doar diferențe măsurate.
  */
 export function twinEdge(p: WhySignals, twin: Twin | undefined): { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean } {
-  const sharper = !!twin && twin.sharpness >= p.sharpness + SHARPER_BY;
+  const sharper = !!twin && twin.sharpness >= seenSharpness(p) + SHARPER_BY;
   // Treapta dintre „mai clară” și „mai reușită” (Muse val 19, V12): un pic mai clară, sub 10 puncte.
-  const slight = !!twin && !sharper && twin.sharpness > p.sharpness;
+  const slight = !!twin && !sharper && twin.sharpness > seenSharpness(p);
   const base = slight ? { sharper, slight } : { sharper };
   if (!twin || p.faceCount <= 0 || !twin.faceCount) return base;
   const eyes = !p.allEyesOpen && twin.allEyesOpen === true;
@@ -68,25 +70,15 @@ export function useWhyContext(): WhyContext {
     }).catch(() => {});
   }, []);
   const photos = usePacedPhotos();
+  // Doar pentru seria întrebată (lumin/seriesIndex.ts): motivul unei poze nu mai plătește toate seriile galeriei.
   const series = useMemo(() => {
-    const best = new Map<string, number>();
-    const sharp = new Map<string, number>();
-    const size = new Map<string, number>();
-    const face = new Map<string, TwinFace>();
-    const members = new Map<string, PhotoView[]>();
-    for (const p of photos) {
-      if (!p.groupId || p.aside) continue;
-      const g = members.get(p.groupId);
-      if (g) g.push(p); else members.set(p.groupId, [p]);
-    }
     // Același cadru ca steaua din sortare, nu nota cea mai mare.
-    for (const [id, g] of members) {
-      const p = seriesLeader(g);
-      if (!p) continue;
-      size.set(id, g.length); best.set(id, p.aiScore); sharp.set(id, p.sharpness);
-      face.set(id, { faceCount: p.faceCount, allEyesOpen: p.allEyesOpen, bestSmile: p.bestSmile });
-    }
-    return { best, sharp, size, face };
+    const lead = lazyMap(id => seriesLeader(membersOf(photos, id)) ?? undefined);
+    const of = <V,>(pick: (p: PhotoView) => V) => lazyMap(id => { const p = lead.get(id); return p && pick(p); });
+    return {
+      best: of(p => p.aiScore), sharp: of(seenSharpness), size: lazyMap(id => membersOf(photos, id).length || undefined),
+      face: of<TwinFace>(p => ({ faceCount: p.faceCount, allEyesOpen: p.allEyesOpen, bestSmile: p.bestSmile }))
+    };
   }, [photos]);
   return { loved: favoritePeople(), subjects, groupBest: series.best, groupBestSharp: series.sharp, groupSize: series.size, groupBestFace: series.face };
 }

@@ -1,5 +1,5 @@
 import { autopilotKeeps } from '../state/batchOps';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore, type PhotoView } from '../state/store';
 import { getDisplayUrl } from '../core/previewUrlCache';
 import { recordRitualDay, readRitualDays, streakOf } from '../core/ritualStreak';
@@ -14,6 +14,34 @@ import { CloudNote } from '../lumin/CloudNote';
 import { nextMonthBatch } from '../lumin/nextBatch';
 import { intlTag } from '../i18n';
 import '../lumin/v38-sort.css';
+import '../lumin/v40-wow.css';
+
+/**
+ * O cifră care crește o singură dată, la apariția ecranului; orice schimbare de după se vede direct.
+ * Scrie în pagină fără React; după o secundă, cu orice s-ar întâmpla, rămâne valoarea adevărată.
+ */
+function CountUp({ to }: { to: number }) {
+  const el = useRef<HTMLElement>(null);
+  const target = useRef(to);
+  target.current = to;
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    let still = typeof requestAnimationFrame !== 'function' || typeof node.animate !== 'function' || target.current < 2;
+    try { still ||= matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { still = true; }
+    if (still) return;
+    node.textContent = '0';
+    const start = performance.now() + 420;
+    let frame = requestAnimationFrame(function tick(now) {
+      const t = Math.max(0, Math.min(1, (now - start) / 620));
+      const n = String(Math.round(target.current * (1 - (1 - t) ** 3)));
+      if (node.textContent !== n) node.textContent = n;
+      if (t < 1) frame = requestAnimationFrame(tick);
+    });
+    return () => { cancelAnimationFrame(frame); node.textContent = String(target.current); };
+  }, []);
+  return <b ref={el} className="v40-n">{to}</b>;
+}
 
 /**
  * ui/RitualDone.tsx
@@ -139,9 +167,9 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
         {note && <p className="v38r-note">{note}</p>}
         {decided > 0 && (
           <div className="v38r-stats">
-            <div className="kept"><b>{session.kept}</b><span>{tr(plural(session.kept, 'ritual.kept.one', 'ritual.kept'))}</span></div>
-            <div><b>{session.notToday}</b><span>{tr('ritual.notToday')}</span></div>
-            <div><b>{streak}</b><span>{tr(plural(streak, 'ritual.streak.one', 'ritual.streak'))}</span></div>
+            <div className="kept"><CountUp to={session.kept} /><span>{tr(plural(session.kept, 'ritual.kept.one', 'ritual.kept'))}</span></div>
+            <div><CountUp to={session.notToday} /><span>{tr('ritual.notToday')}</span></div>
+            <div><CountUp to={streak} /><span>{tr(plural(streak, 'ritual.streak.one', 'ritual.streak'))}</span></div>
           </div>
         )}
         {matchLine && <p className="v38r-match">{matchLine}</p>}

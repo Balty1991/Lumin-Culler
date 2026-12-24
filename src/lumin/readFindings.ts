@@ -17,10 +17,11 @@ export function addFindings(prev: ReadFindings, photos: readonly PhotoView[], lo
   for (const id of lot) ids.add(id);
   if (ids.size === prev.ids.size) return prev;
   const sure = photos.filter(p => ids.has(p.id) && !p.aside);
+  // `faces` = poze cu oameni, nu fețe adunate: „168 fețe” se citea ca 168 de oameni diferiți (raportat).
   const fresh = (p: PhotoView) => !prev.ids.has(p.id);
   return {
     ids,
-    faces: prev.faces + sure.filter(fresh).reduce((n, p) => n + (p.faceCount || 0), 0),
+    faces: prev.faces + sure.filter(p => fresh(p) && p.faceCount > 0).length,
     series: Math.max(prev.series, seriesExtras(sure).extras.length),
     blurry: prev.blurry + selectBlurry(sure).filter(fresh).length,
     blinks: prev.blinks + selectBlinks(sure).filter(fresh).length

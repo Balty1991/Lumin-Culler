@@ -43,7 +43,7 @@ describe('asistentul galeriei', () => {
     expect(answer('deschide studio', photos).kind).toBe('studio');
   });
   it('spune cinstit când nu găsește nimic', () => {
-    expect(answer('elefant roz', photos)).toMatchObject({ kind: 'none', query: 'elefant roz', partial: [] });
+    expect(answer('elefant roz', photos)).toMatchObject({ kind: 'none', query: 'elefant roz', found: { exact: [] } });
   });
   it('„Ce mă așteaptă?” deschide sortarea, nu o căutare', () => {
     expect(answer('Ce mă așteaptă?', []).kind).toBe('waiting');

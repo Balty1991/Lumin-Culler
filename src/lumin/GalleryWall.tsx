@@ -5,7 +5,7 @@ import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/scoreThresholds';
 import { memo, startTransition, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { canVoiceSearch, haptic, hdrViewOn, isUltraHdr, setHdrMode, voiceSearch } from '../core/device';
 import { useLx } from './lxStore';
-import { closeWithTransition, openWithTransition } from './viewTransition';
+import { closeWithTransition, endFlight, landPhoto, openWithTransition } from './viewTransition';
 import { PaneActive, PhotoRange, useLxPhotos } from './useLxPhotos';
 import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
@@ -22,14 +22,14 @@ import { findVisuallySimilar } from './visualSimilar';
 import { folderCounts, inFolder, SMART_FOLDERS, type SmartFolder } from './smartFolders';
 import { hidePhotos } from './PrivatePhotos';
 import { CaptionSheet, CloudLine } from './CloudParts';
-import { cloudAvailable, cloudConcepts, cloudEnabled, cloudSearchText, readVerdicts } from './cloud';
+import { cloudAvailable, cloudConcepts, cloudEnabled } from './cloud';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import { useLxActions, useTr } from './context';
 import { Thumb } from './Thumb';
-import { isLabelQuery, isTextOnlyMatch, matchReason, searchPhotos } from './textSearch';
+import { matchReason, searchPhotos } from './textSearch';
+import { SearchNothing, Understood, useGallerySearch, warmGallerySearch } from './SearchBits';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { catOverDog, zeroShot } from '../core/clip/clipEngine';
-import { clipSearch } from '../core/clip/clipSearch';
 import { db } from '../core/db';
 import { findSimilarPhotos } from '../core/similarPhotos';
 import { Icon, type IconName } from './icons';
@@ -49,7 +49,7 @@ import { Tunnel3D } from './Tunnel3D';
 import { saveEditedBlob } from './saveEdited';
 import { SCREEN_SIZE, ZOOM_SIZE, originalUri, sharpUrl, sizeFor } from './sharp';
 import { CleanupCard } from './Cleanup';
-import { intlTag, baseLocale } from '../i18n';
+import { intlTag, baseLocale, plural } from '../i18n';
 import { selectBlinks, selectBlurry } from '../state/batchOps';
 
 /**
@@ -205,7 +205,7 @@ function withTransition(change: () => void) {
  * adăugat și promisiunea că nu pleacă nicăieri), o căutare fără rezultat (cu ce să încerci)
  * sau un filtru gol. Înainte era mereu „Nicio poză aici încă.”, și la căutări.
  */
-function WallEmpty({ query, filter, hasPhotos, searching }: { query: string; filter: Filter; hasPhotos: boolean; searching?: boolean }) {
+function WallEmpty({ query, filter, hasPhotos, searching, nothing }: { query: string; filter: Filter; hasPhotos: boolean; searching?: boolean; nothing?: ReactNode }) {
   const tr = useTr();
   const actions = useLxActions();
   // Cu filtrul pe dată („Azi”, „Luna asta”…) lista goală nu înseamnă o galerie goală: înainte
@@ -234,12 +234,7 @@ function WallEmpty({ query, filter, hasPhotos, searching }: { query: string; fil
         </div>
       );
     }
-    return (
-      <div className="lx-empty-card lx-wall-empty">
-        <b>{tr('lx.search.noneTitle', { query })}</b>
-        <p>{tr('lx.search.noneSub')}</p>
-      </div>
-    );
+    return <>{nothing}</>;
   }
   const key = filter === 'blinks' || filter === 'blurry' ? 'lx.wall.kindEmpty'
     : filter === 'kept' ? 'lx.wall.emptyKept'
@@ -264,12 +259,10 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
   const tr = useTr();
   const [filter, setFilter] = useState<Filter>('all');
   const [shown, setShown] = useState(PAGE);
-  const [viewer, setViewer] = useState<{ index: number; origin: DOMRect | null } | null>(null);
+  const [viewer, setViewer] = useState<{ index: number } | null>(null);
   const [tunnel, setTunnel] = useState(false);
   const [query, setQuery] = useState('');
   const [withDocs, setWithDocs] = useState(false);
-  const docCount = useRef(0);
-  const visualCount = useRef(0);
   useEffect(() => { setWithDocs(false); }, [query]);
   /** Dosarul inteligent deschis („Mașina”, „Mâncare”…), din etichetele pozelor. */
   const [folder, setFolder] = useState<SmartFolder | null>(null);
@@ -277,22 +270,9 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
   const [aiTerms, setAiTerms] = useState<{ q: string; terms: string[] } | null>(null);
   /** „Asemănătoare”: poza de plecare și cele care seamănă cu ea (după ce se vede, nu după dată). */
   const [similar, setSimilar] = useState<{ source: string; ids: string[] } | null>(null);
-  /** Ce se VEDE în poze (CLIP, pe telefon), pentru cuvintele căutării: „copii la mare la apus”. */
-  const [visual, setVisual] = useState<{ q: string; ids: string[] } | null>(null);
-  /** Căutarea vizuală (CLIP) încă rulează pentru textul curent: starea goală nu are
-   * voie să spună „Nimic” cât răspunsul ei n-a venit (450 ms pauză + inferență). */
-  const [visualBusy, setVisualBusy] = useState(false);
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) { setVisual(null); setVisualBusy(false); return; }
-    let alive = true;
-    setVisualBusy(true);
-    const timer = window.setTimeout(() => {
-      void clipSearch(q).then(ids => { if (alive) setVisual({ q, ids }); })
-        .finally(() => { if (alive) setVisualBusy(false); });
-    }, 450);
-    return () => { alive = false; window.clearTimeout(timer); };
-  }, [query]);
+  // Căutarea pe înțelesul omului (cine, când, unde, ce se vede), aceeași ca a Asistentului.
+  const search = useGallerySearch(photos, query);
+  const found = similar ? null : search.found;
   const [density, setDensityState] = useState<Density>(readDensity);
   // Căutarea stă la vedere, pe același rând cu „Filtre” și „⋯”; sub ea, un singur rând de propuneri.
   // Restul filtrelor rămân în foaia „Filtre” (înainte erau 5 rânduri de comenzi deasupra primei poze).
@@ -311,8 +291,6 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
   const paneActive = useContext(PaneActive);
   const [cell, setCell] = useState(() => Math.max(40, (Math.min(window.innerWidth, 720) - 32 - GAP * (density - 1)) / density));
 
-  // Căutarea rulează pe valoarea amânată: tastarea rămâne fluidă pe 1.600+ poze.
-  const searchQuery = useDeferredValue(query);
   const list = useMemo(() => {
     if (similar) {
       const byId = new Map(photos.map(p => [p.id, p]));
@@ -324,31 +302,11 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     // primea tot mașini, fără nicio explicație. Dosarul rămâne contextul la care
     // revii când golești căutarea.
     // Cu o căutare: și documentele (bonul de benzină se caută), în ordinea potrivirii.
-    if (searchQuery.trim()) {
-      // Și ce a văzut Lumi Cloud în poză (descriere + etichete), unde există.
-      const verdicts = readVerdicts();
-      const searchable = photos.map(p => (verdicts[p.id] ? { ...p, aiDescription: `${p.aiDescription ?? ''} ${cloudSearchText(p.id, verdicts)}` } : p));
-      const all = searchPhotos(searchable, searchQuery);
-      // Pozele întâi; documentele și potrivirile doar din textul citit, separat, la cerere.
-      const docs = all.filter(p => isTextOnlyMatch(p, searchQuery));
-      const found = docs.length && docs.length < all.length && !withDocs ? all.filter(p => !docs.includes(p)) : all;
-      docCount.current = docs.length < all.length ? docs.length : 0;
-      // Pe luni, cele mai noi întâi: galeria grupează pe luni, iar ordinea după scor
-      // făcea aceeași lună să apară de două ori (auditul).
-      const byText = [...found].sort((a, b) => photoTime(b) - photoTime(a));
-      // Apoi ce se vede în poze, în ordinea potrivirii, fără documente și fără dubluri.
-      if (visual?.q === searchQuery.trim() && visual.ids.length && !(byText.length && isLabelQuery(searchQuery))) {
-        const have = new Set(byText.map(p => p.id));
-        const byId = new Map(searchable.map(p => [p.id, p]));
-        const seen = visual.ids.map(id => byId.get(id)).filter((p): p is PhotoView => !!p && !have.has(p.id) && (withDocs || !p.aside));
-        visualCount.current = seen.length;
-        // Toate după dată: altfel galeria (grupată pe luni) arăta aceeași lună de mai multe ori (raportat).
-        return [...byText, ...seen].sort((a, b) => photoTime(b) - photoTime(a));
-      }
-      visualCount.current = 0;
-      if (found.length || aiTerms?.q !== searchQuery.trim()) return byText;
+    if (found) {
+      const hits = [...found.exact, ...found.maybe, ...(withDocs ? found.docs : [])];
+      if (hits.length || aiTerms?.q !== query.trim()) return hits;
       const seen = new Set<string>();
-      return aiTerms.terms.flatMap(t => searchPhotos(searchable, t)).filter(p => !seen.has(p.id) && !!seen.add(p.id));
+      return aiTerms.terms.flatMap(t => searchPhotos(photos, t)).filter(p => !seen.has(p.id) && !!seen.add(p.id));
     }
     // Filtrul de stare (Păstrate / De ales / Nu păstrez) se aplică și în dosar (raportat: „Păstrate”
     // arăta și pozele de la Nu păstrez când era deschis dosarul „Mașina”).
@@ -362,7 +320,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     if (filter === 'blinks') return selectBlinks(base);
     if (filter === 'blurry') return selectBlurry(base);
     return base;
-  }, [photos, filter, searchQuery, similar, aiTerms, folder, withDocs, visual]);
+  }, [photos, filter, found, query, similar, aiTerms, folder, withDocs]);
   const folders = useMemo(() => folderCounts(photos), [photos]);
   const issues = useMemo(() => {
     const base = photos.filter(p => !p.aside);
@@ -371,7 +329,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
   const folderIdeas = useMemo(() => SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).slice(0, 6), [folders]);
   const reveal = useReveal();
   // Nimic găsit pe telefon: întreabă AI-ul online ce înseamnă căutarea, în etichetele pe care le avem.
-  const nothingFound = !!query.trim() && !similar && list.length === 0;
+  const nothingFound = !!found && !search.busy && list.length === 0;
   useEffect(() => {
     const q = query.trim();
     if (!nothingFound || !cloudEnabled() || aiTerms?.q === q) return;
@@ -477,6 +435,13 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
   // Toate lunile din listă, o dată pe listă (nu la fiecare pagină adusă de derulare).
   const groups = useMemo(() => {
     const out: MonthGroup[] = [];
+    // La căutare, ordinea e potrivirea, apoi frumusețea, nu luna: întâi ce ai cerut, apoi ce e aproape.
+    if (found) {
+      const cut: [number, number, string][] = [[-1, found.exact.length, ''], [-2, found.maybe.length, tr(found.visual === found.maybe.length ? 'v40.cauta.looksLike' : 'v40.cauta.maybe')], [-3, withDocs ? found.docs.length : 0, tr('v40.cauta.docs')]];
+      let from = 0;
+      for (const [start, n, title] of cut) { if (n) out.push({ start, title, items: list.slice(from, from + n).map((p, k) => ({ p, i: from + k })), from }); from += n; }
+      if (out.length) return out;
+    }
     list.forEach((p, i) => {
       const m = monthStart(photoTime(p));
       const last = out[out.length - 1];
@@ -484,7 +449,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
       else out.push({ start: m, items: [{ p, i }], from: i });
     });
     return out;
-  }, [list]);
+  }, [list, found, withDocs]); // eslint-disable-line react-hooks/exhaustive-deps
   // Partea arătată: lunile întregi își păstrează obiectul, deci (memo) nu se redesenează când derularea
   // mai aduce o pagină; doar luna de la capăt e tăiată. Înainte, fiecare pagină reclădea toate lunile.
   const months = useMemo(() => {
@@ -551,7 +516,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     }
     return c;
   }, [photos]);
-  const open = (i: number, el: HTMLElement) => openWithTransition(() => setViewer({ index: i, origin: el.getBoundingClientRect() }));
+  const open = (i: number, el: HTMLElement) => openWithTransition(() => setViewer({ index: i }), list[i]?.id, el);
   // Aceeași referință pentru toate dalele: o dală se redesenează doar când se schimbă poza ei.
   const openRef = useRef(open);
   openRef.current = open;
@@ -590,7 +555,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
       <div className="lx-search-row v38-search-row">
         <label className="lx-search">
           <Icon name="search" size={20} />
-          <input ref={searchInput} type="search" enterKeyHint="search" value={query} onChange={e => { setSimilar(null); setQuery(e.target.value); if (scale !== 'all') onScale?.('all'); }} placeholder={tr('lx.search.placeholder')} aria-label={tr('lx.search.placeholder')} />
+          <input ref={searchInput} type="search" enterKeyHint="search" value={query} onFocus={() => warmGallerySearch(photos)} onChange={e => { setSimilar(null); setQuery(e.target.value); if (scale !== 'all') onScale?.('all'); }} placeholder={tr('lx.search.placeholder')} aria-label={tr('lx.search.placeholder')} />
           {query && <button onClick={e => { e.preventDefault(); setQuery(''); }} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>}
           {!query && canVoiceSearch() && (
             <button className="lx-mic" onClick={e => { e.preventDefault(); void dictate(); }} aria-label={tr('lx.search.voice')}>
@@ -614,20 +579,19 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
           {folderIdeas.map(f => <button key={f.id} className="lx-chip-btn" onClick={() => { setFolder(f); onScale?.('all'); }}>{tr(`lx.folder.${f.id}`)} <b>{folders.get(f.id)}</b></button>)}
         </div>
       )}
-      {query.trim() && list.length > 0 && (
-        <p className="lx-hint lx-search-count">
-          {tr('lx.search.results', { count: list.length })}
-          {docCount.current > 0 && (
+      {found && <Understood found={found} onQuery={setQuery} />}
+      {found && list.length > 0 && (
+        <p className="v40-count" role="status">
+          <b>{tr(plural(found.exact.length || list.length, 'v40.cauta.photos.one', 'v40.cauta.photos'), { count: found.exact.length || list.length })}</b>
+          {search.busy && <span>{tr('v40.cauta.looking')}</span>}
+          {found.docs.length > 0 && (
             <button className="lx-link" onClick={() => setWithDocs(v => !v)}>
-              {withDocs ? tr('lx.search.hideDocs') : tr('lx.search.showDocs', { count: docCount.current })}
+              {withDocs ? tr('lx.search.hideDocs') : tr('lx.search.showDocs', { count: found.docs.length })}
             </button>
           )}
         </p>
       )}
       {query.trim() && devUnlimitedAvailable && list.length > 0 && <SearchDiag list={list} query={query} />}
-      {query.trim() && visualCount.current > 0 && (
-        <p className="lx-hint">{tr('lx.search.visual', { count: visualCount.current })}</p>
-      )}
       {query.trim() && aiTerms?.q === query.trim() && aiTerms.terms.length > 0 && list.length > 0 && (
         <p className="lx-hint">{tr('lx.search.ai', { terms: aiTerms.terms.map(t => translateSceneTag(t, baseLocale(locale))).join(', ') })}</p>
       )}
@@ -712,7 +676,8 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
           useLx.getState().openSort(ids, tr('lx.wall.waitingGoTitle'));
         }}>{tr('lx.wall.waitingGo', { count: list.length })}</button>
       )}
-      {list.length === 0 && <WallEmpty query={plain ? '' : query.trim()} filter={filter} hasPhotos={photos.length > 0} searching={visualBusy} />}
+      {list.length === 0 && <WallEmpty query={plain || !found ? '' : query.trim()} filter={filter} hasPhotos={photos.length > 0} searching={search.busy}
+        nothing={<SearchNothing found={found} photos={photos} ctx={search.ctx} query={query.trim()} onQuery={setQuery} />} />}
       {scale !== 'all' && scale !== 'days' && list.length > 0
         ? <TimeOverview key={scale} list={list} scale={scale} focus={focus ?? seenMonth.current} onPick={pickCard} />
         : months.map(m => (
@@ -720,17 +685,17 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
         ))}
       <SelectionBar />
       <div ref={sentinel} aria-hidden="true" style={{ height: 1 }} />
-      {scale === 'all' && allMonths.length > 2 && <TimeRail months={allMonths} locale={locale} onPick={jumpTo} />}
-      {tunnel && <Tunnel3D list={list} onOpen={i => setViewer({ index: i, origin: null })} onClose={() => setTunnel(false)} />}
+      {scale === 'all' && !found && allMonths.length > 2 && <TimeRail months={allMonths} locale={locale} onPick={jumpTo} />}
+      {tunnel && <Tunnel3D list={list} onOpen={i => setViewer({ index: i })} onClose={() => setTunnel(false)} />}
       {viewer !== null && list[viewer.index] && (
-        <Viewer list={list} index={viewer.index} origin={viewer.origin}
-          onIndex={i => setViewer({ index: i, origin: null })} onClose={() => (tunnel ? setViewer(null) : closeWithTransition(() => setViewer(null), list[viewer.index]?.id))} onSimilar={id => void showSimilar(id)} />
+        <Viewer list={list} index={viewer.index}
+          onIndex={i => setViewer({ index: i })} onClose={() => (tunnel ? setViewer(null) : closeWithTransition(() => setViewer(null), list[viewer.index]?.id))} onSimilar={id => void showSimilar(id)} />
       )}
     </div>
   );
 }
 
-interface MonthGroup { start: number; items: { p: PhotoView; i: number }[]; /** Poziția primei poze în listă. */ from: number }
+interface MonthGroup { start: number; items: { p: PhotoView; i: number }[]; /** Poziția primei poze în listă. */ from: number; /** La căutare, numele grupului în locul lunii. */ title?: string }
 
 /**
  * O lună din perete: coperta mare, cu numele lunii pe ea, apoi mozaicul. Memo: la derulare se
@@ -751,8 +716,8 @@ const MonthSection = memo(function MonthSection({ month: m, covers, density, cel
     const rest = hero ? m.items.filter(x => x !== hero) : m.items;
     return { hero, rest, spans: computeSpans(rest.map(x => x.p), density), kept: m.items.filter(x => x.p.status === 'selected').length };
   }, [m, covers, density]);
-  const name = monthLabel(m.start, locale);
-  const meta = tr('lx.wall.monthMeta', { count: m.items.length, kept });
+  const name = m.title ?? monthLabel(m.start, locale);
+  const meta = m.title === undefined ? tr('lx.wall.monthMeta', { count: m.items.length, kept }) : tr(plural(m.items.length, 'v40.cauta.photos.one', 'v40.cauta.photos'), { count: m.items.length });
   return (
     <section className={hero ? 'lx-wall-month covered' : 'lx-wall-month'} data-month={m.start}>
       {hero ? (
@@ -766,7 +731,7 @@ const MonthSection = memo(function MonthSection({ month: m, covers, density, cel
           </button>
         </>
       ) : (
-        <h3 className="lx-wall-head"><span>{name}</span><small>{meta}</small></h3>
+        name && <h3 className="lx-wall-head"><span>{name}</span><small>{meta}</small></h3>
       )}
       <div className={`lx-bento d${density}`}>
         {rest.map(({ p, i }, k) => (
@@ -886,8 +851,6 @@ function peekRatio(id: string): number | null {
 export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   list: PhotoView[];
   index: number;
-  /** De unde vine poza (dala din grilă). Păstrat pentru apelanți; apariția nu mai scalează. */
-  origin?: DOMRect | null;
   onIndex: (i: number) => void;
   onClose: () => void;
   /** „Asemănătoare” — doar unde există o listă în care să le arătăm. */
@@ -1034,43 +997,54 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   };
   const lastTap = useRef(0);
 
-  // Zborul din grilă: poza pleacă din dala atinsă și crește până la locul ei.
-  // Web Animations, fără „fill”: la final rămâne starea normală din CSS, deci
-  // nimic nu poate rămâne blocat pe jumătate (cum rămânea pe unele telefoane).
+  // Poza zboară din locul ei (viewTransition.ts); fără loc de unde să plece, apare cu o mică ridicare.
+  // Web Animations, fără „fill”: la final rămâne starea normală din CSS, deci nimic nu rămâne blocat pe jumătate.
   useLayoutEffect(() => {
     const el = photoRef.current;
     const root = rootRef.current;
-    if (!root || typeof root.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    root.querySelector('.lx-viewer-bg')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    // Cât e deschisă poza mare, galeria din spate nu se mai desenează: memoria grafică rămâne pentru
+    // poza mare (altfel apărea neclară sau pe bucăți). Abia după aterizare: până atunci se vede pagina.
+    const rest = () => { if (root?.isConnected) { root.removeAttribute('data-moving'); document.body.classList.add('lx-viewer-open'); } };
+    const off = () => document.body.classList.remove('lx-viewer-open');
+    if (!root || typeof root.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { rest(); return off; }
+    const landed = el && stageRef.current ? landPhoto(el, stageRef.current) : null;
+    root.querySelector('.lx-viewer-bg')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: landed ? 240 : 320, easing: 'ease-out' });
     root.querySelector('.v38-vbottom')?.animate(
       [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 300, delay: 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-    // Poza apare (opacitate + o mică ridicare), FĂRĂ scalare: o animație de
-    // mărire îl lăsa pe telefon desenat la mărimea mică de la început — poza
-    // ieșea neclară sau pe bucăți (raportat).
-    if (!el) return;
-    el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    if (landed) { root.setAttribute('data-moving', 'open'); void landed.then(() => { if (root.getAttribute('data-moving') === 'open') rest(); }); return off; }
+    rest();
+    el?.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    return off;
   }, []);
   useEffect(() => { setZoom({ s: 1, x: 0, y: 0 }); learnFromOpen(p); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Cât e deschisă poza mare, galeria din spate nu se mai desenează: memoria
-  // grafică rămâne pentru poza mare (altfel apărea neclară sau pe bucăți).
-  useEffect(() => {
-    document.body.classList.add('lx-viewer-open');
-    return () => document.body.classList.remove('lx-viewer-open');
-  }, []);
   // Pregătește din timp poza clară de dinainte și de după: glisarea nu mai așteaptă.
   useEffect(() => {
     for (const k of [index + 1, index - 1, index + 2]) if (list[k]) void sharpUrl(list[k].id, SCREEN_SIZE);
   }, [index, list]);
 
-  /** Mută poza direct (fără redesenare React la fiecare mișcare a degetului). */
-  const place = (dx: number, dy: number, animate = false) => {
-    const el = photoRef.current;
-    if (!el) return;
+  /** Mută poza direct (fără redesenare React la fiecare mișcare a degetului). `at`: unde a atins, ca poza să rămână sub deget cât se strânge. */
+  const peekTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(peekTimer.current), []);
+  const place = (dx: number, dy: number, animate = false, at?: { x: number; y: number }) => {
+    const el = photoRef.current, root = rootRef.current, bg = root?.querySelector<HTMLElement>('.lx-viewer-bg');
+    if (!el || !root) return;
+    const down = Math.max(0, dy), scale = 1 - Math.min(.45, down / 900), z = pageZoom();
+    const px = at ? (1 - scale) * (at.x - innerWidth / 2) : 0, py = at ? (1 - scale) * (at.y - innerHeight / 2) : 0;
     el.style.transition = animate ? 'transform .28s cubic-bezier(.2,.9,.25,1)' : 'none';
-    const down = Math.max(0, dy);
-    el.style.transform = dx || dy ? `translate3d(${dx}px, ${down}px, 0) scale(${1 - down / 1600})` : '';
-    rootRef.current?.style.setProperty('--fade', `${Math.max(0.35, 1 - down / 400)}`);
+    el.style.transform = dx || dy ? `translate3d(${(dx + px) / z}px, ${(down + py) / z}px, 0) scale(${scale})` : '';
+    if (!bg) return;
+    bg.style.transition = animate ? 'opacity .28s ease-out' : '';
+    bg.style.opacity = down ? String(Math.max(.12, 1 - down / 320)) : '';
+    if (down && root.getAttribute('data-moving') !== 'drag') {
+      // Sub poza trasă se vede pagina de unde a plecat.
+      window.clearTimeout(peekTimer.current);
+      root.setAttribute('data-moving', 'drag');
+      document.body.classList.remove('lx-viewer-open');
+    } else if (animate && root.getAttribute('data-moving') === 'drag') {
+      root.setAttribute('data-moving', 'back');
+      peekTimer.current = window.setTimeout(() => { root.removeAttribute('data-moving'); document.body.classList.add('lx-viewer-open'); }, 300);
+    }
   };
 
   const go = (step: number) => {
@@ -1089,6 +1063,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
+    endFlight();
     if (pointers.current.size === 2) {
       pinch.current = { d: spread(), s: zoom.s };
       start.current = null;
@@ -1133,7 +1108,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     g.dy = e.clientY - g.y;
     // O singură direcție pe gest: ori treci la altă poză, ori o tragi în jos ca s-o închizi.
     if (!g.axis && Math.hypot(g.dx, g.dy) > 8) g.axis = Math.abs(g.dy) > Math.abs(g.dx) ? 'y' : 'x';
-    if (g.axis === 'x') place(g.dx, 0); else if (g.axis === 'y') place(0, g.dy);
+    if (g.axis === 'x') place(g.dx, 0); else if (g.axis === 'y') place(g.dy > 0 ? g.dx : 0, g.dy, false, g);
   };
   const onUp = (e?: PointerEvent<HTMLDivElement>) => {
     if (e) pointers.current.delete(e.pointerId);

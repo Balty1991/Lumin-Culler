@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { appCaption } from './shareCards';
 import { createPortal } from 'react-dom';
-import { isRecapVideoSupported } from '../core/recapVideoRender';
+import { useLx } from './lxStore';
 import { useStore } from '../state/store';
 import { shareCollage } from './collage';
 import { useTr } from './context';
@@ -21,16 +21,11 @@ async function shareFilm(blob: Blob, ext: string, base: string, title: string): 
   await shareCollage(blob, `${base}.${ext}`, title);
 }
 
-export function StoryButton({ ids, title, subtitle, className = 'lx-link' }: { ids: string[]; title: string; subtitle: string; className?: string }) {
+/** Butonul poveștii: întâi o vezi (StoryPlay.tsx), apoi, la capăt, o trimiți ca film. */
+export function StoryButton({ ids, title, subtitle, className = 'lx-link', label }: { ids: string[]; title: string; subtitle: string; className?: string; label?: string }) {
   const tr = useTr();
-  const [open, setOpen] = useState(false);
-  if (ids.length < MIN_STORY_PHOTOS || !isRecapVideoSupported()) return null;
-  return (
-    <>
-      <button className={className} onClick={() => setOpen(true)}>▶ {tr('lx.story.make')}</button>
-      {open && <StoryPreview ids={ids} title={title} subtitle={subtitle} onClose={() => setOpen(false)} />}
-    </>
-  );
+  if (ids.length < MIN_STORY_PHOTOS) return null;
+  return <button className={className} onClick={() => useLx.getState().openStory({ ids, title, sub: subtitle })}>{label ? <><Icon name="film" size={20} /> {label}</> : <>▶ {tr('v40.wow.story.see')}</>}</button>;
 }
 
 /**
@@ -38,7 +33,7 @@ export function StoryButton({ ids, title, subtitle, className = 'lx-link' }: { i
  * „Din nou” (îl mai vezi o dată), „Salvează în galerie” sau „Trimite”.
  * Cerut: „filmele să le poți vedea pe telefon înainte de salvare sau trimitere”.
  */
-function StoryPreview({ ids, title, subtitle, onClose }: { ids: string[]; title: string; subtitle: string; onClose: () => void }) {
+export function StoryPreview({ ids, title, subtitle, onClose }: { ids: string[]; title: string; subtitle: string; onClose: () => void }) {
   useHoldAnalysis();
   const tr = useTr();
   const setNotice = useStore(s => s.setNotice);

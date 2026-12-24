@@ -32,7 +32,7 @@ const labelImageNative = vi.fn();
 vi.mock('./nativeImageLabeling', () => ({ labelImageNative: (...a: unknown[]) => labelImageNative(...a) }));
 
 const analyzeFaceMeshNative = vi.fn();
-vi.mock('./nativeFaceMesh', () => ({ analyzeFaceMeshNative: (...a: unknown[]) => analyzeFaceMeshNative(...a) }));
+vi.mock('./nativeFaceMesh', async original => ({ ...(await original<typeof import('./nativeFaceMesh')>()), analyzeFaceMeshNative: (...a: unknown[]) => analyzeFaceMeshNative(...a) }));
 
 const detectTextNative = vi.fn();
 vi.mock('./nativeTextRecognition', () => ({ detectTextNative: (...a: unknown[]) => detectTextNative(...a) }));
@@ -771,8 +771,8 @@ describe('analyzeNative — motorul de fete FaceLandmarker', () => {
     const result = await analyzeNative('p1', fakeBitmap(1000, 500));
 
     expect(detectFacesNative).not.toHaveBeenCalled();
-    // Si un singur apel de mesh, nu doua: statisticile de grup vin din acelasi rezultat.
-    expect(analyzeFaceMeshNative).toHaveBeenCalledTimes(1);
+    // Două apeluri: poza întreagă și, fiindcă fața găsită e mică, căutarea pe bucăți.
+    expect(analyzeFaceMeshNative).toHaveBeenCalledTimes(2);
     expect(result.faceCount).toBe(1);
     expect(result.faceEngine).toBe('landmarker');
   });

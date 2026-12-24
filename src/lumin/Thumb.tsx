@@ -117,11 +117,11 @@ export const Thumb = memo(function Thumb({ id, lqip, full = false, sharp = true,
   const current = useRef(id);
   current.current = id;
   const shown = src ?? lqip;
-  if (src && edits && !isNeutral(edits)) return <AdjustedImage className={className} src={src} edits={edits} alt={alt} />;
+  if (src && edits && !isNeutral(edits)) return <AdjustedImage className={className} src={src} edits={edits} alt={alt} photoId={id} full={full} />;
   // Doar previzualizarea de 24 px (miniatura încă se încarcă): estompată, nu pătrățele
   // pixelate (raportat cu video: „poze neclarificate” la derulare în timpul citirii).
   const tiny = !src && !!lqip;
   return shown
-    ? <img ref={setNode} className={tiny ? `${className ?? ''} lx-lqip`.trim() : className} src={shown} alt={alt} draggable={false} decoding="async" onError={fallBack} data-photo-id={full ? undefined : id} />
+    ? <img ref={setNode} className={tiny ? `${className ?? ''} lx-lqip`.trim() : className} src={shown} alt={alt} draggable={false} decoding="async" onError={fallBack} data-photo-id={full ? undefined : id} data-photo-full={full ? id : undefined} />
     : <span ref={setNode} className={className ? `${className} lx-thumb-empty` : 'lx-thumb-empty'} aria-hidden="true" data-photo-id={full ? undefined : id} />;
 });

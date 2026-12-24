@@ -1,3 +1,4 @@
+import { asleepProven, cryingSeen, smileProven, spokenTags } from '../core/evidence';
 import { essentialMb } from './engines';
 import { noteTrainingInvite, trainingInvitedThisSession } from './trainInvite';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ import { translateSceneTag } from '../core/sceneTagLabels';
 import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
-import { FirstLook, ProHintLink, SeriesStrip, useLook, useLookReason } from './FirstLook';
+import { FirstLook, ProHintLink, SeeBig, SeriesStrip, useLook, useLookReason } from './FirstLook';
 import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
 import { readPct } from './readFindings';
 import { FacePhoto } from './FacePhoto';
@@ -113,10 +114,6 @@ export function SampleResultCard() {
   };
   // Cele câteva alegeri vin întâi; după ele, singurul pas mare e restul galeriei.
   const guessFirst = !outcome && guessIds.length >= GUESS_MIN;
-  // Sortarea arată și cadrele vecine din fiecare serie: cifra de pe rând e câte poze se deschid, nu mai puține
-  // (raportat cu filmare: „28 de hotărât”, apoi „1 din 44”).
-  const waitingGroups = new Set(sum.photos.filter(p => p.groupId && sum.waitingIds.includes(p.id)).map(p => p.groupId));
-  const waitingCards = photos.filter(p => sum.waitingIds.includes(p.id) || (!!p.groupId && !p.aside && waitingGroups.has(p.groupId))).length;
   // Fiecare cifră deschide pozele ei (cerut: „ar trebui să fie ca link, să le poți vedea”).
   const facts: { icon: string; text: string; count: number; run: () => void }[] = [
     // Dublurile se deschid la alegere, cu seria dedesubt și „Compară”, nu ca poze simple (raportat).
@@ -124,7 +121,7 @@ export function SampleResultCard() {
     ...(sum.blurryIds.length ? [{ icon: 'zoom', text: tr('v39.fix.row.blurry'), count: sum.blurryIds.length, run: () => useLx.getState().openViewer([...sum.blurryIds], 0) }] : []),
     ...(sum.blinksIds.length ? [{ icon: 'smile', text: tr('v39.fix.row.blinks'), count: sum.blinksIds.length, run: () => useLx.getState().openViewer([...sum.blinksIds], 0) }] : []),
     // Coada eșantionului, cu „Decide tu” (gratuit), întâlnită în primele minute (Muse val 17, D3).
-    ...(sum.waitingIds.length >= 5 ? [{ icon: 'heart', text: tr('v39.fix.row.waiting'), count: waitingCards, run: () => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today')) }] : []),
+    ...(sum.waitingIds.length >= 5 ? [{ icon: 'heart', text: tr('v39.fix.row.waiting'), count: sum.waitingIds.length, run: () => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today')) }] : []),
     { icon: 'square', text: tr('v39.fix.row.all'), count: sum.total, run: () => useLx.getState().openViewer(sum.ids, 0) }
   ];
   return (
@@ -132,6 +129,7 @@ export function SampleResultCard() {
       <div className="v38p-card-hero">
         <FacePhoto key={look.shown.id} photo={look.shown} usable={.8} className="v38p-fade" />
         <span className="v38p-shade" aria-hidden="true" />
+        <SeeBig ids={(look.series ? [look.series.best, ...look.series.others] : look.data.best).map(p => p.id)} id={look.shown.id} />
         <div className="v38p-over">
           <div className="v38p-verdict-row">
             <span className={keep ? 'v38p-verdict' : 'v38p-verdict out'}>{verdict}</span>
@@ -354,9 +352,9 @@ export function WorkModeOverlay() {
           {!choosing && shown && !finished && (
             <div className="v38p-seen" key={shown.id} aria-live="polite">
               {shown.faceCount > 0 && <span>{tr(plural(shown.faceCount, 'v38.pro.work.faces.one', 'v38.pro.work.faces.other'), { count: shown.faceCount })}</span>}
-              {shown.bestSmile >= 0.5 && <span>{tr('lx.work.chip.smile')}</span>}
-              {shown.faceCount > 0 && !shown.allEyesOpen && <span>{tr('lx.work.chip.eyes')}</span>}
-              {(shown.sceneTags ?? []).filter(t => !/^(fun|leisure|event|skin|flesh)$/i.test(t)).slice(0, 2).map(t => <span key={t}>{translateSceneTag(t, locale)}</span>)}
+              {shown.reading && smileProven(shown) && <span>{tr('lx.work.chip.smile')}</span>}
+              {shown.faceCount > 0 && !shown.allEyesOpen && !asleepProven(shown) && !cryingSeen(shown) && <span>{tr('lx.work.chip.eyes')}</span>}
+              {spokenTags(shown).filter(t => !/^(fun|leisure|event|skin|flesh)$/i.test(t)).slice(0, 2).map(t => <span key={t}>{translateSceneTag(t, locale)}</span>)}
             </div>
           )}
           <h2 className={choosing ? 'v38p-h1 small' : 'v38p-h1'}>{choosing ? tr('v38.pro.work.pick')

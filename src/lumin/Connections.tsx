@@ -19,9 +19,14 @@ const MAX_PEOPLE = 10;
 export function ConnectionsButton() {
   const tr = useTr();
   const [open, setOpen] = useState(false);
+  // Cu un singur om numit nu e nimic de legat.
+  const few = useStore(s => s.persons.length < 2);
+  if (few) return null;
   return (
     <>
-      <button className="lx-btn ghost small lx-links-btn" onClick={() => setOpen(true)}>⟡ {tr('lx.links.title')}</button>
+      <button className="lx-row button v40-links-row" onClick={() => setOpen(true)}>
+        <span><b>{tr('lx.links.title')}</b><small>{tr('v40.links.sub')}</small></span><span className="lx-chev" aria-hidden="true">›</span>
+      </button>
       {open && <Connections onClose={() => setOpen(false)} />}
     </>
   );
@@ -45,7 +50,7 @@ export function Connections({ onClose }: { onClose: () => void }) {
   const pair = sel.length === 2 ? links.find(l => (l.a === sel[0] && l.b === sel[1]) || (l.a === sel[1] && l.b === sel[0])) ?? null : null;
   const strongest = links.slice(0, 3);
   return createPortal(
-    <div className="lx lx-enhance lx-links rc" role="dialog" aria-modal="true" aria-label={tr('lx.links.title')}>
+    <div className="lx lx-enhance lx-links v40-links rc" role="dialog" aria-modal="true" aria-label={tr('lx.links.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr('lx.links.title')}</span>
@@ -84,7 +89,7 @@ export function Connections({ onClose }: { onClose: () => void }) {
               <b>{tr('lx.links.strongest')}</b>
               {strongest.map(l => (
                 <button key={`${l.a}|${l.b}`} className="lx-links-row" onClick={() => setSel([l.a, l.b])}>
-                  <span>{l.a} & {l.b}</span><small>{tr('lx.links.count', { count: l.ids.length })}</small>
+                  <span>{tr('v40.links.pair', { a: l.a, b: l.b })}</span><small>{tr('lx.links.count', { count: l.ids.length })}</small>
                 </button>
               ))}
             </section>

@@ -1289,7 +1289,7 @@ export const dict: Record<string, string> = {
   "lx.day.asideNote.one": "Más 1 captura o documento, abajo.",
   "lx.day.notTodayNote": "Aún no se han borrado. Las borras tú cuando quieras; van a la papelera de la galería y se pueden recuperar.",
   "lx.clean.why.rejectedBecause": "En «No guardar»: {why}",
-  "lx.safety.learning": "Hasta que revises {need} fotos que he descartado (llevas {count}), te pregunto por las dudosas.",
+  "lx.safety.learning": "Hasta que vea suficientes decisiones tuyas sobre las fotos que aparté, te preguntaré por las dudosas.",
   "fr.photos.leadPick": "Elige unas cuantas fotos del móvil. Las leo aquí mismo, en el móvil, y en segundos te muestro cuáles guardaría.",
   "fr.photos.safe": "No borro nada. Tus fotos se quedan en la galería del móvil; al final decides tú qué pasa con ellas.",
   "lx.settings.easy": "Texto, idioma, tema",

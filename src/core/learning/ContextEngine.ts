@@ -24,6 +24,7 @@ import { tagAffinity, readTagMemory, recordTagDecision, resetTagMemory } from '.
 import { hasProminentFace, subjectProminence } from '../subjectProminence';
 import { judgedExposure, judgedSharpness, personInFrame, softEdges } from '../qualityJudge';
 import { sleepingSubject } from '../sleeping';
+import { cryingIn } from '../evidence';
 import { qualityOf } from '../clip/clipEngine';
 import { t, type Locale } from '../../i18n';
 
@@ -770,7 +771,8 @@ export function extractFeatures(
     if (prominence !== null) features.subjectProminence = prominence;
     // Cine doarme nu are ochii „închiși” și nu „nu zâmbește” (Muse val 19, D-3): ochii și zâmbetul
     // lipsesc din vector, adică sunt neutre, ca orice semnal fără sens pentru poza asta.
-    const asleep = sleepingSubject(a);
+    // La fel cine plânge: ochii strânși și lipsa zâmbetului sunt chiar momentul, nu un cusur.
+    const asleep = sleepingSubject(a) || cryingIn(a);
     if (!asleep) {
       features.bestSmile = a.bestSmile;
       features.allEyesOpen = a.allEyesOpen ? 1 : 0;
@@ -890,6 +892,9 @@ export function displayScore(probability: number, z: number): number {
     ? Math.round(probability * 100)
     : Math.round(85 + 14 * (1 - Math.exp(-(z - 1.7346) / 2.5)));
 }
+
+/** O poză în care cineva plânge nu primește nota unui portret reușit (raportat: 93). */
+export const CRYING_SCORE_CAP = 64;
 
 /** Cât poate muta o singură decizie părerea despre poza ei (în logiți). */
 export const MAX_STEP_LOGIT = 1;
@@ -1084,7 +1089,10 @@ export class ContextEngine {
     // doar nu mai lasă o poză neclară să pară reușită. Subiectul confirmat clar (fundal topit) e ocolit.
     let score = displayScore(probability, z);
     // Ochi închiși în cadru (nu cine doarme și nici cine râde singur): nota nu mai poate egala cadrul bun.
-    if ((analysis.faceCount ?? 0) > 0 && !sleepingSubject(analysis) && !(analysis.faceCount === 1 && analysis.bestSmile >= 0.4)) {
+    const crying = cryingIn(analysis);
+    // Cineva plânge: nici „reușită, 93”, nici un cusur. Nota rămâne sub „sigur”, hotărăște omul.
+    if (crying) score = Math.min(score, CRYING_SCORE_CAP);
+    if ((analysis.faceCount ?? 0) > 0 && !crying && !sleepingSubject(analysis) && !(analysis.faceCount === 1 && analysis.bestSmile >= 0.4)) {
       const open = analysis.mainEyesOpenRatio ?? (analysis.faceCount > 1 ? analysis.groupEyesOpenRatio : undefined) ?? (analysis.allEyesOpen ? 1 : 0);
       if (open < 1) score = Math.min(score, Math.round(95 - 40 * (1 - open)));
     }
