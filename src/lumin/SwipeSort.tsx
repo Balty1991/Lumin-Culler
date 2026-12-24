@@ -31,11 +31,30 @@ import { beautyScore } from './beauty';
 import { recordPair } from '../core/learning/pairs';
 import { featuresOf, reasonsFor, recordReason, type CorrectionReason, type ReasonFeatures } from '../core/learning/reasons';
 import { db } from '../core/db';
+import { SortCard, paintDrag, clearDrag, type StageSize } from './SortCard';
+import { fitPhoto, loadGeo, peekGeo } from './sortFit';
+import { canSharpen, SCREEN_SIZE, sharpUrl } from './sharp';
+import { KeptCollage } from './KeptCollage';
+import './v38-sort.css';
 
 type Verdict = 'keep' | 'drop' | 'unsure';
 /** Cât trebuie tras cardul ca să conteze ca decizie. */
 const COMMIT_PX = 96;
+/** Sub atât, degetul a atins, nu a tras. */
+const TAP_PX = 9;
+/** Până la atâtea poze, progresul e pe segmente; peste, segmentele ar fi fire de păr. */
+const MAX_SEGMENTS = 12;
 const FLY_MS = 220;
+/** În primele sortări butoanele au și text; apoi rămân doar semnele (numele rămâne pentru TalkBack). */
+const LABEL_OPENS = 5;
+const OPENS_KEY = 'cp.sortOpens';
+function countOpen(): number {
+  try {
+    const n = (Number(localStorage.getItem(OPENS_KEY)) || 0) + 1;
+    if (n <= LABEL_OPENS + 1) localStorage.setItem(OPENS_KEY, String(n));
+    return n;
+  } catch { return 1; }
+}
 /** Unde ar trage linia un AI generic între „păstrez” și „nu”. */
 const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
 
@@ -79,7 +98,15 @@ export function SwipeSort() {
    *  și pozele, pe toată galeria). Se scrie direct pe card, o dată pe cadru. */
   const off = useRef({ dx: 0, dy: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
+  /** Mărimea scenei: hotărăște dacă o poză umple ecranul sau se arată întreagă. */
+  const [stage, setStage] = useState<StageSize>({ w: window.innerWidth, h: window.innerHeight });
+  /** Alegerea omului pentru poza de acum (atingere = umplut/întreg); alta nouă pornește de la zero. */
+  const [want, setWant] = useState<{ id: string; mode: 'fill' | 'whole' } | null>(null);
+  /** Crește când se află dimensiunile și fețele unei poze (sortFit le ține minte). */
+  const [, setGeoTick] = useState(0);
+  const [labels, setLabels] = useState(true);
   const [intentState, setIntentState] = useState<'keep' | 'drop' | 'later' | null>(null);
   const [dragging, setDragging] = useState(false);
   const [flying, setFlying] = useState<'left' | 'right' | 'up' | null>(null);
@@ -113,7 +140,9 @@ export function SwipeSort() {
   const afterAskRef = useRef<(() => void) | null>(null);
   /** Alt cadru din aceeași rafală, adus în față fără să schimbe rândul pachetului. */
   const [peek, setPeek] = useState<string | null>(null);
-  const drag = useRef<{ x: number; y: number; id: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
+  /** Când s-a terminat ultima tragere: click-ul de după ea nu deschide motivul. */
+  const draggedAt = useRef(0);
   /**
    * Ce a schimbat fiecare pas, cu starea de dinainte (status + cine îl pusese), ca „Înapoi” să
    * desfacă exact pasul acela. Înainte „Înapoi” chema anularea globală: dacă ultima alegere nu
@@ -130,6 +159,7 @@ export function SwipeSort() {
   const [aiView, setAiView] = useState<Map<string, Verdict>>(new Map());
   useEffect(() => {
     if (!ids) return;
+    setLabels(countOpen() <= LABEL_OPENS);
     const byId = new Map(useStore.getState().photos.map(p => [p.id, p]));
     setAiView(new Map(ids.map(id => {
       const p = byId.get(id);
@@ -272,19 +302,44 @@ export function SwipeSort() {
   }, [flying, index]);
   // Rândul de reluare stă doar pe primul card al lotului reluat.
   useEffect(() => { if (resumeRow && decisions > (resumed?.decisions ?? 0)) setResumeRow(0); }, [decisions]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Dimensiunile și fețele pozei de acum și ale următoarelor două, plus varianta clară a celei de
+  // peste una: cardul de dedesubt e deja încărcat când ajunge deasupra.
+  const afterNext = index + 2 < queue.length ? byId.get(queue[index + 2]) : undefined;
+  useEffect(() => {
+    let alive = true;
+    for (const p of [shown, next, afterNext]) if (p && !peekGeo(p.id)) void loadGeo(p.id, p.edits).then(() => { if (alive) setGeoTick(n => n + 1); });
+    const timer = window.setTimeout(() => {
+      if (!afterNext) return;
+      if (canSharpen()) void sharpUrl(afterNext.id, SCREEN_SIZE); else void getDisplayUrl(afterNext.id).catch(() => null);
+    }, 350);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [shown?.id, next?.id, afterNext?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deckOpen = !!current && !exitSheet;
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => { if (el.clientWidth > 0) setStage(cur => (cur.w === el.clientWidth && cur.h === el.clientHeight ? cur : { w: el.clientWidth, h: el.clientHeight })); };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [deckOpen]);
   const whyText = useMemo(() => (shown ? personalWhy(shown, why, tr) : ''), [shown, why, tr]);
 
   const reasonBand = ask ? (
-    <div className="lx-reason" role="group" aria-label={tr('lx.sort.reason.ask')} onPointerDown={e => e.stopPropagation()}>
+    <div className="v38s-reason" role="group" aria-label={tr('lx.sort.reason.ask')}>
       {ask.id !== shown?.id && (() => {
         const was = photos.find(p => p.id === ask.id);
-        return was ? <Thumb id={was.id} lqip={was.lqip} edits={was.edits} className="lx-reason-thumb" /> : null;
+        return was ? <Thumb id={was.id} lqip={was.lqip} edits={was.edits} className="v38s-reason-thumb" /> : null;
       })()}
-      <span className="lx-reason-q">{tr('lx.sort.reason.ask')}</span>
-      {reasonsFor(ask.kept).map(r => (
-        <button key={r} type="button" className="lx-chip lx-reason-chip" onClick={() => giveReason(r)}>{tr(`lx.sort.reason.${r}`)}</button>
-      ))}
-      <button type="button" className="lx-chip lx-reason-chip skip" onClick={() => setAsk(null)} aria-label={tr('lx.sort.reason.skip')}><Icon name="x" size={14} /></button>
+      <div className="v38s-reason-row">
+        <span>{tr('lx.sort.reason.ask')}</span>
+        {reasonsFor(ask.kept).map(r => (
+          <button key={r} type="button" className="v38s-chip" onClick={() => giveReason(r)}>{tr(`lx.sort.reason.${r}`)}</button>
+        ))}
+      </div>
+      <button type="button" className="v38s-reason-skip" onClick={() => setAsk(null)} aria-label={tr('lx.sort.reason.skip')}><Icon name="x" size={18} /></button>
     </div>
   ) : null;
   if (!ids) return null;
@@ -293,6 +348,7 @@ export function SwipeSort() {
     off.current = { dx: 0, dy: 0 };
     const el = cardRef.current;
     if (el) el.style.transform = 'translate(0px, 0px) rotate(0deg)';
+    clearDrag(stageRef.current);
     setIntentState(null);
   };
   /** După „De ce?”: poza pleacă abia acum, în direcția aleasă. */
@@ -301,7 +357,7 @@ export function SwipeSort() {
     if (keep === null) return;
     setPending(null);
     setAsk(null);
-    setFlying(keep ? 'right' : 'left');
+    clearDrag(stageRef.current); setFlying(keep ? 'right' : 'left');
     window.setTimeout(() => { setFlying(null); resetCard(); setPeek(null); advance(); }, FLY_MS);
   };
   afterAskRef.current = afterAsk;
@@ -340,7 +396,7 @@ export function SwipeSort() {
     if (counted && aiKeep === keep) setGuessed(n => n + 1);
     if (peek && peek !== current?.id) { setPeek(null); return; }
     setDecisions(n => n + 1);
-    setFlying(keep ? 'right' : 'left');
+    clearDrag(stageRef.current); setFlying(keep ? 'right' : 'left');
     window.setTimeout(() => { setFlying(null); resetCard(); setPeek(null); advance(); }, FLY_MS);
   };
   /** Motivul ales dintr-o atingere: notat local; „e cu cineva drag” mai numără o dată persoanele. */
@@ -364,7 +420,7 @@ export function SwipeSort() {
     markPostponed(shown.id);
     if (peek && peek !== current?.id) { setPeek(null); resetCard(); return; }
     setPeek(null);
-    setFlying('up');
+    clearDrag(stageRef.current); setFlying('up');
     window.setTimeout(() => { setFlying(null); resetCard(); advance(); }, FLY_MS);
   };
   actRef.current = { decide, later };
@@ -433,16 +489,23 @@ export function SwipeSort() {
     setIndex(step.index);
   };
 
-  const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (flying) return;
-    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDragging(true);
+  // Tragerea pornește de oriunde de pe ecran, și de pe text: verdictul stă peste poză. Degetul e
+  // „prins” abia când chiar trage; prins la atingere, apăsarea pe motiv nu mai ajungea la motiv.
+  const onDown = (e: PointerEvent<HTMLElement>) => {
+    if (flying || drag.current) return;
+    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
   };
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current || drag.current.id !== e.pointerId) return;
+  const onMove = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
     const prev = off.current;
-    const next = { dx: e.clientX - drag.current.x, dy: Math.min(0, e.clientY - drag.current.y) };
+    const next = { dx: e.clientX - d.x, dy: Math.min(0, e.clientY - d.y) };
+    if (!d.moved) {
+      if (Math.hypot(next.dx, next.dy) < TAP_PX) return;
+      d.moved = true;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fără captură */ }
+      setDragging(true);
+    }
     // O bătaie fină când cardul trece pragul de decizie (în ambele sensuri).
     if ((Math.abs(next.dx) > COMMIT_PX) !== (Math.abs(prev.dx) > COMMIT_PX)) haptic('tick');
     if ((-next.dy > COMMIT_PX) !== (-prev.dy > COMMIT_PX)) haptic('tick');
@@ -452,23 +515,38 @@ export function SwipeSort() {
       frame.current = 0;
       const { dx, dy } = off.current;
       const el = cardRef.current;
-      if (el) el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 22}deg)`;
+      if (el) el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 26}deg)`;
+      paintDrag(stageRef.current, dx, dy, COMMIT_PX);
       const want = -dy > 30 && -dy > Math.abs(dx) ? 'later' : dx > 30 ? 'keep' : dx < -30 ? 'drop' : null;
       setIntentState(cur => (cur === want ? cur : want));
     });
   };
-  const onUp = () => {
-    if (!drag.current) return;
+  /** Întoarce true dacă a fost tragere (deci atingerea de după nu mai înseamnă nimic). */
+  const endDrag = (cancelled = false): boolean => {
+    const d = drag.current;
+    if (!d) return true;
     drag.current = null;
+    if (!d.moved) return false;
+    draggedAt.current = Date.now();
     setDragging(false);
     if (frame.current) { cancelAnimationFrame(frame.current); frame.current = 0; }
     const { dx, dy } = off.current;
+    // Gestul întrerupt de telefon (o notificare trasă, alt deget) nu hotărăște nimic.
+    if (cancelled) resetCard();
     // În sus = „Mai târziu” (nu știu încă), doar când mișcarea e mai mult verticală.
-    if (-dy > COMMIT_PX && -dy > Math.abs(dx)) later();
+    else if (-dy > COMMIT_PX && -dy > Math.abs(dx)) later();
     else if (dx > COMMIT_PX) decide(true);
     else if (dx < -COMMIT_PX) decide(false);
     else resetCard();
+    return true;
   };
+  const fit = shown ? fitPhoto(peekGeo(shown.id), stage.w, stage.h, want?.id === shown.id ? want.mode : null) : null;
+  const toggleFit = () => {
+    if (!shown || !fit?.canToggle || flying) return;
+    haptic('tick');
+    setWant({ id: shown.id, mode: fit.mode === 'fill' ? 'whole' : 'fill' });
+  };
+  const dragProps = { onPointerMove: onMove, onPointerDown: onDown, onPointerCancel: () => { endDrag(true); } };
 
   /** Continuarea: pachetul devine exact pozele rămase, contoarele sesiunii se
    *  restaurează, iar istoricul de „Înapoi” pornește gol — hotărârile vechi trăiesc
@@ -507,8 +585,8 @@ export function SwipeSort() {
   const ai = shown ? aiView.get(shown.id) ?? 'unsure' : 'unsure';
   const { series, seriesBest, compareMate } = seriesInfo;
   const intent = flying === 'up' ? 'later' : flying === 'right' ? 'keep' : flying === 'left' ? 'drop' : intentState;
-  // Doar zborul trece prin React; tragerea scrie direct pe card (mai sus).
-  const flyTransform = flying === 'right' ? 'translate(520px, 0px) rotate(23deg)' : flying === 'left' ? 'translate(-520px, 0px) rotate(-23deg)' : flying === 'up' ? 'translate(0px, -900px) rotate(0deg)' : 'translate(0px, 0px) rotate(0deg)';
+  // Doar zborul trece prin React; tragerea scrie direct pe card (mai sus). Distanțele, în lățimi de ecran.
+  const flyTransform = flying === 'right' ? 'translate(125vw, 0px) rotate(14deg)' : flying === 'left' ? 'translate(-125vw, 0px) rotate(-14deg)' : flying === 'up' ? 'translate(0px, -110vh) rotate(0deg)' : 'translate(0px, 0px) rotate(0deg)';
 
   // Ieșirea la jumătate nu mai pierde pasul de coș (Muse val 19, C-4): ce ai hotărât, coșul pentru
   // cele văzute, câte au rămas — și „Continuă” înapoi în pachet. Fără decizii, ✕ închide direct.
@@ -517,20 +595,17 @@ export function SwipeSort() {
     const seen = queue.filter(id => passed.current.has(id));
     const left = queue.length - seen.length;
     return (
-      <div ref={layerRef} className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
-        <header className="rc-topbar">
-          <button className="lx-icon-btn" onClick={() => setExitSheet(false)} aria-label={tr('lx.sort.exit.continue')}><Icon name="x" size={20} /></button>
-          <div className="rc-topbar-title"><b>{tr('lx.sort.exit.title')}</b></div>
+      <div ref={layerRef} className="lx-sort v38s done" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+        <header className="v38s-head">
+          <button className="v38s-glass" onClick={() => setExitSheet(false)} aria-label={tr('lx.sort.exit.continue')}><Icon name="x" size={22} /></button>
+          <div className="v38s-where"><b>{tr('lx.sort.exit.title')}</b></div>
           <span />
         </header>
-        <div className="lx-sort-done">
-          {left > 0 && <p className="lx-sort-left">{tr(plural(left, 'lx.sort.exit.left.one', 'lx.sort.exit.left'), { count: left })}</p>}
-          <div className="lx-done-wrap">
-            <RitualDone ids={seen} decided={seen.length} partial={left > 0} />
-          </div>
-          {left > 0 && <button className="lx-btn ghost wide" onClick={() => setExitSheet(false)}>{tr('lx.sort.exit.continue')}</button>}
-          <button className="lx-btn primary wide" onClick={() => { close(); offerAfterSort(); }}>{tr('lx.sort.finish')}</button>
-        </div>
+        <RitualDone ids={seen} decided={seen.length} partial={left > 0}
+          top={<KeptCollage ids={seen} />}
+          note={left > 0 ? tr(plural(left, 'lx.sort.exit.left.one', 'lx.sort.exit.left'), { count: left }) : undefined}
+          onContinue={left > 0 ? () => setExitSheet(false) : undefined}
+          onFinish={() => { close(); offerAfterSort(); }} />
       </div>
     );
   }
@@ -539,12 +614,10 @@ export function SwipeSort() {
   if (offer) {
     const left = remainingOf(offer).length;
     return (
-      <div ref={layerRef} className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
-        <header className="lx-sort-top">
-          <button className="lx-icon-btn" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-          <div className="lx-sort-title">
-            <b>{title ?? tr('lx.sort.title')}</b>
-          </div>
+      <div ref={layerRef} className="lx-sort v38s done" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+        <header className="v38s-head">
+          <button className="v38s-glass" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
+          <div className="v38s-where"><b>{title ?? tr('lx.sort.title')}</b></div>
           <span />
         </header>
         <div className="lx-sort-done">
@@ -556,142 +629,172 @@ export function SwipeSort() {
     );
   }
 
+  const undoButton = (
+    // „Înapoi” scris la primele utilizări, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere.
+    <button className="v38s-glass undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}>
+      <UndoIcon />{labels && <small>{tr('lx.sort.back')}</small>}
+    </button>
+  );
+  // Pe segmente se numără tot lotul: ce e în urmă plin, poza de acum la fel (ca în schița aprobată).
+  const progress = queue.length <= MAX_SEGMENTS
+    ? <div className="v38s-seg" aria-hidden="true">{queue.map((id, k) => <i key={id} className={k <= index ? 'on' : ''} />)}</div>
+    : <div className="v38s-seg bar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, (index + 1) / queue.length)})` }} /></div>;
+
+  if (!current || !shown) {
+    const finish = () => { close(); offerAfterSort(); };
+    return (
+      <div ref={layerRef} className={`lx-sort v38s done${labels ? ' labels' : ''}`} role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+        <header className="v38s-head">
+          <button className="v38s-glass" onClick={finish} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
+          <div className="v38s-where"><b>{title ?? tr('lx.sort.title')}</b></div>
+          {undoButton}
+        </header>
+        <RitualDone ids={queue} decided={decisions} whole={ritual}
+          top={<>{reasonBand}<KeptCollage ids={queue} /></>}
+          match={ritual && decisions >= 5 ? tr('lx.sort.guessed', { hits: guessed, count: decisions }) : undefined}
+          extra={ritual && decisions > 0 ? <DayRecap ids={queue} seconds={took} /> : undefined}
+          onFinish={finish} />
+      </div>
+    );
+  }
+
+  const under = next && next.id !== shown.id ? next : undefined;
   return (
-    <div ref={layerRef} className="lx-sort" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
-      {shown?.lqip && <div className="lx-sort-ambient" aria-hidden="true" style={{ backgroundImage: `linear-gradient(rgb(4 5 10 / .35), rgb(4 5 10 / .84)), url("${shown.lqip}")` }} />}
-      {current && shown && (
-          <div className="lx-deck rc-stage">
-            {next && (
-              <div className="lx-card-photo under" aria-hidden="true">
-                <Thumb id={next.id} lqip={next.lqip} edits={next.edits} className="lx-card-img" />
-              </div>
-            )}
-            <div
-              ref={cardRef}
-              className={`lx-card-photo top${flying ? ' flying' : ''}${dragging ? ' dragging' : ''}`}
-              style={{ transform: flyTransform }}
-              onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-            >
-              {/* Poza întreagă (raportat: „nu o văd în întregime”), pe un fundal estompat din ea. */}
-              <Thumb key={`bg-${shown.id}`} id={shown.id} lqip={shown.lqip} edits={shown.edits} className="lx-card-img lx-card-bg" />
-              <Thumb key={shown.id} id={shown.id} lqip={shown.lqip} edits={shown.edits} full className="lx-card-img lx-card-whole" />
-              <span aria-hidden="true" className={`lx-stamp keep${intent === 'keep' ? ' on' : ''}`}>{tr('lx.keep')}</span>
-              <span aria-hidden="true" className={`lx-stamp drop${intent === 'drop' ? ' on' : ''}`}>{tr('lx.notToday')}</span>
-              <span aria-hidden="true" className={`lx-stamp later${intent === 'later' ? ' on' : ''}`}>{tr('lx.sort.later')}</span>
-            </div>
-          </div>
-      )}
+    <div ref={layerRef} className={`lx-sort v38s${labels ? ' labels' : ''}`} role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
+      {/* Cardurile au cheia pozei: cel de dedesubt devine cel de sus fără să se încarce din nou. */}
+      <div ref={stageRef} className={`v38s-stage${flying ? ' flying' : ''}${dragging ? ' dragging' : ''}`}>
+        {(under ? [under, shown] : [shown]).map(p => {
+          const top = p.id === shown.id;
+          return (
+            <SortCard key={p.id} ref={top ? cardRef : undefined} photo={p} top={top} flying={top && !!flying} dragging={top && dragging}
+              fit={top && fit ? fit : fitPhoto(peekGeo(p.id), stage.w, stage.h)} known={peekGeo(p.id) !== undefined} toggled={want?.id === p.id}
+              onGeo={() => setGeoTick(n => n + 1)} transform={top ? flyTransform : undefined} intent={top ? intent : null}
+              {...(top ? { ...dragProps, onPointerUp: () => { if (!endDrag()) toggleFit(); } } : {})}>
+              {top && <>
+                <span aria-hidden="true" className={`v38s-stamp keep${intent === 'keep' ? ' on' : ''}`}>{tr('lx.keep')}</span>
+                <span aria-hidden="true" className={`v38s-stamp drop${intent === 'drop' ? ' on' : ''}`}>{tr('lx.notToday')}</span>
+                <span aria-hidden="true" className={`v38s-stamp later${intent === 'later' ? ' on' : ''}`}>{tr('lx.sort.later')}</span>
+              </>}
+            </SortCard>
+          );
+        })}
+      </div>
 
-      <header className="rc-topbar">
-        {/* ✕, nu ‹: ieșirea din toată sortarea, la vedere (raportat: „nu ai un buton de închidere”). */}
-        <button className="lx-icon-btn" onClick={tryClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <div className="rc-topbar-title">
-          <b>{title ?? tr('lx.sort.title')}</b>
-          {ritual && showTimer && current && (
-            <span className={`lx-ritual-ring${elapsed >= 60 ? ' over' : ''}`} style={{ ['--p' as string]: Math.min(1, elapsed / 60) }} role="timer" aria-label={`${Math.max(0, 60 - elapsed)} s`}>
-              <b>{Math.max(0, 60 - elapsed)}</b>
-            </span>
-          )}
-        </div>
-        {current && <span className="rc-count">{index + 1} / {queue.length}</span>}
-        {/* „Înapoi” scris, nu doar săgeata: omul vede că o greșeală se repară dintr-o atingere. */}
-        <button className="lx-icon-btn lx-sort-undo" onClick={back} disabled={index === 0 && steps.current.length === 0} aria-label={tr('lx.undo')}><Icon name="reset" size={18} /> {tr('lx.sort.back')}</button>
-      </header>
-      {/* Pentru TalkBack: după fiecare decizie se aude unde ești și ce crede AI-ul (Muse val 11, K4-2). */}
-      <p className="sr-only" aria-live="polite">{current && shown ? tr('lx.sort.a11yNow', { index: index + 1, total: queue.length, verdict: tr(`lx.ai.${ai}`) }) : ''}</p>
-      {resumeRow > 0 && index === 0 && current && (
-        <div className="lx-sort-resume-row">
-          <span>{tr(plural(resumeRow, 'lx.sort.resumeRow.one', 'lx.sort.resumeRow'), { count: resumeRow })}</span>
-          <button type="button" className="lx-chip" onClick={restartBatch}>{tr('lx.sort.resumeNew')}</button>
-        </div>
-      )}
-      {current && (
-        <div className="rc-progress" aria-hidden="true"><i style={{ width: `${(index / queue.length) * 100}%` }} /></div>
-      )}
-
-      {current && shown ? (
-        <div className="rc-shade">
-          {series.length > 1 && (
-            <div className="lx-sort-series" onPointerDown={e => e.stopPropagation()}>
-              {compareMate && (
-                <button type="button" className="lx-compare-btn" onClick={() => {
-                  if (pending !== null) return;
-                  if (series.length > 2) setPickingSeries(series.map(p => p.id));
-                  else setComparing([shown.id, compareMate.id]);
-                }}>
-                  <Icon name="duel" size={16} /> {series.length > 2 ? tr('lx.sort.pickSeries', { count: series.length }) : tr('lx.sort.compare')}
-                </button>
-              )}
-              {series.map((p, fi) => (
-                <button key={p.id} type="button" className={p.id === shown.id ? 'on' : ''} onClick={() => showFrame(p.id)} aria-pressed={p.id === shown.id} aria-label={tr('lx.sort.frameN', { index: fi + 1, count: series.length })}>
-                  <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
-                  {seriesBest?.id === p.id && <span className="lx-series-aipick" aria-label={tr('lx.duel.aiPick')}><Icon name="check" size={12} /></span>}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Verdictul și motivul AI-ului: mutate din card (se mișcau odată cu poza trasă)
-              în umbra de jos, fixe peste gradient, ca în referința C. Conținutul e același. */}
-          <div className="lx-card-ai">
-            <span className={`lx-verdict ${ai}`}>
-              <i className="lx-dot" />{tr(`lx.ai.${ai}`)}
-              {/* Scorul brut doar în build-urile de test, și numit (raportat: „nu înțelegi ce e numărul”). */}
-              {devUnlimitedAvailable && <small className="lx-dev-score">{tr('lx.sort.devScore', { score: Math.round(shown.aiScore) })}</small>}
-            </span>
-            {/* După o corectură, nu un motiv inventat din semnalele pozei (raportat: „orizontul e strâmb”
-                la o poză dreaptă, păstrată de AI): spus cinstit ce s-a întâmplat, iar motivul îl dă omul. */}
-            {/* Un rând; atins, se deschide tot (Muse val 16, B5). */}
-            <p className={`lx-why${whyOpen ? ' open' : ''}`} role="button" tabIndex={0} aria-expanded={whyOpen}
-              onClick={() => setWhyOpen(o => !o)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setWhyOpen(o => !o); } }}
-              onPointerDown={e => e.stopPropagation()}>
-              {pending !== null && ask?.id === shown.id ? tr(pending ? 'lx.sort.correctedKeep' : 'lx.sort.correctedDrop') : whyText}
-            </p>
-            <CloudLine id={shown.id} />
-            {seriesBest && (
-              <span className="lx-series-note">
-                {seriesBest.id === shown.id
-                  ? tr('lx.sort.seriesBest', { count: series.length })
-                  : tr('lx.sort.seriesOther', { count: series.length })}
+      <div className="v38s-top">
+        {progress}
+        <header className="v38s-head">
+          {/* ✕, nu ‹: ieșirea din toată sortarea, la vedere (raportat: „nu ai un buton de închidere”). */}
+          <button className="v38s-glass" onClick={tryClose} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
+          <div className="v38s-where">
+            <b>{tr('v38.sort.count', { index: index + 1, total: queue.length })}</b>
+            {ritual && showTimer && (
+              <span className={`lx-ritual-ring${elapsed >= 60 ? ' over' : ''}`} style={{ ['--p' as string]: Math.min(1, elapsed / 60) }} role="timer" aria-label={`${Math.max(0, 60 - elapsed)} s`}>
+                <b>{Math.max(0, 60 - elapsed)}</b>
               </span>
             )}
           </div>
+          {undoButton}
+        </header>
+        {resumeRow > 0 && index === 0 && (
+          <div className="v38s-resume">
+            <span>{tr(plural(resumeRow, 'lx.sort.resumeRow.one', 'lx.sort.resumeRow'), { count: resumeRow })}</span>
+            <button type="button" className="v38s-chip" onClick={restartBatch}>{tr('lx.sort.resumeNew')}</button>
+          </div>
+        )}
+        {/* Lecția stă sus, sub butoane: jos muta textul și butoanele chiar când degetul venea spre ele. */}
+        {lesson && <div className="v38s-lesson" role="status">{lesson}</div>}
+        {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="v38s-lesson" role="status">{tr('lx.ritual60.over')}</div>}
+      </div>
+      {/* Pentru TalkBack: după fiecare decizie se aude unde ești și ce crede AI-ul (Muse val 11, K4-2). */}
+      <p className="sr-only" aria-live="polite">{tr('lx.sort.a11yNow', { index: index + 1, total: queue.length, verdict: tr(`lx.ai.${ai}`) })}</p>
 
-          {pickingSeries && <SeriesPicker ids={pickingSeries} aiPick={seriesBest?.id ?? null} onPick={id => pickFromSeries(id, pickingSeries)} onClose={() => setPickingSeries(null)} />}
-          {comparing && <CompareView a={comparing[0]} b={comparing[1]} aiPick={seriesBest?.id ?? null} onPick={pickInCompare} onClose={() => setComparing(null)} />}
-          {/* Lecția și „De ce?” într-un rând al lor, deasupra butoanelor: plutind, ieșeau din ecran
-              sub butoane (raportat: „informația din spate nu se vede”). */}
-          <div className="lx-sort-feedback">
-            {lesson && <div className="lx-lesson" role="status">{lesson}</div>}
-            {reasonBand}
-            {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="lx-lesson" role="status">{tr('lx.ritual60.over')}</div>}
+      <div className="v38s-panel">
+        {series.length > 1 && (
+          <div className="v38s-series">
+            {compareMate && (
+              <button type="button" className="v38s-chip pick" onClick={() => {
+                if (pending !== null) return;
+                if (series.length > 2) setPickingSeries(series.map(p => p.id));
+                else setComparing([shown.id, compareMate.id]);
+              }}>
+                <Icon name="duel" size={16} /> {series.length > 2 ? tr('lx.sort.pickSeries', { count: series.length }) : tr('lx.sort.compare')}
+              </button>
+            )}
+            <div className="v38s-frames">
+              {series.map((p, fi) => (
+                <button key={p.id} type="button" className={p.id === shown.id ? 'on' : ''} onClick={() => showFrame(p.id)} aria-pressed={p.id === shown.id}
+                  aria-label={`${tr('lx.sort.frameN', { index: fi + 1, count: series.length })}${seriesBest?.id === p.id ? `, ${tr('lx.duel.aiPick')}` : ''}`}>
+                  <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
+                  {seriesBest?.id === p.id && <span className="v38s-star" aria-hidden="true">★</span>}
+                </button>
+              ))}
+            </div>
           </div>
+        )}
 
-          <div className="lx-sort-actions">
-            <button className="lx-round rc-round drop" onClick={() => decide(false)} aria-label={tr('lx.notToday')}>
-              <span><Icon name="x" size={26} /></span><small>{tr('lx.notToday')}</small>
-            </button>
-            <button className="lx-round rc-round later" onClick={later} aria-label={tr('lx.sort.later')}>
-              <span><Icon name="clock" size={20} /></span><small>{tr('lx.sort.later')}</small>
-            </button>
-            <button className="lx-round rc-round big keep" onClick={() => decide(true)} aria-label={tr('lx.keep')}>
-              <span><Icon name="heart" size={28} /></span><small>{tr('lx.keep')}</small>
-            </button>
+        {/* Verdictul și motivul nu se mișcă odată cu poza trasă; de pe ele se poate trage la fel. */}
+        <div className="v38s-ai" {...dragProps} onPointerUp={() => { endDrag(); }}>
+          <div className="v38s-verdict-row">
+            <span className={`lx-verdict ${ai}`}>
+              <i className="lx-dot" />{tr(`v38.sort.ai.${ai}`)}
+              {/* Scorul brut doar în build-urile de test, și numit (raportat: „nu înțelegi ce e numărul”). */}
+              {devUnlimitedAvailable && <small className="lx-dev-score">{tr('lx.sort.devScore', { score: Math.round(shown.aiScore) })}</small>}
+            </span>
+            {/* Aceeași comutare ca atingerea pozei, dar la vedere și pentru TalkBack. */}
+            {fit?.canToggle && (
+              <button type="button" className="v38s-fit" onClick={toggleFit} aria-label={tr(fit.mode === 'fill' ? 'v38.sort.whole' : 'v38.sort.fill')}>
+                {labels && <small>{tr(fit.mode === 'fill' ? 'v38.sort.whole' : 'v38.sort.fill')}</small>}
+                <FitIcon out={fit.mode === 'fill'} />
+              </button>
+            )}
           </div>
+          {/* După o corectură, nu un motiv inventat din semnalele pozei (raportat: „orizontul e strâmb”
+              la o poză dreaptă, păstrată de AI): spus cinstit ce s-a întâmplat, iar motivul îl dă omul. */}
+          {(() => {
+            const text = pending !== null && ask?.id === shown.id ? tr(pending ? 'lx.sort.correctedKeep' : 'lx.sort.correctedDrop') : whyText;
+            const flip = () => { if (Date.now() - draggedAt.current > 350) setWhyOpen(o => !o); };
+            // Două rânduri; atins, se deschide tot.
+            return (
+              <p className={`v38s-why${whyOpen ? ' open' : ''}${text.length > 56 ? ' long' : ''}`} role="button" tabIndex={0} aria-expanded={whyOpen}
+                onClick={flip} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }}>{text}</p>
+            );
+          })()}
+          {whyOpen && <CloudLine id={shown.id} />}
+          {seriesBest && (
+            <span className={`v38s-note${whyOpen ? ' open' : ''}`}>
+              {seriesBest.id === shown.id
+                ? tr('lx.sort.seriesBest', { count: series.length })
+                : tr('lx.sort.seriesOther', { count: series.length })}
+            </span>
+          )}
         </div>
-      ) : (
-        <div className="lx-sort-done">
-          {ritual && decisions >= 5 && <p className="lx-sort-guessed">{tr('lx.sort.guessed', { hits: guessed, count: decisions })}</p>}
-          {ask && <div className="lx-sort-feedback">{reasonBand}</div>}
-          {ritual && decisions > 0 && <DayRecap ids={queue} seconds={took} />}
-          <div className="lx-done-wrap">
-            <RitualDone ids={queue} decided={decisions} />
-          </div>
-          <button className="lx-btn primary wide" onClick={() => { close(); offerAfterSort(); }}>{tr('lx.sort.finish')}</button>
+        {reasonBand}
+
+        <div className="v38s-actions">
+          <button className={`lx-round drop${intent === 'drop' ? ' lit' : ''}`} onClick={() => decide(false)} aria-label={tr('lx.notToday')}>
+            <span><Icon name="x" size={30} /></span><small>{tr('lx.notToday')}</small>
+          </button>
+          <button className={`lx-round later${intent === 'later' ? ' lit' : ''}`} onClick={later} aria-label={tr('lx.sort.later')}>
+            <span><Icon name="clock" size={24} /></span><small>{tr('lx.sort.later')}</small>
+          </button>
+          <button className={`lx-round keep${intent === 'keep' ? ' lit' : ''}`} onClick={() => decide(true)} aria-label={tr('lx.keep')}>
+            <span><Icon name="heart" size={34} /></span><small>{tr('lx.keep')}</small>
+          </button>
         </div>
-      )}
+      </div>
+
+      {pickingSeries && <SeriesPicker ids={pickingSeries} aiPick={seriesBest?.id ?? null} onPick={id => pickFromSeries(id, pickingSeries)} onClose={() => setPickingSeries(null)} />}
+      {comparing && <CompareView a={comparing[0]} b={comparing[1]} aiPick={seriesBest?.id ?? null} onPick={pickInCompare} onClose={() => setComparing(null)} />}
     </div>
   );
+}
+
+/** Săgeata „Înapoi” și colțurile „toată poza”, în conturul celorlalte pictograme. */
+function UndoIcon() {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4.5 10H14a5.5 5.5 0 010 11h-3" /></svg>;
+}
+function FitIcon({ out }: { out: boolean }) {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={out ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} /></svg>;
 }
 
 /**
@@ -768,26 +871,30 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
   const photos = usePacedPhotos();
   const pa = photos.find(p => p.id === a), pb = photos.find(p => p.id === b);
   const zoom = useSyncZoom();
-  // Orientarea din înregistrări (lista de pe ecran n-are dimensiunile): late → una sub alta.
+  // Dimensiunile din înregistrări (lista de pe ecran nu le are).
   const [wide, setWide] = useState(false);
   useEffect(() => {
     let alive = true;
     void Promise.all([db.photos.get(a), db.photos.get(b)]).then(([ra, rb]) => {
-      if (alive && ra && rb) setWide(ra.width + rb.width > ra.height + rb.height);
+      if (!alive || !ra || !rb || !(ra.height + rb.height > 0)) return;
+      // Așezarea în care pozele, întregi, ies mai mari pe ecranul ăsta: două portrete alăturate
+      // rămâneau de lățimea unei jumătăți de telefon, cu negru deasupra și dedesubt.
+      const aspect = (ra.width + rb.width) / (ra.height + rb.height), w = window.innerWidth - 42, h = window.innerHeight - 210;
+      setWide(Math.min(w, (h / 2) * aspect) > Math.min(w / 2, h * aspect));
     }).catch(() => {});
     return () => { alive = false; };
   }, [a, b]);
   if (!pa || !pb) return null;
   return createPortal(
-    <div ref={layerRef} className="lx lx-compare rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
-      <header className="lx-sort-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <b>{tr('lx.sort.compareTitle')}</b>
-        <button className="lx-icon-btn" aria-pressed={zoom.z.s > 1} aria-label={tr('lx.sort.compareZoom')}
+    <div ref={layerRef} className="lx lx-compare v38s-over rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.compareTitle')}>
+      <header className="v38s-head">
+        <button className="v38s-glass" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
+        <b className="v38s-title">{tr('lx.sort.compareTitle')}</b>
+        <button className="v38s-glass" aria-pressed={zoom.z.s > 1} aria-label={tr('lx.sort.compareZoom')}
           onClick={() => zoom.toggle()}><Icon name="zoom" size={20} /></button>
       </header>
       {/* Pozele întregi, nu tăiate în fâșii (raportat de Alin cu filmare: două fâșii înguste,
-          nu se vedea nici fața, nici ce se compară). Late: una sub alta; înalte: alăturate. */}
+          nu se vedea nici fața, nici ce se compară). Una sub alta sau alăturate: cum ies mai mari. */}
       {/* Zoom sincron (Muse val 16, B2): ciupitul pe oricare poză le mărește pe amândouă în același
           loc, tragerea le mută pe amândouă, atingerea dublă revine. La mărimea normală atingerea
           pozei o alege; mărită, alege doar butonul „✓” (ca tragerea să nu aleagă din greșeală). */}
@@ -834,12 +941,12 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   if (big !== null && list[big]) {
     const p = list[big];
     return createPortal(
-      <div ref={layerRef} className="lx lx-compare lx-series-big rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}
+      <div ref={layerRef} className="lx lx-compare lx-series-big v38s-over rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}
         onPointerDown={e => { startX.current = e.clientX; }}
         onPointerUp={e => { if (startX.current !== null) { const dx = e.clientX - startX.current; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); } startX.current = null; }}>
-        <header className="lx-sort-top">
-          <button className="lx-icon-btn" onClick={() => setBig(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-          <b>{big + 1} / {list.length}</b>
+        <header className="v38s-head">
+          <button className="v38s-glass" onClick={() => setBig(null)} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
+          <div className="v38s-where"><b>{tr('v38.sort.count', { index: big + 1, total: list.length })}</b></div>
           <span />
         </header>
         <div className="lx-series-big-stage">
@@ -862,39 +969,41 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   const cur = list[at];
   const move = (d: number) => { const n = list[(at + d + list.length) % list.length]; if (n) setChosen(n.id); };
   return createPortal(
-    <div ref={layerRef} className="lx lx-compare lx-series-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
-      <header className="lx-sort-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <b>{tr('lx.sort.pickTitle')}</b>
-        <span className="rc-count">{list.length ? `${at + 1} / ${list.length}` : ''}</span>
+    <div ref={layerRef} className="lx lx-compare v38s-over v38s-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
+      {cur?.lqip && <span className="v38s-bg" aria-hidden="true" style={{ backgroundImage: `url("${cur.lqip}")` }} />}
+      <header className="v38s-head">
+        <button className="v38s-glass" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
+        <div className="v38s-where"><b>{list.length ? tr('v38.sort.count', { index: at + 1, total: list.length }) : ''}</b></div>
+        {cur ? <button type="button" className="v38s-glass" aria-label={tr('lx.sort.pickBig')} onClick={() => setBig(at)}><Icon name="zoom" size={22} /></button> : <span />}
       </header>
       {cur && (
-        <div className="lx-series-stage"
+        <div className="v38s-pick-stage"
           onPointerDown={e => { startX.current = e.clientX; }}
           onPointerUp={e => { if (startX.current !== null) { const dx = e.clientX - startX.current; if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1); } startX.current = null; }}>
-          <Thumb key={cur.id} id={cur.id} lqip={cur.lqip} edits={cur.edits} full className="lx-series-stage-img" />
-          {cur.id === aiPick && <span className="lx-compare-ai">★ {tr('lx.duel.aiPick')}</span>}
-          <button type="button" className="lx-series-zoom" aria-label={tr('lx.sort.pickBig')} onClick={() => setBig(at)}><Icon name="zoom" size={20} /></button>
+          <Thumb key={cur.id} id={cur.id} lqip={cur.lqip} edits={cur.edits} full className="v38s-pick-img" />
+          {cur.id === aiPick && <span className="v38s-aipick">★ {tr('lx.duel.aiPick')}</span>}
         </div>
       )}
-      <div className="lx-series-strip" role="group" aria-label={tr('lx.sort.pickTitle')}>
-        {list.map((p, k) => (
-          <button key={p.id} type="button" className={p.id === chosen ? 'lx-series-cell on' : 'lx-series-cell'} onClick={() => setChosen(p.id)}
-            aria-pressed={p.id === chosen} aria-label={tr('lx.sort.frameN', { index: k + 1, count: list.length })}>
-            <Thumb id={p.id} lqip={p.lqip} edits={p.edits} className="lx-series-img" />
-            {p.id === aiPick && <span className="lx-series-star" aria-hidden="true">★</span>}
-            {p.id === chosen && <span className="lx-series-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
-          </button>
-        ))}
+      <div className="v38s-pick-foot">
+        <h2>{tr('lx.sort.pickTitle')}</h2>
+        <p>{tr('lx.sort.pickHint')}</p>
+        <div className="v38s-frames big" role="group" aria-label={tr('lx.sort.pickTitle')}>
+          {list.map((p, k) => (
+            <button key={p.id} type="button" className={p.id === chosen ? 'on' : ''} onClick={() => setChosen(p.id)}
+              aria-pressed={p.id === chosen} aria-label={`${tr('lx.sort.frameN', { index: k + 1, count: list.length })}${p.id === aiPick ? `, ${tr('lx.duel.aiPick')}` : ''}`}>
+              <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
+              {p.id === aiPick && <span className="v38s-star" aria-hidden="true">★</span>}
+            </button>
+          ))}
+        </div>
+        <button className="v38s-cta" disabled={!chosen} onClick={() => chosen && onPick(chosen)}><Icon name="check" size={20} /> {tr('lx.sort.pickGo')}</button>
       </div>
-      <p className="lx-hint">{tr('lx.sort.pickHint')}</p>
-      <button className="lx-btn primary wide" disabled={!chosen} onClick={() => chosen && onPick(chosen)}>{tr('lx.sort.pickGo')}</button>
     </div>,
     document.body,
   );
 }
 
-/** Finalul ritualului: cele mai bune trei poze păstrate azi, timpul și săptămâna ta. */
+/** Finalul ritualului: „Trimite ziua” (cele mai bune trei poze păstrate) și săptămâna ta. */
 function DayRecap({ ids, seconds }: { ids: readonly string[]; seconds: number | null }) {
   const tr = useTr();
   const photos = usePacedPhotos();
@@ -911,29 +1020,24 @@ function DayRecap({ ids, seconds }: { ids: readonly string[]; seconds: number | 
     return Array.from({ length: 7 }, (_, k) => { const d = new Date(today); d.setDate(d.getDate() - (6 - k)); return done.has(startOfDay(d.getTime())); });
   }, []);
   const [sharing, setSharing] = useState(false);
-  if (!top.length) return null;
   return (
-    <div className="lx-recap">
-      <span className="lx-kicker">{tr('lx.ritual60.recap')}{seconds ? ` · ${tr('lx.ritual60.time', { seconds })}` : ''}</span>
-      <div className={`lx-recap-grid n${top.length}`}>
-        {top.map((p, i) => (
-          <button key={p.id} aria-label={tr('lx.sort.recapOpen', { index: i + 1, count: top.length })} onClick={() => useLx.getState().openViewer(top.map(x => x.id), i)}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
-        ))}
+    <>
+      {top.length > 0 && (
+        <button className="v38r-row" disabled={sharing} onClick={() => {
+          setSharing(true);
+          void (async () => {
+            const urls = (await Promise.all(top.map(p => getDisplayUrl(p.id).catch(() => null)))).filter((u): u is string => !!u);
+            const line = tr('lx.ritual60.cardLine', { count: top.length });
+            const date = new Date().toLocaleDateString(intlTag(useStore.getState().locale), { weekday: 'long', day: 'numeric', month: 'long' });
+            const blob = await renderDayCard(urls, line, date, tr('lx.share.cta'));
+            if (blob) await shareCard(blob, `cherrypic-ziua-${Date.now()}.jpg`, line, tr('lx.share.cta'));
+          })().catch(() => undefined).finally(() => setSharing(false));
+        }}><Icon name="share" size={20} /><span>{tr('lx.ritual60.share')}</span></button>
+      )}
+      <div className="v38r-week">
+        <span>{tr('lx.ritual60.week')}{seconds ? ` · ${tr('lx.ritual60.time', { seconds })}` : ''}</span>
+        <div aria-hidden="true">{week.map((on, k) => <i key={k} className={on ? 'on' : ''} />)}</div>
       </div>
-      <button className="lx-btn ghost small lx-recap-share" disabled={sharing} onClick={() => {
-        setSharing(true);
-        void (async () => {
-          const urls = (await Promise.all(top.map(p => getDisplayUrl(p.id).catch(() => null)))).filter((u): u is string => !!u);
-          const line = tr('lx.ritual60.cardLine', { count: top.length });
-          const date = new Date().toLocaleDateString(intlTag(useStore.getState().locale), { weekday: 'long', day: 'numeric', month: 'long' });
-          const blob = await renderDayCard(urls, line, date, tr('lx.share.cta'));
-          if (blob) await shareCard(blob, `cherrypic-ziua-${Date.now()}.jpg`, line, tr('lx.share.cta'));
-        })().catch(() => undefined).finally(() => setSharing(false));
-      }}><Icon name="share" size={16} /> {tr('lx.ritual60.share')}</button>
-      <div className="lx-recap-week" aria-label={tr('lx.ritual60.week')}>
-        <span>{tr('lx.ritual60.week')}</span>
-        {week.map((on, k) => <i key={k} className={on ? 'on' : ''} />)}
-      </div>
-    </div>
+    </>
   );
 }

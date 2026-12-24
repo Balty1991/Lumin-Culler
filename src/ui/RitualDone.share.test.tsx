@@ -42,4 +42,17 @@ describe('„Trimite familiei” la finalul sortării', () => {
     render(<RitualDone ids={['a']} decided={2} />);
     expect(screen.queryByText(/a rămas una/)).toBeNull();
   });
+
+  it('un singur pas principal: coșul întâi, „Gata” ca link; fără nimic de aruncat, „Gata”', () => {
+    const done = vi.fn();
+    useStore.setState({ photos: [photo('a', 'selected'), photo('c', 'rejected')], locale: 'ro' } as never);
+    const { container, unmount } = render(<RitualDone ids={['a', 'c']} decided={2} onFinish={done} />);
+    expect([...container.querySelectorAll('.v38s-cta')].map(b => b.textContent)).toEqual(['Mută în coș poza scoasă acum']);
+    fireEvent.click(screen.getByText('Gata'));
+    expect(done).toHaveBeenCalled();
+    unmount();
+    useStore.setState({ photos: [photo('a', 'selected')] } as never);
+    const only = render(<RitualDone ids={['a']} decided={1} onFinish={done} />);
+    expect([...only.container.querySelectorAll('.v38s-cta')].map(b => b.textContent)).toEqual(['Gata']);
+  });
 });

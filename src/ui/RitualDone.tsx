@@ -1,5 +1,5 @@
 import { autopilotKeeps } from '../state/batchOps';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useStore, type PhotoView } from '../state/store';
 import { getDisplayUrl } from '../core/previewUrlCache';
 import { recordRitualDay, readRitualDays, streakOf } from '../core/ritualStreak';
@@ -8,6 +8,9 @@ import { checkNotificationAccess, isNativeNotificationsAvailable, requestNotific
 import { t, plural } from '../i18n';
 import { readDailyScore } from '../core/tasteScore';
 import { useLx } from '../lumin/lxStore';
+import { Icon } from '../lumin/icons';
+import { Thumb } from '../lumin/Thumb';
+import '../lumin/v38-sort.css';
 
 /**
  * ui/RitualDone.tsx
@@ -15,8 +18,24 @@ import { useLx } from '../lumin/lxStore';
  * terminat, și o singură cerere de coș pentru tot lotul. Swipe-ul doar
  * marchează; nimic nu pleacă din galerie până nu apeși aici, iar pozele
  * ajung în coșul galeriei, de unde se pot recupera.
+ *
+ * Un singur pas principal, jos, mereu la vedere: coșul pentru pozele scoase, apoi „Gata”
+ * (ori „Continuă”, la ieșirea la jumătate). Restul sunt rânduri liniștite, în pagină.
  */
-export function RitualDone({ ids, decided, partial }: { ids: readonly string[]; decided: number; partial?: boolean }) {
+export function RitualDone({ ids, decided, partial, whole = true, top, note, match, extra, onFinish, onContinue }: {
+  ids: readonly string[]; decided: number; partial?: boolean;
+  /** Lotul e chiar ziua de azi; altfel „Ziua e pusă în ordine” ar minți (o lună, un album). */
+  whole?: boolean;
+  /** Deasupra titlului: colajul pozelor păstrate. */
+  top?: ReactNode;
+  note?: string;
+  /** Potrivirea din sesiunea asta; fără ea, se spune cea a zilei. */
+  match?: string;
+  extra?: ReactNode;
+  /** Fără el (ecranul vechi de sortare), „Gata” e treaba părintelui. */
+  onFinish?: () => void;
+  onContinue?: () => void;
+}) {
   const photos = useStore(s => s.photos);
   const locale = useStore(s => s.locale);
   const deleteRejectedPhotos = useStore(s => s.deleteRejectedPhotos);
@@ -99,62 +118,84 @@ export function RitualDone({ ids, decided, partial }: { ids: readonly string[]; 
     }
   };
 
+  const native = isNativeMediaLibraryAvailable();
+  const canTrash = native && session.trashIds.length > 0 && trashed === null;
+  const restIds = rejectedList.filter(p => !(trashed === null && session.trashIds.includes(p.id))).map(p => p.id);
+  const seriesCount = series ? series.others.length + 1 : 0;
+  // „Alege ca tine”, cu cifre: cât a ghicit AI-ul din deciziile tale reale.
+  const day = readDailyScore();
+  const matchLine = match ?? (day.total >= 10 ? tr('ritual.match', { hits: day.hits, total: day.total, pct: Math.round((day.hits / day.total) * 100) }) : null);
+
   return (
-    <div className="rd">
-      {/* La ieșirea la jumătate, „Ziua e pusă în ordine” ar minți (raportat cu video, 22 dec.). */}
-      <span className="v3-kicker">{tr(partial ? 'ritual.kickerPartial' : 'ritual.kicker')}</span>
-      <h3 className="rd-title">{tr(partial ? 'ritual.titlePartial' : 'ritual.title')}</h3>
-      {decided > 0 && (
-        <div className="v3-stats rd-stats">
-          <div><b style={{ color: 'var(--pick)' }}>{session.kept}</b><span>{tr(plural(session.kept, 'ritual.kept.one', 'ritual.kept'))}</span></div>
-          <div><b>{session.notToday}</b><span>{tr('ritual.notToday')}</span></div>
-          <div><b style={{ color: 'var(--review)' }}>{streak}</b><span>{tr(plural(streak, 'ritual.streak.one', 'ritual.streak'))}</span></div>
+    <div className={`rd v38r${onFinish ? ' full' : ''}`}>
+      <div className="v38r-body">
+        {top}
+        {/* La ieșirea la jumătate, „Ziua e pusă în ordine” ar minți (raportat cu video, 22 dec.). */}
+        <h2 className="v38r-title">{tr(partial ? 'ritual.titlePartial' : whole ? 'ritual.title' : 'v38.sort.doneTitle')}</h2>
+        {note && <p className="v38r-note">{note}</p>}
+        {decided > 0 && (
+          <div className="v38r-stats">
+            <div className="kept"><b>{session.kept}</b><span>{tr(plural(session.kept, 'ritual.kept.one', 'ritual.kept'))}</span></div>
+            <div><b>{session.notToday}</b><span>{tr('ritual.notToday')}</span></div>
+            <div><b>{streak}</b><span>{tr(plural(streak, 'ritual.streak.one', 'ritual.streak'))}</span></div>
+          </div>
+        )}
+        {matchLine && <p className="v38r-match">{matchLine}</p>}
+        {trashed !== null && <p className="v38r-note" role="status">{tr('ritual.trashed', { count: trashed })}</p>}
+        <div className="v38r-rows">
+          {series && trashed === null && (
+            <button className="v38r-series" disabled={sharing} onClick={() => void shareSeries()}>
+              <span className="v38r-series-pics" aria-hidden="true">
+                <Thumb id={series.winner.id} lqip={series.winner.lqip} edits={series.winner.edits} />
+                {series.others.slice(0, 3).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
+              </span>
+              <b>{tr('ritual.series.title', { count: seriesCount })} {tr('ritual.series.line')}</b>
+              <span className="v38r-series-go"><Icon name="share" size={16} /><span>{tr('ritual.series.share', { count: seriesCount })}</span></span>
+            </button>
+          )}
+          {/* Ce ai păstrat azi pleacă la familie dintr-o atingere (foaia de partajare: WhatsApp, mesaje…). */}
+          {native && session.keptIds.length > 0 && (
+            <button className="v38r-row" onClick={() => void useStore.getState().exportSelection('apps', session.keptIds)}>
+              <Icon name="heart" size={20} /><span>{tr(plural(session.keptIds.length, 'ritual.shareKept.one', 'ritual.shareKept'), { count: session.keptIds.length })}</span>
+            </button>
+          )}
+          {extra}
+          {/* Restul pozelor de la „Nu păstrez” (alese de AI, nevăzute aici): întâi le vezi, în Curățenie. */}
+          {native && rejectedOnPhone > session.trashIds.length && restIds.length > 0 && (
+            <button className="v38r-link" onClick={() => {
+              const lx = useLx.getState(); lx.closeSort(); lx.setTab('clean'); lx.openViewer(restIds, 0);
+            }}>
+              {tr('ritual.seeRest', { count: restIds.length })}
+            </button>
+          )}
+        </div>
+        {/* Cu scrisul mărit, lămurirea coșului trece în pagină: jos rămânea loc doar pentru ea. */}
+        {canTrash && <p className="v38r-small body-hint">{tr('ritual.trashHint')}</p>}
+        {streak > 1 && <p className="v38r-small">{tr('ritual.streakNote')}</p>}
+        {notify === 'ask' && (
+          <div className="v38r-notify">
+            <p>{tr('ritual.notify.ask')}</p>
+            <button className="lx-btn ghost" onClick={askNotify}>{tr('ritual.notify.yes')}</button>
+            <button className="v38r-link" onClick={() => { try { localStorage.setItem('lx.notifyAsked', '1'); } catch { /* */ } setNotify(null); }}>{tr('ritual.notify.no')}</button>
+          </div>
+        )}
+      </div>
+      {(canTrash || onFinish) && (
+        <div className="v38r-foot">
+          {canTrash && <p className="v38r-small foot-hint">{tr('ritual.trashHint')}</p>}
+          {canTrash ? (
+            <button className="v38s-cta" onClick={() => void trash()} disabled={trashing}>
+              <Icon name="trash" size={20} /><span>{tr(plural(session.trashIds.length, 'ritual.trashSeen.one', 'ritual.trashSeen'), { count: session.trashIds.length })}</span>
+            </button>
+          ) : onContinue ? <button className="v38s-cta" onClick={onContinue}>{tr('lx.sort.exit.continue')}</button>
+            : onFinish && <button className="v38s-cta" onClick={onFinish}>{tr('lx.sort.finish')}</button>}
+          <div className="v38r-links">
+            {canTrash && onContinue && <button className="v38r-link" onClick={onContinue}>{tr('lx.sort.exit.continue')}</button>}
+            {onFinish && (onContinue ? <button className="v38r-link" onClick={onFinish}>{tr('v38.sort.exitNow')}</button>
+              : canTrash && <button className="v38r-link" onClick={onFinish}>{tr('lx.sort.finish')}</button>)}
+          </div>
         </div>
       )}
-      {streak > 1 && <p className="rd-note">{tr('ritual.streakNote')}</p>}
-      {/* „Alege ca tine”, cu cifre: cât a ghicit AI-ul din deciziile tale reale. */}
-      {(() => {
-        const sc = readDailyScore();
-        if (sc.total < 10) return null;
-        const pct = Math.round((sc.hits / sc.total) * 100);
-        return <p className="rd-match">{tr('ritual.match', { hits: sc.hits, total: sc.total, pct })}</p>;
-      })()}
-      {/* Ce ai păstrat azi pleacă la familie dintr-o atingere (foaia de partajare: WhatsApp, mesaje…). */}
-      {isNativeMediaLibraryAvailable() && session.keptIds.length > 0 && (
-        <button className="v3-outline-btn rd-share" onClick={() => void useStore.getState().exportSelection('apps', session.keptIds)}>
-          {tr(plural(session.keptIds.length, 'ritual.shareKept.one', 'ritual.shareKept'), { count: session.keptIds.length })}
-        </button>
-      )}
-      {series && trashed === null && (
-        <button className="v3-outline-btn rd-share" disabled={sharing} onClick={() => void shareSeries()}>
-          {tr('ritual.series.share', { count: series.others.length + 1 })}
-        </button>
-      )}
-      {isNativeMediaLibraryAvailable() && session.trashIds.length > 0 && trashed === null && (
-        <button className="v3-cta" onClick={() => void trash()} disabled={trashing}>
-          <span>{tr(plural(session.trashIds.length, 'ritual.trashSeen.one', 'ritual.trashSeen'), { count: session.trashIds.length })}</span>
-          <span className="v3-mono">→</span>
-        </button>
-      )}
-      {/* Restul pozelor de la „Nu păstrez” (alese de AI, nevăzute aici): întâi le vezi, în Curățenie. */}
-      {isNativeMediaLibraryAvailable() && rejectedOnPhone > session.trashIds.length && (
-        <button className="v3-outline-btn" onClick={() => {
-          const seen = new Set(trashed === null ? session.trashIds : []);
-          const ids = rejectedList.filter(p => !seen.has(p.id)).map(p => p.id);
-          const lx = useLx.getState(); lx.closeSort(); lx.setTab('clean'); if (ids.length) lx.openViewer(ids, 0);
-        }}>
-          {tr('ritual.seeRest', { count: rejectedList.filter(p => !(trashed === null && session.trashIds.includes(p.id))).length })}
-        </button>
-      )}
-      {trashed !== null && <p className="rd-note">{tr('ritual.trashed', { count: trashed })}</p>}
-      {notify === 'ask' && (
-        <div className="rd-notify">
-          <p className="rd-note">{tr('ritual.notify.ask')}</p>
-          <button className="v3-outline-btn" onClick={askNotify}>{tr('ritual.notify.yes')}</button>
-          <button className="lx-link" onClick={() => { try { localStorage.setItem('lx.notifyAsked', '1'); } catch { /* */ } setNotify(null); }}>{tr('ritual.notify.no')}</button>
-        </div>
-      )}
-      {isNativeMediaLibraryAvailable() && session.trashIds.length > 0 && trashed === null && <p className="rd-note">{tr('ritual.trashHint')}</p>}
     </div>
   );
 }

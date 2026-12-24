@@ -8,6 +8,15 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  // v38.sort: the 3.8.0 sorting screen
+  'v38.sort.count': '{index} of {total}',
+  'v38.sort.ai.keep': 'I’d keep it',
+  'v38.sort.ai.drop': 'I wouldn’t keep it',
+  'v38.sort.ai.unsure': 'I’m not sure',
+  'v38.sort.whole': 'Whole photo',
+  'v38.sort.fill': 'Fill the screen',
+  'v38.sort.doneTitle': 'Done. You went through them all.',
+  'v38.sort.exitNow': 'Leave now',
   'home.greet.night': 'Good night! 🌙',
   'home.greet.morning': 'Good morning! 👋',
   'home.greet.afternoon': 'Good afternoon! 👋',
@@ -3162,7 +3171,7 @@ export const en: Record<TranslationKey, string> = {
   "ritual.notify.ask": "Want a heads-up in the evening when there are new photos to pick? Only on days with photos, once.",
   "ritual.notify.yes": "Yes, remind me in the evening",
   "ritual.notify.no": "Not now",
-  "ritual.match": "🎯 Your AI chose like you {hits} times out of {total} ({pct}%).",
+  "ritual.match": "Your AI chose like you {hits} times out of {total} ({pct}%).",
   "lx.feed.blurry": "You have {count} blurry or shaky photos you didn't keep. Bin them? Photos of your people stay.",
   "lx.feed.blurryGo": "Move to the bin",
   "lx.person.all": "All",
