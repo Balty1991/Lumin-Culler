@@ -202,6 +202,7 @@ export function IsItThem({ people }: { people?: readonly PersonFace[] } = {}) {
   const faceVersion = useLx(s => s.faceVersion);
   const bumpFaces = useLx(s => s.bumpFaces);
   const reader = useLx(s => s.reader);
+  const near = usePeopleFaces(useStore(x => x.persons), faceVersion);
   const [list, setList] = useState<FaceSuggestion[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -211,7 +212,8 @@ export function IsItThem({ people }: { people?: readonly PersonFace[] } = {}) {
     return () => { alive = false; };
   }, [faceVersion, reader]);
   const current = list[0];
-  if (!current || reader) return null;
+  // Pe Azi, o singură întrebare odată: „Cine e?” trece înainte.
+  if (!current || reader || (!people && openClusters(near.unknown, MIN_PHOTOS).length > 0)) return null;
   const key = `${current.face.photoId}:${current.face.faceIndex}`;
   const next = () => { remember(key); setList(l => l.slice(1)); };
   const yes = async () => {
@@ -235,7 +237,7 @@ export function IsItThem({ people }: { people?: readonly PersonFace[] } = {}) {
     } finally { setBusy(false); }
   };
   return (
-    <FaceCard face={current.face} like={people?.find(p => p.name === current.name)} title={tr('v40.who.is', { name: current.name })}>
+    <FaceCard face={current.face} like={(people ?? near.people).find(p => p.name === current.name)} title={tr('v40.who.is', { name: current.name })}>
       <div className="v40-yesno">
         <button className="lx-btn ghost" disabled={busy} onClick={() => void no()}>{tr('lx.isit.no')}</button>
         <button className="lx-btn primary" disabled={busy} onClick={() => void yes()}>{tr('lx.isit.yes')}</button>
