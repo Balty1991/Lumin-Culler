@@ -1,80 +1,75 @@
-import { readShadowState, shadowProgress } from '../core/shadowMode';
-import { FirstWeekCard } from './FirstWeekCard';
-import { readLastVisit, returnVisitPrompt, writeLastVisit } from '../state/returnVisit';
-import { buildMorningReport, markMorningSeen, morningSeen } from './morningReport';
-import { useReaderYielding } from './readerYield';
-import { GuessCard, SampleResultCard, useGuessIds } from './SampleFlow';
-import { storedSampleResult } from './galleryReader';
-import { setPaywallContext, trialDaysLeft } from './paywallMoment';
-import { trialEndSub } from './trialReminder';
-import { dismissPremiumLost, premiumLostAt } from '../core/entitlement';
-import { SUBSCRIPTIONS_URL } from '../core/storeListing';
-import { formatBytes } from '../core/freedSpace';
-import { listPhotosInRange, readGalleryDateRange, readGalleryOverview, readPhotoFiles } from '../core/nativeMediaLibrary';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { TrainingCard } from './TrainingCard';
-import { MIN_LESSONS, countLessons } from './trainingGate';
-import { useLxPhotos } from './useLxPhotos';
 import { todayMissingCount, useStore } from '../state/store';
-import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { startOfDay } from '../core/todayDigest';
 import { readRitualDays, streakOf } from '../core/ritualStreak';
 import { readTasteScore } from '../core/tasteScore';
-import { groupDays } from './days';
-import { reasonsFor } from './reasons';
+import { readShadowState, shadowProgress } from '../core/shadowMode';
+import { formatBytes } from '../core/freedSpace';
+import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
+import { openBatterySettings, readBatteryRestriction } from '../core/backgroundAnalysis';
+import { isClipPlatform } from '../core/clip/clipEngine';
+import { readLastVisit, returnVisitPrompt, writeLastVisit } from '../state/returnVisit';
+import { openTasteQuiz } from '../state/tasteQuiz';
+import { ProThisMonth } from '../ui/ProThisMonth';
+import { plural, intlTag } from '../i18n';
 import { useLx } from './lxStore';
 import { useLxActions, useTr } from './context';
-import { Orb } from './Orb';
-import { LumiFeed, seriesExtras } from './LumiFeed';
-import { IsItThem, WhoIsThis } from './WhoIsThis';
-import { openBatterySettings, readBatteryRestriction } from '../core/backgroundAnalysis';
-import { continueOnLowBattery, continueWithoutTraining, readerStarted, readerStopped, resumeGalleryReader, stopGalleryReader } from './galleryReader';
-import { Thumb } from './Thumb';
-import { readTwin } from './twin';
-import { AutonomyOfferCard } from './TwinParts';
-import { intlTag, plural } from '../i18n';
-import { dayLabel, daySummary, dayBreakdown } from './format';
-import { buildCoverage, useGalleryMonths } from './coverage';
-import { onThisDay } from './momentAlbums';
-import { StoryButton } from './Story';
-import { photoTime } from './days';
-import { LocalBadge } from './LocalBadge';
-
-/**
- * lumin/TodayScreen.tsx
- * „Azi”: ecranul principal. Sus, AI-ul și ce face acum (citește, analizează,
- * așteaptă). Dedesubt, rezultatul zilei: pozele alese, mari, cu motivul; un
- * singur buton pentru ce mai cere o decizie. Apoi zilele trecute, pe scurt.
- */
-import { EnginesIntro } from './EnginesIntro';
+import { useLxPhotos } from './useLxPhotos';
+import { groupDays, photoTime, type Day } from './days';
+import { dayBreakdown, dayLabel, daySummary } from './format';
+import { reasonsFor } from './reasons';
 import { minuteBatch } from './minuteBatch';
 import { isBeginner } from './beginner';
+import { pickDayPhoto } from './dayPhoto';
+import { coverFrom, heroMode, splitQuiet, todayNumbers, MAX_QUIET, type HeroMode } from './todayPlan';
+import { PhotoHero, useGlimpse, WallHero, type HeroCopy } from './TodayHero';
+import { QuietList, useQuietItems } from './TodayQuiet';
+import { StoryStrip, useStories } from './TodayStories';
+import { useReaderYielding } from './readerYield';
+import { continueOnLowBattery, continueWithoutTraining, readerStarted, readerStopped, resumeGalleryReader, stopGalleryReader, storedSampleResult } from './galleryReader';
+import { buildCoverage, useGalleryMonths } from './coverage';
+import { onThisDay } from './momentAlbums';
+import { readTwin } from './twin';
+import { buildMorningReport } from './morningReport';
+import { paywallSilenced, setPaywallContext } from './paywallMoment';
+import { burstFilmAvailable } from './burstFilm';
+import { livePhotoAvailable } from './livePhoto';
+import { ENGINES_READY_EVENT, engineReady, enginesFor, refreshEngines, useEngines, ESSENTIAL_ENGINES } from './engines';
+import { useModelsState } from './aiModels';
+import { dataMode, enginesWaitWaived, setDataMode, waiveEnginesWait } from './dataMode';
+import { Orb } from './Orb';
+import { Icon } from './icons';
+import { Thumb } from './Thumb';
+import { EnginesIntro } from './EnginesIntro';
+import { SampleResultCard, useGuessIds } from './SampleFlow';
+import { LumiFeed, seriesExtras } from './LumiFeed';
+import { TrainingCard, useTraining } from './TrainingCard';
+import { IsItThem, WhoIsThis } from './WhoIsThis';
+import { StoryButton } from './Story';
+import { LocalBadge } from './LocalBadge';
 import { FilmCreator } from './FilmCreator';
 import { RephotoSheet, canRephoto } from './Rephoto';
 import { CapsuleCard } from './Capsule';
 import { ForgottenCard, MissingCard } from './Insights';
 import { BeenHereCard } from './Moments';
-// Rândul „Creații” stă în „Mai mult”, strâns: codul Creațiilor (cu toate foile lor) nu mai
-// intră în pornire, vine când se deschide (sau din timp, cu ecranele preîncărcate).
-const StudioStrip = lazy(() => import('./Studio').then(m => ({ default: m.StudioStrip })));
 import { FamilyVote } from './FamilyVote';
 import { LivePhotoSheet } from './LivePhoto';
-import { livePhotoAvailable } from './livePhoto';
-import { Icon } from './icons';
-import { burstFilmAvailable } from './burstFilm';
-import { ENGINES_READY_EVENT, engineReady, enginesFor, refreshEngines, useEngines, ESSENTIAL_ENGINES } from './engines';
-import { useModelsState } from './aiModels';
-import { dataMode, enginesWaitWaived, setDataMode, waiveEnginesWait } from './dataMode';
-import { isClipPlatform } from '../core/clip/clipEngine';
-import { openTasteQuiz } from '../state/tasteQuiz';
-import { TodayStories, useStories } from './TodayStories';
-import { pickDayPhoto, type DayPick } from './dayPhoto';
-import type { Day } from './days';
+import { YearCardSheet } from './YearCardSheet';
 import type { PhotoView } from '../state/store';
-import { FirstMinuteCard } from './FirstMinuteCard';
-import { ProThisMonth } from '../ui/ProThisMonth';
+import './v38-azi.css';
+// Rândul „Creații” stă în „Mai multe”, strâns: codul Creațiilor (cu toate foile lor) nu mai
+// intră în pornire, vine când se deschide (sau din timp, cu ecranele preîncărcate).
+const StudioStrip = lazy(() => import('./Studio').then(m => ({ default: m.StudioStrip })));
 
-
+/**
+ * lumin/TodayScreen.tsx
+ * „Azi” răspunde la o singură întrebare: ce am de făcut acum? Sus, poza zilei cu o propoziție
+ * și un singur buton (todayPlan.ts alege care). Sub ea, cel mult trei rânduri liniștite. Tot
+ * restul stă la „Mai multe” și se construiește abia când îl deschizi.
+ *
+ * UN SINGUR PAS PRINCIPAL (filmarea lui Alin, 16 dec.: șapte carduri unul sub altul, iar omul
+ * nu știa ce să facă întâi): cardurile de sub erou nu au buton plin, vezi v38-azi.css.
+ */
 export function TodayScreen() {
   const tr = useTr();
   const { pick } = useLxActions();
@@ -83,31 +78,385 @@ export function TodayScreen() {
   const importing = useStore(s => s.supervisorImporting);
   const locale = useStore(s => s.locale);
   const importToday = useStore(s => s.importToday);
-  const premiumLocked = useStore(s => s.premiumLocked);
   const openSort = useLx(s => s.openSort);
+  const openViewer = useLx(s => s.openViewer);
   const setTab = useLx(s => s.setTab);
-  const setOpenDay = useLx(s => s.setOpenDay);
-  const autoResult = useLx(s => s.autoResult);
+  const sorting = useLx(s => s.sortIds !== null);
   const reader = useLx(s => s.reader);
   const readerResult = useLx(s => s.readerResult);
   const sampling = useLx(s => s.sampling);
-  const readerYielding = useReaderYielding(!!reader);
-  // Cât stă pe ecran rezultatul primei priviri, el e singurul pas: restul cardurilor spuneau
-  // același lucru în alte cuvinte (raportat cu video: „ecranul de acasă e prea încărcat”).
   const liveSample = useLx(s => s.sampleResult);
-  const focusSample = sampling || (!reader && (!!liveSample || !!storedSampleResult()));
-  const setReaderResult = useLx(s => s.setReaderResult);
-  const gatePremium = useStore(s => s.gatePremium);
-  const setAutoResult = useLx(s => s.setAutoResult);
+  const native = isNativeMediaLibraryAvailable();
 
-  // Finalul primei citiri: oferta Pro pe cifrele omului (câte poze în plus, cât spațiu).
+  const todayStart = startOfDay();
+  const days = useMemo(() => groupDays(photos), [photos]);
+  const today = days.find(d => d.start === todayStart);
+  const numbers = useMemo(() => todayNumbers(today), [today]);
+  const minute = useMemo(() => minuteBatch(photos), [photos]);
+  // Modul de început: doar esențialul până la primele decizii (vezi beginner.ts).
+  const beginner = useMemo(() => isBeginner(photos), [photos]);
+  const stories = useStories();
+  const training = useTraining();
+  const wait = useEnginesWait();
+
+  // Cititorul galeriei lucrează în fundal: Azi rămâne Azi, cu o bară mică dedesubt.
+  const busy = (!reader || reader.paused === 'import') && (importing || (!!progress && progress.phase !== 'finalizat'));
+  const reading = !!reader && !reader.paused;
+  const working = busy || (!!reader && reader.paused !== 'import' && reader.paused !== 'training');
+
+  // A doua deschidere (Muse val 18, C1): „de la ultima vizită ai adus N poze”. Momentul vizitei
+  // de dinainte se citește o dată, la montare, și se rescrie imediat.
+  const [lastVisitAt] = useState(() => { const v = readLastVisit(); writeLastVisit(); return v; });
+  const sinceLast = useMemo(() => {
+    if (lastVisitAt === null || (today && today.waiting.length > 0)) return null;
+    const ids = photos.filter(p => !p.aside && p.importedAt > lastVisitAt && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')).map(p => p.id);
+    // Doar „ai adus poze noi și nehotărâte”: restanța veche o arată deja „Un minut azi”.
+    return returnVisitPrompt({ now: Date.now(), lastVisitAt, importedSinceLastVisit: ids.length, undecided: 0, galleryNew: null })?.key === 'returnVisit.newImported' ? ids : null;
+  }, [photos, lastVisitAt, today]);
+
+  // Doar pozele de azi pe care aplicația chiar nu le are (vezi todayMissingCount).
+  const [inGallery, setInGallery] = useState(0);
+  useEffect(() => {
+    if (!native || busy) return;
+    let alive = true;
+    void todayMissingCount().then(n => { if (alive && n !== null) setInGallery(n); }).catch(() => {});
+    return () => { alive = false; };
+  }, [native, busy, photos.length, todayStart]);
+
+  // Recitit când se închide sortarea: atunci se notează ritualul.
+  const ritual = useMemo(() => { void sorting; const d = readRitualDays(); return { done: d.some(x => startOfDay(x) === todayStart), streak: streakOf(d) }; }, [sorting, todayStart]);
+  const sampleShown = !reader && (!!liveSample || !!storedSampleResult());
+  const mode = heroMode({ photos, today, busy, reading: !!reader && reader.paused !== 'import' && reader.paused !== 'training', sampling, sampleShown, inGallery, ritualDone: ritual.done, training: !!training, minute: minute.ids.length });
+
+  const sortToday = async () => {
+    await importToday();
+    const fresh = groupDays(useStore.getState().photos).find(d => d.start === todayStart);
+    if (fresh?.waiting.length) openSort(fresh.waiting.map(p => p.id), tr('lx.sort.today'));
+  };
+
+  const [yearCard, setYearCard] = useState<{ blob: Blob; year: number } | null>(null);
+  const openYear = (year: number) => {
+    void import('./yearShare').then(m => m.buildYearCard(photos, year)).then(blob => { if (blob) setYearCard({ blob, year }); });
+  };
+  const { items, sheet } = useQuietItems({
+    mode, stories, training, minute, todayStart, beginner, working, onYear: openYear, sinceLast
+  });
+  const status = <WorkStatus mode={mode} wait={wait} />;
+  // Bara de lucru și rezultatul citirii țin și ele loc: sub erou rămân cel mult trei lucruri.
+  const statusOn = !!wait || (!!reader && reader.paused !== 'import');
+  const resultOn = !!readerResult && !reader;
+  const { shown, rest } = splitQuiet(items, mode === 'sample' ? 0 : MAX_QUIET - Number(statusOn) - Number(resultOn));
+
+  const glimpse = useGlimpse(native && !photos.length);
+  const date = `${dayLabel(todayStart, locale)}${ritual.streak > 1 ? ` · ${tr('lx.streak', { count: ritual.streak })}` : ''}`;
+  const newest = useMemo(() => (mode === 'reading' || mode === 'empty' ? [...photos].filter(p => !p.aside).sort((a, b) => b.importedAt - a.importedAt).slice(0, 9) : []), [mode, photos]);
+  const hero = useMemo(() => heroFor(mode, { photos, today, numbers, minute: minute.ids, days, memory: stories.find(s => s.kind === 'memory') }), [mode, photos, today, numbers, minute, days, stories]);
+
+  const copy: HeroCopy = (() => {
+    const see = (list: readonly PhotoView[]) => () => openViewer(list.map(p => p.id), 0);
+    const made = tr(plural(numbers.made, 'lx.today.from.one', 'lx.today.from'), { count: numbers.made });
+    switch (mode) {
+      case 'reading': {
+        const p = busy && progress ? { done: progress.done, total: progress.total } : reader;
+        return {
+          title: tr(busy && progress?.phase === 'citire' ? 'v38.azi.read.open' : 'v38.azi.read.title'),
+          accent: p && p.total > 0 ? tr('lx.today.progress', { done: p.done, total: p.total }) : undefined,
+          sub: tr(sampling ? 'lx.sample.readingSub' : 'v38.azi.read.sub')
+        };
+      }
+      case 'empty':
+        if (native) return {
+          title: glimpse ? tr('v38.azi.empty.found', { count: glimpse.total }) : tr('v38.azi.empty.title'),
+          accent: tr('v38.azi.empty.accent'),
+          sub: glimpse?.year ? tr('v38.azi.empty.since', { year: glimpse.year }) : tr('v38.azi.empty.sub'),
+          // Cât se descarcă motoarele, citirea pornește singură: niciun buton care nu face nimic.
+          cta: wait ? undefined : { label: tr('v38.azi.empty.cta'), go: () => void resumeGalleryReader() }
+        };
+        return { title: tr('v38.azi.web.title'), accent: tr('v38.azi.empty.accent'), sub: tr('v38.azi.web.sub'), cta: { label: tr('lx.addPhotos'), go: pick } };
+      case 'sample':
+        return { title: tr('v38.azi.sample.title'), sub: tr('v38.azi.sample.accent') };
+      case 'fresh':
+        return { title: tr(plural(inGallery, 'lx.today.new.one', 'lx.today.new'), { count: inGallery }), sub: tr('lx.today.newSub'), cta: { label: tr('lx.today.letAi'), go: () => void sortToday() } };
+      case 'choose': {
+        const n = numbers.worth.length, u = numbers.unsure.length;
+        const ids = (ritual.done || numbers.made < 3 ? numbers.unsure : today?.photos.filter(p => !p.aside) ?? []).map(p => p.id);
+        // Un minut înseamnă un minut: la multe poze butonul spune câte sunt.
+        const label = ritual.done ? tr('v38.azi.choose.rest', { count: ids.length }) : ids.length === 1 ? tr('v38.azi.choose.one') : ids.length <= 20 ? tr('v38.azi.choose.minute') : tr('v38.azi.choose.all', { count: ids.length });
+        return {
+          title: made,
+          accent: n > 0 ? tr(n === numbers.made ? (n === 1 ? 'v38.azi.worth.single' : 'v38.azi.worth.every') : n === 1 ? 'v38.azi.worth.one' : 'v38.azi.worth', { count: n })
+            : tr(numbers.looking > 0 ? 'lx.today.keptNone.busy' : numbers.made === 1 ? 'v38.azi.unsure.single' : 'v38.azi.unsure.all'),
+          sub: n > 0 && u > 0 ? tr(u === 1 ? 'v38.azi.unsure.one' : 'v38.azi.unsure', { count: u }) : undefined,
+          cta: { label, go: () => (ritual.done || numbers.made < 3 ? openSort(ids, tr('lx.sort.today')) : openSort(ids, tr('lx.ritual60.title'), true)) },
+          paper: n >= 2 ? { title: tr('v38.azi.paper.day', { count: n }), cta: ritual.done || ids.length < 3 ? undefined : tr('v38.azi.paper.choose', { count: ids.length }) } : undefined
+        };
+      }
+      case 'done': {
+        const kept = today?.kept ?? [];
+        const list = kept.length ? kept : today?.photos.filter(p => !p.aside) ?? [];
+        return {
+          title: made, accent: !kept.length ? tr('v38.azi.done.none')
+            // „Ai păstrat” doar când omul a hotărât; altfel e alegerea AI-ului și o spunem așa.
+            : kept.some(p => p.aiDecided !== false) ? tr(kept.length === 1 ? 'lx.today.kept.one' : 'lx.today.kept', { count: kept.length })
+            : tr(kept.length === 1 ? 'v38.azi.done.one' : 'v38.azi.done', { count: kept.length }),
+          sub: tr('v38.azi.done.sub'), cta: { label: tr('v38.azi.done.cta'), go: see(list) },
+          paper: kept.length >= 2 ? { title: tr('v38.azi.paper.day', { count: kept.length }) } : undefined
+        };
+      }
+      case 'captures':
+        // Azi doar capturi: „Din 27 de poze, am ales 0” părea o greșeală (raportat cu captură).
+        return { title: tr('lx.today.onlyAside', { count: today?.aside.length ?? 0 }), sub: tr('v38.azi.captures.sub'), cta: { label: tr('v38.azi.captures.cta'), go: see(today?.aside ?? []) } };
+      case 'train':
+        return { title: tr('v38.azi.train.title'), accent: tr('v38.azi.train.accent', { count: training?.left ?? 0 }), sub: tr('v38.azi.train.sub', { total: photos.length }), cta: { label: tr('lx.train.go'), go: () => training?.start() } };
+      case 'minute':
+        return { title: tr('v38.azi.none.title'), accent: tr('v38.azi.minute.accent', { count: minute.ids.length }), sub: minute.left > minute.ids.length ? tr('v38.azi.minute.sub', { count: minute.left }) : undefined, cta: { label: tr('v38.azi.minute.cta'), go: () => openSort(minute.ids, tr('lx.minute.title'), true) } };
+      default: {
+        const list = hero.cover ? [hero.cover, ...hero.strip.filter(p => p.id !== hero.cover!.id)] : hero.strip;
+        const cta = list.length ? { label: tr('lx.story.see'), go: see(list) } : { label: tr(native ? 'lx.today.checkGallery' : 'lx.addPhotos'), go: () => { if (native) void sortToday(); else pick(); } };
+        if (hero.years) return { title: tr(hero.years === 1 ? 'v38.azi.memory.one' : 'v38.azi.memory', { years: hero.years }), sub: tr('lx.story.count', { count: list.length }), cta };
+        return { title: tr(ritual.done ? 'v38.azi.rest.done' : 'v38.azi.none.title'), sub: !hero.cover ? tr('lx.today.emptySub') : hero.week ? tr('lx.hero.weekBest') : dayLabel(photoTime(hero.cover), locale), cta };
+      }
+    }
+  })();
+
+  const wall = mode === 'reading' || mode === 'empty';
+  const readingNow = busy && progress ? progress : reader;
+  return (
+    <div className="lx-screen lx-today v38-azi" data-mode={mode}>
+      {wall
+        ? <WallHero copy={copy} date={date} photos={newest} urls={glimpse?.urls} progress={mode === 'reading' && readingNow ? { done: readingNow.done, total: readingNow.total } : undefined} />
+        : <PhotoHero copy={copy} date={date} cover={hero.cover} strip={hero.strip} short={mode === 'sample'}
+            extra={mode === 'done' && today ? <DayExtras day={today} cover={hero.cover} /> : undefined} />}
+
+      <EnginesIntro />
+      <div className="v38-under">
+        {status}
+        {resultOn && <ReaderResultCard />}
+        <SampleResultCard />
+        <QuietList items={shown} />
+      </div>
+      {sheet}
+      {yearCard && <YearCardSheet blob={yearCard.blob} year={yearCard.year} onClose={() => setYearCard(null)} />}
+
+      {photos.length > 0 && <More>
+        <QuietList items={rest} />
+        {today && today.photos.length > 0 && <DayInFull day={today} />}
+        {training && mode !== 'train' && <TrainingCard state={training} />}
+        <MorningOffer />
+        {!working && !beginner && !training && <LumiFeed />}
+        {!beginner && <OnThisDay />}
+        {!beginner && <StoryStrip stories={stories} />}
+        <GallerySection />
+        {!working && !beginner && <WhoIsThis />}
+        {!working && !beginner && <IsItThem />}
+        {!beginner && <Suspense fallback={null}><StudioStrip /></Suspense>}
+        {!beginner && <><ForgottenCard /><WeekVote /><BeenHereCard /><CapsuleCard /><MissingCard /></>}
+        <ProThisMonth variant="today" />
+        <PastDays days={days} todayStart={todayStart} onAll={() => setTab('days')} />
+      </More>}
+      {/* Ce ne deosebește rămâne la vedere (cerut), dar liniștit, la capătul paginii. */}
+      <div className="v38-local"><LocalBadge /></div>
+    </div>
+  );
+}
+
+/** Poza mare și banda pentru fiecare fel de erou. Doar poze care pot fi coperte (coverable.ts). */
+function heroFor(mode: HeroMode, d: {
+  photos: readonly PhotoView[]; today?: Day<PhotoView>; numbers: ReturnType<typeof todayNumbers>; minute: readonly string[];
+  days: readonly Day<PhotoView>[]; memory?: { photos: PhotoView[]; cover: PhotoView; years?: number };
+}): { cover: PhotoView | null; strip: PhotoView[]; years?: number; week?: boolean } {
+  const recent = () => {
+    const week = pickDayPhoto(d.photos);
+    if (week) return { cover: week.photo, strip: week.list, week: true };
+    const last = d.days.find(x => x.kept.length > 0);
+    return last ? { cover: coverFrom(last.kept), strip: last.kept } : { cover: coverFrom(d.photos.slice(0, 400)), strip: [] };
+  };
+  switch (mode) {
+    case 'choose': {
+      const strip = d.numbers.worth.length ? d.numbers.worth : d.numbers.unsure;
+      return { cover: coverFrom(strip) ?? coverFrom(d.numbers.unsure), strip };
+    }
+    case 'done': {
+      const strip = d.today?.kept.length ? d.today.kept : d.today?.photos.filter(p => !p.aside) ?? [];
+      return { cover: coverFrom(strip), strip };
+    }
+    case 'minute': {
+      const byId = new Map(d.photos.map(p => [p.id, p]));
+      const strip = d.minute.map(id => byId.get(id)).filter((p): p is PhotoView => !!p);
+      // Mare, o poză păstrată: cele nehotărâte sunt tocmai cele îndoielnice (mișcate, întunecate).
+      return { cover: recent().cover ?? coverFrom(strip), strip };
+    }
+    case 'rest':
+      return d.memory ? { cover: coverFrom(d.memory.photos) ?? d.memory.cover, strip: d.memory.photos, years: d.memory.years ?? 1 } : recent();
+    default:
+      return { cover: recent().cover, strip: [] };
+  }
+}
+
+/** Ziua gata: filmul și „Poza vie”, ca butoane mici, sub cel principal. */
+function DayExtras({ day, cover }: { day: Day<PhotoView>; cover: PhotoView | null }) {
+  const tr = useTr();
+  const locale = useStore(s => s.locale);
+  const [live, setLive] = useState(false);
+  const canLive = livePhotoAvailable() && !!cover?.mediaUri;
+  const ids = day.kept.map(p => p.id);
+  if (!canLive && ids.length < 2) return null;
+  return (
+    <div className="v38-extras">
+      {live && cover && <LivePhotoSheet photoId={cover.id} onClose={() => setLive(false)} />}
+      {canLive && <button className="v38-glass" onClick={() => setLive(true)}>{tr('lx.live.title')}</button>}
+      <StoryButton className="v38-glass" ids={ids.slice(0, 12)} title={dayLabel(day.start, locale)} subtitle={tr('lx.hero.count', { count: ids.length })} />
+    </div>
+  );
+}
+
+/** „Mai multe”: se construiește la prima deschidere, apoi rămâne. Azi pornește fără cele 15 carduri. */
+function More({ children }: { children: ReactNode }) {
+  const tr = useTr();
+  const [seen, setSeen] = useState(false);
+  return (
+    <details className="lx-more v38-more" onToggle={e => { if (e.currentTarget.open) setSeen(true); }}>
+      <summary><span><b>{tr('lx.today.more')}</b><small>{tr('v38.azi.more.sub')}</small></span></summary>
+      {seen && <div className="v38-more-body">{children}</div>}
+    </details>
+  );
+}
+
+/** Din raportul de dimineață: cu multe poze rămase de ieri, ce ar face Pro. Tace după un refuz. */
+function MorningOffer() {
+  const tr = useTr();
+  const photos = useLxPhotos();
+  const premiumLocked = useStore(s => s.premiumLocked);
+  const waiting = useMemo(() => buildMorningReport(photos)?.waiting.length ?? 0, [photos]);
+  if (!premiumLocked || waiting < 5 || new Date().getHours() >= 12 || paywallSilenced()) return null;
+  return (
+    <button className="lx-link lx-trial-link" onClick={() => { setPaywallContext(tr('lx.morning.offer', { count: waiting })); useStore.getState().gatePremium('acceptAll'); }}>{tr('lx.morning.pro')}</button>
+  );
+}
+
+/** Ziua, pe larg: cifrele pe nume, ce s-a pus deoparte și pozele alese, cu motivul. */
+function DayInFull({ day }: { day: Day<PhotoView> }) {
+  const tr = useTr();
+  const setTab = useLx(s => s.setTab);
+  const setOpenDay = useLx(s => s.setOpenDay);
+  const open = () => { setTab('days'); setOpenDay(day.start); };
+  return (
+    <section className="lx-section">
+      <div className="lx-section-head">
+        <h2>{tr('v38.azi.day')}</h2>
+        <button className="lx-link" onClick={open}>{tr('lx.seeDay')}</button>
+      </div>
+      {/* Cifrele zilei spuse pe nume (raportat: „scrie 15, dar în dreapta sunt 10”). */}
+      <button className="lx-today-break" onClick={open}>{dayBreakdown(day, tr)} <b>{tr('lx.today.seeAll')} ›</b></button>
+      {day.aside.length > 0 && <p className="lx-sub">{tr(plural(day.aside.length, 'lx.today.asideSep.one', 'lx.today.asideSep'), { count: day.aside.length })}</p>}
+      {/* „Nu păstrez” nu înseamnă șters (raportat: „nu e clar ce se șterge”): spus pe față. */}
+      {day.rejected.length > 0 && <p className="lx-sub">{tr('lx.today.outNote')}</p>}
+      {day.kept.length > 0 && (
+        <div className="lx-picks" role="list">
+          {day.kept.map((p, i) => (
+            <button key={p.id} role="listitem" className="lx-pick" onClick={() => useLx.getState().openViewer(day.kept.map(k => k.id), i)}>
+              <Thumb id={p.id} lqip={p.lqip} edits={p.edits} className="lx-pick-img" />
+              <span className="lx-pick-why">
+                {reasonsFor(p).filter(r => r.tone === 'good').slice(0, 1).map(r => tr(r.key))[0] ?? tr('lx.reason.best')}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PastDays({ days, todayStart, onAll }: { days: readonly Day<PhotoView>[]; todayStart: number; onAll: () => void }) {
+  const tr = useTr();
+  const locale = useStore(s => s.locale);
+  const past = days.filter(d => d.start < todayStart).slice(0, 4);
+  if (!past.length) return null;
+  return (
+    <section className="lx-section">
+      <div className="lx-section-head">
+        <h2>{tr('lx.today.past')}</h2>
+        <button className="lx-link" onClick={onAll}>{tr('lx.all')}</button>
+      </div>
+      <div className="lx-daylist">
+        {past.map(d => (
+          <button key={d.start} className="lx-dayrow" onClick={() => { useLx.getState().setTab('days'); useLx.getState().setOpenDay(d.start); }}>
+            <div className="lx-dayrow-thumbs" aria-hidden="true">
+              {(d.kept.length ? d.kept : d.photos).slice(0, 3).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
+            </div>
+            <div className="lx-dayrow-text">
+              <b>{dayLabel(d.start, locale, 'short')}</b>
+              <span>{daySummary(d, tr)}</span>
+            </div>
+            {d.waiting.length > 0 ? <span className="lx-pill warm">{d.waiting.length}</span> : <span className="lx-pill ok">✓</span>}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Ce lucrează acum Cherrypic: motoarele, pauza de antrenament sau citirea galeriei. */
+function WorkStatus({ mode, wait }: { mode: HeroMode; wait: ReturnType<typeof useEnginesWait> }) {
+  const tr = useTr();
+  const reader = useLx(s => s.reader);
+  const sampling = useLx(s => s.sampling);
+  const yielding = useReaderYielding(!!reader);
+  if (wait) return <EnginesWaitCard wait={wait} />;
+  if (!reader || reader.paused === 'import') return null;
+  if (reader.paused === 'training') return (
+    <section className="lx-card lx-reader lx-train-pause" role="status">
+      <span className="lx-eyebrow">{tr('lx.trainPause.eyebrow')}</span>
+      <b>{tr('lx.trainPause.title', { count: reader.done })}</b>
+      <span>{tr('lx.trainPause.sub', { left: reader.total - reader.done })}</span>
+      <div className="lx-train-pause-actions">
+        <button className="lx-btn ghost" onClick={openTasteQuiz}>{tr('lx.brain.train')}</button>
+        <button className="lx-btn ghost small" onClick={continueWithoutTraining}>{tr('lx.trainPause.skip')}</button>
+      </div>
+    </section>
+  );
+  // Când progresul e chiar eroul, cardul rămâne doar cu butoanele: aceeași cifră nu se spune de două ori.
+  const inHero = mode === 'reading' && !reader.paused;
+  return (
+    <section className="lx-card lx-reader compact" role="status">
+      {/* Compact (raportat: „aici se mai poate economisi spațiu”): titlul și „Oprește” pe un rând. */}
+      <div className="lx-reader-head">
+        <div>
+          <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
+          {!inHero && <b>{tr(reader.paused === 'battery' ? 'lx.reader.paused' : reader.paused === 'charging' ? 'lx.reader.waitCharge' : sampling ? 'lx.sample.reading' : 'lx.reader.title', { done: reader.done, total: reader.total })}</b>}
+        </div>
+        {reader.paused === 'battery' && <button className="lx-btn ghost small" onClick={continueOnLowBattery}>{tr('lx.reader.continue')}</button>}
+        <button className="lx-btn ghost small" onClick={stopGalleryReader}>■ {tr('lx.reader.stop')}</button>
+      </div>
+      {!inHero && <div className="lx-progress small"><i style={{ width: `${reader.total ? Math.round((reader.done / reader.total) * 100) : 0}%` }} /></div>}
+      {!inHero && <span>{tr(sampling ? 'lx.sample.readingSub' : yielding && !reader.paused ? 'lx.reader.pausedUser' : 'lx.reader.sub')}</span>}
+      {!sampling && !reader.paused && <button className="lx-btn ghost small" onClick={() => useLx.getState().setWorkMode(true)}>⚡ {tr('lx.work.open')}</button>}
+      {!reader.paused && reader.total - reader.done > 200 && <span className="lx-reader-fast">{reader.fast ? `⚡ ${tr('lx.reader.fast')}` : tr('lx.reader.fastTip')}</span>}
+      <BatteryHint />
+    </section>
+  );
+}
+
+/**
+ * Finalul primei citiri: oferta Pro pe cifrele omului (câte poze în plus, cât spațiu).
+ * Citirea nu deschide singură oferta (Muse val 3, T2-2, regula R2): rămâne cardul cu buton.
+ */
+function ReaderResultCard() {
+  const tr = useTr();
+  const photos = useLxPhotos();
+  const locale = useStore(s => s.locale);
+  const premiumLocked = useStore(s => s.premiumLocked);
+  const gatePremium = useStore(s => s.gatePremium);
+  const setTab = useLx(s => s.setTab);
+  const readerResult = useLx(s => s.readerResult);
+  const setReaderResult = useLx(s => s.setReaderResult);
   const readOffer = useMemo(() => {
     if (!readerResult || !premiumLocked) return null;
     const { sets, extras } = seriesExtras(photos);
     if (extras.length < 5 && readerResult.waiting < 20) return null;
     const size = extras.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
     const text = extras.length >= 5
-      ? tr('lx.reader.offer', { extras: extras.length, sets, size: formatBytes(size, useStore.getState().locale), waiting: readerResult.waiting })
+      ? tr('lx.reader.offer', { extras: extras.length, sets, size: formatBytes(size, locale), waiting: readerResult.waiting })
       : tr('lx.reader.offerWaiting', { waiting: readerResult.waiting });
     // Înainte / după, pe pozele omului: cât are acum și cât ar rămâne după curățenie.
     const visible = photos.filter(p => !p.aside);
@@ -116,18 +465,44 @@ export function TodayScreen() {
     const after = Math.max(0, before - leaving.size);
     const sample = extras.slice(0, 5);
     return { text, before, after, sample, size };
-  }, [readerResult, premiumLocked, photos, tr]);
-  // Citirea nu mai deschide singură oferta (Muse val 3, T2-2, regula R2): venea la 3,5 s după
-  // import, înaintea oricărei valori, și o singură dată pe viață. Rămâne cardul cu buton.
+  }, [readerResult, premiumLocked, photos, tr, locale]);
+  if (!readerResult) return null;
+  return (
+    <section className="lx-card lx-auto-result" role="status">
+      <button className="lx-auto-close" onClick={() => setReaderResult(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
+      <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
+      <b>{tr('lx.reader.doneTitle', { total: readerResult.total })}</b>
+      <span>{tr('lx.reader.doneSub', { kept: readerResult.kept, waiting: readerResult.waiting })}</span>
+      {readOffer && <span className="lx-read-offer">{readOffer.text}</span>}
+      {readOffer && readOffer.before > readOffer.after && (
+        <div className="lx-ba" aria-label={tr('lx.reader.baLabel', { before: readOffer.before, after: readOffer.after })}>
+          <div className="lx-ba-row"><span>{tr('lx.reader.baNow')}</span><i style={{ width: '100%' }} /><b>{readOffer.before}</b></div>
+          <div className="lx-ba-row clean"><span>{tr('lx.reader.baClean')}</span><i style={{ width: `${Math.max(8, Math.round((readOffer.after / readOffer.before) * 100))}%` }} /><b>{readOffer.after}</b></div>
+          {readOffer.sample.length > 0 && (
+            <div className="lx-ba-strip">
+              {readOffer.sample.map(p => <span key={p.id}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /><em aria-hidden="true">✕</em></span>)}
+              {readOffer.size > 0 && <small>{tr('lx.reader.baFree', { size: formatBytes(readOffer.size, locale) })}</small>}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="lx-decide-actions">
+        <button className="lx-btn ghost" onClick={() => { setReaderResult(null); setTab('days'); }}>{tr('lx.reader.see')}</button>
+        {readOffer && <button className="lx-btn ghost" onClick={() => { setPaywallContext(readOffer.text); gatePremium('acceptAll'); }}>{tr('lx.feed.proGo')}</button>}
+      </div>
+    </section>
+  );
+}
 
-  const days = useMemo(() => groupDays(photos), [photos]);
-  const todayStart = startOfDay();
-  const today = days.find(d => d.start === todayStart);
-  const past = days.filter(d => d.start < todayStart).slice(0, 4);
-  // Cititorul galeriei lucrează în fundal: Azi rămâne Azi, cu o bară mică dedesubt.
-  const busy = (!reader || reader.paused === 'import') && (importing || (!!progress && progress.phase !== 'finalizat'));
-  // „Un minut azi”: 10 poze vechi nehotărâte pe zi, ca galeria să nu se mai adune.
-  const minute = useMemo(() => minuteBatch(photos), [photos]);
+/** „Galeria ta: 34% sortată” — un rând pe Azi, cu drum spre Galerie → Luni — și cardul AI-ului. Fără niciunul, nici titlul. */
+function GallerySection() {
+  const tr = useTr();
+  const setTab = useLx(s => s.setTab);
+  const guessing = useGuessIds().length > 0;
+  const photos = useLxPhotos();
+  const progress = useStore(s => s.progress);
+  const busy = !!progress && progress.phase !== 'finalizat';
+  const counts = useGalleryMonths(busy ? -1 : photos.length);
   const pilot = useMemo(() => {
     const st = readShadowState();
     const now = Date.now();
@@ -135,430 +510,29 @@ export function TodayScreen() {
       .sort((x, y) => y.decisions - x.decisions)[0] ?? null;
     return { proposals: st.proposals.length, progress };
   }, [photos]);
-  // A doua deschidere (Muse val 18, C1): rândul „de la ultima vizită ai adus N poze”, construit și
-  // testat în state/returnVisit.ts, dar legat doar de un ecran vechi. Momentul vizitei de dinainte
-  // se citește o dată, la montare, și se rescrie imediat (altfel rândul ar dispărea în sesiune).
-  const [lastVisitAt] = useState(() => { const v = readLastVisit(); writeLastVisit(); return v; });
-  const sinceLast = useMemo(() => lastVisitAt === null ? [] : photos.filter(p => !p.aside && p.importedAt > lastVisitAt
-    && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')), [photos, lastVisitAt]);
-  const returnPrompt = returnVisitPrompt({ now: Date.now(), lastVisitAt, importedSinceLastVisit: sinceLast.length, undecided: 0, galleryNew: null });
-  const byIdMap = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
-  // Modul de început: doar esențialul până la primele decizii (vezi beginner.ts).
-  const beginner = useMemo(() => isBeginner(photos), [photos]);
-  const sortingActive = busy || !!(reader && reader.paused !== 'import' && reader.paused !== 'training');
-  // Cât se vede cardul de antrenament, „Un minut azi” ar fi al doilea buton pentru același
-  // lucru (sortezi câteva poze): rămâne unul singur, cel de antrenament.
-  const trainingShown = useTrainingShown(photos.length) && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0);
-
-  const [inGallery, setInGallery] = useState<number | null>(null);
-  useEffect(() => {
-    if (!isNativeMediaLibraryAvailable() || busy) return;
-    let alive = true;
-    void todayMissingCount().then(n => { if (alive && n !== null) setInGallery(n); }).catch(() => {});
-    return () => { alive = false; };
-  }, [busy, photos.length, todayStart]);
-
-  // Doar pozele de azi pe care aplicația chiar nu le are (vezi todayMissingCount).
-  const waitingInGallery = inGallery ?? 0;
-  const streak = streakOf(readRitualDays());
-  const score = readTasteScore();
   const twin = readTwin();
-  const dateLabel = dayLabel(todayStart, locale);
-
-  const sortToday = async () => {
-    await importToday();
-    const fresh = groupDays(useStore.getState().photos).find(d => d.start === todayStart);
-    if (fresh?.waiting.length) openSort(fresh.waiting.map(p => p.id), tr('lx.sort.today'));
-  };
-
-  const percent = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
-
-  const guessing = useGuessIds().length > 0;
-  const stories = useStories();
-  // Poveștile pe tot ecranul țin locul antetului și al pozei zilei. În timpul unui
-  // import cerut de om rămâne ecranul de progres, ca să se vadă ce se întâmplă.
-  const showStories = !busy && stories.length > 0;
-  // Redesign C: eroul e poza zilei (dayPhoto.ts) — cea mai bună păstrată azi, altfel
-  // din ultimele 7 zile. Fără niciuna în 7 zile: rezerva cu plăci (varianta D).
-  const dayPick = useMemo(() => pickDayPhoto(photos), [photos]);
-  const tilesShown = !dayPick && photos.length > 0;
-  const heroShown = dayPick !== null || tilesShown || showStories;
-  // Cifrele rândului de stare, din datele ecranului: spațiul copiilor din serii
-  // (același seriesExtras ca în oferta de după citire) și capturile/documentele
-  // vechi de peste 30 de zile (aceeași vechime ca rândul din Curățenie).
-  // „Neclare" nu se calculează pe ecranul ăsta — nu apare în rând.
-  const cleanStats = useMemo(() => {
-    const { extras } = seriesExtras(photos);
-    return {
-      dupSize: extras.reduce((s, p) => s + (p.sizeBytes ?? 0), 0),
-      oldShots: photos.filter(p => p.aside && photoTime(p) < Date.now() - 30 * 86_400_000).length
-    };
-  }, [photos]);
-  const statusParts = [
-    cleanStats.dupSize > 0 ? `${formatBytes(cleanStats.dupSize, locale)} ${tr('lx.clean.dupes.title')}` : '',
-    cleanStats.oldShots > 0 ? `${cleanStats.oldShots} ${tr('lx.clean.shots.title')}` : ''
-  ].filter(Boolean);
-  const askInHero = !!today && today.kept.length === 0 && today.waiting.length > 0 && !busy && !focusSample && !today.waiting.some(p => p.status === 'pending' || p.status === 'candidate');
-  const decideCard = today && today.waiting.length > 0 ? (
-    <section className="lx-card lx-decide">
-        <div>
-          <b>{tr(plural(today.waiting.length, 'lx.today.unsure.one', 'lx.today.unsure'), { count: today.waiting.length })}</b>
-          <span>{today.waiting.length * 4 >= 90
-            ? tr('lx.today.unsureSubMin', { minutes: Math.round(today.waiting.length * 4 / 60) })
-            : tr('lx.today.unsureSub', { seconds: Math.max(10, today.waiting.length * 4) })}</span>
-        </div>
-        <div className="lx-decide-actions">
-          <button className="lx-btn ghost" onClick={() => openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
-          {/* Fără „Mută la Nu păstrez” în bloc (raportat: „Pro la Nu păstrez, nu are logică”): AI-ul
-              spune singur că nu e sigur de pozele astea, deci nu le scoate pe toate dintr-o apăsare. */}
-        </div>
-      </section>
-  ) : null;
-
-  // Povestea de sus cere deja pozele nehotărâte: aceleași poze apăreau de patru ori pe ecran.
-  const heroAsks = showStories && stories.some(s => s.kind === 'waiting');
-  const minuteCard = !busy && !heroAsks && !trainingShown && minute.ids.length >= 5 ? (
-        <section className="lx-card lx-decide lx-minute">
-          <div>
-            <b>⏱ {tr('lx.minute.title')}</b>
-            <span>{tr('lx.minute.sub', { count: minute.ids.length, left: minute.left })}</span>
-          </div>
-          {/* Pozele lotului în față, nu doar o promisiune (Muse val 16, B7). */}
-          <div className="lx-minute-strip" aria-hidden="true">
-            {minute.ids.slice(0, 3).map(id => { const p = byIdMap.get(id); return p ? <Thumb key={id} id={id} lqip={p.lqip} edits={p.edits} className="lx-minute-img" /> : null; })}
-          </div>
-          <div className="lx-decide-actions">
-            {/* Cu cronometrul și recapitularea ritualului: minutul se termină cu pozele tale bune (B6). */}
-            <button className="lx-btn primary" onClick={() => openSort(minute.ids, tr('lx.minute.title'), true)}>{tr('lx.minute.go')} ({minute.ids.length})</button>
-          </div>
-        </section>
-  ) : null;
-
-  return (
-    <div className="lx-screen lx-today">
-      {showStories ? (
-        <TodayStories stories={stories} greeting={tr(greetKey())} date={dateLabel}
-          streak={streak > 1 ? tr('lx.streak', { count: streak }) : undefined} />
-      ) : (
-        <header className="lx-head">
-          <div className="lx-greet">
-            <b>{tr(greetKey())}</b>
-            <span className="lx-eyebrow">{dateLabel}</span>
-            <span className="lx-page-sub">{tr('lx.page.today.sub')}</span>
-            <LocalBadge />
-          </div>
-          {streak > 1 && <span className="lx-pill warm">{tr('lx.streak', { count: streak })}</span>}
-        </header>
-      )}
-
-      <EnginesIntro />
-      {!busy && !showStories && dayPick && <DayHero pick={dayPick} today={today} dateLabel={dateLabel} />}
-      {!busy && !showStories && tilesShown && (
-        <TodayTiles newToday={today ? today.photos.length - today.aside.length : 0} dateLabel={dateLabel}
-          dupSize={cleanStats.dupSize} oldShots={cleanStats.oldShots} twinPercent={twin.percent} todayStart={todayStart} />
-      )}
-      {/* „De sortat azi": primele poze care așteaptă o decizie; atingerea deschide
-          aceeași sortare ca butonul „Decide tu" din cardul zilei. */}
-      {today && today.waiting.length > 0 && !busy && !showStories && (
-        <section className="rc-sec">
-          <h2>{tr('lx.rc.toSortToday')}</h2>
-          <div className="rc-strip4">
-            {today.waiting.slice(0, 4).map(p => (
-              <button key={p.id} onClick={() => openSort(today.waiting.map(x => x.id), tr('lx.sort.today'))}
-                aria-label={dayLabel(photoTime(p), locale)}>
-                <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      {statusParts.length > 0 && !busy && !showStories && <p className="rc-statusline">{statusParts.join(' · ')}</p>}
-
-      {(!showStories || waitingInGallery > 0 || (today && today.photos.length > 0)) && <section className={busy || !heroShown ? 'lx-hero' : 'lx-hero compact'}>
-        <Orb mood={busy ? 'think' : 'idle'} size={busy ? 132 : heroShown ? 48 : 112} />
-        {busy && progress ? (
-          <div className="lx-hero-text" role="status">
-            <h1 className="lx-h1">{tr(progress.phase === 'citire' ? 'lx.today.reading' : 'lx.today.analysing')}</h1>
-            <p className="lx-sub">{tr('lx.today.progress', { done: progress.done, total: progress.total })}</p>
-            <div className="lx-progress"><i style={{ width: `${percent}%` }} /></div>
-          </div>
-        ) : waitingInGallery > 0 ? (
-          <div className="lx-hero-text">
-            <h1 className="lx-h1">{tr(plural(waitingInGallery, 'lx.today.new.one', 'lx.today.new'), { count: waitingInGallery })}</h1>
-            <p className="lx-sub">{tr('lx.today.newSub')}</p>
-            <button className="lx-btn ghost" onClick={() => void sortToday()}>{tr('lx.today.letAi')}</button>
-          </div>
-        ) : today && today.photos.length > 0 && today.photos.length === today.aside.length ? (
-          // Azi doar capturi de ecran/documente: „Din 27 de poze, am ales 0” părea o greșeală
-          // (raportat cu captură). Spus pe față, cu unde stau — și cu drum până la ele:
-          // textul singur era fundătură, cardul nu ducea nicăieri (raportat de Alin).
-          <div className="lx-hero-text">
-            <h1 className="lx-h1">{tr('lx.today.onlyAside', { count: today.aside.length })}</h1>
-            <p className="lx-sub">{tr('lx.today.onlyAsideSub')}</p>
-            <button className="lx-btn ghost" onClick={() => { if (today) useLx.getState().openViewer(today.aside.map(p => p.id), 0); }}>
-              {/* Doar capturile de AZI (raportat cu filmare: „scrie 5 capturi, dar îmi arată tot folderul”). */}
-              {tr('lx.days.view.aside')} ›
-            </button>
-          </div>
-        ) : today && today.photos.length > 0 ? (
-          <div className="lx-hero-text">
-            <h1 className="lx-h1">
-              {tr(plural(today.photos.length - today.aside.length, 'lx.today.from.one', 'lx.today.from'), { count: today.photos.length - today.aside.length })}{' '}
-              {/* „am ales 0” părea o greșeală (raportat de două ori): spus ce se întâmplă de fapt. */}
-              <em>{today.kept.length > 0
-                ? tr(plural(today.kept.length, 'lx.today.kept.one', 'lx.today.kept'), { count: today.kept.length })
-                : today.waiting.some(p => p.status === 'pending' || p.status === 'candidate')
-                  ? tr('lx.today.keptNone.busy')
-                  : tr('lx.today.keptNone')}</em>
-            </h1>
-            {/* Cifrele zilei spuse pe nume, cu acces la toate pozele (raportat: „scrie 15, dar în
-                dreapta sunt 10, nu mai înțelegi nimic”). */}
-            {today.aside.length > 0 && <p className="lx-sub">{tr(plural(today.aside.length, 'lx.today.asideSep.one', 'lx.today.asideSep'), { count: today.aside.length })}</p>}
-            <button className="lx-today-break" onClick={() => { setTab('days'); setOpenDay(todayStart); }}>
-              {dayBreakdown(today, tr)} <b>{tr('lx.today.seeAll')} ›</b>
-            </button>
-            {/* „Nu păstrez” nu înseamnă șters (raportat: „nu e clar ce se șterge”): spus pe față. */}
-            {today.rejected.length > 0
-              ? <p className="lx-sub">{tr('lx.today.outNote')}</p>
-              : today.waiting.length === 0 && <p className="lx-sub">{tr('lx.today.allDone')}</p>}
-          </div>
-        ) : (
-          <div className="lx-hero-text">
-            <h1 className="lx-h1">{tr('lx.today.empty')}</h1>
-            <p className="lx-sub">{tr('lx.today.emptySub')}</p>
-            {/* Un singur buton principal pe ecran: pastila din poza zilei (redesign C).
-                Aici, mereu secundar — și fără poza zilei, ecranul rămâne fără principal. */}
-            <button className="lx-btn ghost" onClick={() => void (isNativeMediaLibraryAvailable() ? sortToday() : pick())}>
-              {tr(isNativeMediaLibraryAvailable() ? 'lx.today.checkGallery' : 'lx.addPhotos')}
-            </button>
-          </div>
-        )}
-      </section>}
-      {/* Sub cardul zilei, pe toată lățimea: înăuntru ieșea din chenar, cu butonul pe trei rânduri (raportat). */}
-      {askInHero && today && today.photos.length > 0 && decideCard}
-
-      <TrialEndCard />
-      <PaymentIssueCard />
-      {/* UN SINGUR PAS PRINCIPAL (filmarea lui Alin, 16 dec.: șapte carduri unul sub altul —
-          antrenament, „Cine e?”, două idei, luna de terminat — și omul nu știa ce să facă întâi).
-          Antrenamentul, cât e nevoie de el, e pasul; altfel cea mai bună idee a zilei. Restul
-          („Cine e în poze?”, celelalte idei) stă la „Mai multe”. Imediat sub erou și sub cardurile
-          de cont, înaintea raportului de dimineață și a lui „Te-am ghicit?” (Muse val 5, V1-2). */}
-      {!sortingActive && !focusSample && !reader && !readerResult && !(today && today.waiting.length > 0) && <TrainingCard />}
-      {!sortingActive && !beginner && !trainingShown && <LumiFeed limit={1} />}
-      {!sortingActive && !focusSample && <AutonomyOfferCard />}
-      {/* Redesign (video 13 nov.: 6–7 carduri care spuneau același lucru): câte unul, pe rând.
-          Raportul de dimineață doar dimineața și nu peste rezultatul citirii. */}
-      {!sortingActive && !focusSample && !readerResult && new Date().getHours() < 12 && <MorningReportCard />}
-      <EnginesWaitCard />
-      {reader && reader.paused === 'training' && (
-        <section className="lx-card lx-reader lx-train-pause" role="status">
-          <span className="lx-eyebrow">{tr('lx.trainPause.eyebrow')}</span>
-          <b>{tr('lx.trainPause.title', { count: reader.done })}</b>
-          <span>{tr('lx.trainPause.sub', { left: reader.total - reader.done })}</span>
-          <div className="lx-train-pause-actions">
-            <button className="lx-btn ghost" onClick={openTasteQuiz}>{tr('lx.brain.train')}</button>
-            <button className="lx-btn ghost small" onClick={continueWithoutTraining}>{tr('lx.trainPause.skip')}</button>
-          </div>
-        </section>
-      )}
-      {reader && reader.paused !== 'import' && reader.paused !== 'training' && (
-        <section className="lx-card lx-reader compact" role="status">
-          {/* Compact (raportat: „aici se mai poate economisi spațiu”): titlul și „Oprește” pe un rând. */}
-          <div className="lx-reader-head">
-            <div>
-              <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
-              <b>{tr(reader.paused === 'battery' ? 'lx.reader.paused' : reader.paused === 'charging' ? 'lx.reader.waitCharge' : sampling ? 'lx.sample.reading' : 'lx.reader.title', { done: reader.done, total: reader.total })}</b>
-            </div>
-            {reader.paused === 'battery' && <button className="lx-btn ghost small" onClick={continueOnLowBattery}>{tr('lx.reader.continue')}</button>}
-            <button className="lx-btn ghost small" onClick={stopGalleryReader}>■ {tr('lx.reader.stop')}</button>
-          </div>
-          <div className="lx-progress small"><i style={{ width: `${reader.total ? Math.round((reader.done / reader.total) * 100) : 0}%` }} /></div>
-          <span>{tr(sampling ? 'lx.sample.readingSub' : readerYielding && !reader.paused ? 'lx.reader.pausedUser' : 'lx.reader.sub')}</span>
-          {!sampling && !reader.paused && <button className="lx-btn ghost small" onClick={() => useLx.getState().setWorkMode(true)}>⚡ {tr('lx.work.open')}</button>}
-          {!reader.paused && reader.total - reader.done > 200 && <span className="lx-reader-fast">{reader.fast ? `⚡ ${tr('lx.reader.fast')}` : tr('lx.reader.fastTip')}</span>}
-          <BatteryHint />
-        </section>
-      )}
-      <FirstMinuteCard />
-      {!reader && readerStopped() && readerStarted() && <ReaderStopped />}
-      <SampleResultCard />
-      <GuessCard />
-      {readerResult && !reader && (
-        <section className="lx-card lx-auto-result" role="status">
-          <button className="lx-auto-close" onClick={() => setReaderResult(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-          <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
-          <b>{tr('lx.reader.doneTitle', { total: readerResult.total })}</b>
-          <span>{tr('lx.reader.doneSub', { kept: readerResult.kept, waiting: readerResult.waiting })}</span>
-          {readOffer && <span className="lx-read-offer">{readOffer.text}</span>}
-          {readOffer && readOffer.before > readOffer.after && (
-            <div className="lx-ba" aria-label={tr('lx.reader.baLabel', { before: readOffer.before, after: readOffer.after })}>
-              <div className="lx-ba-row"><span>{tr('lx.reader.baNow')}</span><i style={{ width: '100%' }} /><b>{readOffer.before}</b></div>
-              <div className="lx-ba-row clean"><span>{tr('lx.reader.baClean')}</span><i style={{ width: `${Math.max(8, Math.round((readOffer.after / readOffer.before) * 100))}%` }} /><b>{readOffer.after}</b></div>
-              {readOffer.sample.length > 0 && (
-                <div className="lx-ba-strip">
-                  {readOffer.sample.map(p => <span key={p.id}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /><em aria-hidden="true">✕</em></span>)}
-                  {readOffer.size > 0 && <small>{tr('lx.reader.baFree', { size: formatBytes(readOffer.size, useStore.getState().locale) })}</small>}
-                </div>
-              )}
-            </div>
-          )}
-          <div className="lx-decide-actions">
-            <button className="lx-btn ghost" onClick={() => { setReaderResult(null); setTab('days'); }}>{tr('lx.reader.see')}</button>
-            {readOffer && <button className="lx-btn ghost" onClick={() => { setPaywallContext(readOffer.text); gatePremium('acceptAll'); }}>{tr('lx.feed.proGo')}</button>}
-          </div>
-        </section>
-      )}
-
-      {/* „Am sortat N poze noi” repeta titlul de sus („Din N poze azi, am ales…”): doar fără el. */}
-      {autoResult && autoResult.day === todayStart && !busy && !focusSample && !(today && today.photos.length > 0) && (
-        <section className="lx-card lx-auto-result" role="status">
-          <button className="lx-auto-close" onClick={() => setAutoResult(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-          <span className="lx-eyebrow">{tr('lx.auto.eyebrow')}</span>
-          <b>{tr('lx.auto.title', { kept: autoResult.kept, added: autoResult.added })}</b>
-          <span>{tr(autoResult.waiting ? 'lx.auto.waiting' : 'lx.auto.done', { count: autoResult.waiting })}</span>
-          <div className="lx-decide-actions">
-            <button className="lx-btn ghost" onClick={() => { setAutoResult(null); setTab('days'); setOpenDay(todayStart); }}>{tr('lx.auto.see')}</button>
-            {today && today.waiting.length > 0 && (
-              <button className="lx-btn ghost" onClick={() => { setAutoResult(null); openSort(today.waiting.map(p => p.id), tr('lx.sort.today')); }}>{tr('lx.today.check')}</button>
-            )}
-          </div>
-          {premiumLocked && <button className="lx-link lx-trial-link" onClick={() => gatePremium('acceptAll')}>{tr('lx.trial.cta')}</button>}
-        </section>
-      )}
-
-      {today && today.kept.length > 0 && (
-        <section className="lx-section">
-          <div className="lx-section-head">
-            <h2>{tr('lx.today.picks')}</h2>
-            <button className="lx-link" onClick={() => { setTab('days'); setOpenDay(todayStart); }}>{tr('lx.seeDay')}</button>
-          </div>
-          <div className="lx-picks" role="list">
-            {today.kept.map((p, i) => (
-              <button key={p.id} role="listitem" className="lx-pick" style={{ animationDelay: `${i * 60}ms` }}
-                onClick={() => useLx.getState().openViewer(today.kept.map(k => k.id), i)}>
-                <Thumb id={p.id} lqip={p.lqip} edits={p.edits} className="lx-pick-img" />
-                <span className="lx-pick-why">
-                  {reasonsFor(p).filter(r => r.tone === 'good').slice(0, 1).map(r => tr(r.key))[0] ?? tr('lx.reason.best')}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!busy && <FirstWeekCard />}
-
-      {/* Doar „ai adus poze noi și nehotărâte”: restanța veche o arată deja „Un minut azi”. */}
-      {returnPrompt?.key === 'returnVisit.newImported' && !busy && (!today || today.waiting.length === 0) && (
-        <section className="lx-card lx-decide lx-return">
-          <div><span>{tr(returnPrompt.key, returnPrompt.params)}</span></div>
-          <div className="lx-decide-actions">
-            <button className="lx-btn primary" onClick={() => openSort(sinceLast.map(p => p.id), tr('lx.sort.title'))}>{tr('returnVisit.cta.sort')}</button>
-          </div>
-        </section>
-      )}
-
-      {/* Minutul nu mai dispare când ziua are treabă nouă (Muse val 18, C4): stă după pasul zilei. */}
-      {(!today || today.waiting.length === 0) && minuteCard}
-
-      {/* Cardul „la care nu sunt sigur” stă în cardul zilei când n-am păstrat încă nimic: spuneau același lucru de două ori (raportat la testul ca utilizator). */}
-      {today && today.waiting.length > 0 && !busy && !focusSample && !askInHero && !heroAsks && decideCard}
-      {today && today.waiting.length > 0 && minuteCard}
-
-      {/* Ce a făcut Pro luna asta — sub pasul zilei, niciodată deasupra (val 9, Y2-4). */}
-      <ProThisMonth variant="today" />
-
-      {/* Redesign: Azi scurt — poza zilei, ce te așteaptă, o amintire. Studio are fila lui;
-          poza uitată și cifrele zilei stau la „Mai multe”. */}
-      {!showStories && !beginner && <OnThisDay heroCoversFirst={!busy} />}
-
-      {/* Galeria ta: starea sortării, curățenia și AI-ul, grupate într-un singur bloc.
-          Cât stă sus „Te-am ghicit?”, al doilea card „AI-ul tău” (cu altă chemare) doar încurca. */}
-      {!focusSample && <GallerySection ai={guessing ? null : (
-        <button className="lx-card lx-ai-mini" onClick={() => setTab('ai')}>
-          <Orb mood="learn" size={44} />
-          <div>
-            <b>{tr('lx.brain.title')}</b>
-            {/* Pilotul vizibil pe Azi (Muse val 18, C5): propunerile de verificat întâi, apoi progresul. */}
-            <span>{pilot.proposals > 0 ? tr('lx.pilot.mini.proposals', { count: pilot.proposals })
-              : pilot.progress ? tr('lx.pilot.mini.progress', { days: pilot.progress.days, decisions: pilot.progress.decisions })
-              : twin.percent !== null ? tr('lx.twin.percent', { percent: twin.percent }) : score.total > 0 ? tr('lx.brain.miniScore', { hits: score.hits, total: score.total }) : tr('lx.brain.miniTrain')}</span>
-          </div>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-      )} />}
-
-      {/* Restul stă strâns: Azi rămâne scurt (cerut de audit: peste 20 de blocuri). */}
-      {!beginner && <details className="lx-more">
-        <summary>{tr('lx.today.more')}</summary>
-        {!sortingActive && <WhoIsThis />}
-        {!sortingActive && <IsItThem />}
-        <Suspense fallback={null}><StudioStrip /></Suspense>
-        {!showStories && <ForgottenCard />}
-        {/* Cifrele zilei („serii / nu păstrez / bonuri”) repetau, în alte cuvinte, rândul de sus. */}
-
-        <WeekVote />
-        <BeenHereCard />
-        <CapsuleCard />
-        <MissingCard />
-      {past.length > 0 && (
-        <section className="lx-section">
-          <div className="lx-section-head">
-            <h2>{tr('lx.today.past')}</h2>
-            <button className="lx-link" onClick={() => setTab('days')}>{tr('lx.all')}</button>
-          </div>
-          <div className="lx-daylist">
-            {past.map(d => (
-              <button key={d.start} className="lx-dayrow" onClick={() => { setTab('days'); setOpenDay(d.start); }}>
-                <div className="lx-dayrow-thumbs" aria-hidden="true">
-                  {(d.kept.length ? d.kept : d.photos).slice(0, 3).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
-                </div>
-                <div className="lx-dayrow-text">
-                  <b>{dayLabel(d.start, locale, 'short')}</b>
-                  <span>{daySummary(d, tr)}</span>
-                </div>
-                {d.waiting.length > 0
-                  ? <span className="lx-pill warm">{d.waiting.length}</span>
-                  : <span className="lx-pill ok">✓</span>}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-      </details>}
-    </div>
-  );
-}
-
-/** Aceeași regulă ca TrainingCard: sub MIN_LESSONS alegeri, într-o galerie de cel puțin 50 de poze. */
-function useTrainingShown(total: number): boolean {
-  const sorting = useLx(s => s.sortIds !== null);
-  const [lessons, setLessons] = useState<number | null>(null);
-  useEffect(() => {
-    if (sorting) return;
-    let alive = true;
-    void countLessons().then(n => { if (alive) setLessons(n); }).catch(() => {});
-    return () => { alive = false; };
-  }, [sorting]);
-  return lessons !== null && lessons < MIN_LESSONS && total >= 50;
-}
-
-/** „Galeria ta: 34% sortată” — un rând pe Azi, cu drum spre Galerie → Luni — și cardul AI-ului. Fără niciunul, nici titlul. */
-function GallerySection({ ai }: { ai: ReactNode }) {
-  const tr = useTr();
-  const photos = useLxPhotos();
-  const progress = useStore(s => s.progress);
-  const busy = !!progress && progress.phase !== 'finalizat';
-  const counts = useGalleryMonths(busy ? -1 : photos.length);
+  const score = readTasteScore();
   const hasStatus = !!counts && counts.size > 0;
-  if (!hasStatus && !ai) return null;
+  if (!hasStatus && guessing) return null;
   return (
     <section className="lx-section">
       <div className="lx-section-head"><h2>{tr('lx.today.galleryGroup')}</h2></div>
       <div className="lx-today-group">
         {hasStatus && <GalleryStatus counts={counts} />}
-        {ai}
+        {/* Cât se vede „Te-am ghicit?”, al doilea card „AI-ul tău” (cu altă chemare) doar încurca. */}
+        {!guessing && (
+          <button className="lx-card lx-ai-mini" onClick={() => setTab('ai')}>
+            <Orb mood="learn" size={44} />
+            <div>
+              <b>{tr('lx.brain.title')}</b>
+              {/* Pilotul vizibil pe Azi (Muse val 18, C5): propunerile de verificat întâi, apoi progresul. */}
+              <span>{pilot.proposals > 0 ? tr('lx.pilot.mini.proposals', { count: pilot.proposals })
+                : pilot.progress ? tr('lx.pilot.mini.progress', { days: pilot.progress.days, decisions: pilot.progress.decisions })
+                : twin.percent !== null ? tr('lx.twin.percent', { percent: twin.percent }) : score.total > 0 ? tr('lx.brain.miniScore', { hits: score.hits, total: score.total }) : tr('lx.brain.miniTrain')}</span>
+            </div>
+            <span className="lx-chev" aria-hidden="true">›</span>
+          </button>
+        )}
       </div>
     </section>
   );
@@ -587,7 +561,7 @@ function GalleryStatus({ counts }: { counts: NonNullable<ReturnType<typeof useGa
 }
 
 /** „Acum un an”: cele mai bune poze din aceeași zi, din anii trecuți. */
-function OnThisDay({ heroCoversFirst }: { heroCoversFirst: boolean }) {
+function OnThisDay() {
   const tr = useTr();
   const locale = useStore(s => s.locale);
   const photos = useLxPhotos();
@@ -600,10 +574,10 @@ function OnThisDay({ heroCoversFirst }: { heroCoversFirst: boolean }) {
     <>
       {filmFor && <FilmCreator startId={filmFor[0]} initialIds={filmFor} initialTransition="fade" onClose={() => setFilmFor(null)} />}
       {redo && <RephotoSheet photoId={redo.id} takenAt={redo.at} onClose={() => setRedo(null)} />}
-      {memories.map((m, i) => {
+      {memories.map(m => {
         const title = tr(m.years === 1 ? 'lx.onThisDay' : 'lx.onThisDay.other', { years: m.years });
         const best = m.photos[0];
-        const showRedo = canRephoto() && !!best && !(heroCoversFirst && i === 0);
+        const showRedo = canRephoto() && !!best;
         return (
           <section key={m.years} className="lx-section">
             <div className="lx-section-head"><h2>{title}</h2>
@@ -661,21 +635,6 @@ function WeekVote() {
   );
 }
 
-/** Citirea a fost oprită de om: cât a rămas și butonul care o reia. */
-function ReaderStopped() {
-  const tr = useTr();
-  const [, bump] = useState(0);
-  return (
-    <section className="lx-card lx-reader" role="status">
-      <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
-      <b>{tr('lx.reader.stopped')}</b>
-      <div className="lx-reader-actions">
-        <button className="lx-btn ghost small" onClick={() => { void resumeGalleryReader(); bump(x => x + 1); }}>▶ {tr('lx.reader.resume')}</button>
-      </div>
-    </section>
-  );
-}
-
 /** Economia de baterie oprește analiza când ieși din aplicație: un rând care duce la setare. */
 function BatteryHint() {
   const tr = useTr();
@@ -702,108 +661,11 @@ function BatteryHint() {
 }
 
 /**
- * Poza zilei (redesign C): poza de la margine la margine, cu data, cifrele reale
- * ale zilei și un singur buton-pastilă. Alegerea o face dayPhoto.ts (cea mai
- * bună păstrată azi, altfel din ultimele 7 zile). Acțiunile vechiului erou se
- * păstrează: poza deschide vizualizatorul cu lista din care a fost aleasă,
- * „Film" (StoryButton) și „Live" rămân sub erou; amintirile cu „Refă poza"
- * rămân în secțiunea „Acum un an" de mai jos, neatinsă.
- */
-function DayHero({ pick, today, dateLabel: dateText }: { pick: DayPick<PhotoView>; today?: Day<PhotoView>; dateLabel: string }) {
-  const tr = useTr();
-  const locale = useStore(s => s.locale);
-  const [live, setLive] = useState(false);
-  const hero = pick.photo;
-  const ids = pick.list.map(p => p.id);
-  const canLive = livePhotoAvailable() && !!hero.mediaUri;
-  const newToday = today ? today.photos.length - today.aside.length : 0;
-  const keptToday = today?.kept.length ?? 0;
-  const pill = today && keptToday > 0
-    ? {
-        label: tr('lx.rc.seePick'),
-        go: () => useLx.getState().openViewer(today.kept.map(k => k.id), Math.max(0, today.kept.findIndex(k => k.id === hero.id)))
-      }
-    : today && today.waiting.length > 0
-      ? {
-          label: tr('lx.story.waiting.cta'),
-          go: () => useLx.getState().openSort(today.waiting.map(p => p.id), tr('lx.sort.today'))
-        }
-      : { label: tr('lx.rc.seePick'), go: () => useLx.getState().openViewer(ids, 0) };
-  const heroDay = dayLabel(photoTime(hero), locale);
-  return (
-    <>
-      <section className="rc-hero">
-        {live && <LivePhotoSheet photoId={hero.id} onClose={() => setLive(false)} />}
-        <button className="rc-hero-media" onClick={() => useLx.getState().openViewer(ids, 0)} aria-label={heroDay}>
-          <Thumb id={hero.id} lqip={hero.lqip} edits={hero.edits} full />
-        </button>
-        <span className="rc-shade" aria-hidden="true" />
-        <div className="rc-ov">
-          <span>{pick.scope === 'today' ? `${dateText} · ${tr('lx.rc.dayPhoto')}` : `${heroDay} · ${tr('lx.hero.weekBest')}`}</span>
-          {newToday > 0 ? (
-            <b>
-              {tr(plural(newToday, 'lx.rc.todayNew.one', 'lx.rc.todayNew'), { count: newToday })}{' '}
-              {keptToday > 0
-                ? tr(plural(keptToday, 'lx.rc.todayKept.one', 'lx.rc.todayKept'), { count: keptToday })
-                : tr('lx.today.keptNone')}
-            </b>
-          ) : (
-            <b>{tr('lx.hero.weekBest')}</b>
-          )}
-          <button className="rc-pill" onClick={pill.go}>{pill.label}</button>
-        </div>
-      </section>
-      {(canLive || ids.length > 1) && (
-        <div className="lx-day-hero-actions">
-          {canLive && <button className="lx-btn ghost" onClick={() => setLive(true)}>{tr('lx.live.title')}</button>}
-          <StoryButton className="lx-btn ghost" ids={ids.slice(0, 12)} title={heroDay} subtitle={tr('lx.hero.count', { count: ids.length })} />
-        </div>
-      )}
-    </>
-  );
-}
-
-/**
- * Rezerva eroului (varianta D, plăci): când nu s-a păstrat nicio poză în
- * ultimele 7 zile. Doar cifre pe care ecranul le are deja; fiecare placă duce
- * la acțiunea existentă a ecranului ei.
- */
-function TodayTiles({ newToday, dateLabel: dateText, dupSize, oldShots, twinPercent, todayStart }: {
-  newToday: number; dateLabel: string; dupSize: number; oldShots: number; twinPercent: number | null; todayStart: number;
-}) {
-  const tr = useTr();
-  const locale = useStore(s => s.locale);
-  const setTab = useLx(s => s.setTab);
-  const setOpenDay = useLx(s => s.setOpenDay);
-  return (
-    <section className="rc-tiles">
-      <button className="rc-tile" onClick={() => { setTab('days'); setOpenDay(todayStart); }}>
-        <span className="rc-num">{newToday}</span>
-        <span>{dateText}</span>
-      </button>
-      <button className="rc-tile" onClick={() => setTab('clean')}>
-        <span className="rc-num">{formatBytes(dupSize, locale)}</span>
-        <span>{tr('lx.clean.dupes.title')}</span>
-      </button>
-      <button className="rc-tile" onClick={() => setTab('clean')}>
-        <span className="rc-num">{oldShots}</span>
-        <span>{tr('lx.clean.shots.title')}</span>
-      </button>
-      <button className="rc-tile" onClick={() => setTab('ai')}>
-        <span className="rc-num">{twinPercent !== null ? `${twinPercent}%` : '—'}</span>
-        <span>{tr('lx.rc.tileKnows')}</span>
-      </button>
-    </section>
-  );
-}
-
-/**
  * Între alegerea din fereastra de după instalare și pornirea citirii: motoarele AI se
  * descarcă, iar Azi spune asta (altfel ecranul părea că nu face nimic câteva minute).
  * Dacă descărcarea nu reușește, omul poate reîncerca sau porni fără ele.
  */
-function EnginesWaitCard() {
-  const tr = useTr();
+function useEnginesWait() {
   const locale = useStore(s => s.locale);
   const reader = useLx(s => s.reader);
   const engines = useEngines();
@@ -819,146 +681,24 @@ function EnginesWaitCard() {
   const pct = Math.round(((ready + (engines.busy ? Math.min(1, Math.max(0, engines.progress || 0)) : 0)) / list.length) * 100);
   const retry = (any: boolean) => { if (any) setDataMode('any'); void import('./clipBackfill').then(m => m.startClipBackfill(any || undefined)); bump(n => n + 1); };
   const go = () => { waiveEnginesWait(); window.dispatchEvent(new Event(ENGINES_READY_EVENT)); bump(n => n + 1); };
+  return { ready, total: list.length, pct, stuck, metered: models.phase === 'metered', retry, go };
+}
+
+function EnginesWaitCard({ wait }: { wait: NonNullable<ReturnType<typeof useEnginesWait>> }) {
+  const tr = useTr();
+  const { ready, total, pct, stuck, metered, retry, go } = wait;
   return (
     <section className="lx-card lx-reader compact" role="status">
       <span className="lx-eyebrow">{tr('lx.enginesWait.eyebrow')}</span>
-      <b>{tr(stuck ? (models.phase === 'metered' ? 'lx.enginesWait.metered' : 'lx.enginesWait.error') : 'lx.enginesWait.title', { done: ready, total: list.length })}</b>
+      <b>{tr(stuck ? (metered ? 'lx.enginesWait.metered' : 'lx.enginesWait.error') : 'lx.enginesWait.title', { done: ready, total })}</b>
       <div className="lx-progress small"><i style={{ width: `${pct}%` }} /></div>
       <span>{tr('lx.enginesWait.sub')}</span>
-      <GalleryGlimpse />
       {stuck && (
         <div className="lx-train-pause-actions">
-          <button className="lx-btn ghost small" onClick={() => retry(models.phase === 'metered')}>{tr(models.phase === 'metered' ? 'lx.enginesWait.useData' : 'lx.enginesWait.retry')}</button>
+          <button className="lx-btn ghost small" onClick={() => retry(metered)}>{tr(metered ? 'lx.enginesWait.useData' : 'lx.enginesWait.retry')}</button>
           <button className="lx-btn ghost small" onClick={go}>{tr('lx.enginesWait.skip')}</button>
         </div>
       )}
     </section>
   );
-}
-
-/**
- * Primul minut după instalare: cât se descarcă motoarele, omul vede deja galeria lui —
- * câte poze are, de când, câte a făcut luna asta și ultimele șase. Fără analiză: doar
- * lista galeriei. Tace dacă telefonul nu răspunde sau accesul nu e dat.
- */
-function GalleryGlimpse() {
-  const tr = useTr();
-  const [info, setInfo] = useState<{ total: number; year: number | null; month: number; urls: string[] } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const made: string[] = [];
-    void (async () => {
-      const now = Date.now();
-      const [overview, range, recent] = await Promise.all([readGalleryOverview(), readGalleryDateRange(), listPhotosInRange(now - 30 * 86_400_000, now + 1)]);
-      if (!overview.granted || overview.totalCount < 1) return;
-      const latest = [...recent.photos].sort((a, b) => b.capturedAt - a.capturedAt).slice(0, 6);
-      const files = latest.length ? await readPhotoFiles(latest).catch(() => []) : [];
-      for (const f of files) made.push(URL.createObjectURL(f.file));
-      if (alive) setInfo({ total: overview.totalCount, year: range.earliestMs ? new Date(range.earliestMs).getFullYear() : null, month: recent.photos.length, urls: [...made] });
-    })().catch(() => undefined);
-    return () => { alive = false; for (const u of made) URL.revokeObjectURL(u); };
-  }, []);
-  if (!info) return null;
-  return (
-    <div className="lx-glimpse">
-      <b>{tr('lx.glimpse.title', { count: info.total })}</b>
-      <span>{[info.year ? tr('lx.glimpse.since', { year: info.year }) : '', info.month > 0 ? tr('lx.glimpse.month', { count: info.month }) : ''].filter(Boolean).join(' ')}</span>
-      {info.urls.length > 0 && <div className="lx-glimpse-strip">{info.urls.map(u => <img key={u} src={u} alt="" loading="lazy" decoding="async" />)}</div>}
-      <span>{tr('lx.glimpse.next')}</span>
-    </div>
-  );
-}
-
-/**
- * Raportul de dimineață: ce s-a ales din pozele de ieri. Cu Pilotul pornit (Pro), e gata
- * făcut; fără, spune câte au rămas și că Pilotul le poate termina. O dată pe zi.
- */
-function MorningReportCard() {
-  const tr = useTr();
-  const locale = useStore(s => s.locale);
-  const photos = useLxPhotos();
-  const premiumLocked = useStore(s => s.premiumLocked);
-  const [, bump] = useState(0);
-  const report = useMemo(() => buildMorningReport(photos), [photos]);
-  if (!report || morningSeen(report.day) || (!report.kept.length && !report.waiting.length)) return null;
-  const close = () => { markMorningSeen(report.day); bump(n => n + 1); };
-  const lx = useLx.getState();
-  return (
-    <section className="lx-card lx-auto-result lx-morning" role="status">
-      <button className="lx-auto-close" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-      <span className="lx-eyebrow">{tr('lx.morning.eyebrow')}</span>
-      <b>{tr('lx.morning.title', { kept: report.kept.length, total: report.total })}</b>
-      <span>{[
-        report.dropped > 0 ? tr('lx.morning.dropped', { count: report.dropped }) : '',
-        report.waiting.length > 0 ? tr('lx.morning.waiting', { count: report.waiting.length }) : tr('lx.morning.allDone')
-      ].filter(Boolean).join(' ')}</span>
-      {report.kept.length > 0 && (
-        <div className="lx-weekly-strip">
-          {report.kept.slice(0, 6).map((p, i) => (
-            <button key={p.id} className="lx-morning-thumb" onClick={() => lx.openViewer(report.kept.map(x => x.id), i)}
-              aria-label={`${new Date(photoTime(p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>
-          ))}
-        </div>
-      )}
-      <div className="lx-decide-actions">
-        {report.waiting.length > 0 && <button className="lx-btn ghost" onClick={() => { close(); lx.openSort(report.waiting.map(p => p.id), tr('lx.morning.eyebrow')); }}>{tr('lx.morning.check', { count: report.waiting.length })}</button>}
-        {report.kept.length > 0 && <button className="lx-btn ghost" onClick={() => lx.openViewer(report.kept.map(p => p.id), 0)}>{tr('lx.morning.see')}</button>}
-      </div>
-      {premiumLocked && report.waiting.length >= 5 && (
-        <button className="lx-link lx-trial-link" onClick={() => { setPaywallContext(tr('lx.morning.offer', { count: report.waiting.length })); useStore.getState().gatePremium('acceptAll'); }}>{tr('lx.morning.pro')}</button>
-      )}
-    </section>
-  );
-}
-
-/**
- * Cu două zile înainte de sfârșitul probei: omul află din aplicație când începe plata
- * și de unde anulează. Fără surprize la prima încasare (și mai puține rambursări).
- */
-function TrialEndCard() {
-  const tr = useTr();
-  const locale = useStore(s => s.locale);
-  const premium = useStore(s => s.premium);
-  const [hidden, setHidden] = useState(false);
-  const left = trialDaysLeft();
-  if (!premium || hidden || left === null || left > 2) return null;
-  return (
-    <section className="lx-card lx-auto-result" role="status">
-      <button className="lx-auto-close" onClick={() => setHidden(true)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-      <span className="lx-eyebrow">Cherrypic Pro</span>
-      <b>{tr(left === 1 ? 'lx.trialEnd.one' : 'lx.trialEnd.title', { count: left })}</b>
-      <span>{trialEndSub(tr, locale)}</span>
-      <div className="lx-decide-actions">
-        <a className="lx-btn ghost" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.trialEnd.manage')}</a>
-      </div>
-    </section>
-  );
-}
-
-/**
- * Abonamentul s-a oprit (plată respinsă, cont suspendat de Play): spus pe față, cu drum direct
- * spre pagina abonamentelor din Play, nu o cădere tăcută a funcțiilor Pro (audit 11 dec.).
- */
-function PaymentIssueCard() {
-  const tr = useTr();
-  useStore(s => s.premium);
-  const [hidden, setHidden] = useState(false);
-  if (hidden || premiumLostAt() === null) return null;
-  return (
-    <section className="lx-card lx-auto-result" role="alert">
-      <button className="lx-auto-close" onClick={() => { dismissPremiumLost(); setHidden(true); }} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-      <span className="lx-eyebrow">Cherrypic Pro</span>
-      <b>{tr('lx.payIssue.title')}</b>
-      <span>{tr('lx.payIssue.sub')}</span>
-      <div className="lx-decide-actions">
-        <a className="lx-btn ghost" href={SUBSCRIPTIONS_URL} target="_blank" rel="noreferrer">{tr('lx.payIssue.fix')}</a>
-      </div>
-    </section>
-  );
-}
-
-/** Salutul după oră: Azi vorbește ca un om, nu ca un tabel. */
-function greetKey(now = new Date()): string {
-  const h = now.getHours();
-  return h < 5 ? 'lx.greet.night' : h < 12 ? 'lx.greet.morning' : h < 18 ? 'lx.greet.day' : 'lx.greet.evening';
 }

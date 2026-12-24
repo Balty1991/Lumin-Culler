@@ -12,7 +12,13 @@ import { MIN_LESSONS, countLessons, redecideIfJustTrained, typicalTrainingSample
  * „Ca să sortez singur 1.498 de poze, am nevoie de 30 de alegeri (ai 4)”,
  * cu antrenamentul la un buton. La prag, deciziile se refac pe toată biblioteca.
  */
-export function TrainingCard() {
+export interface Training { lessons: number; pairs: number; left: number; total: number; start: () => void }
+
+/**
+ * Cât mai are AI-ul nevoie de exemple; `null` când are destule. Ecranul Azi îl ține mereu montat:
+ * tot aici se refac deciziile când tocmai s-a atins pragul, chiar dacă pasul e arătat în altă formă.
+ */
+export function useTraining(enabled = true): Training | null {
   const tr = useTr();
   const photos = useLxPhotos();
   const setNotice = useStore(s => s.setNotice);
@@ -23,7 +29,7 @@ export function TrainingCard() {
 
   // Recitit după fiecare sortare închisă: poate tocmai s-a atins pragul.
   useEffect(() => {
-    if (sorting) return;
+    if (sorting || !enabled) return;
     let alive = true;
     void countLessons().then(async n => {
       if (!alive) return;
@@ -34,17 +40,30 @@ export function TrainingCard() {
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sorting]);
+  }, [sorting, enabled]);
 
-  if (lessons === null || lessons >= MIN_LESSONS || photos.length < 50) return null;
+  if (!enabled || lessons === null || lessons >= MIN_LESSONS || photos.length < 50) return null;
   const left = MIN_LESSONS - lessons;
+  return {
+    lessons, pairs, left, total: photos.length,
+    start: () => { void typicalTrainingSample(photos, Math.min(20, Math.max(10, left))).then(ids => openSort(ids, tr('lx.train.sortTitle'))); }
+  };
+}
+
+/** `state`: starea ținută deja de ecran (altfel și-o citește singur). */
+export function TrainingCard({ state }: { state?: Training | null } = {}) {
+  const tr = useTr();
+  const own = useTraining(state === undefined);
+  const training = state === undefined ? own : state;
+  if (!training) return null;
+  const { lessons, pairs, left, total } = training;
   return (
     <section className="lx-card lx-train" role="status">
       <span className="lx-eyebrow">{tr('lx.train.eyebrow')}</span>
-      <b>{tr('lx.train.title', { total: photos.length, need: MIN_LESSONS })}</b>
+      <b>{tr('lx.train.title', { total, need: MIN_LESSONS })}</b>
       <span>{pairs > 0 ? tr(pairs === 1 ? 'lx.train.subPairs.one' : 'lx.train.subPairs', { done: lessons, pairs, left }) : tr('lx.train.sub', { done: lessons, left })}</span>
       <div className="lx-progress small"><i style={{ width: `${Math.round((lessons / MIN_LESSONS) * 100)}%` }} /></div>
-      <button className="lx-btn primary" onClick={() => { void typicalTrainingSample(photos, Math.min(20, Math.max(10, left))).then(ids => openSort(ids, tr('lx.train.sortTitle'))); }}>
+      <button className="lx-btn primary" onClick={training.start}>
         {tr('lx.train.go')}
       </button>
     </section>

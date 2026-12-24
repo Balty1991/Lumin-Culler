@@ -212,7 +212,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
       const theirs = photos.filter(p => p.personNames.includes(name) && !p.aside && photoTime(p) >= Date.now() - 366 * DAY);
       if (theirs.length < 3) continue;
       const pick = [...theirs].sort((a, b2) => (b2.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0) || b2.aiScore - a.aiScore).slice(0, 7);
-      const when = next.days === 0 ? tr('lx.feed.today') : next.days === 1 ? tr('lx.birthday.tomorrow') : tr('lx.birthday.inDays', { days: next.days });
+      const when = next.days === 0 ? tr('v38.azi.bday.today') : next.days === 1 ? tr('lx.birthday.tomorrow') : tr('lx.birthday.inDays', { days: next.days });
       out.unshift({
         id: `bday-${name}-${new Date().getFullYear()}`, photoId: pick[0].id,
         text: capitalize(tr(next.turns ? 'lx.feed.birthdayTurns' : 'lx.feed.birthday', { name, when, turns: next.turns ?? 0 })),

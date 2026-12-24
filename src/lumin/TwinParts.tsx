@@ -73,6 +73,17 @@ export function AutonomyPicker() {
   );
 }
 
+/** Oferta de acum, sau `null`. Azi întreabă aici dacă are ce pune în rândurile liniștite. */
+export function autonomyOfferNow(premiumLocked: boolean): ReturnType<typeof autonomyOfferFor> {
+  const twin = readTwin();
+  const offer = autonomyOfferFor({
+    percent: twin.percent, decisions: twin.decisions, safe: readSafety().safe,
+    autonomy: readAutonomy(), snoozedUntil: readOfferSnooze(), now: Date.now(),
+  });
+  // Cardul care duce la ofertă tace și el după un refuz (Muse val 3, T2-7, regula R4).
+  return offer && offer.pro && premiumLocked && paywallSilenced() ? null : offer;
+}
+
 /**
  * Autonomia câștigată, pe Azi: când copia te nimerește des și sigur, îți
  * propune pasul următor. „Mai târziu” o amână 7 zile; la „tot” nu mai apare.
@@ -81,14 +92,8 @@ export function AutonomyOfferCard() {
   const tr = useTr();
   const premiumLocked = useStore(s => s.premiumLocked);
   const [hidden, setHidden] = useState(false);
-  const offer = useMemo(() => {
-    const twin = readTwin();
-    return autonomyOfferFor({
-      percent: twin.percent, decisions: twin.decisions, safe: readSafety().safe,
-      autonomy: readAutonomy(), snoozedUntil: readOfferSnooze(), now: Date.now(),
-    });
-  }, []);
-  // Cardul care duce la ofertă tace și el după un refuz (Muse val 3, T2-7, regula R4).
+  const offer = useMemo(() => autonomyOfferNow(premiumLocked), [premiumLocked]);
+  // Întrebat la fiecare desenare: refuzul de adineauri îl ascunde pe loc.
   if (!offer || hidden || (offer.pro && premiumLocked && paywallSilenced())) return null;
   const accept = () => {
     const st = useStore.getState();

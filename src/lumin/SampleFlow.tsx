@@ -507,7 +507,7 @@ export function pickGuessIds(photos: readonly PhotoView[]): string[] {
 const GUESS_KEY = 'cp.guess.done';
 function guessDone(): boolean { try { return localStorage.getItem(GUESS_KEY) === '1'; } catch { return true; } }
 const guessListeners = new Set<() => void>();
-function markGuessDone(): void {
+export function markGuessDone(): void {
   try { localStorage.setItem(GUESS_KEY, '1'); } catch { /* fără stocare */ }
   for (const f of guessListeners) f();
 }

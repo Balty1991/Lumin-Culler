@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstWeekDue } from './FirstWeekCard';
+import { firstWeekDue } from './firstWeek';
 
 const DAY = 86_400_000;
 describe('prima săptămână (Muse val 18, C3)', () => {

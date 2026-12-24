@@ -1,0 +1,232 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   3.8 · Azi, bara de jos și trecerea între file.
+   Se încarcă ÎNAINTE de redesign-c.css: unde o regulă de acolo trebuie învinsă,
+   selectorul are `:root` în față (specificitate mai mare), nu !important.
+   Culori doar din --rc-*; peste poze, sticla din SPEC38.
+   ════════════════════════════════════════════════════════════════════════════ */
+.rc {
+  --v38-ease: cubic-bezier(.2, .8, .2, 1);
+  --v38-safe-top: var(--safe-top, env(safe-area-inset-top, 0px));
+  --v38-safe-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
+  --v38-dock: 66px;
+  /* „Text mare” e `zoom` pe <html>: 1svh rămâne al ecranului, deci s-ar mări și el. */
+  --v38-zoom: 1;
+  --v38-screen: calc(100vh / var(--v38-zoom));
+}
+@supports (height: 1svh) { .rc { --v38-screen: calc(100svh / var(--v38-zoom)); } }
+html[data-text-scale="1.15"] .rc { --v38-zoom: 1.15; }
+html[data-text-scale="1.3"] .rc { --v38-zoom: 1.3; }
+
+/* ── Eroul ───────────────────────────────────────────────────────────────── */
+:root .rc .lx-today.v38-azi { padding-top: 0; gap: 0; }
+/* lumin.css împinge primul copil sub rotiță când Azi nu începe cu povești; eroul are locul lui. */
+:root .rc .lx-today.v38-azi > :first-child { margin-top: 0; }
+
+.rc .v38-hero { position: relative; box-sizing: border-box; }
+.rc .v38-hero-date { margin: 0; font-size: 15px; font-weight: 600; }
+.rc .v38-hero-title {
+  margin: 0; font-family: var(--rc-font-display); font-weight: 560;
+  font-size: clamp(34px, 10.2vw, 42px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; white-space: pre-line;
+}
+.rc .v38-hero-title em { display: block; font-style: normal; text-wrap: balance; }
+.rc .v38-hero-sub { margin: 10px 0 0; font-size: 15px; line-height: 1.45; text-wrap: pretty; }
+.rc .v38-cta {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 58px;
+  margin-top: 20px; padding: 8px 22px; border: 0; border-radius: 29px; cursor: pointer;
+  background: var(--rc-pill-bg); color: var(--rc-pill-ink);
+  font-family: var(--rc-font); font-size: 17px; font-weight: 700; line-height: 1.25; text-align: center;
+  transition: transform 180ms var(--v38-ease);
+}
+.rc .v38-cta:active { transform: scale(.98); }
+.rc .v38-azi :is(.v38-cta, .v38-glass, .v38-strip button, .v38-collage button, .v38-row-main, .v38-row-x, .v38-story, .v38-more summary):focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 3px; }
+
+/* Noaptea: poza de la margine la margine, textul pe ea. Se vede și începutul rândului de sub. */
+.rc .v38-hero.dark {
+  /* lumin.css ține copiii ecranului la max-width: 100% (poza se oprea cu 36 px înainte de margine). */
+  width: calc(100% + 36px); max-width: none; margin-inline: -18px; overflow: hidden; isolation: isolate;
+  min-height: max(500px, calc(var(--v38-screen) - var(--v38-dock) - 52px));
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: calc(24px + var(--v38-safe-top)) 22px 8px;
+  background: var(--rc-bg); color: #fff;
+}
+.rc .v38-hero.dark.short { min-height: min(420px, calc(var(--v38-screen) * .5)); padding-bottom: 18px; }
+/* Doar capturi, nicio poză de pus mare: nu ținem un ecran gol. */
+.rc .v38-hero.dark.bare { min-height: 340px; }
+.rc .v38-hero-media { position: absolute; inset: 0 0 11%; z-index: -2; padding: 0; border: 0; background: none; cursor: pointer; }
+.rc .v38-hero-media :is(img, canvas, .lx-thumb-empty) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.rc .v38-hero-media img { animation: v38-show 320ms var(--v38-ease) backwards; }
+.rc .v38-hero-shade {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / .5), transparent 22%, transparent 38%, color-mix(in srgb, var(--rc-bg) 78%, transparent) 62%, var(--rc-bg) 88%);
+}
+.rc .v38-hero.dark .v38-hero-date { min-height: 48px; padding-right: 60px; display: flex; align-items: center; margin-top: -12px; text-shadow: 0 1px 10px rgb(0 0 0 / .55); pointer-events: none; }
+.rc .v38-hero-body { animation: v38-rise 280ms var(--v38-ease) backwards; }
+.rc .v38-hero.dark .v38-hero-body { pointer-events: none; }
+.rc .v38-hero.dark .v38-hero-body > :is(.v38-cta, .v38-strip, .v38-extras) { pointer-events: auto; }
+.rc .v38-hero.dark .v38-hero-title { color: #fff; text-shadow: 0 1px 22px rgb(0 0 0 / .5); }
+/* Cireașa, deschisă cât să se citească peste poză (≥ 7:1 pe umbra de jos). */
+.rc .v38-hero.dark .v38-hero-title em { color: color-mix(in srgb, var(--rc-accent) 62%, #fff); }
+.rc .v38-hero.dark .v38-hero-sub { color: rgb(255 255 255 / .86); }
+
+.rc .v38-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 20px; }
+.rc .v38-strip button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--rc-raised); cursor: pointer; }
+.rc :is(.v38-strip, .v38-collage) :is(img, canvas, .lx-thumb-empty) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rc .v38-more-n { position: absolute; right: 6px; bottom: 6px; min-width: 32px; padding: 4px 8px; box-sizing: border-box; border-radius: 13px; background: rgb(18 14 12 / .72); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.3; text-align: center; }
+
+.rc .v38-extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+:root .rc .v38-glass {
+  flex: 1 1 0; min-height: 48px; padding: 8px 16px; border-radius: 24px; cursor: pointer;
+  background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .16); color: #fff;
+  font-family: var(--rc-font); font-size: 15px; font-weight: 600;
+}
+:root .rc .v38-hero.paper .v38-glass { background: transparent; border-color: var(--rc-btn2-line); color: var(--rc-ink); }
+
+/* Ziua: o pagină de album. */
+.rc .v38-hero.paper { padding: calc(24px + var(--v38-safe-top)) 4px 0; color: var(--rc-ink); }
+.rc .v38-hero.paper .v38-hero-date { min-height: 48px; margin-top: -12px; padding-right: 56px; display: flex; align-items: center; color: var(--rc-dim); font-weight: 500; }
+.rc .v38-hero.paper .v38-hero-title { margin-top: 8px; font-size: clamp(38px, 11.2vw, 46px); }
+.rc .v38-hero.paper .v38-hero-title em { color: var(--rc-pill-bg); }
+.rc .v38-hero.paper .v38-hero-sub { color: var(--rc-dim); }
+.rc .v38-collage { display: grid; gap: 8px; margin-top: 22px; height: clamp(250px, calc(var(--v38-screen) * .385), 360px); grid-template: 1fr 1fr / 2fr 1fr; }
+.rc .v38-collage button { position: relative; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--rc-raised); cursor: pointer; min-width: 0; min-height: 0; animation: v38-rise 280ms var(--v38-ease) backwards; }
+.rc .v38-collage button :is(img, canvas) { object-position: 50% 30%; }
+.rc .v38-collage button:first-child { grid-row: 1 / 3; }
+.rc .v38-collage button:nth-child(2) { animation-delay: 50ms; }
+.rc .v38-collage button:nth-child(3) { animation-delay: 100ms; }
+.rc .v38-collage[data-n="1"] { grid-template: 1fr / 1fr; }
+.rc .v38-collage[data-n="2"] { grid-template: 1fr / 3fr 2fr; }
+.rc .v38-collage[data-n="2"] button:first-child { grid-row: auto; }
+
+/* Peretele care se umple: citirea în curs și galeria necitită. */
+.rc .v38-wall { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 4px; }
+.rc .v38-hero.dark .v38-wall { position: absolute; inset: 0 0 26%; z-index: -2; }
+.rc .v38-hero.paper .v38-wall { gap: 8px; margin-top: 22px; height: clamp(260px, calc(var(--v38-screen) * .42), 380px); }
+.rc .v38-wall-tile { position: relative; overflow: hidden; background: var(--rc-surface); min-width: 0; min-height: 0; }
+.rc .v38-hero.paper .v38-wall-tile { border-radius: 14px; background: var(--rc-raised); }
+.rc .v38-wall-tile :is(img, canvas, .lx-thumb-empty) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rc .v38-wall-tile.in > * { animation: v38-show 320ms var(--v38-ease) backwards; }
+.rc .v38-prints { position: relative; height: 300px; }
+.rc .v38-hero.dark .v38-prints { position: absolute; inset: 0 0 auto; z-index: -2; height: 52%; }
+.rc .v38-prints span { position: absolute; left: 50%; top: 50%; width: 148px; height: 178px; margin: -80px 0 0 -74px; box-sizing: border-box; border: 9px solid #f6efe5; border-bottom-width: 34px; border-radius: 6px; display: grid; place-items: center; background: var(--rc-raised); color: var(--rc-dim); box-shadow: 0 14px 30px -14px rgb(0 0 0 / .5); }
+:root[data-theme="light"] .rc .v38-prints span { border-color: #fff; }
+.rc .v38-prints span:nth-child(1) { transform: translate(-82px, 10px) rotate(-9deg); }
+.rc .v38-prints span:nth-child(2) { transform: translate(82px, 4px) rotate(8deg); }
+.rc .v38-prints span:nth-child(3) { transform: translate(0, -8px) rotate(-1.5deg); color: var(--rc-pill-bg); }
+.rc .v38-hero.wall .v38-hero-body { padding-bottom: 14px; }
+.rc .v38-progress { height: 5px; margin-top: 20px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .22); }
+.rc .v38-hero.paper .v38-progress { background: var(--rc-raised); }
+.rc .v38-progress i { display: block; height: 100%; border-radius: inherit; background: var(--rc-pill-bg); transform-origin: left; transition: transform 320ms var(--v38-ease); }
+@keyframes v38-show { from { opacity: 0; } }
+@keyframes v38-rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* ── Sub erou: cel mult trei lucruri liniștite ───────────────────────────── */
+.rc .v38-under { display: flex; flex-direction: column; gap: 16px; padding: 22px 4px 0; }
+.rc .v38-under:empty { display: none; }
+:root[data-theme="light"] .rc .v38-under:not(:empty) { margin-top: 26px; padding-top: 10px; border-top: 1px solid var(--rc-btn2-line); }
+.rc .v38-quiet { display: flex; flex-direction: column; gap: 4px; }
+.rc .v38-row { display: flex; align-items: center; }
+.rc .v38-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 80px; padding: 8px 0; border: 0; background: none; color: var(--rc-ink); font-family: var(--rc-font); text-align: left; text-decoration: none; cursor: pointer; }
+.rc .v38-row-main:active { opacity: .72; }
+.rc .v38-row-pic { position: relative; flex: none; width: 64px; height: 64px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: var(--rc-raised); color: var(--rc-ink); }
+.rc .v38-row-pic :is(img, canvas, .lx-thumb-empty) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rc .v38-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rc .v38-row-text b { font-size: 16px; font-weight: 700; line-height: 1.3; text-wrap: pretty; }
+.rc .v38-row-text span { font-size: 14px; line-height: 1.4; color: var(--rc-dim); text-wrap: pretty; }
+.rc .v38-row-chev { flex: none; width: 20px; font-size: 22px; color: var(--rc-dim); text-align: center; }
+.rc .v38-row-x { flex: none; width: 48px; height: 48px; margin-right: -12px; display: grid; place-items: center; border: 0; background: none; color: var(--rc-dim); cursor: pointer; }
+.rc .v38-quiet-card { padding: 6px 0; }
+
+/* Un singur buton plin pe ecran, cel al eroului: în cardurile de sub el, „principal” e contur.
+   Rezultatul primei priviri face excepție: acolo el e pasul, iar eroul nu are buton. */
+:root .rc .v38-azi:not([data-mode="sample"]) :is(.v38-under, .v38-more) .lx-btn.primary {
+  background: transparent; color: var(--rc-ink); border: 1px solid var(--rc-btn2-line); box-shadow: none;
+}
+
+/* ── Mai multe ───────────────────────────────────────────────────────────── */
+:root .rc .v38-more { margin: 18px 4px 0; padding: 0; border: 0; border-top: 1px solid var(--rc-hair); border-radius: 0; background: none; }
+:root .rc .v38-more > summary { display: flex; align-items: center; align-self: stretch; justify-content: space-between; gap: 12px; min-height: 68px; margin: 0; padding: 8px 0; border: 0; border-radius: 0; background: none; list-style: none; cursor: pointer; color: var(--rc-ink); text-align: left; }
+.rc .v38-more > summary::-webkit-details-marker { display: none; }
+.rc .v38-more > summary > span { display: flex; flex-direction: column; gap: 2px; }
+.rc .v38-more > summary b { font-size: 16px; font-weight: 700; }
+.rc .v38-more > summary small { font-size: 14px; font-weight: 400; color: var(--rc-dim); }
+:root .rc .v38-more > summary::before { content: none; }
+:root .rc .v38-more > summary::after { content: "›"; font-size: 22px; color: var(--rc-dim); width: 20px; text-align: center; transition: transform 200ms var(--v38-ease); transform: rotate(90deg); }
+:root .rc .v38-more[open] > summary::after { transform: rotate(-90deg); }
+:root .rc .v38-more[open] > summary { margin-bottom: 0; }
+.rc .v38-more-body { display: flex; flex-direction: column; gap: 22px; padding: 8px 0 12px; }
+.rc .v38-more-body > * { min-width: 0; }
+.rc .v38-stories { display: flex; gap: 12px; margin-inline: -22px; padding: 2px 22px 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 22px; scrollbar-width: none; }
+.rc .v38-stories::-webkit-scrollbar { display: none; }
+.rc .v38-story { flex: 0 0 148px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; color: var(--rc-ink); text-align: left; cursor: pointer; }
+.rc .v38-story-pic { position: relative; display: block; aspect-ratio: 4 / 5; margin-bottom: 8px; border-radius: 14px; overflow: hidden; background: var(--rc-raised); }
+.rc .v38-story-pic :is(img, canvas, .lx-thumb-empty) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rc .v38-story b { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.rc .v38-story > span:last-child { font-size: 13px; line-height: 1.35; color: var(--rc-dim); }
+.rc .v38-local { display: flex; justify-content: center; margin-top: 18px; }
+.rc .v38-local .lx-local-badge { align-self: center; min-height: 48px; border-color: transparent; background: none; color: var(--rc-dim); }
+
+/* Poza până sub bara de stare, cât pagina e la capătul de sus (vezi TopMark). */
+.rc .v38-top-mark { position: absolute; top: 0; left: 0; width: 1px; height: 24px; pointer-events: none; }
+.rc[data-tab="today"] .lx-main::before { transition: opacity 180ms var(--v38-ease); }
+body[data-hero-top] .rc[data-tab="today"] .lx-main::before { opacity: 0; }
+
+/* Rotița: sticlă peste poză, simplă pe hârtie. */
+:root .rc[data-tab="today"] .lx-gear { width: 48px; height: 48px; top: calc(12px + var(--v38-safe-top)); right: 14px; background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .16); color: #fff; }
+:root[data-theme="light"] .rc[data-tab="today"] .lx-gear { background: none; border-color: transparent; color: var(--rc-ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ── Bara de jos ─────────────────────────────────────────────────────────────
+   Plată, lipită de margine, cinci locuri egale. Opacă și peste zona butoanelor
+   telefonului (raportat 17 dec.: „când scrolezi parcă e transparentă”), aproape
+   de bara sistemului (cerut 16 dec.). Fila activă: pastila din spatele iconiței. */
+:root .rc .lx-dock {
+  left: 0; right: 0; bottom: 0; width: auto; box-sizing: border-box; z-index: 60;
+  height: calc(var(--v38-dock) + var(--v38-safe-bottom)); padding: 0 max(4px, calc((100% - 560px) / 2)) var(--v38-safe-bottom);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch;
+  border: 0; border-top: 1px solid var(--rc-hair); border-radius: 0; box-shadow: none;
+  /* lumin.css pune fundalul cu !important (blocul de performanță): altfel nu se poate. */
+  background: var(--rc-bg) !important;
+}
+:root .rc .lx-dock-scrim { display: none; }
+:root .rc .lx-dock > button:not(.lx-dock-add) {
+  position: relative; height: auto; min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: none; box-shadow: none; color: var(--rc-dim); font-family: var(--rc-font); font-weight: 500; font-size: 12px;
+}
+:root .rc .lx-dock > button > i { position: relative; display: grid; place-items: center; width: 56px; max-width: 100%; height: 30px; }
+:root .rc .lx-dock > button > i::before { content: ""; position: absolute; inset: 0; border-radius: 15px; background: rgb(var(--rc-pill-rgb) / .22); opacity: 0; transform: scaleX(.5); transition: opacity 180ms var(--v38-ease), transform 220ms var(--v38-ease); }
+:root[data-theme="light"] .rc .lx-dock > button > i::before { background: rgb(var(--rc-pill-rgb) / .12); }
+:root .rc .lx-dock > button > i > svg { position: relative; width: 23px; height: 23px; filter: none; }
+:root .rc .lx-dock > button > span { font-size: 12px; line-height: 1.2; letter-spacing: -0.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .rc .lx-dock > button.on:not(.lx-dock-add) { background: none; box-shadow: none; color: var(--rc-ink); font-weight: 700; }
+:root[data-theme="light"] .rc .lx-dock > button.on:not(.lx-dock-add) { color: var(--rc-pill-bg); }
+:root .rc .lx-dock > button.on > i::before { opacity: 1; transform: none; }
+:root .rc .lx-dock > button.on > i > svg { color: inherit; }
+:root .rc .lx-dock > button:active > i { transform: scale(.94); }
+:root .rc .lx-dock > button:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -3px; }
+/* „Text mare”: bara crește mai puțin decât restul (la 360 px „Creații” ieșea din ecran), dar
+   prin mărimi, nu prin `zoom`: acela micșora și locul lăsat butoanelor telefonului. */
+html[data-text-scale] .rc .lx-dock { zoom: 1; }
+@media (max-width: 480px) {
+  html[data-text-scale="1.15"] .rc { --v38-dock: 60px; }
+  html[data-text-scale="1.3"] .rc { --v38-dock: 56px; }
+  html[data-text-scale="1.15"] .rc .lx-dock > button > span { font-size: 11px; }
+  html[data-text-scale="1.3"] .rc .lx-dock > button > span { font-size: 10px; }
+  html[data-text-scale] .rc .lx-dock > button > i { height: 26px; }
+  html[data-sysfont-large] .rc .lx-dock > button > span { font-size: 10px; letter-spacing: -0.03em; }
+}
+
+/* ── Trecerea între file ─────────────────────────────────────────────────────
+   Un singur val, scurt. Transformarea stă pe .lx-screen și se încheie de tot
+   (`backwards`): pe .lx-tabpane ar face din filă container pentru tot ce e fix. */
+.rc .lx-tabpane:not([hidden]) { animation: none; }
+:root .rc .lx-tabpane:not([hidden]) .lx-screen { animation: v38-tab 200ms var(--v38-ease) backwards; }
+@keyframes v38-tab { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rc .v38-azi *, :root .rc .lx-tabpane:not([hidden]) .lx-screen, :root .rc .lx-dock * { animation: none !important; transition: none !important; }
+}
+
+/* Ecran scund sau text mărit: titlul lasă loc fețelor, iar butonul rămâne la vedere. */
+@media (max-height: 760px) { .rc .v38-hero.dark .v38-hero-title { font-size: 33px; } }
+html[data-text-scale] .rc .v38-hero .v38-hero-title { font-size: clamp(27px, 8vw, 34px); }
+html[data-text-scale] .rc .v38-collage { height: clamp(180px, calc(var(--v38-screen) * .34), 300px); }

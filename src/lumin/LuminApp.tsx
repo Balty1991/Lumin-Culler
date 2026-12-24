@@ -60,6 +60,11 @@ const AiPage = memo(lazy(() => import('./AiPage').then(m => ({ default: m.AiPage
 import { GearIcon } from './PageHead';
 import { Icon } from './icons';
 import { signalAppReady } from '../core/device';
+/** În aplicație derulează `body`, nu fereastra (vezi GalleryWall.onAnyScroll). */
+function pageScroller(): Element {
+  return document.body.scrollTop ? document.body : (document.scrollingElement ?? document.documentElement);
+}
+
 /** Ecranele nu primesc nimic de la părinte: schimbarea filei nu are de ce să le redeseneze. */
 const TodayPane = memo(TodayScreen);
 const SwipeSort = lazy(() => import('./SwipeSort').then(m => ({ default: m.SwipeSort })));
@@ -259,16 +264,30 @@ export function LuminApp() {
   }, []);
   const scrolls = useRef<Partial<Record<LxTab, number>>>({});
   const shownTab = useRef(tab);
+  // Locul din pagină se citește ÎNAINTE ca fila să se schimbe: după, pagina veche e deja ascunsă,
+  // iar browserul strânge derularea la înălțimea celei noi (din mijlocul Galeriei spre o filă
+  // scurtă și înapoi, te trezeai mai sus decât ai plecat).
+  useEffect(() => useLx.subscribe((s, prev) => {
+    if (s.tab !== prev.tab) scrolls.current[prev.tab] = pageScroller().scrollTop;
+  }), []);
   useLayoutEffect(() => {
     if (shownTab.current === tab) return;
-    // În aplicație derulează `body`, nu fereastra (vezi GalleryWall.onAnyScroll).
-    const scroller = document.body.scrollTop ? document.body : (document.scrollingElement ?? document.documentElement);
-    scrolls.current[shownTab.current] = scroller.scrollTop;
     shownTab.current = tab;
     setVisited(v => (v.has(tab) ? v : new Set(v).add(tab)));
     const top = scrolls.current[tab] ?? 0;
-    requestAnimationFrame(() => { for (const el of [document.scrollingElement, document.body]) el?.scrollTo({ top }); });
+    const place = () => { for (const el of [document.scrollingElement, document.body]) el?.scrollTo({ top, behavior: 'instant' }); };
+    // Pe loc, înainte de desenare (altfel se vedea o clipă capătul paginii), apoi încă o dată,
+    // pentru filele care își termină așezarea abia la cadrul următor.
+    place();
+    const id = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(id);
   }, [tab]);
+  const tapTab = (id: LxTab) => {
+    if (tab !== id) { haptic('tick'); setTab(id); return; }
+    // Fila pe care ești deja: înapoi sus (și din ziua deschisă, la listă).
+    setTab(id);
+    pageScroller().scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  };
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   useAutoThemeWatch();
   useModernPhone(booted, runImport);
@@ -625,18 +644,18 @@ export function LuminApp() {
         <div className="lx-dock-scrim" aria-hidden="true" />
         <nav className="lx-dock" aria-label={tr('lx.nav.label')} hidden={!booted}>
           {tabs.slice(0, 2).map(x => (
-            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); }} aria-current={tab === x.id ? 'page' : undefined}>
-              <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
+            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => tapTab(x.id)} aria-current={tab === x.id ? 'page' : undefined}>
+              <i><TabIcon name={x.icon} /></i><span>{tr(x.label)}</span>
             </button>
           ))}
-          {/* Mijlocul barei e asistentul: o acțiune, nu o pagină (cauți poze sau îi ceri ceva; și adăugarea de poze e acolo). */}
-          <button className="lx-dock-add ask" onClick={() => { haptic('tick'); setAskOpen(true); }} aria-label={tr('lx.ask.title')}>
-            <span><Icon name="sparkle" size={26} /></span>
-            <small className="lx-dock-add-label">{tr('lx.nav.ask')}</small>
+          {/* Mijlocul barei e asistentul: o acțiune, nu o pagină (cauți poze sau îi ceri ceva; și adăugarea
+              de poze e acolo). Din 3.8 stă pe rând cu filele, fără globul care concura cu butonul ecranului. */}
+          <button className="ask" onClick={() => { haptic('tick'); setAskOpen(true); }} aria-label={tr('lx.ask.title')} aria-haspopup="dialog">
+            <i><Icon name="sparkle" size={24} /></i><span>{tr('lx.nav.ask')}</span>
           </button>
           {tabs.slice(2).map(x => (
-            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => { if (tab !== x.id) haptic('tick'); setTab(x.id); }} aria-current={tab === x.id ? 'page' : undefined}>
-              <TabIcon name={x.icon} /><span>{tr(x.label)}</span>
+            <button key={x.id} className={tab === x.id ? 'on' : ''} onClick={() => tapTab(x.id)} aria-current={tab === x.id ? 'page' : undefined}>
+              <i><TabIcon name={x.icon} /></i><span>{tr(x.label)}</span>
             </button>
           ))}
         </nav>
