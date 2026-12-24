@@ -1,4 +1,5 @@
 import { framesOf } from './seriesIndex';
+import { cryingSeen } from '../core/evidence';
 import { learningNow } from './learning';
 import { markPostponed, unmarkPostponed } from './postponed';
 import { useLayerA11y } from '../ui/useLayerA11y';
@@ -776,7 +777,7 @@ export function SwipeSort() {
             <span className={`v38s-note${whyOpen ? ' open' : ''}`}>
               {seriesBest.id === shown.id
                 ? tr('lx.sort.seriesBest', { count: series.length })
-                : tr('lx.sort.seriesOther', { count: series.length })}
+                : cryingSeen(shown) ? tr('v40.alege.sameMoment', { count: series.length }) : tr('lx.sort.seriesOther', { count: series.length })}
             </span>
           )}
         </div>

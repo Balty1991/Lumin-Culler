@@ -9,6 +9,7 @@ import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
   // 4.0 · Alegerea și explicațiile
+  'v40.alege.sameMoment': "One of {count} photos from the same moment",
   'v40.alege.eyesDown': "looking down",
   'v40.alege.eyesDown.why': "looking down, or eyes closed",
   'v40.alege.soft': "unclear",

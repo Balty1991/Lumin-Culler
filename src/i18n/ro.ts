@@ -6,6 +6,7 @@
  */
 export const ro = {
   // 4.0 · Alegerea și explicațiile
+  'v40.alege.sameMoment': "Una din {countDe} poze din același moment",
   'v40.alege.eyesDown': "privire în jos",
   'v40.alege.eyesDown.why': "privirea e în jos sau ochii sunt închiși",
   'v40.alege.soft': "neclară",
