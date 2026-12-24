@@ -19,6 +19,7 @@
  *   const result = await api.analyze(photoId, Comlink.transfer(bitmap, [bitmap]));
  */
 
+import { edgeDetail, type EdgeDetail } from '../core/edgeDetail';
 import { brightLevel, motionRatio, peakTileVariance } from '../core/sharpnessMaps';
 import * as Comlink from 'comlink';
 import { Human, type Config, type FaceResult, type ObjectResult, type BackendEnum } from '@vladmandic/human';
@@ -711,6 +712,9 @@ function hexFromRgb(r: number, g: number, b: number): string {
   return `#${c(r)}${c(g)}${c(b)}`;
 }
 
+/** Aceeași latură ca decodarea nativă (DEFAULT_MAX_SIDE din BitmapUtils.kt). */
+const EDGE_MAX_SIDE = 1280;
+
 const HUE_BINS = 12; // 30 grade fiecare
 
 /**
@@ -1111,6 +1115,17 @@ export class FaceAnalysisService {
     }
   }
 
+  /** Marginile feței și ale cadrului, pe o copie de cel mult 1280 px — vezi core/edgeDetail.ts. */
+  private measureEdges(bitmap: ImageBitmap, boxes: readonly (readonly [number, number, number, number])[]): EdgeDetail {
+    const scale = Math.min(1, EDGE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.floor(bitmap.width * scale)), h = Math.max(1, Math.floor(bitmap.height * scale));
+    const canvas = new OffscreenCanvas(w, h);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return {};
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    return edgeDetail(toGray(ctx.getImageData(0, 0, w, h)), w, h, boxes);
+  }
+
   private async analyzeBitmap(photoId: string, bitmap: ImageBitmap): Promise<AnalysisRecord> {
     if (!this.human) throw new Error('FaceAnalysisService not initialized — call init() first');
 
@@ -1150,6 +1165,8 @@ export class FaceAnalysisService {
       if (!mesh || mesh.length < 468) return false;
       return this.hasCatchlight(bitmap, mesh, LEFT_EYE) || this.hasCatchlight(bitmap, mesh, RIGHT_EYE);
     });
+
+    const edges = this.measureEdges(bitmap, result.face.map(f => normalizedBox(f, imgW, imgH)));
 
     bitmap.close(); // free GPU/CPU memory immediately
 
@@ -1228,6 +1245,7 @@ export class FaceAnalysisService {
       peakSharpness,
       motionRatio: streakRatio,
       brightLevel: lights,
+      ...edges,
       ...(horizonTiltDeg !== null ? { horizonTiltDeg } : {}),
       compositionScore,
       leadingLinesDetected: leadingLines,

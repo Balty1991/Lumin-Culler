@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { seriesPairs, tasteActions, type TastePhoto } from './tasteApply';
+import { seriesPairs, tasteActions, tasteSignature, type TastePhoto } from './tasteApply';
 
 describe('seriesPairs', () => {
   it('perechi doar din alegerile omului, în aceeași serie', () => {
@@ -79,5 +79,16 @@ describe('tasteActions: plasa de siguranță pentru oameni', () => {
     ], unloved, p => p.id === 'clip');
     expect(r.drop).toEqual([]);
     expect(r.toReview).toEqual([]);
+  });
+});
+
+describe('tasteSignature: fără decizii noi, gustul nu se mai antrenează', () => {
+  const a = [{ id: 'p1', y: 1 as const }, { id: 'p2', y: 0 as const }];
+  it('aceleași alegeri, în orice ordine = aceeași amprentă; orice schimbare = alta', () => {
+    const sig = tasteSignature(a, [{ w: 'p1', l: 'p2' }]);
+    expect(tasteSignature([...a].reverse(), [{ w: 'p1', l: 'p2' }])).toBe(sig);
+    expect(tasteSignature([a[0], { id: 'p2', y: 1 }], [{ w: 'p1', l: 'p2' }])).not.toBe(sig);
+    expect(tasteSignature(a, [])).not.toBe(sig);
+    expect(tasteSignature([...a, { id: 'p3', y: 0 }], [{ w: 'p1', l: 'p2' }])).not.toBe(sig);
   });
 });

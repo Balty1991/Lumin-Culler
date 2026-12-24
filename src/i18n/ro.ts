@@ -5,6 +5,7 @@
  * ca sa ramana usor de gasit sursa unui text la nevoie.
  */
 export const ro = {
+  'calitate.facesOff': 'Căutarea fețelor n-a pornit, așa că pozele noi rămân „de decis”. Închide și redeschide aplicația ca să încerc din nou.',
   'home.greet.night': 'Bună noaptea! 🌙',
   'home.greet.morning': 'Bună dimineața! 👋',
   'home.greet.afternoon': 'Bună ziua! 👋',

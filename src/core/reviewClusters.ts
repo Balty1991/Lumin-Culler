@@ -59,6 +59,9 @@ export interface ClusterablePhoto {
   peakSharpness?: number;
   motionRatio?: number;
   brightLevel?: number;
+  faceEdge?: number;
+  faceEdgeFine?: number;
+  frameEdge?: number;
   /** Vezi cauza `noSubject` — aceleasi campuri pe care le citeste si motorul. */
   sceneTags?: string[];
   textCoverage?: number;

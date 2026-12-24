@@ -12,7 +12,7 @@
 import type { AnalysisRecord, PhotoRecord } from './db';
 import { pickFolderSceneTag } from './sceneTagLabels';
 import { hasManufacturedTag, looksManufactured } from './smartInbox';
-import { blurDefect, clippingDefect, exposureDefect } from './qualityJudge';
+import { blurDefect, clippingDefect, exposureDefect, softEdges } from './qualityJudge';
 import { qualityOf } from './clip/clipEngine';
 import { sleepingSubject } from './sleeping';
 import { peopleInFrame } from './contentNotes';
@@ -160,7 +160,7 @@ export const DEFECT_EYES_OPEN_RATIO = 0.8;
 export function hasNamedDefect(
   a: Pick<AnalysisRecord, 'faceCount' | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping'
     | 'allEyesOpen' | 'groupEyesOpenRatio' | 'subjectInFocus'>
-    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel'>>
+    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel' | EdgeField>>
 ): boolean {
   // Claritatea se judeca altfel cand exista un om in cadru decat pe un peisaj,
   // raportata la lumina si cu fundalul topit socotit clar — vezi core/qualityJudge.ts.
@@ -221,13 +221,39 @@ function eyesAcceptable(a: Partial<AnalysisRecord>): boolean {
   return (a.mainEyesOpenRatio ?? a.groupEyesOpenRatio ?? 0) >= EYES_OK_RATIO;
 }
 
+const GRAPHIC_TAG = /^(meme|screenshot)$/i;
+/**
+ * O glumă sau o felicitare primită, cu o față desenată sau lipită în ea: fața o făcea „poză cu oameni”
+ * și se aproba singură. CLIP spune „meme” sau „captură” doar când e sigur (peste 0,75). Lipsa datelor de
+ * aparat nu ajunge singură, pozele familiei de pe WhatsApp nu le au nici ele, deci se cer amândouă.
+ * Cu cineva cunoscut în ea, e a ta. Rezultatul e doar „de decis”.
+ */
+export function receivedGraphic(a: Partial<AnalysisRecord>): boolean {
+  return (a.sceneTags ?? []).some(t => GRAPHIC_TAG.test(t)) && !(a.knownFaceCount ?? 0)
+    && a.cameraMake === undefined && a.cameraModel === undefined && a.exposureTime === undefined && a.iso === undefined;
+}
+
+type EdgeField = 'faceEdge' | 'faceEdgeFine' | 'frameEdge';
+
+/** Sub atât, nici cele mai clare zone nu mai au detaliu: neclară fără discuție. */
+const FRAME_HOPELESS = 0.16;
+/**
+ * Doar marginile spun că e mișcată, iar claritatea veche nu. Oprește păstrarea, dar nu scoate poza
+ * singură: ceața și zgomotul de noapte se apropie de prag, iar scorul e deja coborât de aceeași măsură.
+ */
+function onlyEdgesSoft(a: Parameters<typeof hasNamedDefect>[0]): boolean {
+  return softEdges(a) && (a.frameEdge ?? 1) >= FRAME_HOPELESS
+    && !blurDefect({ ...a, faceEdge: undefined, faceEdgeFine: undefined, frameEdge: undefined });
+}
+
 export function decidePhotoStatus(
   score: number,
   analysis: Pick<AnalysisRecord, 'faceCount' | 'knownFaceCount' | 'sceneTags' | 'textCoverage' | 'subjectInFocus'
     | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'allEyesOpen' | 'groupEyesOpenRatio'>
-    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'clipEmbedding'>>,
+    & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'clipEmbedding' | EdgeField>>,
   thresholds: Thresholds = FIXED_THRESHOLDS
 ): PhotoRecord['status'] {
+  if (receivedGraphic(analysis as Partial<AnalysisRecord>) && (analysis.faceCount > 0 || (analysis.sceneTags ?? []).some(t => /^meme$/i.test(t)))) return 'review';
   const moment = isMoment(analysis as Parameters<typeof isMoment>[0]);
   // Plasa de siguranță (core/trustGuard.ts): o poză cu oameni sau animale nu e scoasă niciodată
   // singură doar după scor sau după un cusur; cel mult „de decis”. Dublurile lor le scoate regula
@@ -242,7 +268,7 @@ export function decidePhotoStatus(
   // „child” dar fără vector CLIP, putea pleca la „Nu păstrez” ca o poză fără subiect.
   const e = analysis.clipEmbedding;
   const peopleSeen = peopleInFrame(analysis);
-  if (analysis.faceCount === 0 && !peopleSeen && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t))) {
+  if (analysis.faceCount === 0 && !peopleSeen && !(analysis.sceneTags ?? []).some(t => PET_TAG.test(t)) && !onlyEdgesSoft(analysis)) {
     const manufactured = onlyManufacturedSubject(analysis);
     const junk = hasNoRecognizableSubject(analysis) || manufactured;
     if (score <= thresholds.reject && (junk || (!!e && defectConfirmed(analysis))) && !moment) return 'rejected';
@@ -294,6 +320,7 @@ export function decidePhotoStatus(
     && !hasNoRecognizableSubject(analysis)
     && !onlyManufacturedSubject(analysis)
     && !subjectConfirmedOutOfFocus(analysis)
+    && !softEdges(analysis)
     && eyesAcceptable(analysis)
   ) return 'selected';
   return 'review';

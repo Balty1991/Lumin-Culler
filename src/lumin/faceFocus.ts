@@ -48,7 +48,8 @@ export async function faceFocusPass(): Promise<number> {
       if (useStore.getState().progress) return fixed;
       const a = await db.analyses.get(p.id);
       const box = a?.faces?.slice().sort((x, y) => (y.box[2] * y.box[3]) - (x.box[2] * x.box[3]))[0]?.box;
-      if (!a || !box || a.faceFocusChecked) continue;
+      // Marginile măsurate pe față (core/edgeDetail.ts) au răspuns deja, și fără comparația cu fundalul.
+      if (!a || !box || a.faceFocusChecked || a.faceEdge !== undefined) continue;
       const img = await loadImage(p.id);
       let sharp = false;
       if (img) {

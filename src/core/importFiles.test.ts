@@ -128,6 +128,25 @@ describe('importFiles — contabilitate si curatenie', () => {
     failAnalysisForNthAnalyzed();
   });
 
+  it('motorul de fețe nu pornește: omul află, iar nicio poză nu rămâne aprobată', async () => {
+    const { analysisPool } = await import('./workerPool');
+    const analyze = vi.mocked(analysisPool.analyze);
+    const works = analyze.getMockImplementation()!;
+    analyze.mockImplementation(async () => { throw new Error('motorul nu a pornit'); });
+    try {
+      const last = new Map<string, string>();
+      const off = vi.fn();
+      const files = ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg'].map(jpeg);
+      await importFiles(files, () => {}, item => { last.set(item.photo.fileName, item.photo.status); }, undefined, undefined, undefined, undefined, undefined, undefined, { onFacesOff: off });
+      expect([...last.values()]).toEqual(['review', 'review', 'review', 'review']);
+      expect(off).toHaveBeenCalledTimes(1);
+      const ok = vi.fn();
+      analyze.mockImplementation(works);
+      await importFiles([jpeg('e.jpg')], () => {}, () => {}, undefined, undefined, undefined, undefined, undefined, undefined, { onFacesOff: ok });
+      expect(ok).not.toHaveBeenCalled();
+    } finally { analyze.mockImplementation(works); }
+  });
+
   it('importa pozele valide si le raporteaza prin onPhoto', async () => {
     const progress: ImportProgress[] = [];
     const photos: string[] = [];

@@ -40,7 +40,7 @@ export {
 import { buildLibraryIndex, partitionAlreadyImported } from './alreadyImported';
 import { writeGroupingMotive } from './groupingDiagnostics';
 import { contradictsLightDecision, dHashFromRgba, FINE_SIDE, hamming64, thumbMetrics } from './dhash';
-import { lightAnalysis } from './lightAnalysis';
+import { facesNotMeasured, lightAnalysis } from './lightAnalysis';
 import { derivativesOffMain } from './previewOffThread';
 import { loadStageOne, saveStageOne, type StageOneCacheRecord } from './stageOneCache';
 import { base64ToBlob, fingerprintBatch, fingerprintUri, isStageOneAvailable, type StageOneNativeResult } from './stageOneNative';
@@ -814,6 +814,9 @@ export function toHashInput(id: string, dHash: string, a: AnalysisRecord, captur
     peakSharpness: a.peakSharpness,
     motionRatio: a.motionRatio,
     brightLevel: a.brightLevel,
+    faceEdge: a.faceEdge,
+    faceEdgeFine: a.faceEdgeFine,
+    frameEdge: a.frameEdge,
     flawed: hasNamedDefect(a),
     persons: Array.from(new Set(a.faces.map(f => f.personName).filter((n): n is string => !!n))),
     faceEmbeddings: a.faces.map(f => f.embedding).filter((e): e is number[] => !!e && e.length > 0),
@@ -1096,6 +1099,9 @@ function hammingBits(a: HashBits, b: HashBits): number {
 export interface ImportCancelToken { cancelled: boolean; }
 export function createCancelToken(): ImportCancelToken { return { cancelled: false }; }
 
+/** Atâtea analize complete căzute la rând, fără niciuna reușită, înseamnă că motorul nu merge. */
+const FACES_OFF_AFTER = 3;
+
 export async function importFiles(
   files: File[],
   onProgressRaw: (p: ImportProgress) => void,
@@ -1114,7 +1120,11 @@ export async function importFiles(
   /** Prima privire (eșantionarea din citirea galeriei): analizele complete din timpul ei
       amână semnalele scumpe, dar recuperabile în fundal (postura — B3; căutarea de fețe
       pe bucăți — B2), ca eșantionul să se închidă repede. Importurile obișnuite nu-l setează. */
-  options?: { firstLook?: boolean }
+  options?: {
+    firstLook?: boolean;
+    /** Căutarea fețelor nu merge deloc pe telefonul ăsta acum: omul trebuie să afle, nu doar să vadă poze nehotărâte. */
+    onFacesOff?: () => void;
+  }
 ): Promise<Map<string, string>> {
   const firstLook = options?.firstLook === true;
   // Progresul trece printr-un invelis care retine ULTIMA stare trimisa.
@@ -1370,6 +1380,20 @@ export async function importFiles(
   const posePendingQueue: number[] = [];
   /** La fel, pozele la care căutarea de fețe pe bucăți a fost amânată (B2). */
   const tilesPendingQueue: number[] = [];
+  let analysisWorked = false;
+  let analysisFailures = 0;
+  let facesOffSaid = false;
+  /** Pozele la care analiza completă a dat greș: nici regula seriei nu alege între ele fără fețe. */
+  const unread = new Set<string>();
+  const holdUnread = async (item: ImportedPhoto) => {
+    if (!facesNotMeasured(item.analysis)) return;
+    unread.add(item.photo.id);
+    const current = await db.photos.get(item.photo.id);
+    if (!current || current.status !== 'selected' || current.aiDecided === false) return;
+    await db.photos.update(current.id, { status: 'review' });
+    item.photo = { ...current, status: 'review' };
+    remember(item);
+  };
   const upgradeIndex = async (myIndex: number, firstLookRun = false) => {
     const row = committed.get(myIndex);
     const image = images[myIndex];
@@ -1429,8 +1453,14 @@ export async function importFiles(
       row.item.photo = { ...current, status: next, ...(aside ? { aside } : {}) };
       // remember, nu doar onPhoto: și gruparea trebuie să vadă analiza completă (fețe, persoane, amprente).
       remember(row.item);
+      analysisWorked = true;
+      unread.delete(row.item.photo.id);
     } catch {
-      // decizia rapidă rămâne; modelele grele nu blochează importul
+      // Importul merge mai departe, dar „păstrată” de pe miniatură nu mai stă în picioare: nimeni nu s-a
+      // uitat după fețe, ochi sau mișcare. Rămâne „de decis” (o reia lumin/resumeFaces.ts la pornire).
+      await holdUnread(row.item).catch(() => undefined);
+      analysisFailures++;
+      if (!analysisWorked && !facesOffSaid && analysisFailures >= Math.min(FACES_OFF_AFTER, images.length)) { facesOffSaid = true; options?.onFacesOff?.(); }
     }
   };
   let batchTasks = new Map<number, Promise<void>>();
@@ -1794,7 +1824,7 @@ export async function importFiles(
   for (const g of groupResults) {
     // Din fiecare serie rămâne doar poza cu scorul cel mai mare. Vezi core/seriesVerdict.ts.
     // Provizoriu: verdictul NU se calculează — apartenența se scrie, statuturile nu se ating.
-    const outcome = provisional ? null : seriesVerdict(
+    const outcome = provisional || g.memberIds.some(id => unread.has(id)) ? null : seriesVerdict(
       g.memberIds.flatMap(id => {
         const rec = recordById.get(id);
         return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided, flawed: flawedById.get(id), ...guardById.get(id) }] : [];

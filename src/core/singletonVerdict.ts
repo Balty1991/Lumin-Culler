@@ -155,6 +155,17 @@ export function asideOf(s: {
   return undefined;
 }
 
+/** Atâta text măsurat confirmă hârtia pe care o vede CLIP. */
+const PAPER_CONFIRM_TEXT = 0.05;
+/**
+ * Bon sau formular recunoscut abia de CLIP (eticheta vine doar peste 0,75), pe care hârtia mică din cadru îl
+ * ascundea: la Deoparte doar cu încă un martor (text citit sau eticheta de hârtie a telefonului) și fără oameni.
+ */
+export function clipPaper(a: { faceCount: number; textCoverage?: number; sceneTags?: readonly string[] }, phoneTags: readonly string[] | undefined): boolean {
+  if (a.faceCount > 0 || !(a.sceneTags ?? []).some(t => /^(receipt|document)$/.test(t))) return false;
+  return (a.textCoverage ?? 0) >= PAPER_CONFIRM_TEXT || (phoneTags ?? []).some(t => PAPER_TAG.test(t));
+}
+
 const PAPER_TAG = /^(paper|document|receipt|invoice|book|menu|letter|newspaper|ticket)$/i;
 
 /**

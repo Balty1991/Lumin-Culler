@@ -111,10 +111,11 @@ export function useModernPhone(booted: boolean, runImport: RunImport): void {
       }
       // O dată, după 23 dec.: pozele cu fețe clare tăiate la 45 de părerea CLIP („mișcată”) se renotează
       // cu regula nouă (fețele măsurate clare bat CLIP-ul). Doar deciziile AI-ului; ale omului rămân.
+      // 3.8 (rescore38): și scara nouă a notelor de peste 85, cu ochii închiși plafonați.
       let blurAgain = false;
-      try { blurAgain = localStorage.getItem('cp.mig.rescore1224') !== '1'; } catch { /* fără stocare */ }
+      try { blurAgain = localStorage.getItem('cp.mig.rescore38') !== '1'; } catch { /* fără stocare */ }
       if (blurAgain && useStore.getState().photos.length > 0 && !useStore.getState().progress && !useLx.getState().reader) {
-        try { localStorage.setItem('cp.mig.rescore1224', '1'); } catch { /* fără stocare */ }
+        try { localStorage.setItem('cp.mig.rescore38', '1'); } catch { /* fără stocare */ }
         await useStore.getState().rescorePhotos().catch(() => undefined);
       }
       await m.holdUntilLearned(); await m.protectNamedPeople(); await m.keepBestOfDays();

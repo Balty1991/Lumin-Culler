@@ -2,7 +2,7 @@
  * lumin/clipBackfill.ts
  * După ce modelul CLIP ajunge pe telefon (o dată, pe Wi-Fi), trece în liniște și
  * prin pozele analizate înainte: scor estetic + etichete mai sigure. Nu schimbă
- * nicio decizie (păstrat/respins) — doar scorul AI și etichetele, deci căutarea,
+ * nicio decizie (păstrat/respins; excepție: gluma cu o față în ea și bonul trec la „de decis”) — doar scorul AI și etichetele, deci căutarea,
  * dosarele și „cea mai bună poză” devin mai bune fără să mute nimic sub ochii omului.
  *
  * Merge câte o poză, cu pauze, și stă cât timp rulează un import.
@@ -11,6 +11,8 @@ import { db } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { clipAnalyze, prepareClip, refineTags, isClipPlatform } from '../core/clip/clipEngine';
 import { contentNotesOf, peopleInFrame, type ContentNote } from '../core/contentNotes';
+import { receivedGraphic } from '../core/photoVerdict';
+import { clipPaper } from '../core/singletonVerdict';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { downloadModels, getModelsState, refreshModels, setModelsState, syncDownloadGate } from './aiModels';
 import { useStore, sampleOnlyLibrary } from '../state/store';
@@ -31,7 +33,8 @@ const BATTERY_MIN = 0.3;
 import { analysisIdsWithoutClip, filterAnalyses } from '../core/photoVectors';
 
 const BATCH = 12;
-const RESCORE_KEY = 'cherrypic.rescore.v3';
+// v4: curba notelor de peste 85 și plafonul pozelor cu marginile întinse; altfel se amestecă două scări.
+const RESCORE_KEY = 'cherrypic.rescore.v4';
 const REJUDGED_KEY = 'cp.clip.rejudgedSaid';
 const PAUSE_MS = 40;
 let running = false;
@@ -105,7 +108,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     const bgText = (d: number) => t(useStore.getState().locale, 'lx.models.scanning', { done: d, total: todo.length });
     if (todo.length > 0 && !holding) { await holdBackgroundAnalysis(todo.length, bgText(0)); holding = true; }
     for (let i = 0; i < todo.length; i += BATCH) {
-      const changed = new Map<string, { sceneTags?: string[]; aiScore: number; aesthetic: number; contentNotes: ContentNote[] }>();
+      const changed = new Map<string, { sceneTags?: string[]; aiScore: number; aesthetic: number; contentNotes: ContentNote[]; status?: 'review'; aside?: 'document' }>();
       let k = i;
       for (const id of todo.slice(i, i + BATCH)) {
         k++;
@@ -127,9 +130,15 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         next.aiUncertainty = prediction.uncertainty;
         next.aiPersonalDelta = prediction.personalDelta;
         await db.analyses.put(next);
+        // Singura decizie care se schimbă aici, și doar spre „întreabă-mă”: gluma sau felicitarea cu o față în
+        // ea și bonul abia recunoscut erau aprobate înainte ca CLIP să le vadă. Ce a hotărât omul rămâne.
+        const now = await db.photos.get(photo.id);
+        const paper = !!now && !now.aside && !now.groupId && clipPaper(next, analysis.sceneTags);
+        const doubt = !!now && now.aiDecided !== false && (paper || (now.status === 'selected' && receivedGraphic(next)));
+        if (doubt) await db.photos.update(photo.id, { status: 'review', ...(paper ? { aside: 'document' as const } : {}) });
         // Și motivele din conținut: „oamenii sunt departe” se vede abia cu CLIP (altfel apărea doar
         // după repornirea aplicației, iar plasele care îl citesc din galerie nu-l vedeau).
-        changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aesthetic: clip.aesthetic, contentNotes: contentNotesOf(next) });
+        changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aesthetic: clip.aesthetic, contentNotes: contentNotesOf(next), ...(doubt ? { status: 'review' as const, ...(paper ? { aside: 'document' as const } : {}) } : {}) });
         // Notificarea se mișcă după fiecare poză, nu doar la final de pachet („0 din 8” pe loc, raportat).
         void updateHeldBackground(k, todo.length, bgText(k));
         await breathe();
@@ -140,7 +149,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         useStore.setState(s => ({
           photos: s.photos.map(p => {
             const c = changed.get(p.id);
-            return c ? { ...p, sceneTags: c.sceneTags, aiScore: c.aiScore, aesthetic: c.aesthetic, contentNotes: c.contentNotes } : p;
+            return c ? { ...p, sceneTags: c.sceneTags, aiScore: c.aiScore, aesthetic: c.aesthetic, contentNotes: c.contentNotes, ...(c.status ? { status: c.status } : {}), ...(c.aside ? { aside: c.aside } : {}) } : p;
           })
         }));
       }

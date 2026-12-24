@@ -38,7 +38,7 @@ export function seriesPairs(photos: readonly { id: string; groupId?: string | nu
 /** Ce citește tasteActions dintr-o poză (un subset din PhotoView). */
 export type TastePhoto = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aside' | 'groupId' | 'faceCount' | 'allEyesOpen' | 'aiScore'
   | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'groupEyesOpenRatio' | 'subjectInFocus'
-  | 'peakSharpness' | 'motionRatio' | 'brightLevel'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags' | 'contentNotes'>>;
+  | 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'faceEdge' | 'faceEdgeFine' | 'frameEdge'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags' | 'contentNotes'>>;
 
 /** Un animal în cadru (numit sau recunoscut): ca oamenii, nu e scos niciodată de gust. */
 const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
@@ -91,6 +91,19 @@ export function tasteActions(
   return { keep, toReview, drop };
 }
 
+const SIGNATURE_KEY = 'cp.taste.learnedFrom';
+/** Amprenta alegerilor din care s-a învățat: aceeași = nimic nou, deci nu se mai antrenează (0,5–2 s, cu ecranul blocat). */
+export function tasteSignature(samples: readonly { id: string; y: 0 | 1 }[], pairs: readonly { w: string; l: string }[]): string {
+  const parts = [...samples.map(s => `${s.id}:${s.y}`), ...pairs.map(p => `${p.w}>${p.l}`)].sort();
+  let a = 0x811c9dc5, b = 5381;
+  for (const part of parts) {
+    for (let i = 0; i < part.length; i++) { const c = part.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = (Math.imul(b, 33) + c) | 0; }
+    a = Math.imul(a ^ 10, 0x01000193);
+  }
+  return `${parts.length}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
+}
+function learnedFrom(): string | null { try { return localStorage.getItem(SIGNATURE_KEY); } catch { return null; } }
+
 export interface TasteRun { trained: boolean; accuracy: number; n: number; kept: number; dropped: number }
 
 export async function trainAndApplyTaste(): Promise<TasteRun | null> {
@@ -101,11 +114,15 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     const decided = st.photos.filter(p => p.aiDecided === false && !p.aside && (p.status === 'selected' || p.status === 'rejected'));
     const decidedA = await db.analyses.bulkGet(decided.map(p => p.id));
     const samples: TasteSample[] = [];
+    const seen: { id: string; y: 0 | 1 }[] = [];
     // Grupul = ziua: validarea nu pune poze din același eveniment și la antrenare și la test.
     const day = (p: (typeof decided)[number]) => { const d = new Date(photoTime(p)); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
     decided.forEach((p, i) => {
       const e = decidedA[i]?.clipEmbedding;
-      if (e?.length) samples.push({ x: e, y: p.status === 'selected' ? 1 : 0, g: day(p) });
+      if (!e?.length) return;
+      const y = p.status === 'selected' ? 1 : 0;
+      samples.push({ x: e, y, g: day(p) });
+      seen.push({ id: p.id, y });
     });
     // Perechile „asta, nu aia” din compararea cadrelor.
     // Plus perechile implicite din serii: în aceeași rafală, ce a păstrat omul față de ce a scos.
@@ -115,13 +132,18 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     const embOf = new Map(pairIds.map((id, i) => [id, pairA[i]?.clipEmbedding]));
     const byId = new Map(st.photos.map(p => [p.id, p]));
     const pairs: TastePair[] = [];
+    const seenPairs: { w: string; l: string }[] = [];
     for (const r of rawPairs) {
       const w = embOf.get(r.w), l = embOf.get(r.l);
       const pw = byId.get(r.w);
-      if (w?.length && l?.length) pairs.push({ w, l, g: pw ? day(pw) : undefined });
+      if (!w?.length || !l?.length) continue;
+      pairs.push({ w, l, g: pw ? day(pw) : undefined });
+      seenPairs.push(r);
     }
     const stored = readTasteModel();
-    const fresh = buildTasteModel(samples, Date.now(), pairs);
+    const signature = tasteSignature(seen, seenPairs);
+    const fresh = learnedFrom() === signature ? null : buildTasteModel(samples, Date.now(), pairs);
+    try { localStorage.setItem(SIGNATURE_KEY, signature); } catch { /* fără stocare: se antrenează iar */ }
     // Modelul nou rulează în umbră: îl înlocuiește pe cel vechi doar dacă e cel puțin la fel de bun.
     const model = fresh ? preferModel(fresh, stored) : stored;
     if (fresh && model === fresh) writeTasteModel(fresh);

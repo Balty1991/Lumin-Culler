@@ -320,6 +320,9 @@ export interface PhotoView {
   peakSharpness?: number;
   motionRatio?: number;
   brightLevel?: number;
+  faceEdge?: number;
+  faceEdgeFine?: number;
+  frameEdge?: number;
   /** Placeholder minuscul blurat, disponibil sincron — vezi PhotoRecord.lqip. Absent pe importuri vechi. */
   lqip?: string;
   /** Ajustari de baza non-destructive (expunere/contrast/...) — vezi core/imageAdjust.ts si PhotoRecord.edits. Absent = fara ajustari. */
@@ -1236,7 +1239,10 @@ export function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined,
     shadowClipping: analysis?.shadowClipping,
     peakSharpness: analysis?.peakSharpness,
     motionRatio: analysis?.motionRatio,
-    brightLevel: analysis?.brightLevel
+    brightLevel: analysis?.brightLevel,
+    faceEdge: analysis?.faceEdge,
+    faceEdgeFine: analysis?.faceEdgeFine,
+    frameEdge: analysis?.frameEdge
   };
 }
 
@@ -1457,6 +1463,9 @@ async function trainPreference(winnerId: string, loserIds: string[]): Promise<vo
   });
 }
 
+/** Mesajul „căutarea fețelor n-a pornit”: o dată pe sesiune. */
+let facesOffSaid = false;
+
 async function train(
   id: string,
   userDecision: boolean,
@@ -1504,10 +1513,12 @@ async function applyBulkStatusChanges(
     }));
     if (changes.length > MOMENT_SLICE) await yieldToUi();
   }
-  for (const c of changes) {
-    const decision = trainDecision(c.status);
-    if (decision !== null) await train(c.id, decision);
-  }
+  await contextEngine.learnTogether(async () => {
+    for (const c of changes) {
+      const decision = trainDecision(c.status);
+      if (decision !== null) await train(c.id, decision);
+    }
+  });
   return { quotaError };
 }
 
@@ -3550,7 +3561,11 @@ export const useStore = create<AppState>((set, get) => ({
         handles,
         mediaUris,
         mediaLocations,
-        opts?.firstLook ? { firstLook: true } : undefined
+        {
+          ...(opts?.firstLook ? { firstLook: true } : {}),
+          // Citirea galeriei vine în pachete: o dată pe sesiune ajunge.
+          onFacesOff: () => { if (facesOffSaid) return; facesOffSaid = true; set({ notice: t(get().locale, 'calitate.facesOff') }); }
+        }
       )).keys();
     } catch (err) {
       // fara asta, o promisiune respinsa (ex. retea slaba la incarcarea modelelor AI)
@@ -3944,13 +3959,11 @@ export const useStore = create<AppState>((set, get) => ({
   /**
    * Anuleaza ultima actiune — fie o decizie manuala unica (P/X), fie o
    * operatie in masa (Auto-Cull, Respinge sub prag, Rezolva serii, actiune pe
-   * selectie), oricare a fost mai recenta (dupa timestamp). Reverta DOAR
-   * statusul pozei/pozelor (si sincronizarea originalului pentru export) — NU
-   * incearca sa "de-antreneze" ContextEngine, care a invatat deja din acea
-   * decizie: a inversa curat un pas de gradient online nu e o operatie
-   * sigura, iar impactul unui singur pas e oricum mic (regularizare L2 +
-   * normalizare Welford). Undo aici inseamna "arata-mi pozele ca inainte",
-   * nu "sterge ce a invatat modelul".
+   * selectie), oricare a fost mai recenta (dupa timestamp). Reverta
+   * statusul pozei/pozelor, sincronizarea originalului pentru export si, pentru
+   * deciziile din sesiune, ce a invatat motorul din ele: nu se inverseaza pasul
+   * de gradient, se pune la loc copia de dinaintea lui (ContextEngine.unlearn).
+   * O decizie gresita, anulata imediat, muta altfel si restul scorurilor.
    */
   restoreDecisions: async items => {
     if (!items.length) return;
@@ -3963,7 +3976,11 @@ export const useStore = create<AppState>((set, get) => ({
     // Evenimentele acestor poze, din vârful istoricului (cele făcute de cardul anulat).
     const history = [...get().history];
     while (history.length && ids.has(history[history.length - 1].photoId)) history.pop();
-    const dropped = get().history.length - history.length;
+    const undone = get().history.slice(history.length);
+    const dropped = undone.length;
+    for (const e of undone.reverse()) {
+      if (e.newStatus === 'selected' || e.newStatus === 'rejected') await contextEngine.unlearn([e.photoId]).catch(() => false);
+    }
     set(state => ({
       history,
       photos: state.photos.map(p => { const it = byId.get(p.id); return it ? { ...p, status: it.status, aiDecided: it.aiDecided } : p; })
@@ -4033,6 +4050,7 @@ export const useStore = create<AppState>((set, get) => ({
       const { event, rest } = popBatchHistory(batchHistory);
       if (!event) return;
       set({ batchHistory: rest });
+      await contextEngine.unlearn(event.changes.map(c => c.photoId)).catch(() => false);
       for (const c of event.changes) {
         await db.photos.update(c.photoId, c.previousAiDecided !== undefined ? { status: c.previousStatus, aiDecided: c.previousAiDecided } : { status: c.previousStatus });
         await syncOriginal(c.photoId, c.previousStatus);
@@ -4052,6 +4070,8 @@ export const useStore = create<AppState>((set, get) => ({
     const { event, rest } = popHistory(history);
     if (!event) return;
     set({ history: rest });
+    // Doar deciziile din care chiar s-a învățat („Mai târziu” nu învață nimic).
+    if (event.newStatus === 'selected' || event.newStatus === 'rejected') await contextEngine.unlearn([event.photoId]).catch(() => false);
     const restoreAi = event.previousAiDecided !== undefined ? { aiDecided: event.previousAiDecided } : {};
     await db.photos.update(event.photoId, { status: event.previousStatus, ...restoreAi });
     set(state => ({
@@ -4103,7 +4123,7 @@ export const useStore = create<AppState>((set, get) => ({
     // Fiecare pastrat a batut fiecare respins din aceeasi serie. Intre doi
     // pastrati nu exista comparatie: omul nu i-a departajat, deci nici noi.
     const rejectedIds = members.filter(m => !keepSet.has(m.id)).map(m => m.id);
-    for (const keptId of keepIds) await trainPreference(keptId, rejectedIds);
+    await contextEngine.learnTogether(async () => { for (const keptId of keepIds) await trainPreference(keptId, rejectedIds); });
     const locale = get().locale;
     set(state => ({
       photos: state.photos.map(p =>
@@ -4138,6 +4158,9 @@ export const useStore = create<AppState>((set, get) => ({
         peakSharpness: a?.peakSharpness,
         motionRatio: a?.motionRatio,
         brightLevel: a?.brightLevel,
+        faceEdge: a?.faceEdge,
+        faceEdgeFine: a?.faceEdgeFine,
+        frameEdge: a?.frameEdge,
         subjectInFocus: a?.subjectInFocus,
         highlightClipping: a?.highlightClipping,
         avgEyeContact: a?.avgEyeContact,

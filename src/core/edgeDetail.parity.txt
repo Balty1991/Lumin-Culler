@@ -1,0 +1,9 @@
+# Paritatea TS/Kotlin a core/edgeDetail.ts. Citit de edgeDetail.test.ts si de EdgeDetailTest.kt.
+# w h patrat miscare zgomot samanta | x y w h (fata) | faceEdge faceEdgeFine frameEdge (- = nemasurat)
+640 800 17 1 0 3 | 0.3 0.2 0.3 0.3 | 0.235 0.351 0.372
+640 800 17 14 0 3 | 0.3 0.2 0.3 0.3 | 0.115 0.103 0.153
+960 1280 23 1 6 7 | 0.1 0.55 0.2 0.15 | 0.252 - 0.353
+960 1280 23 22 6 7 | 0.1 0.55 0.2 0.15 | 0.1 - 0.16
+801 603 11 5 2 9 | 0.7 0.6 0.35 0.45 | 0.178 0.129 0.238
+1280 721 31 9 20 2 | 0.02 0.03 0.2 0.4 | - - -
+90 90 7 1 0 3 | 0.3 0.3 0.4 0.4 | 0.529 0.601 -

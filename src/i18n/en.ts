@@ -8,6 +8,7 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  'calitate.facesOff': 'Face detection did not start, so I did not approve the new photos on my own: they stay “to decide”. Close and reopen the app and I will try again.',
   'home.greet.night': 'Good night! 🌙',
   'home.greet.morning': 'Good morning! 👋',
   'home.greet.afternoon': 'Good afternoon! 👋',

@@ -76,6 +76,25 @@ class ImageAnalysisPlugin : Plugin() {
         }
     }
 
+    private fun grayOf(bitmap: Bitmap, x: Int, y: Int, w: Int, h: Int): EdgeDetail.Gray {
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, x, y, w, h)
+        return EdgeDetail.Gray(ImageMath.toGray(pixels), w, h)
+    }
+
+    /** Micsorarea exact la jumatate, cu filtru, e media pe 2x2 din EdgeDetail.halve, facuta de sistem. */
+    private fun edgesOf(bitmap: Bitmap, faces: List<ImageMath.FaceBox>): EdgeDetail.Result? {
+        val hw = bitmap.width / 2
+        val hh = bitmap.height / 2
+        if (hw < 1 || hh < 1) return null
+        val half = Bitmap.createScaledBitmap(bitmap, hw, hh, true)
+        val gray = grayOf(half, 0, 0, hw, hh)
+        if (half != bitmap) half.recycle()
+        return EdgeDetail.measure(gray, bitmap.width, bitmap.height, faces) { r ->
+            grayOf(bitmap, r[0], r[1], r[2] - r[0], r[3] - r[1])
+        }
+    }
+
     /**
      * Ordinea de aici oglindeste sectiunea de wiring din analyze() (worker JS):
      * compozitie din fete; clipping/expunere/gray/sobel din bufferul 320x320;
@@ -116,6 +135,8 @@ class ImageAnalysisPlugin : Plugin() {
         val peakSharpness = ImageMath.varianceToSharpnessScore(ImageMath.peakTileVariance(smallGray, SMALL_SIZE, SMALL_SIZE))
         val motionRatio = ImageMath.motionRatio(smallGray, SMALL_SIZE, SMALL_SIZE)
         val brightLevel = ImageMath.brightLevel(smallPixels)
+        // Masura care vede miscarea; optionala, deci o eroare aici nu pierde restul analizei.
+        val edges = runCatching { edgesOf(bitmap, allFaces) }.getOrNull()
         val color = ImageMath.analyzeColor(smallPixels, exposure)
         val composition = ImageMath.scoreComposition(faces)
 
@@ -151,6 +172,9 @@ class ImageAnalysisPlugin : Plugin() {
         result.put("peakSharpness", peakSharpness)
         result.put("motionRatio", motionRatio)
         result.put("brightLevel", brightLevel)
+        edges?.faceEdge?.let { result.put("faceEdge", it) }
+        edges?.faceEdgeFine?.let { result.put("faceEdgeFine", it) }
+        edges?.frameEdge?.let { result.put("frameEdge", it) }
         horizonTiltDeg?.let { result.put("horizonTiltDeg", it) }
         result.put("ruleOfThirds", composition.ruleOfThirds)
         result.put("headroom", composition.headroom)
