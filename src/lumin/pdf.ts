@@ -10,6 +10,8 @@ export interface PdfSheet { jpeg: Blob; width: number; height: number }
 const sizeOf = (j: Uint8Array | Blob) => ('byteLength' in j ? j.byteLength : j.size);
 
 const A4 = { w: 595.28, h: 841.89 };
+/** O imagine mai lată decât înaltă e o pagină dublă: două foi A4 una lângă alta. */
+const paper = (p: { width: number; height: number }) => (p.width > p.height ? { w: A4.w * 2, h: A4.h } : A4);
 
 function assemble<J extends Uint8Array | Blob>(pages: readonly { jpeg: J; width: number; height: number }[]): { chunks: (J | Uint8Array)[]; length: number } {
   const enc = new TextEncoder();
@@ -30,13 +32,13 @@ function assemble<J extends Uint8Array | Blob>(pages: readonly { jpeg: J; width:
   obj(2, () => push(`<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`));
   pages.forEach((p, i) => {
     const page = 3 + i * 3, image = page + 1, content = page + 2;
-    obj(page, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /XObject << /Im${i} ${image} 0 R >> >> /Contents ${content} 0 R >>`));
+    obj(page, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${paper(p).w} ${paper(p).h}] /Resources << /XObject << /Im${i} ${image} 0 R >> >> /Contents ${content} 0 R >>`));
     obj(image, () => {
       push(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${sizeOf(p.jpeg)} >>\nstream\n`);
       push(p.jpeg);
       push('\nendstream');
     });
-    const draw = `q ${A4.w} 0 0 ${A4.h} 0 0 cm /Im${i} Do Q`;
+    const draw = `q ${paper(p).w} 0 0 ${paper(p).h} 0 0 cm /Im${i} Do Q`;
     obj(content, () => push(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
   });
   const total = 3 + pages.length * 3;
