@@ -17,15 +17,18 @@ import { beautyScore } from './beauty';
 
 const DAY_MS = 86_400_000;
 
+/** Oamenii întâi: poza mare a săptămânii ieșea o cană, nu familia (văzut la test, 23 dec.). */
+const rank = (p: PhotoView) => p.aiScore + ((p.faceCount ?? 0) > 0 || p.personNames.length > 0 ? 25 : 0);
+
 /** Cele mai bune: câte una pe grupă (zi sau lună), apoi după scor. */
 function bestPer(photos: PhotoView[], key: (p: PhotoView) => number, limit: number): PhotoView[] {
   const best = new Map<number, PhotoView>();
   for (const p of photos) {
     const k = key(p);
     const cur = best.get(k);
-    if (!cur || p.aiScore > cur.aiScore) best.set(k, p);
+    if (!cur || rank(p) > rank(cur)) best.set(k, p);
   }
-  return [...best.values()].sort((a, b) => b.aiScore - a.aiScore).slice(0, limit).sort((a, b) => photoTime(a) - photoTime(b));
+  return [...best.values()].sort((a, b) => rank(b) - rank(a)).slice(0, limit).sort((a, b) => photoTime(a) - photoTime(b));
 }
 
 /**
@@ -99,7 +102,9 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
       const range = kind !== 'year'
         ? `${new Date(photoTime(list[0])).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short' })} – ${new Date(photoTime(list[list.length - 1])).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short' })}`
         : tr('lx.recap.year.sub', { count: kept.filter(p => new Date(photoTime(p)).getFullYear() === year).length });
-      const blob = await makeCollage(list.map(p => p.id), title, range);
+      // Cea mai bună poză cu oameni stă în locul mare; restul rămân în ordinea timpului.
+      const hero = list.reduce((m, p) => (rank(p) > rank(m) ? p : m));
+      const blob = await makeCollage([hero, ...list.filter(p => p !== hero)].map(p => p.id), title, range);
       if (blob) await shareCollage(blob, `cherrypic-${kind}-${year}.jpg`, isPremium() ? title : shareCaption(title, tr('lx.share.cta')));
       else useStore.getState().setNotice(tr('lx.recap.failed'));
     } catch {

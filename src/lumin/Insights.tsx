@@ -1,3 +1,4 @@
+import { drawFaceCover, readFaces, rememberFaces } from './faceCover';
 import { isPremium } from '../core/entitlement';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -93,8 +94,7 @@ async function renderProfile(p: PhotoProfile, t: { title: string; month: string;
       ctx.restore();
       ctx.save();
       rounded(ctx, bx, by, bw, bh, 48); ctx.clip();
-      const k = Math.max(bw / r.img.naturalWidth, bh / r.img.naturalHeight);
-      ctx.drawImage(r.img, bx + (bw - r.img.naturalWidth * k) / 2, by + (bh - r.img.naturalHeight * k) / 2, r.img.naturalWidth * k, r.img.naturalHeight * k);
+      drawFaceCover(ctx, rememberFaces(r.img, await readFaces(p.bestId)), bx, by, bw, bh);
       ctx.restore();
     }
   }
@@ -133,8 +133,7 @@ async function renderCover(p: PhotoProfile, t: { mast: string; issue: string; li
   if (p.bestId) {
     const r = await loadEditable(p.bestId, 1600).catch(() => null);
     if (r?.img) {
-      const k = Math.max(CW / r.img.naturalWidth, CH / r.img.naturalHeight);
-      ctx.drawImage(r.img, (CW - r.img.naturalWidth * k) / 2, (CH - r.img.naturalHeight * k) / 2, r.img.naturalWidth * k, r.img.naturalHeight * k);
+      drawFaceCover(ctx, rememberFaces(r.img, await readFaces(p.bestId)), 0, 0, CW, CH, { bottom: 0.25 });
     }
   }
   const top = ctx.createLinearGradient(0, 0, 0, 380);

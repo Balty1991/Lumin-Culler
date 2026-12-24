@@ -7,6 +7,7 @@ import { photoTime } from './days';
 import { bestSpread } from './momentAlbums';
 import { makePdf, type PdfPage } from './pdf';
 import { beautyScore } from './beauty';
+import { seated } from './faceCover';
 
 /**
  * lumin/yearBook.ts
@@ -317,10 +318,12 @@ export async function makeFamilyAlbum(
       const imgs = (await Promise.all(pg.photos.map(p => loadImage(p.id)))).filter((x): x is HTMLImageElement => !!x);
       const gap = 26, W = PW - 180, H = PH - top - 130;
       const n = imgs.length;
-      if (n === 1) cover(ctx, imgs[0], 90, top, W, H, 12);
-      else if (n === 2) { const h = (H - gap) / 2; imgs.forEach((img, k) => cover(ctx, img, 90, top + k * (h + gap), W, h, 12)); }
-      else if (n === 3) { const big = H * 0.6, small = H - big - gap, w = (W - gap) / 2; cover(ctx, imgs[0], 90, top, W, big, 12); cover(ctx, imgs[1], 90, top + big + gap, w, small, 12); cover(ctx, imgs[2], 90 + w + gap, top + big + gap, w, small, 12); }
-      else { const cols = 2, rows = Math.ceil(n / cols), w = (W - gap) / cols, h = (H - gap * (rows - 1)) / rows; imgs.forEach((img, k) => cover(ctx, img, 90 + (k % cols) * (w + gap), top + Math.floor(k / cols) * (h + gap), w, h, 12)); }
+      let slots: [number, number, number, number][];
+      if (n <= 1) slots = [[90, top, W, H]];
+      else if (n === 2) { const h = (H - gap) / 2; slots = [[90, top, W, h], [90, top + h + gap, W, h]]; }
+      else if (n === 3) { const big = H * 0.6, small = H - big - gap, w = (W - gap) / 2; slots = [[90, top, W, big], [90, top + big + gap, w, small], [90 + w + gap, top + big + gap, w, small]]; }
+      else { const cols = 2, rows = Math.ceil(n / cols), w = (W - gap) / cols, h = (H - gap * (rows - 1)) / rows; slots = imgs.map((_, k) => [90 + (k % cols) * (w + gap), top + Math.floor(k / cols) * (h + gap), w, h]); }
+      seated(imgs, slots.map(s => ({ w: s[2], h: s[3] }))).forEach((img, k) => cover(ctx, img, ...slots[k], 12));
       ctx.fillStyle = '#9a8f82';
       ctx.font = '400 26px Georgia, serif';
       ctx.fillText(`${i + 2}`, PW / 2 - 8, PH - 60);

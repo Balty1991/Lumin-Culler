@@ -13,6 +13,7 @@ import { logError } from '../core/errorLog';
 import { weakDevice } from '../core/deviceClass';
 import { startStoryMusic, type MusicMood } from './storyMusic';
 import { audioMimeFor } from './storyVideo';
+import { drawFaceCover, facesOf, readFaces, rememberFaces } from './faceCover';
 
 interface RifeApi { between(o: { a: string; b: string; steps: number }): Promise<{ frames: string[]; width: number; height: number }> }
 const Rife = registerPlugin<RifeApi>('Rife');
@@ -94,14 +95,12 @@ const LOOKS: Record<NonNullable<FilmOptions['look']>, string> = {
   bw: 'grayscale(1) contrast(1.1)'
 };
 
-/** Poza decupată (centrat) la mărimea filmului, cu aspectul ales. */
+/** Poza decupată (pe fețe) la mărimea filmului, cu aspectul ales. */
 function cover(img: HTMLImageElement, w: number, h: number, look: string): HTMLCanvasElement {
   const [c, ctx] = canvas2d(w, h);
   ctx.imageSmoothingQuality = 'high';
   if (look !== 'none') ctx.filter = look;
-  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  drawFaceCover(ctx, img, 0, 0, w, h);
   return c;
 }
 
@@ -128,7 +127,7 @@ export async function makeBurstFilm(ids: string[], onProgress?: (f: number) => v
   const imgs: HTMLImageElement[] = [];
   for (const id of ids.slice(0, FILM_MAX_PHOTOS)) {
     const r = await loadEditable(id, 1600).catch(() => null);
-    if (r?.img) imgs.push(r.img);
+    if (r?.img) imgs.push(rememberFaces(r.img, await readFaces(id)));
     onProgress?.(0.04 * imgs.length / ids.length);
   }
   if (imgs.length < 2) return null;
@@ -145,6 +144,8 @@ export async function makeBurstFilm(ids: string[], onProgress?: (f: number) => v
   }
   // Cadrele-cheie la calitatea pozelor (toate la aceeași mărime).
   const look = LOOKS[opts.look ?? 'natural'];
+  // O serie cu mișcare AI își păstrează toate cadrele tăiate la fel: altfel decupajul ar sări cu fața.
+  if (rife) imgs.slice(1).forEach(i => rememberFaces(i, facesOf(imgs[0])));
   const hi = imgs.map(i => cover(i, w, h, look));
   return filmFromKeyframes(hi, { ...opts, transition: rife ? 'ai' : 'fade' }, onProgress);
 }

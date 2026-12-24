@@ -4,6 +4,7 @@
  * trei formate, patru fundaluri, spațiere, colțuri, titlu. Totul pe telefon.
  */
 import { isPremium } from '../core/entitlement';
+import { drawFaceCover, faceFrame, seated, sizeOf } from './faceCover';
 
 export type CollageModel = 'bento' | 'grid' | 'polaroid' | 'film' | 'magazine' | 'heart' | 'stack';
 export type CollageFormat = 'portrait' | 'story' | 'square';
@@ -19,6 +20,8 @@ export interface CollageOptions {
   radius: number;
   title: string;
   subtitle: string;
+  /** Omul a pus pozele în ordinea lui: nu se mai mută între locuri ca să încapă fețele. */
+  keepOrder?: boolean;
 }
 
 export const COLLAGE_MODELS: CollageModel[] = ['bento', 'grid', 'polaroid', 'film', 'magazine', 'heart', 'stack'];
@@ -26,24 +29,20 @@ export const COLLAGE_FORMATS: CollageFormat[] = ['portrait', 'story', 'square'];
 export const COLLAGE_BGS: CollageBg[] = ['blur', 'dark', 'light', 'color'];
 
 /** Câte poze folosește fiecare model, cel mult. */
-export const MODEL_MAX: Record<CollageModel, number> = { bento: 7, grid: 9, polaroid: 5, film: 4, magazine: 3, heart: 12, stack: 4 };
+export const MODEL_MAX: Record<CollageModel, number> = { bento: 7, grid: 9, polaroid: 5, film: 4, magazine: 3, heart: 6, stack: 4 };
 
 export function formatSize(f: CollageFormat): { w: number; h: number } {
   return f === 'story' ? { w: 1080, h: 1920 } : f === 'square' ? { w: 1080, h: 1080 } : { w: 1080, h: 1350 };
 }
 
 type Img = HTMLImageElement | ImageBitmap;
-const iw = (i: Img) => ('naturalWidth' in i ? i.naturalWidth : i.width);
-const ih = (i: Img) => ('naturalHeight' in i ? i.naturalHeight : i.height);
 
-function coverDraw(ctx: CanvasRenderingContext2D, img: Img, x: number, y: number, w: number, h: number, r: number): void {
-  const s = Math.max(w / iw(img), h / ih(img));
-  const sw = w / s, sh = h / s;
+function coverDraw(ctx: CanvasRenderingContext2D, img: Img, x: number, y: number, w: number, h: number, r: number, bottom = 0): void {
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
   ctx.clip();
-  ctx.drawImage(img, (iw(img) - sw) / 2, (ih(img) - sh) / 2, sw, sh, x, y, w, h);
+  drawFaceCover(ctx, img, x, y, w, h, { bottom });
   ctx.restore();
 }
 
@@ -127,7 +126,7 @@ function titleBlock(ctx: CanvasRenderingContext2D, W: number, y: number, o: Coll
 }
 
 function brand(ctx: CanvasRenderingContext2D, W: number, H: number, o: CollageOptions, k: number): void {
-  ctx.fillStyle = isLight(o) ? 'rgba(27,23,34,0.45)' : 'rgba(255,255,255,0.55)';
+  ctx.fillStyle = isLight(o) && o.model !== 'magazine' ? 'rgba(27,23,34,0.45)' : 'rgba(255,255,255,0.55)';
   ctx.font = `600 ${Math.round(22 * k)}px system-ui, sans-serif`;
   ctx.textAlign = 'right';
   ctx.fillText('Cherrypic', W - 40 * k, H - 32 * k);
@@ -182,6 +181,40 @@ function gridRects(n: number, x: number, y: number, w: number, h: number, g: num
   return out;
 }
 
+/**
+ * Inima: două poze în lobi, apoi rândul din mijloc și vârful. Ultimul număr = cât din partea de jos
+ * a locului taie conturul (fețele stau deasupra). Înainte era o grilă de 12, cu jumătate din fețe tăiate de margine.
+ */
+function heartRects(n: number, x: number, y: number, w: number, h: number, g: number): [...Rect, number][] {
+  if (n <= 1) return [[x, y, w, h, 0.4]];
+  const half = (w - g) / 2;
+  if (n === 2) return [[x, y, half, h, 0.45], [x + half + g, y, half, h, 0.45]];
+  const rows = n === 3 ? [2, 1] : n === 4 ? [2, 2] : n === 5 ? [2, 2, 1] : [2, 3, 1];
+  const share = rows.length === 2 ? [0.52, 0.48] : [0.42, 0.3, 0.28];
+  const out: [...Rect, number][] = [];
+  let top = y;
+  rows.forEach((count, r) => {
+    const rh = h * share[r] - (r < rows.length - 1 ? g : 0);
+    // Rândurile de jos se strâng odată cu inima.
+    const inset = r === 0 ? 0 : rows.length === 2 ? w * 0.1 : r === 1 ? w * 0.03 : w * 0.2;
+    const cw = (w - inset * 2 - (count - 1) * g) / count;
+    for (let c = 0; c < count; c++) out.push([x + inset + c * (cw + g), top, cw, rh, r === rows.length - 1 ? 0.4 : 0]);
+    top += rh + g;
+  });
+  return out;
+}
+
+/** Dintre așezările propuse, cea care acoperă cel mai puțin din fețele pozei mari (prima, la egalitate). */
+function clearest(img: Img, W: number, H: number, w: number, h: number, places: [number, number][][], count: number): { at: [number, number][]; hit: number } {
+  const s = sizeOf(img), c = faceFrame(s.w, s.h, W, H, s.faces, { bottom: 0.28 });
+  const kx = c.dw * W / c.sw, ky = c.dh * H / c.sh;
+  const boxes = s.faces.map(f => [(f[0] * s.w - c.sx) * kx + c.dx * W, (f[1] * s.h - c.sy) * ky + c.dy * H, f[2] * s.w * kx, f[3] * s.h * ky]);
+  const hit = (list: [number, number][]) => list.slice(0, count).reduce((sum, [x, y]) => sum + boxes.reduce((t, b) =>
+    t + Math.max(0, Math.min(x + w, b[0] + b[2]) - Math.max(x, b[0])) * Math.max(0, Math.min(y + h, b[1] + b[3]) - Math.max(y, b[1])), 0), 0);
+  const at = places.reduce((m, p) => (hit(p) < hit(m) - 1 ? p : m));
+  return { at, hit: hit(at) };
+}
+
 function heartPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
   ctx.beginPath();
   ctx.moveTo(cx, cy + s * 0.35);
@@ -193,7 +226,7 @@ function heartPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: num
 /** Deterministic: același colaj la fiecare previzualizare (polaroidurile nu „tremură”). */
 function rnd(i: number): number { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
 
-export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: number, all: Img[], o: CollageOptions): void {
+export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: number, all: Img[], o: CollageOptions, /** Previzualizare mică: fără semnătură, ar fi doar o pată. */ mini = false): void {
   const k = W / 1080;
   const imgs = all.slice(0, MODEL_MAX[o.model]);
   background(ctx, W, H, imgs, o, k);
@@ -206,19 +239,22 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
     case 'grid': {
       const top = titleBlock(ctx, W, pad - 10 * k, o, k);
       const rects = (o.model === 'bento' ? bentoRects : gridRects)(imgs.length, pad, top, W - pad * 2, H - top - pad - 20 * k, g);
-      rects.forEach((rc, i) => imgs[i] && coverDraw(ctx, imgs[i], rc[0], rc[1], rc[2], rc[3], r));
+      const placed = o.keepOrder ? imgs : seated(imgs, rects.map(rc => ({ w: rc[2], h: rc[3] })));
+      rects.forEach((rc, i) => placed[i] && coverDraw(ctx, placed[i], rc[0], rc[1], rc[2], rc[3], r));
       break;
     }
     case 'polaroid': {
       const top = titleBlock(ctx, W, pad - 10 * k, o, k, 'center');
       const n = imgs.length;
-      const pw = W * (n <= 3 ? 0.56 : 0.48), ph = pw * 1.18;
       const areaH = H - top - pad;
+      // În zigzag, pe două coloane: fiecare poză își păstrează cel puțin partea de sus la vedere
+      // (înainte stăteau una peste alta și acopereau fețe). Pe coloană, un card lasă liber 60% din cel de sub el.
+      const ph = Math.min(W * (n === 1 ? 0.72 : n <= 3 ? 0.48 : 0.45) * 1.18, areaH / (1 + (Math.ceil(n / 2) - 1) * 0.6)), pw = ph / 1.18;
       imgs.forEach((img, i) => {
         const t = n === 1 ? 0.5 : i / (n - 1);
-        const cx = W * (0.3 + 0.4 * ((i % 2) ? 1 - rnd(i) * 0.4 : rnd(i) * 0.4));
+        const cx = n === 1 ? W / 2 : W / 2 + (i % 2 ? 1 : -1) * (Math.min(pw * 0.53, W / 2 - pw / 2 - 40 * k) + rnd(i) * 12 * k);
         const cy = top + ph / 2 + t * Math.max(0, areaH - ph);
-        const ang = (rnd(i + 7) - 0.5) * 0.32;
+        const ang = (rnd(i + 7) - 0.5) * 0.14;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(ang);
@@ -227,7 +263,7 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
         ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
         shadow(ctx, k, false);
         const m = pw * 0.06;
-        coverDraw(ctx, img, -pw / 2 + m, -ph / 2 + m, pw - m * 2, pw - m * 2, 2 * k);
+        coverDraw(ctx, img, -pw / 2 + m, -ph / 2 + m, pw - m * 2, pw - m * 2, 2 * k, i + 2 < n ? 0.35 : 0);
         ctx.restore();
       });
       break;
@@ -252,14 +288,27 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
     }
     case 'magazine': {
       // Poza mare pe tot ecranul, titlul mare jos, două ferestre mici.
-      if (imgs[0]) coverDraw(ctx, imgs[0], 0, 0, W, H, 0);
+      const small = W * 0.3;
+      const step = small * 1.25 + g + 10 * k, side = small + g + 10 * k, low = H - pad - 200 * k - small * 1.25;
+      // Ferestrele mici stau unde nu acoperă fețe din poza mare: în dreapta, în stânga sau jos, deasupra titlului.
+      const places: [number, number][][] = [
+        [[W - pad - small, pad], [W - pad - small, pad + step]],
+        [[pad, pad], [pad, pad + step]],
+        [[pad, low], [pad + side, low]],
+        [[W - pad - small, low], [W - pad - small - side, low]]
+      ];
+      // Poza mare: prima, dacă ferestrele au loc lângă fețele ei; altfel cea la care nu acoperă pe nimeni.
+      const plans = imgs.slice(0, o.keepOrder ? 1 : 3).map(img => clearest(img, W, H, small, small * 1.25, places, imgs.length - 1));
+      const best = plans.reduce((m, p, i) => (p.hit < plans[m].hit * 0.5 - 1 ? i : m), 0);
+      const spots = imgs.length > 1 ? plans[best].at : places[0];
+      const [main, ...minor] = [imgs[best], ...imgs.filter((_, i) => i !== best)];
+      if (main) coverDraw(ctx, main, 0, 0, W, H, 0, 0.28);
       const shade = ctx.createLinearGradient(0, H * 0.45, 0, H);
       shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.78)');
       ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
-      const small = W * 0.3;
-      [imgs[1], imgs[2]].forEach((img, i) => {
+      minor.slice(0, 2).forEach((img, i) => {
         if (!img) return;
-        const x = W - pad - small, y = pad + i * (small * 1.25 + g + 10 * k);
+        const [x, y] = spots[i];
         ctx.save(); shadow(ctx, k, true);
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - 8 * k, y - 8 * k, small + 16 * k, small * 1.25 + 16 * k, r + 8 * k); ctx.fill();
         ctx.restore();
@@ -287,8 +336,7 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
       ctx.save();
       heartPath(ctx, cx, cy, s);
       ctx.clip();
-      const box: Rect = [cx - s, cy - s, s * 2, s * 1.4];
-      gridRects(imgs.length, box[0], box[1], box[2], box[3], Math.max(2 * k, g / 2)).forEach((rc, i) => imgs[i] && coverDraw(ctx, imgs[i], rc[0], rc[1], rc[2], rc[3], 0));
+      heartRects(imgs.length, cx - s * 0.575, cy - s * 0.63, s * 1.15, s * 0.98, Math.max(2 * k, g / 2)).forEach((rc, i) => imgs[i] && coverDraw(ctx, imgs[i], rc[0], rc[1], rc[2], rc[3], 0, rc[4]));
       ctx.restore();
       break;
     }
@@ -296,10 +344,10 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
       // Carduri suprapuse, ușor rotite, ca într-o poveste.
       const top = titleBlock(ctx, W, pad - 10 * k, o, k, 'left', 72);
       const n = imgs.length;
-      const cw = W * 0.74, chh = Math.min(cw * 1.2, (H - top - pad) / (1 + (n - 1) * 0.55));
+      const cw = W * 0.74, chh = Math.min(cw * 1.2, (H - top - pad) / (1 + (n - 1) * 0.72));
       imgs.forEach((img, i) => {
         const x = (i % 2 ? W - pad - cw : pad) + (rnd(i) - 0.5) * 30 * k;
-        const y = top + i * chh * 0.55;
+        const y = top + i * chh * 0.72;
         ctx.save();
         ctx.translate(x + cw / 2, y + chh / 2);
         ctx.rotate((i % 2 ? 1 : -1) * (0.03 + rnd(i + 3) * 0.04));
@@ -307,14 +355,15 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
         ctx.fillStyle = isLight(o) ? '#fff' : '#1a1822';
         ctx.beginPath(); ctx.roundRect(-cw / 2 - 10 * k, -chh / 2 - 10 * k, cw + 20 * k, chh + 20 * k, r + 10 * k); ctx.fill();
         shadow(ctx, k, false);
-        coverDraw(ctx, img, -cw / 2, -chh / 2, cw, chh, r);
+        // Cardul următor acoperă partea de jos: fața stă în ce rămâne la vedere.
+        coverDraw(ctx, img, -cw / 2, -chh / 2, cw, chh, r, i < n - 1 ? 0.3 : 0);
         ctx.restore();
       });
       break;
     }
   }
   // Abonații primesc colajul fără semnătură, cum promite panoul Pro (Muse val 3, T4-2; R16-4).
-  if (!isPremium()) brand(ctx, W, H, o, k);
+  if (!mini && !isPremium()) brand(ctx, W, H, o, k);
 }
 
 export async function collageBlob(imgs: Img[], o: CollageOptions): Promise<Blob | null> {
