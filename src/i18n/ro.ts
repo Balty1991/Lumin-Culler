@@ -5,6 +5,11 @@
  * ca sa ramana usor de gasit sursa unui text la nevoie.
  */
 export const ro = {
+  // 4.0 · Viteză și Curățenie
+  'v40.viteza.folder.clean': "Curăță",
+  'v40.viteza.folder.read': "Citește {count}",
+  'v40.viteza.folder.ok': "Nimic de curățat",
+  'v40.viteza.bulk.sub': "Capturi, neclare sau bonuri, mai vechi decât spui tu",
   // 3.9 · Drumul unui om obișnuit
   'v39.om.read.compare': "Le compar între ele.",
   'v39.om.why.but': "dar",

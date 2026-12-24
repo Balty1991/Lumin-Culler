@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { useLxPhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
 import { useTr } from './context';
+import { CleanRow } from './CleanRow';
 import { formatBytes } from '../core/freedSpace';
 import { cleanReports, dailyDone, markDailyDone, markWeeklyDone, weeklyDone } from './weeklyReport';
 import { Thumb } from './Thumb';
@@ -51,7 +52,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   const markDone = daily ? markDailyDone : markWeeklyDone;
 
   if (freed) return (
-    <section className="lx-card lx-weekly" role="status">
+    <section className="v40v-block lx-weekly" role="status">
       <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}</span>
       <b>{tr(`${k}.done`, { count: freed.count })}</b>
       {freed.bytes > 0 && <span>{tr('lx.weekly.freed', { size: formatBytes(freed.bytes, locale) })}</span>}
@@ -72,7 +73,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   };
 
   return (
-    <section className="lx-card lx-weekly" data-clean-report={daily ? 'daily' : 'weekly'}>
+    <section className="v40v-block lx-weekly" data-clean-report={daily ? 'daily' : 'weekly'}>
       <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}</span>
       <b>{tr(!daily && reports.split ? 'lx.weekly.titleBefore' : `${k}.title`, { count: report.photos.length })}</b>
       <span>{[
@@ -82,25 +83,21 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
       ].filter(Boolean).join(' · ')}</span>
       {/* Fiecare poză cu ziua ei și de ce pleacă (raportat: „nu înțelegi ce ștergi, ce serii,
           de când, la ce se referă pozele în plus”). */}
-      <ul className="lx-clean-list">
+      <div className="v40v-list">
         {report.photos.slice(0, 4).map(p => (
-          <li key={p.id}>
-            <button onClick={() => useLx.getState().openViewer(ids, ids.indexOf(p.id))}>
-              <span className="lx-clean-thumb"><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>
-              <span className="lx-clean-text">
-                <b>{when(p)}</b>
-                <small>{p.status === 'rejected' ? tr('lx.clean.why.rejectedBecause', { why: tr(rejectWhyKey(p)) }) : tr('lx.clean.why.extra')}</small>
-              </span>
-            </button>
-          </li>
+          <button key={p.id} type="button" className="v40v-row" onClick={() => useLx.getState().openViewer(ids, ids.indexOf(p.id))}>
+            <span className="v40v-pic"><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>
+            <span className="v40v-text">
+              <b>{when(p)}</b>
+              <small>{p.status === 'rejected' ? tr('lx.clean.why.rejectedBecause', { why: tr(rejectWhyKey(p)) }) : tr('lx.clean.why.extra')}</small>
+            </span>
+            <i className="v40v-go" aria-hidden="true">›</i>
+          </button>
         ))}
-      </ul>
-      {report.photos.length > 4 && <small className="lx-weekly-note">{tr('lx.clean.more', { count: report.photos.length - 4 })}</small>}
-      <div className="lx-decide-actions">
-        <button className="lx-btn primary" disabled={busy} onClick={() => void run()}>{tr(`${k}.go`, { count: report.photos.length })}</button>
-        <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.feed.see')}</button>
+        <CleanRow title={tr('lx.feed.see')} value={report.photos.length} onClick={() => useLx.getState().openViewer(ids, 0)} />
       </div>
-      <small className="lx-weekly-note">{tr(daily ? 'lx.daily.note' : 'lx.weekly.note')}</small>
+      <button type="button" className="v40v-wide" disabled={busy} onClick={() => void run()}>{tr(`${k}.go`, { count: report.photos.length })}</button>
+      <small>{tr(daily ? 'lx.daily.note' : 'lx.weekly.note')}</small>
     </section>
   );
 }

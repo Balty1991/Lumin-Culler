@@ -1,6 +1,7 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { usePersistentKeep } from './persistentKeep';
 import { Icon } from './icons';
+import { CleanRow } from './CleanRow';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
@@ -72,7 +73,7 @@ export function BulkCleanButton() {
   if (!isNativeMediaLibraryAvailable()) return null;
   return (
     <>
-      <button className="lx-btn ghost wide" onClick={() => setOpen(true)}><Icon name="broom" size={16} /> {tr('lx.bulk.open')}</button>
+      <CleanRow icon="filter" title={tr('lx.bulk.open')} sub={tr('v40.viteza.bulk.sub')} onClick={() => setOpen(true)} />
       {open && <BulkCleanSheet onClose={() => setOpen(false)} />}
     </>
   );

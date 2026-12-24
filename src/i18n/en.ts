@@ -8,6 +8,11 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  // 4.0 · Viteză și Curățenie
+  'v40.viteza.folder.clean': "Clean",
+  'v40.viteza.folder.read': "Read {count}",
+  'v40.viteza.folder.ok': "Nothing to clean",
+  'v40.viteza.bulk.sub': "Screenshots, blurry photos or receipts, older than you choose",
   // 3.9 · An ordinary person's path
   'v39.om.read.compare': "I'm comparing them.",
   'v39.om.why.but': "but",

@@ -69,7 +69,7 @@ export function RecentlyTrashed() {
   const toggle = (u: string) => setPicked(s => { const n = new Set(s); if (n.has(u)) n.delete(u); else n.add(u); return n; });
 
   return (
-    <section className="lx-card lx-trashed">
+    <section className="v40v-block lx-trashed">
       <span className="lx-eyebrow">{tr('lx.trashed.eyebrow')}</span>
       <b>{tr('lx.trashed.title', { count: items.length })}</b>
       <span>{tr('lx.trashed.sub')}</span>
@@ -83,11 +83,9 @@ export function RecentlyTrashed() {
         ))}
       </div>
       {items.length > 8 && !open && <button className="lx-link" onClick={() => setOpen(true)}>{tr('lx.clean.more', { count: items.length - 8 })}</button>}
-      <div className="lx-decide-actions">
-        {picked.size > 0
-          ? <button className="lx-btn primary" disabled={busy} onClick={() => void restore([...picked])}>{tr('lx.trashed.restorePicked', { count: picked.size })}</button>
-          : <button className="lx-btn ghost" disabled={busy} onClick={() => void restore(items.map(i => i.uri))}>{tr('lx.trashed.restoreAll', { count: items.length })}</button>}
-      </div>
+      {picked.size > 0
+        ? <button type="button" className="v40v-wide" disabled={busy} onClick={() => void restore([...picked])}>{tr('lx.trashed.restorePicked', { count: picked.size })}</button>
+        : <button type="button" className="v40v-wide" disabled={busy} onClick={() => void restore(items.map(i => i.uri))}>{tr('lx.trashed.restoreAll', { count: items.length })}</button>}
     </section>
   );
 }

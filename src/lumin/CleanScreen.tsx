@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react';
 import { sampleOnlyLibrary, useStore } from '../state/store';
 import { useLxPhotos } from './useLxPhotos';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { BulkCleanButton } from './BulkClean';
 import { VideoCleanup } from './VideoCleanup';
 import { FreedCard } from './TwinParts';
@@ -17,6 +18,7 @@ import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { CleanPath, useCleanPath } from './CleanPath';
 import { postponedToday } from './postponed';
 import './v38-galerie.css';
+import './v40-viteza.css';
 
 /**
  * lumin/CleanScreen.tsx
@@ -94,29 +96,37 @@ export function CleanScreen() {
           <b>{tr('v38.gal.clean.otherTitle')}</b>
           <span>{tr('v38.gal.clean.otherSub')}</span>
         </summary>
-        <WeeklyClean daily />
-        <WeeklyClean />
-        <BulkCleanButton />
-        <FolderClean />
+        <div className="v40v-tools">
+          <WeeklyClean daily />
+          <WeeklyClean />
+          <div className="v40v-list">
+            <BulkCleanButton />
+            <FolderClean />
+          </div>
+        </div>
       </details>
       <details ref={safety} className="lx-section lx-folders-box lx-clean-more">
         <summary className="lx-folders-sum">
           <b>{tr('lx.clean.moreTitle')}</b>
           <span>{tr('lx.clean.moreSub')}</span>
         </summary>
+        <div className="v40v-tools">
         <RecentlyTrashed />
+        <div className="v40v-list">
         <FreedCard />
         {/* Dovezile, lângă „Cum se șterge”: ce a făcut AI-ul și cum te-a protejat (trustReport.ts). */}
         <TrustReport />
         {/* Cum se șterge, spus o dată, simplu (cerut: „ce se întâmplă cu pozele copiilor?”). */}
-        <details className="lx-clean-how rc-disclose">
-          <summary><b>{tr('lx.clean.how.title')}</b></summary>
+        <details className="v40v-disclose">
+          <summary><Icon name="trash" size={20} /><span className="v40v-text"><b>{tr('lx.clean.how.title')}</b></span></summary>
           <ol>
             <li>{tr('lx.clean.how.step1')}</li>
             <li>{tr('lx.clean.how.step2')}</li>
             <li>{tr('lx.clean.how.step3')}</li>
           </ol>
         </details>
+        </div>
+        </div>
       </details>
     </div>
   );

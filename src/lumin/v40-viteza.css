@@ -1,0 +1,61 @@
+/* 4.0 · Rândurile de jos ale Curățeniei, în limbajul 3.8: o listă aliniată, nu cutii în cutii. */
+.rc .v38-clean > details.lx-clean-more { padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.rc .v38-clean > details.lx-clean-more > summary.lx-folders-sum { min-height: 64px; margin: 0; padding: 8px 0; border-radius: 0; background: none; border: 0; border-top: 1px solid var(--rc-hair); }
+.rc .v38-clean > details.lx-clean-more + details.lx-clean-more { border-bottom: 1px solid var(--rc-hair); }
+.rc .v38-clean > details.lx-clean-more > summary.lx-folders-sum b { font: 600 20px/1.2 var(--rc-font-display); letter-spacing: -.01em; }
+.rc .v38-clean > details.lx-clean-more > summary.lx-folders-sum span { font-size: 14px; }
+.rc .v38-clean > details.lx-clean-more[open] > summary.lx-folders-sum { margin: 0; }
+.rc .v38-clean > .lx-folders-box + .lx-folders-box { margin-top: -28px; }
+.v38-clean .lx-clean-more:not(:has(.v40v-tools > *)) { display: none; }
+.rc .v40v-tools { display: flex; flex-direction: column; gap: 24px; padding: 8px 0 24px; }
+
+.rc .v40v-list { display: grid; border-radius: 18px; background: var(--rc-raised); overflow: hidden; }
+.rc .v40v-list > * + * { border-top: 1px solid var(--rc-hair); }
+.rc .v40v-list:empty { display: none; }
+.rc .v40v-row, .rc .v40v-list > details > summary { box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; margin: 0; padding: 10px 16px; border: 0; border-radius: 0; background: none; color: var(--rc-ink); font: 500 16px/1.3 var(--rc-font); text-align: left; cursor: pointer; }
+.rc .v40v-list > .v40v-row + .v40v-row { border-top: 1px solid var(--rc-hair); }
+.rc .v40v-row:active { background: rgb(128 128 128 / .12); }
+.rc .v40v-row:disabled { opacity: .55; cursor: default; }
+.rc .v40v-row:focus-visible, .rc .v40v-list > details > summary:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -3px; }
+.rc .v40v-list .lx-icon { flex: none; color: var(--rc-dim); }
+.rc .v40v-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc .v40v-text b { font: 500 16px/1.3 var(--rc-font); overflow-wrap: anywhere; }
+.rc .lx-weekly .v40v-text b::first-letter { text-transform: uppercase; }
+.rc .v40v-text small { font-size: 13.5px; line-height: 1.35; color: var(--rc-dim); }
+.rc .v40v-value { flex: none; font: 600 18px/1 var(--rc-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rc .v40v-value.is-word { font: 600 15px/1 var(--rc-font); }
+.rc .v40v-go { flex: none; width: 10px; font-style: normal; font-size: 20px; line-height: 1; color: var(--rc-dim); text-align: right; }
+.rc .v40v-pic { position: relative; flex: none; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: var(--rc-surface); }
+.rc .v40v-pic > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Un rând care se desface (dosarele, raportul de încredere, cum se șterge). */
+.rc .v40v-list > details { margin: 0; padding: 0; border-radius: 0; background: none; border-inline: 0; border-bottom: 0; box-shadow: none; }
+.rc .v40v-list > details > summary { list-style: none; }
+.rc .v40v-list > details > summary::-webkit-details-marker { display: none; }
+.rc .v40v-list > details > summary::after { content: "›"; flex: none; width: 10px; font-size: 20px; line-height: 1; color: var(--rc-dim); text-align: right; transform: rotate(90deg); transition: transform .2s; }
+.rc .v40v-list > details[open] > summary::after { transform: rotate(-90deg); }
+.rc .v40v-list > details > :is(ul, ol, small) { display: block; margin: 0 16px 16px; font-size: 14px; line-height: 1.5; color: var(--rc-dim); }
+.rc .v40v-list > details > ul { display: grid; gap: 8px; padding: 0; list-style: none; }
+
+/* Un dosar: numele deschide pozele, acțiunea stă mereu în aceeași coloană din dreapta. */
+.rc .v40v-folder { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border-top: 1px solid var(--rc-hair); }
+.rc .v40v-folder > .v40v-row { padding-right: 8px; }
+.rc .v40v-act { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 92px; min-height: 48px; padding: 0 16px 0 10px; border: 0; background: none; color: var(--rc-ink); font: 600 15px var(--rc-font); cursor: pointer; }
+.rc .v40v-act:disabled { opacity: .5; }
+.rc .v40v-act:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: -3px; }
+.rc .v40v-act .lx-pro { margin: 0; }
+.rc span.v40v-act { cursor: default; color: var(--rc-dim); }
+.rc .v40v-row.is-still { cursor: default; }
+.rc .v40v-row.is-still:active { background: none; }
+
+/* Curățenia zilei / săptămânii și „Șterse recent”: text pe pagină, lista dedesubt, o pastilă pe toată lățimea. */
+.rc .v40v-block { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; }
+.rc .v40v-block > .lx-eyebrow { font-size: 13px; }
+.rc .v40v-block > b { font: 600 20px/1.25 var(--rc-font-display); letter-spacing: -.01em; color: var(--rc-ink); text-wrap: balance; }
+.rc .v40v-block > span:not(.lx-eyebrow) { font-size: 14px; line-height: 1.45; color: var(--rc-dim); }
+.rc .v40v-block > .v40v-list { margin-top: 8px; }
+.rc .v40v-block > small { font-size: 13px; line-height: 1.45; color: var(--rc-dim); }
+.rc .v40v-block > .lx-trashed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.rc .v40v-wide { width: 100%; min-height: 52px; margin-top: 8px; padding: 8px 18px; border: 1px solid var(--rc-line); border-radius: 26px; background: none; color: var(--rc-ink); font: 600 16px/1.25 var(--rc-font); cursor: pointer; }
+.rc .v40v-wide:disabled { opacity: .5; }
+.rc .v40v-wide:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }

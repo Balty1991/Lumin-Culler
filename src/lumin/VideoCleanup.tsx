@@ -9,6 +9,7 @@ import { db } from '../core/db';
 import { base64ToBlob } from '../core/base64';
 import { setLastTrash } from '../state/lastTrash';
 import { useTr } from './context';
+import { CleanRow } from './CleanRow';
 import { markActivation } from './paywallMoment';
 
 /**
@@ -63,35 +64,21 @@ export function VideoCleanup() {
     <section className="lx-section lx-housekeeping">
       <div className="lx-section-head"><h2>{tr('lx.videos.title')}</h2></div>
       {!videos ? (
-        <div className="lx-card lx-clean-row">
-          <div>
-            <b>{tr('lx.videos.intro')}</b>
-            <span>{tr(denied ? 'lx.videos.denied' : 'lx.videos.introSub')}</span>
-          </div>
-          <button className="lx-btn primary small" disabled={busy} onClick={() => void scan()}>{busy ? '…' : tr('lx.videos.scan')}</button>
+        <div className="v40v-list">
+          <CleanRow icon="film" title={tr('lx.videos.intro')} sub={tr(denied ? 'lx.videos.denied' : 'lx.videos.introSub')}
+            value={busy ? '…' : tr('lx.videos.scan')} disabled={busy} onClick={() => void scan()} />
         </div>
       ) : (
         <>
           <p className="lx-hint">{tr('lx.videos.total', { count: videos.length, size: formatBytes(videoBytes(videos), locale) })}</p>
-          {found && GROUPS.map(g => found[g].length > 0 && (
-            <div key={g} className="lx-card lx-clean-row">
-              <div>
-                <b>{tr(`lx.videos.${g}`, { count: found[g].length })}</b>
-                <span>{formatBytes(videoBytes(found[g]), locale)} · {tr(`lx.videos.${g}Sub`)}</span>
-              </div>
-              <button className={g === 'big' ? 'lx-btn ghost small' : 'lx-btn primary small'} onClick={() => setOpen(g)}>{tr('lx.videos.see')}</button>
-            </div>
-          ))}
           {found && GROUPS.every(g => !found[g].length) && <p className="lx-hint">{tr('lx.videos.clean')}</p>}
-          {videos.length > 0 && (
-            <div className="lx-card lx-clean-row">
-              <div>
-                <b>{tr('lx.videos.frame')}</b>
-                <span>{tr('lx.videos.frameSub')}</span>
-              </div>
-              <button className="lx-btn ghost small" onClick={() => setFraming(true)}>{tr('lx.videos.frameGo')}</button>
-            </div>
-          )}
+          <div className="v40v-list">
+            {found && GROUPS.map(g => found[g].length > 0 && (
+              <CleanRow key={g} icon={g === 'big' ? 'film' : g === 'duplicates' ? 'copy' : 'clock'} title={tr(`lx.videos.${g}`, { count: found[g].length })}
+                sub={tr(`lx.videos.${g}Sub`)} value={formatBytes(videoBytes(found[g]), locale)} onClick={() => setOpen(g)} />
+            ))}
+            {videos.length > 0 && <CleanRow icon="sparkle" title={tr('lx.videos.frame')} sub={tr('lx.videos.frameSub')} onClick={() => setFraming(true)} />}
+          </div>
         </>
       )}
       {open && found && (

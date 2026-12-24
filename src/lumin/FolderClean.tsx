@@ -5,6 +5,7 @@ import { formatBytes } from '../core/freedSpace';
 import { useLxPhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { CleanPreviewSheet } from './CleanPreviewSheet';
 import { summarizeFolders, type FolderInfo, type FolderSummary } from './folderClean';
 
@@ -66,36 +67,36 @@ export function FolderClean() {
   return (
     // Strâns într-un rând (raportat cu captură: lista de dosare era cât jumătate de ecran,
     // „aici am un haos”). Se deschide la atingere; sus, câte dosare și cât se poate elibera.
-    <details className="lx-section lx-folders-box">
-      <summary className="lx-folders-sum">
-        <b>{tr('lx.folders.title')}</b>
-        <span>{tr('lx.folders.summary', { count: rows.length, size: formatBytes(rows.reduce((s, f) => s + (f.removable.length ? f.bytes : 0), 0), locale) })}</span>
+    <details>
+      <summary>
+        <Icon name="folder" size={20} />
+        <span className="v40v-text">
+          <b>{tr('lx.folders.title')}</b>
+          <small>{tr('lx.folders.summary', { count: rows.length, size: formatBytes(rows.reduce((s, f) => s + (f.removable.length ? f.bytes : 0), 0), locale) })}</small>
+        </span>
       </summary>
-      <div className="lx-folder-list">
-        {rows.map(f => {
-          const unread = Math.max(0, f.inGallery - f.read);
-          return (
-            <div key={f.id} className="lx-card lx-folder-row">
-              <div className="lx-folder-text">
-                <b>{f.name}</b>
-                <span>{tr('lx.folders.count', { count: f.inGallery })}{f.removable.length > 0 ? ` · ${tr('lx.folders.removable', { count: f.removable.length })}` : ''}{f.bytes > 0 ? ` · ${formatBytes(f.bytes, locale)}` : ''}</span>
-              </div>
-              <div className="lx-folder-actions">
-                {f.removable.length > 0 && (
-                  <>
-                    <button className="lx-btn ghost small" onClick={() => useLx.getState().openSort(f.removable.map(p => p.id), f.name)}>{tr('lx.folders.review')}</button>
-                    <button className="lx-btn primary small" disabled={busy !== null} onClick={() => setPreview(f)}>{tr('lx.folders.clean')}{premiumLocked && <b className="lx-pro">PRO</b>}</button>
-                  </>
-                )}
-                {f.removable.length === 0 && unread > 0 && (
-                  <button className="lx-btn ghost small" disabled={importing} onClick={() => void useStore.getState().importGalleryFolder(f.id)}>{tr('lx.folders.read', { count: unread })}</button>
-                )}
-                {f.removable.length === 0 && unread === 0 && <span className="lx-pill ok">✓</span>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {rows.map(f => {
+        const unread = Math.max(0, f.inGallery - f.read);
+        const some = f.removable.length > 0;
+        const text = (
+          <span className="v40v-text">
+            <b>{f.name}</b>
+            <small>{tr('lx.folders.count', { count: f.inGallery })}{some ? ` · ${tr('lx.folders.removable', { count: f.removable.length })}` : ''}{f.bytes > 0 ? ` · ${formatBytes(f.bytes, locale)}` : ''}</small>
+          </span>
+        );
+        return (
+          <div key={f.id} className="v40v-folder">
+            {some
+              ? <button type="button" className="v40v-row" aria-label={`${tr('lx.folders.review')}: ${f.name}`} onClick={() => useLx.getState().openSort(f.removable.map(p => p.id), f.name)}>{text}<i className="v40v-go" aria-hidden="true">›</i></button>
+              : <div className="v40v-row is-still">{text}</div>}
+            {some
+              ? <button type="button" className="v40v-act" aria-label={`${tr('lx.folders.clean')}: ${f.name}`} disabled={busy !== null} onClick={() => setPreview(f)}>{tr('v40.viteza.folder.clean')}{premiumLocked && <b className="lx-pro">PRO</b>}</button>
+              : unread > 0
+                ? <button type="button" className="v40v-act" aria-label={`${tr('lx.folders.read', { count: unread })}: ${f.name}`} disabled={importing} onClick={() => void useStore.getState().importGalleryFolder(f.id)}>{tr('v40.viteza.folder.read', { count: unread })}</button>
+                : <span className="v40v-act" role="img" aria-label={tr('v40.viteza.folder.ok')}><Icon name="check" size={20} /></span>}
+          </div>
+        );
+      })}
       {preview && (
         <CleanPreviewSheet
           title={preview.name}

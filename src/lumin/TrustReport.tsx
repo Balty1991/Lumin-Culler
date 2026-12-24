@@ -36,8 +36,8 @@ export function TrustReport() {
   if (!trustReportHasData(r)) return null;
   return (
     // Redesign C: explicația se deschide la atingere (pe Curățenie erau două cărămizi de text).
-    <details className="lx-clean-how lx-trust rc-disclose">
-      <summary><b>{tr('lx.trust.title')}</b></summary>
+    <details className="v40v-disclose lx-trust">
+      <summary><Icon name="lock" size={20} /><span className="v40v-text"><b>{tr('lx.trust.title')}</b></span></summary>
       <ul>
         {r.shielded > 0 && <li><span aria-hidden="true"><Icon name="lock" size={16} /></span>{tr('lx.trust.shielded', { count: r.shielded })}</li>}
         {r.asked > 0 && <li><span aria-hidden="true"><Icon name="target" size={16} /></span>{tr('lx.trust.asked', { count: r.asked })}</li>}

@@ -6,6 +6,7 @@ import type { PilotRules } from '../core/pilot';
 import { decideRestIfAllowed, pilotCheckIds, pilotRules } from './autoSort';
 import { usePilotUi } from './pilotUi';
 import { useTr } from './context';
+import { CleanRow } from './CleanRow';
 import { Orb } from './Orb';
 import { formatBytes, freedSummary, readAutonomy, readSafety, readTwin, writeAutonomy, MIN_REJECTS, type Autonomy } from './twin';
 import { renderFreedCard, shareCard } from './shareCards';
@@ -133,20 +134,15 @@ export function FreedCard() {
   const { month, total } = freedSummary();
   if (total <= 0) return null;
   return (
-    <section className="lx-card lx-freed">
-      <span className="lx-freed-icon" aria-hidden="true">◔</span>
-      <div>
-        <b>{tr('lx.freed.month', { size: formatBytes(month, locale) })}</b>
-        <span>{tr('lx.freed.total', { size: formatBytes(total, locale) })}</span>
-        <button className="lx-link" onClick={() => {
-          const size = formatBytes(total, locale);
-          const detail = tr('lx.freed.total', { size });
-          void renderFreedCard(size, detail, tr('lx.share.cta')).then(blob => {
-            if (blob) void shareCard(blob, `cherrypic-eliberat-${Date.now()}.jpg`, detail, tr('lx.share.cta'));
-          });
-        }}>{tr('lx.freed.share')}</button>
-      </div>
-    </section>
+    <CleanRow icon="broom" title={tr('lx.freed.month', { size: formatBytes(month, locale) })}
+      sub={<>{tr('lx.freed.total', { size: formatBytes(total, locale) })}<u>{tr('lx.freed.share')}</u></>}
+      onClick={() => {
+        const size = formatBytes(total, locale);
+        const detail = tr('lx.freed.total', { size });
+        void renderFreedCard(size, detail, tr('lx.share.cta')).then(blob => {
+          if (blob) void shareCard(blob, `cherrypic-eliberat-${Date.now()}.jpg`, detail, tr('lx.share.cta'));
+        });
+      }} />
   );
 }
 
