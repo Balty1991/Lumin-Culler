@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PhotoRange, useLxPhotos, usePacedPhotos } from './useLxPhotos';
 import { useArchive } from './archive';
@@ -155,7 +156,7 @@ function AlbumView({ album, onBack }: { album: MomentAlbum<PhotoView>; onBack: (
   const title = albumTitle(album, locale, tr);
   const kept = album.photos.filter(p => p.status === 'selected');
   // Titlul și rândul de album scrise de AI-ul online (cu acord), din cele mai bune 4 poze.
-  const aiIds = [...(kept.length ? kept : album.photos)].sort((a, b) => b.aiScore - a.aiScore).slice(0, 4).map(p => p.id);
+  const aiIds = [...(kept.length ? kept : album.photos)].sort(byShow).slice(0, 4).map(p => p.id);
   const [ai, setAi] = useState<{ title?: string; line?: string } | null>(() => cachedWrite('describe', aiIds) as { title?: string; line?: string } | null);
   useEffect(() => {
     if (ai || !cloudEnabled()) return;

@@ -3,6 +3,7 @@
  * Ce arată „Prima privire”: seriile găsite, cadrul pe care l-ar păstra AI-ul lângă celelalte, cât
  * spațiu ocupă cadrele în plus și cele 6 alegeri rapide de verificat. Doar cifre din pozele citite.
  */
+import { byShow } from './beauty';
 import { seriesLeader, type PhotoView } from '../state/store';
 import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
 import { safeSeriesExtra } from '../core/trustGuard';
@@ -53,7 +54,7 @@ export function firstLookOf(photos: readonly PhotoView[]): FirstLookData {
   const kept = real.filter(p => p.status === 'selected');
   const withPeople = kept.filter(people);
   // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
-  const best = [...(withPeople.length >= 2 ? withPeople : kept)].sort((a, b) => b.aiScore - a.aiScore).slice(0, 5);
+  const best = [...(withPeople.length >= 2 ? withPeople : kept)].sort(byShow).slice(0, 5);
   return { series, extras, bytes: extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0), best };
 }
 

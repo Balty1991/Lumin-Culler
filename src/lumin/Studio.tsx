@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { seenSharpness } from '../core/qualityJudge';
 import './v38-creatii.css';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -464,7 +465,7 @@ export function StudioTab() {
     return withoutHidden(photos)
       // Nici felicitarea primită, nici poza mișcată nu stau drept copertă a unei creații.
       .filter(p => (p.status === 'selected' || p.status === 'review') && coverable(p))
-      .sort((a, b) => Number(clear(b)) - Number(clear(a)) || Number(b.status === 'selected') - Number(a.status === 'selected') || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
+      .sort((a, b) => Number(clear(b)) - Number(clear(a)) || Number(b.status === 'selected') - Number(a.status === 'selected') || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || byShow(a, b))
       .filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId)))
       .slice(0, 40);
   }, [photos]);

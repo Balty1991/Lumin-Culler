@@ -3,6 +3,7 @@
  * Galeria privită ca zile și serii: unitatea firească pentru cine face 20–40
  * de poze pe zi. Fără React, ca să se poată testa.
  */
+import { frameOf, byShow } from './beauty';
 import { dayKeyFor } from '../core/todayDigest';
 
 export interface DayPhoto {
@@ -61,12 +62,12 @@ export function groupDays<P extends DayPhoto>(photos: readonly P[]): Day<P>[] {
         .map(([id, g]) => ({
           id,
           photos: g,
-          best: g.find(p => p.status === 'selected') ?? [...g].sort((a, b) => b.aiScore - a.aiScore)[0]
+          best: frameOf(g)
         }));
       return {
         start,
         photos: sorted,
-        kept: memories.filter(p => p.status === 'selected').sort((a, b) => b.aiScore - a.aiScore),
+        kept: memories.filter(p => p.status === 'selected').sort(byShow),
         waiting: memories.filter(p => p.status === 'review' || p.status === 'pending' || p.status === 'candidate'),
         rejected: memories.filter(p => p.status === 'rejected'),
         aside: sorted.filter(p => !!p.aside),

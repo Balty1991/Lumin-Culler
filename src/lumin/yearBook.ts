@@ -8,7 +8,7 @@ import { photoTime } from './days';
 import { bestSpread } from './momentAlbums';
 import { makePdf, makePdfBlob, type PdfPage, type PdfSheet } from './pdf';
 import { weakDevice } from '../core/deviceClass';
-import { beautyScore } from './beauty';
+import { beautyScore, byShow } from './beauty';
 import { sizeOf } from './faceCover';
 
 /**
@@ -22,7 +22,7 @@ const PW = PAGE_W, PH = PAGE_H;
 /** Cu oameni întâi (cerut: „de preferat cu persoane”), apoi după scor. */
 function peopleFirst(list: readonly PhotoView[]): PhotoView[] {
   const has = (p: PhotoView) => (p.personNames.length > 0 || (p.faceCount ?? 0) > 0 ? 1 : 0);
-  return [...list].sort((a, b) => has(b) - has(a) || b.aiScore - a.aiScore);
+  return [...list].sort((a, b) => has(b) - has(a) || byShow(a, b));
 }
 
 /**
@@ -67,7 +67,7 @@ export async function makeYearBook(year: number, kept: readonly PhotoView[], tex
   const total = order.length + 1;
   const pages: PdfPage[] = [];
 
-  const coverPhoto = [...inYear].sort((a, b) => b.aiScore - a.aiScore)[0];
+  const coverPhoto = [...inYear].sort(byShow)[0];
   const first = await pageJpeg(async ctx => {
     const img = await loadImage(coverPhoto.id);
     if (img) cover(ctx, img, 90, 90, PW - 180, PH * 0.68, 18);
@@ -136,7 +136,7 @@ export async function makeCalendar(
   const source = kept.filter(p => { const y = new Date(photoTime(p)).getFullYear(); return y === year - 1 || y === year - 2; });
   const pool = source.length >= 6 ? source : kept;
   if (pool.length < 6) return null;
-  const byScore = [...pool].sort((a, b) => b.aiScore - a.aiScore);
+  const byScore = [...pool].sort(byShow);
   const used = new Set<string>();
   const pages: PdfPage[] = [];
   const coverPage = await pageJpeg(async ctx => {
@@ -302,7 +302,7 @@ export async function makeFamilyAlbum(
   const maker = new PageMaker(dpi);
   const k = dpi / 150;
   const pages: PdfSheet[] = [];
-  const coverPhoto = [...inYear].sort((a, b) => b.aiScore - a.aiScore)[0];
+  const coverPhoto = [...inYear].sort(byShow)[0];
   const first = await maker.page(async ctx => {
     const img = await loadPagePhoto(coverPhoto.id, PH * 0.72 * k * 1.3, coverPhoto.edits);
     if (img) cover(ctx, img, 0, 0, PW, PH * 0.72, 0);

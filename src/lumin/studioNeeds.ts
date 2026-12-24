@@ -4,6 +4,7 @@
  * Înainte, o creație fără poze destule răspundea cu un mesaj scurt care dispărea și lăsa omul
  * fără nimic de făcut. Logică pură, testată.
  */
+import { byShow } from './beauty';
 import type { PhotoView } from '../state/store';
 import { photoTime } from './days';
 import { familyRound } from './FamilyPick';
@@ -33,7 +34,7 @@ const hasPeople = (p: PhotoView) => (p.faceCount ?? 0) > 0 || p.personNames.leng
 export function familyMonth(all: readonly PhotoView[], now = Date.now(), max = 20): string[] {
   const recent = withoutHidden(all).filter(p => !p.aside && p.status === 'selected' && photoTime(p) >= now - 31 * DAY);
   const seen = new Set<string>();
-  const best = (list: PhotoView[]) => list.sort((a, b) => b.aiScore - a.aiScore).filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId)));
+  const best = (list: PhotoView[]) => list.sort(byShow).filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId)));
   const people = best(recent.filter(hasPeople));
   // Cât fețele încă se caută, „nicio poză cu oameni” ar fi fals: intră și cele necitite, după oameni.
   // Se numără după serii: trei cadre ale aceleiași clipe sunt o singură poză.

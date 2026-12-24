@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { spanTitle } from './monthAlbumText';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useStore, type PhotoView } from '../state/store';
@@ -153,7 +154,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       const { days } = nextBirthday(b);
       if (days > 3 || hidden.has(name) || (birthday && birthday.days <= days)) continue;
       const pics = photos.filter(p => p.personNames.includes(name) && !p.aside && p.status !== 'rejected' && photoTime(p) >= Date.now() - 366 * DAY)
-        .sort((a, c) => Number(c.status === 'selected') - Number(a.status === 'selected') || c.aiScore - a.aiScore);
+        .sort((a, c) => Number(c.status === 'selected') - Number(a.status === 'selected') || byShow(a, c));
       if (pics.length >= 3) birthday = { name, days, pics: pics.slice(0, 12) };
     }
     return { queue: libraryUnsureIds(photos).length, askToday: photos.filter(p => !p.aside && p.status === 'review' && startOfDay(photoTime(p)) === todayStart).length, extras: series.extras.length, shots: shots.length, bytes, week, birthday, morning: buildMorningReport(photos), firstWeek: firstWeekSummary(photos) };

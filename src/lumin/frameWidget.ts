@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { withoutHidden } from './hiddenPeople';
 
@@ -19,7 +20,7 @@ export function framePicks<P extends FramePhoto>(photos: readonly P[], max = 48)
     const cur = byMonth.get(k);
     if (!cur || p.aiScore > cur.aiScore) byMonth.set(k, p);
   }
-  const list = [...byMonth.values()].sort((a, b) => b.aiScore - a.aiScore).slice(0, max);
+  const list = [...byMonth.values()].sort(byShow).slice(0, max);
   // Amestecate, dar la fel la fiecare pornire (rama nu sare înapoi la început).
   return list.sort((a, b) => hash(a.id) - hash(b.id));
 }

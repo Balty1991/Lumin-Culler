@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { noteProUse } from '../core/proUse';
@@ -54,7 +55,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
     const month = Date.now() - 31 * 86_400_000;
     const recent = pool.filter(p => photoTime(p) >= month);
     const src = recent.length >= 4 ? recent : pool;
-    return [...src].sort((a, b) => ((b.faceCount ?? 0) > 0 ? 1 : 0) - ((a.faceCount ?? 0) > 0 ? 1 : 0) || b.aiScore - a.aiScore).slice(0, 12).map(p => p.id);
+    return [...src].sort((a, b) => ((b.faceCount ?? 0) > 0 ? 1 : 0) - ((a.faceCount ?? 0) > 0 ? 1 : 0) || byShow(a, b)).slice(0, 12).map(p => p.id);
   });
   const [opts, setOpts] = useState<CollageOptions>({ model: 'bento', format: 'portrait', bg: 'blur', gap: 0.4, radius: 0.5, title: initialTitle ?? defaultTitle(locale), subtitle: '' });
   const [imgs, setImgs] = useState<Pic[]>([]);
