@@ -29,7 +29,7 @@
 
 /* Cât scrii, câmpul ia tot rândul, iar scara de timp nu mai stă peste rezultate. */
 .rc .v38-search-row:has(input:not(:placeholder-shown)) > :not(.lx-search) { display: none; }
-.rc:has(.v40-parts) .lx-scalebar { display: none; }
+.rc:has(.v40-parts) .v38-scale { display: none; }
 .rc .lx-search input:focus-visible { outline: none; box-shadow: none; }
 
 /* ── Asistentul ────────────────────────────────────────────────────────── */
@@ -77,3 +77,98 @@ body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
 .rc.v40-ask .lx-ask-input input::placeholder { color: var(--rc-dim); opacity: 1; }
 .rc.v40-ask .lx-ask-input button { background: var(--rc-raised); color: var(--rc-ink) !important; }
 .rc.v40-ask .lx-ask-input button[type="submit"]:not(:disabled) { background: var(--rc-pill-bg); color: var(--rc-pill-ink) !important; }
+
+/* ── Oamenii: o singură întrebare, cu fața mare ────────────────────────── */
+.rc .v40-face, .v40-face { display: block; border-radius: 50%; border: 0; background: var(--rc-raised); object-fit: cover; }
+.rc .v40-who { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 18px 12px; border-radius: 28px; background: var(--rc-surface); text-align: center; animation: v40-in .28s ease-out both; }
+.v40-who-face { position: relative; }
+.v40-who-face > .v40-face:first-child, .v40-who > .v40-face { width: 208px; height: 208px; }
+.v40-who-face .like { position: absolute; right: -18px; bottom: -4px; width: 84px; height: 84px; box-shadow: 0 0 0 5px var(--rc-surface); }
+.rc .v40-who h2 { margin: 0; font-family: var(--rc-font-display); font-weight: 600; font-size: 32px; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.rc .v40-who p { margin: 0; color: var(--rc-dim); font-size: 15px; line-height: 1.45; text-wrap: balance; }
+.v40-who-pics { display: flex; justify-content: center; gap: 8px; }
+.v40-who-pics > button { width: 64px; height: 64px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--rc-raised); }
+.v40-who-pics :is(img, .lx-thumb-empty, canvas) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v40-who-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.v40-who-names > button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--rc-raised); color: var(--rc-ink); font: 600 16px var(--rc-font); }
+.v40-who-names > button:has(canvas) { padding-left: 8px; }
+.v40-who-names canvas { width: 32px; height: 32px; border-radius: 50%; }
+.v40-yesno { display: flex; gap: 10px; width: 100%; }
+.rc .v40-yesno > .lx-btn { flex: 1; min-height: 58px; border-radius: 29px; font-size: 17px; }
+.v40-who-form { display: flex; gap: 8px; width: 100%; }
+.v40-who-form input { flex: 1; min-width: 0; height: 56px; box-sizing: border-box; padding: 0 20px; border: 1.5px solid var(--rc-line); border-radius: 28px; background: var(--rc-bg); color: var(--rc-ink); font: 500 17px var(--rc-font); }
+.v40-who-form input:focus { outline: none; border-color: var(--rc-accent); }
+.rc .v40-who-form .lx-btn { min-height: 56px; border-radius: 28px; padding: 0 22px; }
+.v40-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 20px 12px; }
+.v40-people > button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: var(--rc-ink); font: inherit; }
+.v40-people .v40-face { width: 104px; height: 104px; margin-bottom: 6px; }
+.v40-people b { max-width: 100%; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.2; }
+.v40-people small { color: var(--rc-dim); font-size: 14px; }
+.v40-people > button:active .v40-face { transform: scale(.96); }
+.v40-people.small { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; padding: 4px 0 12px; }
+.v40-people.small .v40-face { width: 72px; height: 72px; }
+.v40-people.small > button.on .v40-face { box-shadow: 0 0 0 3px var(--rc-bg), 0 0 0 6px var(--rc-accent); }
+.v40-tick { position: absolute; top: 0; right: 2px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--rc-pill-bg); color: var(--rc-pill-ink); }
+.v40-loose > summary { display: flex; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; }
+.v40-loose > summary::-webkit-details-marker { display: none; }
+.v40-loose > summary > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.v40-loose > summary b { font-size: 16px; font-weight: 600; }
+.v40-loose > summary small { color: var(--rc-dim); font-size: 14px; line-height: 1.4; }
+.v40-loose[open] > summary .lx-chev { transform: rotate(90deg); }
+
+/* Pagina omului: o poveste scurtă, apoi toate pozele. */
+.rc .v40-person { gap: 26px; }
+.rc .v40-person .v38-day-cover > div { position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 20px; color: #f6efe5; }
+.rc .v40-person .v38-day-cover h1 { position: static; font-size: 44px; overflow-wrap: anywhere; }
+.rc .v40-person .v38-day-cover p { margin: 6px 0 0; font-size: 15px; color: rgb(246 239 229 / .88); }
+.rc .v40-person .v38-day-cover .v40-person-more { left: auto; right: 16px; }
+.v40-person-go > .alt:not(:only-child) { display: none; }
+.v40-then { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v40-then > button { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: var(--rc-ink); font: inherit; text-align: left; }
+.v40-then :is(img, .lx-thumb-empty, canvas) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: 22px; margin-bottom: 8px; display: block; background: var(--rc-raised); }
+.v40-then b { font-size: 16px; font-weight: 600; }
+.v40-then small { color: var(--rc-dim); font-size: 14px; line-height: 1.35; }
+.v40-chapter { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rc .v40-chapter > h2 { margin: 0; font-family: var(--rc-font-display); font-weight: 600; font-size: 24px; letter-spacing: -.015em; }
+.v40-days, .v40-near { display: flex; gap: 10px; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 18px; }
+.v40-days::-webkit-scrollbar, .v40-near::-webkit-scrollbar { display: none; }
+.v40-days > button { position: relative; flex: none; width: 168px; height: 210px; padding: 0; border: 0; border-radius: 22px; overflow: hidden; background: var(--rc-raised); color: #f6efe5; text-align: left; scroll-snap-align: start; }
+.v40-days :is(img, .lx-thumb-empty, canvas) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.v40-days span { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; gap: 2px; padding: 44px 14px 12px; background: linear-gradient(transparent, rgb(16 13 11 / .84)); }
+.v40-days b { font-family: var(--rc-font-display); font-weight: 600; font-size: 19px; line-height: 1.15; }
+.v40-days small { font-size: 14px; color: rgb(246 239 229 / .88); }
+.v40-near > button { flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--rc-ink); font: inherit; }
+.v40-near .v40-face { width: 76px; height: 76px; margin-bottom: 6px; }
+.v40-near b { max-width: 100%; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.v40-near small { color: var(--rc-dim); font-size: 14px; }
+.rc .v40-fix { padding-bottom: 180px; }
+
+/* Foile „⋯”, „Cine e, de fapt?”. */
+.lx-sheet-wrap.rc .v40-sheet { max-height: 88dvh; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px calc(22px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+.v40-sheet > * { flex: none; }
+.v40-sheet > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lx-sheet-wrap.rc .v40-sheet h2 { font-family: var(--rc-font-display); font-weight: 600; font-size: 26px; letter-spacing: -.02em; line-height: 1.12; }
+.v40-sheet > h3 { margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--rc-dim); }
+.v40-sheet > p { margin: 0; color: var(--rc-dim); font-size: 15px; }
+.v40-sheet .v40-who { padding: 12px 0; background: none; }
+.v40-make, .v40-make > .lx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.v40-make > .lx-chips { display: contents; }
+.rc .v40-make .lx-btn.lx-btn { width: auto; min-height: 48px; height: auto; margin: 0; padding: 8px 16px; border: 0; border-radius: 24px; background: var(--rc-bg); color: var(--rc-ink); font-size: 15px; }
+.rc .v40-sheet .lx-chips .lx-chip-btn, .rc .v40-groups .lx-chip-btn { min-height: 48px; padding: 0 18px; border-radius: 24px; font-size: 15px; }
+.rc .v40-sheet > .lx-btn.wide { min-height: 52px; }
+
+/* „Prima dată”: poza deschide, „Nu e bine” e butonul lui. */
+.lx-firsts-item > .v40-firsts-open { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.rc .lx-firsts-item > .lx-firsts-wrong { min-height: 48px; padding: 0 14px; background: none; border: 0; color: var(--rc-dim); font: 600 14px var(--rc-font); }
+
+/* „Cine cu cine”: cercul din --rc-*, fără neon. */
+.lx.v40-links { background: var(--rc-bg); color: var(--rc-ink); }
+.v40-links .lx-links-map line { stroke: var(--rc-dim); }
+.v40-links .lx-links-map line.on { stroke: var(--rc-accent); }
+.v40-links .lx-links-node b, .v40-links .lx-viewer-date { color: var(--rc-ink); }
+.v40-links .lx-links-node .lx-face-img { border: 0; box-shadow: 0 0 0 3px var(--rc-bg); }
+.v40-links .lx-links-node.on .lx-face-img { box-shadow: 0 0 0 3px var(--rc-bg), 0 0 0 6px var(--rc-accent); }
+
+.rc :is(.v40-chapter, .v40-fix) .lx-grid-cell { border: 0; outline: 0; box-shadow: none; }
+.rc .v40-chapter .lx-seg button { min-height: 48px; }
+.rc .v40-fix .lx-grid-cell.picked { box-shadow: 0 0 0 3px var(--rc-bg), 0 0 0 6px var(--rc-accent); }

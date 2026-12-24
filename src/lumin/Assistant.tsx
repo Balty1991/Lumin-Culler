@@ -137,7 +137,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
         <div>
           <button className="v40-act" onClick={() => share(list)}><Icon name="share" size={20} />{list.length > SEND_MAX ? tr('v40.ask.sendBest', { count: SEND_MAX }) : tr('v40.ask.send')}</button>
           <CollageButton photos={list.slice(0, 12)} title={title} subtitle="" className="v40-act" />
-          <StoryButton ids={list.slice(0, 15).map(p => p.id)} title={title} subtitle={count(Math.min(15, list.length))} className="v40-act" />
+          <StoryButton ids={list.slice(0, 15).map(p => p.id)} title={title} subtitle={count(Math.min(15, list.length))} label={tr('lx.story.make')} className="v40-act" />
           {canMakePhoneAlbums() && list.length > 1 && <button className="v40-act" onClick={() => void copyToPhoneAlbum(title, list)}><Icon name="folder" size={20} />{tr('v40.ask.album')}</button>}
         </div>
       </div>

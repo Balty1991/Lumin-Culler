@@ -8,6 +8,7 @@ import { useTripPlaces } from './tripPlaces';
 import { capitalizeFirst } from './format';
 import { useLx } from './lxStore';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { Thumb } from './Thumb';
 import { StoryButton } from './Story';
 import { CollageButton } from './CollageSheet';
@@ -138,7 +139,7 @@ function BestOf({ album, title }: { album: MomentAlbum<PhotoView>; title: string
         ))}
       </div>
       <div className="lx-decide-actions lx-album-actions">
-        <button className="lx-btn ghost" onClick={() => void exportSelection('apps', picks.map(p => p.id))}>↗ {tr('lx.wall.share')}</button>
+        <button className="lx-btn ghost" onClick={() => void exportSelection('apps', picks.map(p => p.id))}><Icon name="share" size={18} /> {tr('lx.wall.share')}</button>
         <CollageButton className="lx-btn ghost" photos={picks} title={title} subtitle={tr('lx.best.title', { count: picks.length })} />
         <button className="lx-btn primary" onClick={() => void keepAll()}>{tr('lx.best.keep')}</button>
       </div>
@@ -189,7 +190,7 @@ function AlbumView({ album, onBack }: { album: MomentAlbum<PhotoView>; onBack: (
         {album.photos.map((p, i) => (
           <button key={p.id} className={`lx-tile in ${p.status}`} style={{ animationDelay: `${i * 30}ms` }} onClick={() => useLx.getState().openViewer(album.photos.map(x => x.id), i)}>
             <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
-            {p.status === 'selected' && <span className="lx-tile-star">★</span>}
+            {p.status === 'selected' && <span className="lx-tile-star" aria-hidden="true">★</span>}
           </button>
         ))}
       </div>

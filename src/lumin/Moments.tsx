@@ -52,7 +52,7 @@ export function BeenHereCard() {
       <div className="lx-section-head"><h2>{tr('lx.here.title')}</h2></div>
       {list.map(x => {
         const ids = [x.old.id, ...x.others.map(o => o.id), x.recent.id];
-        const who = x.old.personNames?.length ? x.old.personNames.slice(0, 2).join(' & ') : null;
+        const who = x.old.personNames?.length ? x.old.personNames.slice(0, 2).join(tr('v40.and')) : null;
         return (
           <button key={x.recent.id} className="lx-card lx-here" onClick={() => useLx.getState().openViewer(ids, 0)}>
             <span className="lx-here-pair">
@@ -104,7 +104,8 @@ export function FirstsSheet({ name, onClose }: { name: string; onClose: () => vo
             {list.map((f, i) => {
               const a = bday ? ageAt(bday, f.at) : null;
               return (
-                <button key={f.key} className="lx-firsts-item" onClick={() => { onClose(); useLx.getState().openViewer(ids, i); }}>
+                <div key={f.key} className="lx-firsts-item">
+                  <button className="v40-firsts-open" onClick={() => { onClose(); useLx.getState().openViewer(ids, i); }}>
                   <span className="lx-firsts-dot" aria-hidden="true" />
                   <span className="lx-firsts-thumb"><Thumb id={f.photo.id} edits={f.photo.edits} lqip={f.photo.lqip} /></span>
                   <span className="lx-firsts-text">
@@ -112,8 +113,9 @@ export function FirstsSheet({ name, onClose }: { name: string; onClose: () => vo
                     <small>{new Date(f.at).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' })}
                       {a ? ` · ${tr(a.years > 0 ? (a.months > 0 ? 'lx.person.ageYm' : 'lx.person.ageY') : 'lx.person.ageM', { years: a.years, months: a.months, name })}` : ''}</small>
                   </span>
-                  <span role="button" tabIndex={0} className="lx-firsts-wrong" onClick={e => { e.stopPropagation(); reject(f.key, f.photo.id); }}>{tr('lx.firsts.wrong')}</span>
-                </button>
+                  </button>
+                  <button className="lx-firsts-wrong" onClick={() => reject(f.key, f.photo.id)}>{tr('lx.firsts.wrong')}</button>
+                </div>
               );
             })}
           </div>

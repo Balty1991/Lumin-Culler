@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react';
+import './v40-cauta.css';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { FaceCluster } from '../core/faceClustering';
 import { useStore } from '../state/store';
+import { vibrate } from '../ui/haptics';
 import { FaceThumb } from './FaceThumb';
-import { usePeopleFaces } from './faces';
-import { autoNameFaces, markNotPerson, suggestFaces, type FaceSuggestion } from './faceIdentity';
+import { usePeopleFaces, type PersonFace } from './faces';
+import { autoNameFaces, cosine, markNotPerson, suggestFaces, type FaceSuggestion } from './faceIdentity';
 import { useTr } from './context';
 import { useLx } from './lxStore';
+import { Thumb } from './Thumb';
 
 /**
  * lumin/WhoIsThis.tsx
- * „Pe cine văd cel mai des?”: Cherrypic întreabă singur, pe Azi, numele omului
- * care apare în cele mai multe poze și n-are încă nume. Cu un nume, recunoașterea,
+ * „Cine e?”: o față mare și un nume dintr-o atingere (cineva deja numit, „Mama”, „Tata”) sau scris
+ * chiar acolo. Când seamănă cu cineva numit, întrebarea e „E Mia?”, cu Da și Nu. Aceeași carte pe
+ * Azi, la prima privire și la Oameni (acolo, una după alta, cât mai sunt). Cu un nume, recunoașterea,
  * căutarea („Ami și mama”), poveștile și albumele devin personale.
  * „Nu acum” îl ascunde o săptămână.
  */
@@ -33,60 +38,147 @@ export function snoozeRecord(current: Record<string, number>, photoIds: readonly
   return out;
 }
 
-export function WhoIsThis() {
+type Box = [number, number, number, number];
+/** Cât de aproape de cineva numit trebuie să fie un grup ca să întrebăm „E Mia?” în loc de „Cine e?”. */
+const GUESS = 0.38;
+
+/** Cel mai apropiat om numit de grupul ăsta, dacă seamănă destul cât să merite întrebat. */
+export function guessName(cluster: Pick<FaceCluster, 'members'>, persons: readonly { name: string; embeddings: readonly number[][] }[]): string | null {
+  let best: { name: string; s: number } | null = null;
+  for (const p of persons) for (const e of p.embeddings.slice(-12)) for (const m of cluster.members.slice(0, 6)) {
+    if (!m.embedding.length || m.embedding.length !== e.length) continue;
+    const s = cosine(m.embedding, e);
+    if (s >= GUESS && (!best || s > best.s)) best = { name: p.name, s };
+  }
+  return best?.name ?? null;
+}
+
+/** Fața mare, întrebarea, răspunsurile. */
+function FaceCard({ face, title, sub, like, pics, children }: { face: { photoId: string; box: Box }; title: string; sub?: string; like?: PersonFace; pics?: readonly string[]; children: ReactNode }) {
   const tr = useTr();
-  const persons = useStore(s => s.persons);
-  const askPrompt = useStore(s => s.askPrompt);
-  const enrollFaceCluster = useStore(s => s.enrollFaceCluster);
-  const setNotice = useStore(s => s.setNotice);
-  const faceVersion = useLx(s => s.faceVersion);
-  const bumpFaces = useLx(s => s.bumpFaces);
-  const reader = useLx(s => s.reader);
-  const [, bump] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const { unknown } = usePeopleFaces(persons, faceVersion);
-  if (reader) return null; // fețele se grupează după ce se termină citirea galeriei
-
-  const hidden = snoozed();
-  const now = Date.now();
-  const cluster = [...unknown]
-    .filter(c => new Set(c.members.map(m => m.photoId)).size >= MIN_PHOTOS)
-    .filter(c => !(hidden[c.members[0].photoId] > now))
-    .sort((a, b) => b.members.length - a.members.length)[0];
-  if (!cluster) return null;
-  const face = cluster.members[0];
-  const count = new Set(cluster.members.map(m => m.photoId)).size;
-
-  const name = async () => {
-    const value = (await askPrompt(tr('lx.brain.namePrompt'), '', { confirmLabel: tr('lx.save') }))?.trim();
-    if (!value) return;
-    setBusy(true);
-    try {
-      await enrollFaceCluster(value, cluster.members.map(m => ({ photoId: m.photoId, faceIndex: m.faceIndex, embedding: m.embedding })));
-      const more = await autoNameFaces().catch(() => 0);
-      setNotice(tr('lx.people.tagged', { name: value, count: cluster.members.length + more }));
-      bumpFaces();
-    } finally { setBusy(false); }
-  };
-  const later = () => {
-    const all = snoozeRecord(snoozed(), cluster.members.map(m => m.photoId), now + 7 * 86_400_000);
-    try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(all)); } catch { /* fără stocare */ }
-    bump(x => x + 1);
-  };
-
+  const photos = useStore(s => s.photos);
+  const shown = useMemo(() => { const want = new Set(pics ?? []); return want.size > 1 ? photos.filter(p => want.has(p.id)) : []; }, [photos, pics]);
   return (
-    <section className="lx-card lx-who" role="region" aria-label={tr('lx.who.title', { count })}>
-      <FaceThumb photoId={face.photoId} box={face.box} size={72} className="lx-who-face" />
-      <div className="lx-who-body">
-        <b>{tr('lx.who.title', { count })}</b>
-        <span>{tr('lx.who.sub')}</span>
-        <div className="lx-feed-actions">
-          <button className="lx-btn primary small" disabled={busy} onClick={() => void name()}>{tr('lx.who.name')}</button>
-          <button className="lx-link" onClick={later}>{tr('lx.feed.later')}</button>
-        </div>
+    <section className="v40-who" role="region" aria-label={title}>
+      <div className="v40-who-face">
+        <FaceThumb key={`${face.photoId}:${face.box[0]}`} photoId={face.photoId} box={face.box} size={208} sourceSize={1440} className="v40-face" />
+        {like && <FaceThumb photoId={like.photoId} box={like.box} size={84} className="v40-face like" />}
       </div>
+      <h2>{title}</h2>
+      {sub && <p>{sub}</p>}
+      {shown.length > 1 && (
+        <div className="v40-who-pics">
+          {shown.slice(0, 4).map((p, i) => <button key={p.id} onClick={() => useLx.getState().openViewer(shown.map(x => x.id), i)} aria-label={tr('v40.who.photo', { n: i + 1 })}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></button>)}
+        </div>
+      )}
+      {children}
     </section>
   );
+}
+
+/** Numele dintr-o atingere: rudele nenumite încă, apoi un câmp. Cei numiți vin ca „E Mia?”, cu fața lor. */
+function NamePick({ people, busy, onName }: { people: readonly PersonFace[]; busy: boolean; onName: (n: string) => void }) {
+  const tr = useTr();
+  const [writing, setWriting] = useState(false);
+  const [text, setText] = useState('');
+  const taken = new Set(people.map(p => p.name.toLowerCase()));
+  const kin = [tr('v40.who.mum'), tr('v40.who.dad'), tr('v40.who.gran'), tr('v40.who.grandpa')].filter(n => !taken.has(n.toLowerCase()));
+  if (writing) return (
+    <form className="v40-who-form" onSubmit={e => { e.preventDefault(); const v = text.trim(); if (v) onName(v); }}>
+      <input autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={tr('v40.who.name')} aria-label={tr('v40.who.name')} enterKeyHint="done" autoCapitalize="words" />
+      <button type="submit" className="lx-btn primary" disabled={busy || !text.trim()}>{tr('v40.who.save')}</button>
+    </form>
+  );
+  return (
+    <>
+      <div className="v40-who-names">
+        {people.slice(0, 4).map(p => <button key={p.name} disabled={busy} onClick={() => onName(p.name)}><FaceThumb photoId={p.photoId} box={p.box} size={32} />{p.name}</button>)}
+        {kin.map(n => <button key={n} disabled={busy} onClick={() => onName(n)}>{n}</button>)}
+      </div>
+      <button className="lx-btn primary v40-main" disabled={busy} onClick={() => setWriting(true)}>{tr('v40.who.write')}</button>
+    </>
+  );
+}
+
+/** Dă numele unui grup întreg și caută același om în restul galeriei. */
+export async function nameFaces(name: string, members: readonly { photoId: string; faceIndex: number; embedding: number[] }[], tr: ReturnType<typeof useTr>): Promise<void> {
+  const st = useStore.getState();
+  await st.enrollFaceCluster(name, members.map(m => ({ photoId: m.photoId, faceIndex: m.faceIndex, embedding: m.embedding })));
+  await autoNameFaces().catch(() => 0);
+  const count = useStore.getState().photos.filter(p => p.personNames.includes(name)).length;
+  st.setNotice(tr('v40.who.done', { name, count: Math.max(count, 1) }));
+}
+
+/** „Cine e?” pentru un grup; `left`: câți mai sunt după el. */
+function ClusterCard({ cluster, people, left, onDone, onLater }: { cluster: FaceCluster; people: readonly PersonFace[]; left?: number; onDone: () => void; onLater: () => void }) {
+  const tr = useTr();
+  const persons = useStore(s => s.persons);
+  const [busy, setBusy] = useState(false);
+  const [denied, setDenied] = useState(false);
+  const guess = useMemo(() => { const n = guessName(cluster, persons); return n && !answered().has(`${cluster.members[0].photoId}:${n}`) ? n : null; }, [cluster, persons]);
+  const pics = useMemo(() => [...new Set(cluster.members.map(m => m.photoId))], [cluster]);
+  const face = useMemo(() => coverOf(cluster), [cluster]);
+  const name = async (n: string) => {
+    setBusy(true);
+    vibrate(8);
+    try { await nameFaces(n, cluster.members, tr); onDone(); } finally { setBusy(false); }
+  };
+  // „Nu” rămâne spus: pe fiecare față din grup, ca recunoașterea să nu mai propună numele ăsta.
+  const deny = (n: string) => {
+    setDenied(true);
+    remember(`${cluster.members[0].photoId}:${n}`);
+    void (async () => { for (const m of cluster.members) await markNotPerson(m.photoId, m.faceIndex, n).catch(() => {}); })();
+  };
+  const asks = guess && !denied ? guess : null;
+  return (
+    <FaceCard face={face} pics={pics} like={asks ? people.find(p => p.name === asks) : undefined} title={asks ? tr('v40.who.is', { name: asks }) : tr('lx.brain.whoIs')}
+      sub={asks ? undefined : tr('v40.who.in', { count: pics.length })}>
+      {asks ? (
+        <div className="v40-yesno">
+          <button className="lx-btn ghost" disabled={busy} onClick={() => deny(guess!)}>{tr('lx.isit.no')}</button>
+          <button className="lx-btn primary" disabled={busy} onClick={() => void name(asks)}>{tr('lx.isit.yes')}</button>
+        </div>
+      ) : <NamePick people={people} busy={busy} onName={n => void name(n)} />}
+      <button className="v40-act" disabled={busy} onClick={onLater}>{tr(left ? 'v40.who.skip' : 'lx.feed.later')}</button>
+    </FaceCard>
+  );
+}
+
+/** Fața de pe carte: întâi o poză în care e singur, altfel cea mai mare. */
+export function coverOf(c: Pick<FaceCluster, 'members'>): FaceCluster['members'][number] {
+  const faces = new Map(useStore.getState().photos.map(p => [p.id, p.faceCount ?? 0]));
+  const area = (m: FaceCluster['members'][number]) => m.box[2] * m.box[3];
+  return [...c.members].sort((a, b) => Number((faces.get(b.photoId) ?? 2) === 1) - Number((faces.get(a.photoId) ?? 2) === 1) || area(b) - area(a))[0];
+}
+const snooze = (c: FaceCluster) => {
+  const all = snoozeRecord(snoozed(), c.members.map(m => m.photoId), Date.now() + 7 * 86_400_000);
+  try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(all)); } catch { /* fără stocare */ }
+};
+const openClusters = (unknown: readonly FaceCluster[], least: number) => {
+  const hidden = snoozed(), now = Date.now();
+  return unknown.filter(c => new Set(c.members.map(m => m.photoId)).size >= least && !(hidden[c.members[0].photoId] > now)).sort((a, b) => b.members.length - a.members.length);
+};
+
+export function WhoIsThis() {
+  const persons = useStore(s => s.persons);
+  const faceVersion = useLx(s => s.faceVersion);
+  const reader = useLx(s => s.reader);
+  const [, bump] = useState(0);
+  const { unknown, people } = usePeopleFaces(persons, faceVersion);
+  if (reader) return null; // fețele se grupează după ce se termină citirea galeriei
+  const cluster = openClusters(unknown, MIN_PHOTOS)[0];
+  if (!cluster) return null;
+  return <ClusterCard key={cluster.members[0].photoId} cluster={cluster} people={people} onDone={() => useLx.getState().bumpFaces()} onLater={() => { snooze(cluster); bump(x => x + 1); }} />;
+}
+
+/** La Oameni: întrebările una după alta. Întâi grupurile mari fără nume, apoi fețele nesigure. */
+export function PeopleQuestions({ unknown, people }: { unknown: readonly FaceCluster[]; people: readonly PersonFace[] }) {
+  const reader = useLx(s => s.reader);
+  const [, bump] = useState(0);
+  const list = openClusters(unknown, 2);
+  if (reader) return null;
+  if (!list.length) return <IsItThem people={people} />;
+  return <ClusterCard key={list[0].members[0].photoId} cluster={list[0]} people={people} left={list.length - 1} onDone={() => useLx.getState().bumpFaces()} onLater={() => { snooze(list[0]); bump(x => x + 1); }} />;
 }
 
 /**
@@ -104,7 +196,7 @@ function remember(key: string): void {
   try { localStorage.setItem(ASKED_KEY, JSON.stringify(all)); } catch { /* fără stocare */ }
 }
 
-export function IsItThem() {
+export function IsItThem({ people }: { people?: readonly PersonFace[] } = {}) {
   const tr = useTr();
   const enrollFaceCluster = useStore(s => s.enrollFaceCluster);
   const faceVersion = useLx(s => s.faceVersion);
@@ -124,6 +216,7 @@ export function IsItThem() {
   const next = () => { remember(key); setList(l => l.slice(1)); };
   const yes = async () => {
     setBusy(true);
+    vibrate(8);
     try {
       await enrollFaceCluster(current.name, [{ photoId: current.face.photoId, faceIndex: current.face.faceIndex, embedding: current.face.embedding }]);
       next();
@@ -132,6 +225,7 @@ export function IsItThem() {
   };
   const no = async () => {
     setBusy(true);
+    vibrate(8);
     try {
       // Respingerea se scrie pe față, în baza de date (markNotPerson): doar
       // amintită local, recunoașterea automată putea pune mai târziu exact
@@ -141,16 +235,12 @@ export function IsItThem() {
     } finally { setBusy(false); }
   };
   return (
-    <section className="lx-card lx-who" role="region" aria-label={tr('lx.isit.title', { name: current.name })}>
-      <FaceThumb photoId={current.face.photoId} box={current.face.box} size={72} className="lx-who-face" />
-      <div className="lx-who-body">
-        <b>{tr('lx.isit.title', { name: current.name })}</b>
-        <span>{tr('lx.isit.sub', { left: list.length })}</span>
-        <div className="lx-feed-actions">
-          <button className="lx-btn primary small" disabled={busy} onClick={() => void yes()}>{tr('lx.isit.yes')}</button>
-          <button className="lx-btn ghost small" disabled={busy} onClick={() => void no()}>{tr('lx.isit.no')}</button>
-        </div>
+    <FaceCard face={current.face} like={people?.find(p => p.name === current.name)} title={tr('v40.who.is', { name: current.name })}>
+      <div className="v40-yesno">
+        <button className="lx-btn ghost" disabled={busy} onClick={() => void no()}>{tr('lx.isit.no')}</button>
+        <button className="lx-btn primary" disabled={busy} onClick={() => void yes()}>{tr('lx.isit.yes')}</button>
       </div>
-    </section>
+      {list.length > 1 && <p>{tr('v40.who.left', { count: list.length - 1 })}</p>}
+    </FaceCard>
   );
 }

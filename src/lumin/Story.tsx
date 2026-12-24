@@ -21,13 +21,13 @@ async function shareFilm(blob: Blob, ext: string, base: string, title: string): 
   await shareCollage(blob, `${base}.${ext}`, title);
 }
 
-export function StoryButton({ ids, title, subtitle, className = 'lx-link' }: { ids: string[]; title: string; subtitle: string; className?: string }) {
+export function StoryButton({ ids, title, subtitle, className = 'lx-link', label }: { ids: string[]; title: string; subtitle: string; className?: string; label?: string }) {
   const tr = useTr();
   const [open, setOpen] = useState(false);
   if (ids.length < MIN_STORY_PHOTOS || !isRecapVideoSupported()) return null;
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)}>▶ {tr('lx.story.make')}</button>
+      <button className={className} onClick={() => setOpen(true)}>{label ? <><Icon name="film" size={20} /> {label}</> : <>▶ {tr('lx.story.make')}</>}</button>
       {open && <StoryPreview ids={ids} title={title} subtitle={subtitle} onClose={() => setOpen(false)} />}
     </>
   );
