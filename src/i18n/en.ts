@@ -9,6 +9,12 @@ import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
   // 4.0 · Alegerea și explicațiile
+  'v40.alege.eyesDown': "looking down",
+  'v40.alege.eyesDown.why': "looking down, or eyes closed",
+  'v40.alege.soft': "unclear",
+  'v40.alege.smileAll': "everyone is smiling",
+  'v40.alege.smileBoth': "both are smiling",
+  'v40.alege.smileMany': "several are smiling",
   'v40.alege.learn.count': "{done} of {need} choices",
   'v40.alege.learn.sort.one': "One more choice from you and I'll sort on my own.",
   'v40.alege.learn.sort': "{count} more choices from you and I'll sort on my own.",

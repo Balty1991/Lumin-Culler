@@ -119,3 +119,20 @@ describe('poza mișcată de pe canapea (claritate brută 61, ochii fetei întin�
     expect(softEdges({ ...sofa, motionRatio: .5 })).toBe(false);
   });
 });
+
+describe('fețele măsurate pe pozele de probă', () => {
+  // Valorile ieșite din analiza întreagă (S/calit/base0.json), nu alese de mână.
+  const luca = face({ box: [.4, .15, .34, .2], eyesOpen: { left: .81, right: .81 }, eyeContact: .23 });
+  const mia = face({ box: [.1, .1, .34, .3], smile: .99, eyesOpen: { left: .84, right: .84 }, eyeContact: .81 });
+  const plange = face({ box: [.6, .3, .31, .25], isBlinking: true, mouthOpen: true, eyeContact: .86, emotion: { happy: 0, surprise: 0, neutral: 0, negative: .83 } });
+  it('capul pe o parte: ochii bebelușului care doarme nu sunt „deschiși”', () => { expect(say([luca], { sceneTags: ['Baby'] })).not.toMatch(/ochi/); });
+  it('fetița care se uită în jos, în zăpadă: nu „are ochii închiși”', () => {
+    expect(say([face({ isBlinking: true, eyeContact: .49 })], { aiScore: 36 })).toContain('privirea e în jos');
+  });
+  it('unul râde, altul plânge, înainte să treacă FER+', () => { expect(say([mia, plange])).toMatch(/^Unul râde, altul plânge/); });
+  it('grupul: toți zâmbesc, numărați', () => { expect(say([mia, mia, mia])).toContain('toți zâmbesc'); });
+  it('trecătorul din fundal care clipește nu e cusurul pozei', () => {
+    expect(say([mia, face({ box: [.8, .4, .05, .06], isBlinking: true })], { allEyesOpen: false })).not.toMatch(/închiși|clipește/);
+  });
+  it('tavanul neted nu e „mișcat”', () => { expect(say([], { sharpness: 7, motionRatio: .82, aiScore: 5 })).not.toContain('mișcată'); });
+});

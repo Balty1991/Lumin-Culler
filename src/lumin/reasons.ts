@@ -7,7 +7,7 @@
 import { isMoment } from '../core/momentKind';
 import { PEOPLE_TAG } from '../core/contentNotes';
 import { cameraShake, judgedSharpness, lowKeyWithLights, softEdges } from '../core/qualityJudge';
-import { asleepProven, closedCount, cryingSeen, expressionReadable, namedSubject, proven, smileProven, type FaceReading } from '../core/evidence';
+import { asleepProven, blinkers, closedCount, cryingSeen, expressionReadable, namedSubject, proven, smileProven, type FaceReading } from '../core/evidence';
 
 export interface ReasonInput {
   sharpness: number;
@@ -63,10 +63,14 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   const closed = closedCount(p);
   // Cine plânge: spus, dar nici laudă, nici cusur. Hotărăște omul.
   if (crying) out.push({ key: p.faceCount > 1 && (p.reading?.smiling ?? 0) > 0 ? 'v40.alege.mixed' : p.faceCount > 1 ? 'v40.alege.cryOne' : 'v40.alege.cry', tone: 'info' });
-  if (p.faceCount > 0 && !p.allEyesOpen && !crying && readable) {
+  // Doar un trecător mic din fundal a clipit: nu e un cusur al pozei.
+  const onlyBackground = !!p.reading && p.reading.closed > 0 && p.reading.closedMain === 0;
+  if (p.faceCount > 0 && !p.allEyesOpen && !crying && readable && !onlyBackground) {
     if (asleepProven(p)) out.push({ key: 'lx.reason.sleeping', tone: 'good' });
     else if (p.faceCount === 1 && p.bestSmile >= LAUGH_SMILE) out.push({ key: 'lx.reason.laughEyes', tone: 'good' });
-    else if (p.faceCount >= 3 && closed === 1) out.push({ key: 'lx.reason.eyesMinor', tone: 'bad' });
+    else if (p.faceCount >= 3 && blinkers(p) === 1 && p.reading?.closedSure !== false) out.push({ key: 'lx.reason.eyesMinor', tone: 'bad' });
+    // Fața întoarsă sau aplecată: pleoapele par închise și când doar privește în jos (spus așa, nu „ochi închiși”).
+    else if (p.reading?.closedSure === false) out.push({ key: 'v40.alege.eyesDown', tone: 'bad' });
     // La un bebeluș, ochii închiși pot fi somn sau plâns: se spune ce se vede, fără să i se socotească un cusur.
     else out.push({ key: 'lx.reason.eyesClosed', tone: p.faceCount === 1 && (p.sceneTags ?? []).some(t => /^(baby|newborn|infant)$/i.test(t)) ? 'info' : 'bad' });
   }
@@ -85,13 +89,13 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   // Momentul întâi: e motivul pentru care omul ține la poză (tortul, joaca, râsul).
   // „Un moment cu oameni care se bucură” cere bucurie văzută, nu doar o jucărie sau un tort în etichete.
   const smile = smileProven(p);
-  const joyful = smile === 'clear' && p.faceCount >= 2 && (p.reading ? p.reading.smiling >= 2 : true);
+  const joyful = !severe && smile === 'clear' && p.faceCount >= 2 && (p.reading ? p.reading.smiling >= 2 : true);
   if (isMoment(p) && joyful && !crying) out.push({ key: 'lx.reason.moment', tone: 'good' });
   if (!severe && smile === 'clear') out.push({ key: 'lx.reason.smile', tone: 'good' });
   // „Toți” doar numărați: pe telefon, `allEyesOpen` trece și când unul din spate clipește.
-  if (!severe && readable && p.faceCount > 1 && p.allEyesOpen && closed === 1) out.push({ key: 'lx.reason.eyesMinor', tone: 'info' });
-  else if (!severe && readable && p.faceCount > 1 && p.allEyesOpen && closed === 0) out.push({ key: 'lx.reason.eyesAll', tone: 'good' });
-  else if (!severe && readable && p.faceCount === 1 && p.allEyesOpen && !(p.sceneTags ?? []).some(t => /^(sunglasses|goggles)$/i.test(t))) out.push({ key: 'lx.reason.eyesOpen', tone: 'good' });
+  if (!severe && readable && p.faceCount > 1 && p.allEyesOpen && blinkers(p) === 1) out.push({ key: 'lx.reason.eyesMinor', tone: 'info' });
+  else if (!severe && readable && p.faceCount > 1 && p.allEyesOpen && closed === 0 && p.reading?.openSure !== false) out.push({ key: 'lx.reason.eyesAll', tone: 'good' });
+  else if (!severe && readable && p.faceCount === 1 && p.allEyesOpen && p.reading?.openSure !== false && !(p.sceneTags ?? []).some(t => /^(sunglasses|goggles)$/i.test(t))) out.push({ key: 'lx.reason.eyesOpen', tone: 'good' });
   // „Clară” lângă „prea întunecată” (Muse val 15, P1-3): în poza întunecată, lauda vine din claritatea brută,
   // nu din curba de peisaj — întunericul e chiar motivul pentru care nu se vede.
   const dark = p.exposure < 28 && !lowKeyWithLights(p);

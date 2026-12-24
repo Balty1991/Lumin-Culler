@@ -6,6 +6,12 @@
  */
 export const ro = {
   // 4.0 · Alegerea și explicațiile
+  'v40.alege.eyesDown': "privire în jos",
+  'v40.alege.eyesDown.why': "privirea e în jos sau ochii sunt închiși",
+  'v40.alege.soft': "neclară",
+  'v40.alege.smileAll': "toți zâmbesc",
+  'v40.alege.smileBoth': "zâmbesc amândoi",
+  'v40.alege.smileMany': "mai mulți zâmbesc",
   'v40.alege.learn.count': "{done} din {need} alegeri",
   'v40.alege.learn.sort.one': "Încă o alegere de-a ta și sortez singur.",
   'v40.alege.learn.sort': "Încă {countDe} alegeri de-ale tale și sortez singur.",

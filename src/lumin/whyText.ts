@@ -1,5 +1,5 @@
-import { reasonsFor, type ReasonInput } from './reasons';
-import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
+import { BLUR_SEVERE, reasonsFor, type ReasonInput } from './reasons';
+import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights, softEdges } from '../core/qualityJudge';
 import { cryingSeen, expressionReadable, kidsSeen, namedSubject, picturedFace, proven, provenPlace, realPet, sceneHolds, smileProven } from '../core/evidence';
 import { exposureDefect } from '../core/qualityJudge';
 import { BAD_NOTES, PEOPLE_TAG, type ContentNote } from '../core/contentNotes';
@@ -103,15 +103,15 @@ const FACTOR_PROOF: Record<string, { up?: (p: WhySignals) => boolean; down?: (p:
   strangerPenalty: { up: p => p.faceCount > 0 && p.knownFaceCount === p.faceCount, down: p => !!p.contentNotes?.includes('strangers') },
   headroom: { down: p => !!p.contentNotes?.includes('tightHead') },
   faceScore: { up: p => (p.mainFaceArea ?? 0) >= 0.01 && judgedSharpness(p) >= 60, down: p => !!p.contentNotes?.includes('faceHidden') },
-  avgEyeContact: { up: p => (p.avgEyeContact ?? 0) >= 0.6 && p.allEyesOpen, down: p => !!p.contentNotes?.includes('lookingAway') },
-  bestSmile: { up: p => smileProven(p) === 'clear', down: p => !!p.contentNotes?.includes('noSmile') },
+  avgEyeContact: { up: p => expressionReadable(p) && judgedSharpness(p) >= BLUR_SEVERE && (p.avgEyeContact ?? 0) >= 0.6 && p.allEyesOpen, down: p => !!p.contentNotes?.includes('lookingAway') },
+  bestSmile: { up: p => judgedSharpness(p) >= BLUR_SEVERE && smileProven(p) === 'clear', down: p => !!p.contentNotes?.includes('noSmile') },
   aesthetic: { up: p => (p.aesthetic ?? 0) >= 6, down: p => (p.aesthetic ?? 9) < 5 },
   clipQuality: { up: p => (p.aesthetic ?? 0) >= 6, down: p => (p.aesthetic ?? 9) < 4.5 },
   highlightClipping: { up: p => (p.highlightClipping ?? 1) < 0.01, down: p => (p.highlightClipping ?? 0) > 0.06 },
   shadowClipping: { up: p => (p.shadowClipping ?? 1) < 0.01, down: p => (p.shadowClipping ?? 0) > 0.06 && !lowKeyWithLights(p) },
   horizonLevel: { up: p => p.horizonTiltDeg !== undefined && Math.abs(p.horizonTiltDeg) <= 1.5, down: p => Math.abs(p.horizonTiltDeg ?? 0) >= 3 },
   isoPenalty: { up: p => (p.iso ?? 9999) <= 400, down: p => (p.iso ?? 0) >= 1600 },
-  joy: { up: p => (p.joy ?? 0) >= 0.6 && smileProven(p) !== null, down: p => !!p.contentNotes?.includes('noSmile') && (p.joy ?? 0) > 0 && (p.joy ?? 1) < 0.1 },
+  joy: { up: p => judgedSharpness(p) >= BLUR_SEVERE && (p.joy ?? 0) >= 0.6 && smileProven(p) !== null, down: p => !!p.contentNotes?.includes('noSmile') && (p.joy ?? 0) > 0 && (p.joy ?? 1) < 0.1 },
   leadingLines: { up: p => p.leadingLinesDetected === true }
 };
 
@@ -193,7 +193,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   const allNotes = (p.contentNotes ?? []).filter(n => !(n === 'smiling' && smile !== 'clear')
     && !(!readable && p.faceCount > 0 && EXPRESSION_NOTES.has(n)) && !(crying && (n === 'noSmile' || n === 'eyesDown' || n === 'lookingAway')));
   // 5. Ce se vede în poză. Fundalul topit cu subiectul clar nu e „mișcată”.
-  const focusOnly = judgedSharpness(p) < 40 && p.subjectInFocus === true;
+  // „Doar fundalul e estompat” nu ține când marginile sau urma aparatului spun că s-a mișcat tot cadrul.
+  const focusOnly = p.sharpness < 40 && judgedSharpness(p) < 40 && p.subjectInFocus === true && !softEdges(p) && !cameraShake(p);
   // Apa mișcată ca la expunerea lungă e efectul, nu un cusur (V11) — doar fără tremurat de aparat.
   const water = proven(p, WATER_TAG, /^(water|lake|stream|rock|nature)$/i) && Math.min(p.sharpness, judgedSharpness(p)) < 40 && !cameraShake(p);
   const seen = reasonsFor({ ...p, sharpness: focusOnly || water ? 60 : p.sharpness })
@@ -202,6 +203,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     // „privește în jos” și „cineva are ochii închiși” pentru singurul om din poză.
     .filter(r => !(r.key === 'lx.reason.smile' && allNotes.includes('smiling'))
       && !(r.key === 'lx.reason.eyesClosed' && p.faceCount === 1 && allNotes.includes('eyesDown'))
+      && !(r.key === 'v40.alege.eyesDown' && allNotes.includes('eyesDown'))
       && !(r.key === 'lx.reason.eyesClosed' && !keep && k.betterTwin?.eyes)
       // Apa mișcată nu se laudă nici „clară”: claritatea e ridicată doar ca să nu se spună „mișcată”.
       && !(water && r.key === 'lx.reason.sharp'));
@@ -220,16 +222,20 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   if (keep && !severe && p.faceCount > 0 && smile === 'soft' && !allNotes.includes('smiling')) add(tr('lx.why.softSmile'), '', 'good');
   if (keep && p.faceCount > 0 && realPet(p)) add(tr('lx.why.withPet'), '', 'good');
   if (keep && focusOnly) add(tr('lx.why2.focus'), tr('lx.why2.chip.focus'), 'good');
+  // „Mișcată” cere o urmă de mișcare; un tavan neted sau o poză fără focus e doar neclară.
+  const moved = cameraShake(p) || (p.motionRatio ?? 0) < 0.25;
   const reasonText = (key: string): string =>
-    key === 'lx.reason.smile' && p.faceCount === 1 ? tr('lx.why2.smileOne')
+    key === 'lx.reason.blurry' && !moved ? tr('lx.whyDown.sharpness')
+      : key === 'lx.reason.smile' && p.faceCount === 1 ? tr('lx.why2.smileOne')
       : key === 'lx.reason.eyesClosed' && p.faceCount === 1 ? tr('lx.reason.eyesClosed.whyOne')
         : tr(`${key}.why`);
   // „Un moment frumos” e fraza cea mai standard (Z1): vine după ce se vede concret, ca rezervă.
   const toned = seen.filter(r => r.tone === (keep ? 'good' : 'bad'));
-  for (const r of toned.filter(r => r.key !== 'lx.reason.moment')) add(reasonText(r.key), tr(r.key), r.tone);
+  for (const r of toned.filter(r => r.key !== 'lx.reason.moment')) add(reasonText(r.key), r.key === 'lx.reason.blurry' && !moved ? tr('v40.alege.soft') : tr(r.key), r.tone);
   if (toned.some(r => r.key === 'lx.reason.moment') && parts.length < 2) add(reasonText('lx.reason.moment'), tr('lx.reason.moment'), 'good');
   // Noaptea reușită are și un motiv al ei, nu doar gărzi (V9).
-  if (keep && lowKeyWithLights(p) && (p.brightLevel ?? 0) >= NIGHT_BRIGHT_LEVEL) add(tr('lx.why.nightLights'), '', 'good');
+  // Nu la un ecran sau un text pe fundal negru.
+  if (keep && lowKeyWithLights(p) && (p.brightLevel ?? 0) >= NIGHT_BRIGHT_LEVEL && !((p.textCoverage ?? 0) >= 0.05) && !picturedFace(p)) add(tr('lx.why.nightLights'), '', 'good');
   // Încadrarea și lumina, doar când chiar au fost măsurate și sunt bune (fără laude inventate).
   if (keep && !severe && p.faceCount > 0 && readable && p.allEyesOpen && (p.avgEyeContact ?? 0) >= 0.6 && !allNotes.includes('lookingAtCamera')) add(tr('lx.why.eyeContact'), '', 'good');
   if (keep && p.faceCount > 0 && !picturedFace(p) && (p.ruleOfThirds ?? 0) >= 0.75) add(tr('lx.why.framed'), '', 'good');
@@ -244,10 +250,11 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
 
   // Spus cinstit și cusurul unei poze păstrate („deși e mișcată”).
   // Pe lângă cusururile din motive: orizontul măsurat (V5) și lumina o idee slabă la oameni (V6).
-  const flawReason = keep ? seen.find(r => r.tone === 'bad') : undefined;
+  // Mișcarea întâi: ea spune de ce nu se văd nici ochii.
+  const flawReason = keep ? seen.find(r => r.key === 'lx.reason.blurry' || r.key === 'lx.reason.blurSevere') ?? seen.find(r => r.tone === 'bad') : undefined;
   const mildDark = p.faceCount > 0 && p.exposure >= 28 && p.exposure < 40 && !lowKeyWithLights(p);
   const flaw: { text: string; label: string } | undefined = !keep ? undefined
-    : flawReason ? { text: reasonText(flawReason.key), label: tr(flawReason.key) }
+    : flawReason ? { text: reasonText(flawReason.key), label: flawReason.key === 'lx.reason.blurry' && !moved ? tr('v40.alege.soft') : tr(flawReason.key) }
       : tilted ? { text: tr('lx.whyDown.horizonLevel'), label: '' }
         : mildDark ? { text: tr('lx.why.mildDark'), label: '' } : undefined;
   // Poza păstrată primește până la 4 lucruri concrete (raportat: „nu explică compoziția, conținutul”).
@@ -301,7 +308,13 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     [tr('lx.note.lookingAtCamera')]: tr('v39.fix.many.look'), [tr('lx.why.eyeContact')]: tr('v39.fix.many.look'),
     [tr('lx.why.softSmile')]: tr('v39.fix.many.smile'), [tr('lx.why2.smileOne')]: tr('v39.fix.many.smile')
   } : {};
-  const texts = top.map(x => many[x.text] ?? x.text);
+  // Câți zâmbesc, numărați pe fețe: „toți zâmbesc” e motivul adevărat al unei poze de grup, nu „cineva zâmbește”.
+  const smiling = readable ? p.reading?.smiling ?? 0 : 0;
+  if (p.faceCount > 1 && smiling >= 2) {
+    const all = tr(smiling === p.faceCount ? (smiling === 2 ? 'v40.alege.smileBoth' : 'v40.alege.smileAll') : 'v40.alege.smileMany');
+    for (const k of ['lx.note.smiling', 'lx.why.softSmile', 'lx.why2.smileOne', 'lx.reason.smile.why']) many[tr(k)] = all;
+  }
+  const texts = [...new Set(top.map(x => many[x.text] ?? x.text))];
   const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];
   // Fără nimic bun de spus, „arată bine, deși e prea întunecată” se contrazice (Z4): doar cusurul, cinstit.
   const core = flaw

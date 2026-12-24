@@ -8,6 +8,7 @@
  * mică (praguri de la 0,5 în sus), ML Kit cu literă mare, de la 0,6 pe 400 de etichete: un indiciu, nu o dovadă.
  */
 import type { FaceInsight } from './db';
+import { mainFaces, TILT_DEG } from './blinkVerdict';
 
 interface Tagged { sceneTags?: readonly string[]; aiDescription?: string }
 
@@ -90,22 +91,40 @@ export interface FaceReading {
   crying: number;
   /** Ochi închiși și gura larg deschisă, fără zâmbet: plâns sau căscat. Nu e somn; ce anume e, nu se știe. */
   gaping: number;
+  /** Fețele principale cu ochii închiși, fără trecătorii mici din fundal. */
+  closedMain: number;
+  /**
+   * Pleoapele se citesc doar pe o față întoarsă spre aparat. Măsurat pe pozele de probă: bebelușul care doarme cu
+   * capul pe o parte ieșea „ochi deschiși” (0,81), iar fetița care se uită în zăpadă, „ochi închiși” (0,44).
+   */
+  openSure: boolean;
+  closedSure: boolean;
   /** La toate fețele cu ochii închiși s-a văzut că gura e închisă. */
   mouthShut: boolean;
 }
-type ReadFace = Pick<FaceInsight, 'smile' | 'isBlinking' | 'mouthOpen' | 'emotion' | 'distress'>;
+type ReadFace = Pick<FaceInsight, 'box' | 'smile' | 'isBlinking' | 'mouthOpen' | 'emotion' | 'distress' | 'eyeContact' | 'pitch' | 'eyesOpen'>;
 
 /** Supărarea citită de modelul de expresii (FER+), destul de sigură ca să conteze. */
 const DISTRESS = 0.5;
-/** Plânge: FER+ vede supărare ȘI geometria feței o susține. Unul singur se înșală (cască, vorbește, strâmbă). */
+/**
+ * Plânge: FER+ vede supărare ȘI geometria feței o susține. Unul singur se înșală (cască, vorbește, strâmbă). Până
+ * trece FER+, ajung toate trei deodată: ochi strânși, gură larg deschisă, sprâncene și colțuri trase. Pe 246 de
+ * fețe de probă, combinația a apărut o singură dată: la copilul care chiar plângea.
+ */
 function cries(f: ReadFace): boolean {
+  if (f.isBlinking && f.mouthOpen === true && f.smile < 0.2 && (f.emotion?.negative ?? 0) >= 0.5) return true;
   return (f.distress ?? 0) >= DISTRESS && f.smile < 0.5 && (f.mouthOpen === true || (f.emotion?.negative ?? 0) >= 0.4);
 }
 export function readFaces(faces: readonly ReadFace[] | undefined): FaceReading | undefined {
   if (!faces?.length) return undefined;
   const shut = faces.filter(f => f.isBlinking);
+  const main = mainFaces(faces).filter(f => f.isBlinking);
+  const frontal = (f: ReadFace, at: number) => (f.eyeContact === undefined || f.eyeContact >= at) && Math.abs(f.pitch ?? 0) < TILT_DEG;
   return {
     closed: shut.length,
+    closedMain: main.length,
+    openSure: faces.every(f => frontal(f, 0.4)),
+    closedSure: main.every(f => frontal(f, 0.5)),
     smiling: faces.filter(f => f.smile >= 0.6 && !cries(f)).length,
     crying: faces.filter(cries).length,
     gaping: shut.filter(f => f.mouthOpen === true && f.smile < 0.4).length,
@@ -174,6 +193,8 @@ export function asleepProven(p: FaceSignals): boolean {
   return (signs[0] || signs[2]) && signs.filter(Boolean).length >= 2;
 }
 
+/** Câți oameni din prim-plan clipesc: doar ei pot fi un cusur. */
+export const blinkers = (p: { faceCount: number; reading?: FaceReading; groupEyesOpenRatio?: number }): number | null => p.reading ? p.reading.closedMain : closedCount(p);
 /** Câți au ochii închiși; `null` când nu s-a numărat. */
 export function closedCount(p: { faceCount: number; reading?: FaceReading; groupEyesOpenRatio?: number }): number | null {
   if (p.reading) return p.reading.closed;
