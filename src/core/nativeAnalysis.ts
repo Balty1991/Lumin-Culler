@@ -455,6 +455,11 @@ function hasAwkwardBodyCrop(people: NativePose[]): boolean {
   return false;
 }
 
+/** Doar postura, pentru o poză analizată deja fără ea (`posePending`): același model, aceeași mărime, aceeași regulă. */
+export async function bodyCroppedNative(uri: string): Promise<boolean> {
+  return hasAwkwardBodyCrop((await detectPoseNative({ uri })).people);
+}
+
 /**
  * Ruleaza recunoasterea per-fata (vezi header-ul fisierului) si muteaza
  * FIECARE FaceInsight din `faces` in-place cu rezultatul — index-uri identice

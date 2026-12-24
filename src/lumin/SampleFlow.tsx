@@ -26,6 +26,7 @@ import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
 import { FirstLook, ProHintLink, SeriesStrip, useLook, useLookReason } from './FirstLook';
 import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
+import { readPct } from './readFindings';
 import { FacePhoto } from './FacePhoto';
 import { coverable } from './coverable';
 import { GalleryGlimpse } from './GalleryGlimpse';
@@ -253,29 +254,27 @@ export function WorkModeOverlay() {
     }, 1000);
     return () => window.clearInterval(id);
   }, [open, reader, preparing, finished]);
+  const found = useLx(s => s.found);
   const base = useRef<Set<string> | null>(null);
   if (open && !base.current) base.current = new Set(photos.map(p => p.id));
   if (!open && base.current) base.current = null;
   const live = useMemo(() => {
     // Închis, ecranul nu calculează nimic: memoul rula filtre peste toată biblioteca la
     // fiecare schimbare a pozelor, toată sesiunea, pentru un ecran aproape mereu închis.
-    if (!open) return { real: NO_PHOTOS, latest: undefined, faces: 0, series: 0, blurry: 0, blinks: 0 };
-    const fresh = base.current ? photos.filter(p => !base.current!.has(p.id)) : [];
-    const real = fresh.filter(p => !p.aside);
-    return {
-      real,
-      latest: real[real.length - 1] ?? fresh[fresh.length - 1],
-      faces: real.reduce((a, p) => a + (p.faceCount || 0), 0),
-      series: seriesExtras(real).extras.length,
-      blurry: selectBlurry(real).length,
-      blinks: selectBlinks(real).length
-    };
-  }, [photos, open]); // eslint-disable-line react-hooks/exhaustive-deps -- base se schimbă odată cu open
+    if (!open) return { real: NO_PHOTOS };
+    const fresh = base.current ? photos.filter(p => !base.current!.has(p.id) || (sampling && found.ids.has(p.id))) : [];
+    return { real: fresh.filter(p => !p.aside) };
+  }, [photos, open, found]); // eslint-disable-line react-hooks/exhaustive-deps -- base se schimbă odată cu open
   // „Te-am ghicit?”: la final, 6 alegeri ale AI-ului din prima citire, jumătate păstrate,
   // jumătate scoase, puse pe rând. Omul confirmă sau corectează cu un deget; fiecare răspuns
   // intră în „copia ta” (twin.ts), deci procentul „aleg ca tine” apare din prima zi. Scopul
   // aplicației e un AI care alege ca omul, nu un raport: asta e dovada, chiar de la început.
-  const guessIds = useMemo(() => pickGuessIds(live.real), [live.real]);
+  // Rezultatul se fotografiază o dată, când apare: completările din fundal nu mai schimbă un verdict sub
+  // ochii omului. Doar pozele cu verdictul final; celelalte se văd pe Azi, când sunt gata.
+  const frozen = useRef<readonly PhotoView[] | null>(null);
+  if (!open || !finished) frozen.current = null;
+  const result = frozen.current ?? live.real;
+  const guessIds = useMemo(() => pickGuessIds(result), [result]);
   // Poza de pe fundal stă destul cât să fie privită, nu clipește la fiecare poză citită.
   // Fără capturi, documente sau jocuri: e primul ecran pe care îl vede omul (raportat cu filmare).
   // Întâi una pe care AI-ul n-o scoate: un buzunar fotografiat din greșeală nu e o primă impresie.
@@ -292,7 +291,7 @@ export function WorkModeOverlay() {
   const choosing = pairsOn && !pairsFinished;
   const done = reader?.done ?? 0;
   const total = reader?.total ?? 0;
-  const pct = finished ? 100 : preparing ? prepPct : total ? Math.round((done / total) * 100) : 0;
+  const pct = finished ? 100 : preparing ? prepPct : reader ? readPct(reader) : 0;
   let eta = '';
   // Media de la deschiderea ecranului (nu doar ultimele poze: pachetele vin în rafale, iar
   // capturile cu text merg mai încet, așa că estimarea sărea între 9 min și 2 h — raportat).
@@ -310,23 +309,29 @@ export function WorkModeOverlay() {
     eta = tr('lx.work.etaWait');
   }
   const guess = () => {
-    rememberGuess(live.real, guessIds);
+    rememberGuess(result, guessIds);
     markGuessDone();
     close();
     useLx.getState().openSort(guessIds, tr('lx.work.guessTitle'), true, false);
   };
   // Gata: direct pe pozele lui, cu ce s-a găsit. La fel pentru o galerie mică, citită toată dintr-o dată.
   if (finished && !choosing && live.real.length > 0) {
+    if (!frozen.current) {
+      const sure = live.real.filter(p => found.ids.has(p.id));
+      frozen.current = sure.length ? sure : live.real;
+    }
+    const mine = frozen.current;
+    const count = pickGuessIds(mine).length;
     return createPortal(
       <div className="lx rc v38p-screen" role="dialog" aria-modal="true" aria-label={tr('lx.sample.eyebrow')}>
-        <FirstLook photos={live.real} sampling={forSample} guessCount={guessIds.length >= GUESS_MIN ? guessIds.length : 0} onGuess={guess} onClose={close} />
+        <FirstLook photos={mine} sampling={forSample} guessCount={count >= GUESS_MIN ? count : 0} onGuess={guess} onClose={close} />
       </div>,
       document.body
     );
   }
-  const found: [number, string][] = [
-    [live.faces, 'lx.work.found.faces'], [live.series, 'lx.work.found.series'],
-    [live.blurry, 'lx.work.found.blurry'], [live.blinks, 'lx.work.found.blinks']
+  const facts: [number, string][] = [
+    [found.faces, 'lx.work.found.faces'], [found.series, 'lx.work.found.series'],
+    [found.blurry, 'lx.work.found.blurry'], [found.blinks, 'lx.work.found.blinks']
   ];
   return createPortal(
     <div className="lx rc v38p-screen" role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
@@ -378,9 +383,9 @@ export function WorkModeOverlay() {
               : block === 'stopped' || block === 'slow' || block === 'failed'
                 ? <button className="v38p-cta" onClick={() => { setBlock(null); void readWholeGallery(true); }}>{tr('lx.work.block.start')}</button>
                 : null)}
-          {!choosing && live.faces + live.series + live.blurry + live.blinks > 0 && (
+          {!choosing && found.faces + found.series + found.blurry + found.blinks > 0 && (
             <div className="v38p-found">
-              {found.filter(([n]) => n > 0).map(([n, key]) => <span key={key}><b>{n.toLocaleString(intlTag(locale))}</b>{tr(key)}</span>)}
+              {facts.filter(([n]) => n > 0).map(([n, key]) => <span key={key}><b>{n.toLocaleString(intlTag(locale))}</b>{tr(key)}</span>)}
             </div>
           )}
           {!choosing && wow && wow.duplicates > 0 && (

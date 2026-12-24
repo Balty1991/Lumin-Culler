@@ -27,6 +27,8 @@
  * inceput, facuta cat timp analiza abia porneste.
  */
 
+import { isLazyFile } from './lazyFile';
+
 /** Cati octeti citim de la fiecare capat al fisierului. Destul cat sa nu existe coincidente reale, putin cat sa nu coste. */
 const SAMPLE_BYTES = 65536;
 
@@ -56,7 +58,10 @@ async function sampleDigest(file: ScannableFile): Promise<string | null> {
     const tail = file.size > SAMPLE_BYTES
       ? file.slice(Math.max(0, file.size - SAMPLE_BYTES), file.size)
       : new Blob([]);
-    const buf = await new Blob([head, tail]).arrayBuffer();
+    // Octeții, nu un Blob din Blob-uri: felia unui fișier leneș (core/lazyFile.ts) nu are corp de copiat.
+    const [a, b] = await Promise.all([head.arrayBuffer(), tail.arrayBuffer()]);
+    const buf = new Uint8Array(a.byteLength + b.byteLength);
+    buf.set(new Uint8Array(a)); buf.set(new Uint8Array(b), a.byteLength);
     const digest = await crypto.subtle.digest('SHA-256', buf);
     return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
   } catch {
@@ -122,6 +127,17 @@ export interface QuickScanAccumulator {
 
 export function createQuickScanAccumulator(): QuickScanAccumulator {
   const counts = new Map<string, { size: number; count: number }>();
+  // Primul fișier leneș de o anumită mărime așteaptă până apare altul la fel de mare: amprenta cere
+  // citirea lui de pe disc, iar cele mai multe mărimi nu se repetă. Se ține doar drumul spre el.
+  const alone = new Map<number, () => Promise<File>>();
+  const seenSizes = new Set<number>();
+  const count = async (f: ScannableFile) => {
+    const digest = await sampleDigest(f);
+    if (!digest) return;
+    const key = `${f.size}:${digest}`;
+    const prev = counts.get(key);
+    if (prev) prev.count++; else counts.set(key, { size: f.size, count: 1 });
+  };
   const summarize = (): QuickScanResult => {
     let duplicates = 0, wastedBytes = 0, groups = 0;
     for (const { size, count } of counts.values()) {
@@ -137,11 +153,18 @@ export function createQuickScanAccumulator(): QuickScanAccumulator {
       if (typeof crypto === 'undefined' || !crypto.subtle) return summarize();
       for (const f of files) {
         if (!f.size) continue;
-        const digest = await sampleDigest(f);
-        if (!digest) continue;
-        const key = `${f.size}:${digest}`;
-        const prev = counts.get(key);
-        if (prev) prev.count++; else counts.set(key, { size: f.size, count: 1 });
+        const waiting = alone.get(f.size);
+        if (waiting) {
+          alone.delete(f.size);
+          await waiting().then(count).catch(() => undefined);
+        } else if (!seenSizes.has(f.size) && f instanceof Blob && isLazyFile(f)) {
+          seenSizes.add(f.size);
+          const read = f.readWhole;
+          alone.set(f.size, read);
+          continue;
+        }
+        seenSizes.add(f.size);
+        await count(f);
       }
       return summarize();
     },

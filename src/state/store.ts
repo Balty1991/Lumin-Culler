@@ -839,7 +839,7 @@ interface AppState {
   selectMode: boolean;
 
   boot: () => Promise<void>;
-  runImport: (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean; firstLook?: boolean }) => Promise<void>;
+  runImport: (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean; firstLook?: boolean; onVerdicts?: (ready: Promise<void>) => void }) => Promise<void>;
   /** `opts.implicit`: semnal dedus (ex. poza trimisă cuiva), nu o decizie de sortare a omului. */
   setStatus: (id: string, status: PhotoRecord['status'], opts?: { implicit?: boolean }) => Promise<void>;
   /**
@@ -3355,7 +3355,7 @@ export const useStore = create<AppState>((set, get) => ({
     }
   },
 
-  runImport: async (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean; firstLook?: boolean }) => {
+  runImport: async (files: File[], handles?: (FileSystemFileHandleLike | undefined)[], mediaUris?: (string | undefined)[], opts?: { deferMoments?: boolean; quiet?: boolean; firstLook?: boolean; onVerdicts?: (ready: Promise<void>) => void }) => {
     // Bug real gasit de auditul QA: fara aceasta garda, un al doilea import
     // pornit inainte ca primul sa se termine suprascria activeCancelToken —
     // "Anuleaza" nu mai putea opri decat importul cel mai recent, primul
@@ -3572,6 +3572,8 @@ export const useStore = create<AppState>((set, get) => ({
         mediaLocations,
         {
           ...(opts?.firstLook ? { firstLook: true } : {}),
+          // „Gata” înseamnă și pe ecran: verdictele venite din fundal nu mai așteaptă următorul lot.
+          ...(opts?.onVerdicts ? { onVerdicts: (ready: Promise<void>) => opts.onVerdicts!(ready.finally(() => { deferWhileTouching = false; flushPendingPhotos(); })) } : {}),
           // Citirea galeriei vine în pachete: o dată pe sesiune ajunge.
           onFacesOff: () => { if (facesOffSaid) return; facesOffSaid = true; set({ notice: t(get().locale, 'calitate.facesOff') }); }
         }

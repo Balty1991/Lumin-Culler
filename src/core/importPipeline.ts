@@ -28,6 +28,7 @@ import type { MediaLocation } from './nativeMediaLibrary';
 import { hasRealGps } from './gpsCoordinates';
 import { deriveThresholds, FIXED_THRESHOLDS, type Thresholds, applyStrictness } from './scoreThresholds';
 import { readCullingStrictness } from '../state/cullingStrictness';
+import { wholeFile } from './lazyFile';
 import { quickDuplicateScan, type QuickScanResult } from './quickDuplicateScan';
 import { hashBatchSuspects } from './importHashBackfill';
 import { recordAiActivity } from './aiJournal';
@@ -227,7 +228,8 @@ export const originalHandles = new Map<string, FileSystemFileHandleLike>();
 
 const DECODE_TIMEOUT_MS = 30000;
 
-async function decode(file: File, mediaUri?: string): Promise<ImageBitmap> {
+async function decode(source: File, mediaUri?: string): Promise<ImageBitmap> {
+  const file = await wholeFile(source);
   let bitmap: ImageBitmap;
   // `late => late.close()`: un timeout nu anuleaza decodarea de dedesubt, doar
   // inceteaza s-o astepte — fara acest carlig, bitmap-ul care soseste tarziu
@@ -279,7 +281,7 @@ async function decode(file: File, mediaUri?: string): Promise<ImageBitmap> {
  */
 /** 480 px, doar pentru embeddingul de identitate din fundal. Nu e treapta 1. */
 async function decodeIdentityBitmap(file: File): Promise<ImageBitmap> {
-  const bitmap = await createImageBitmap(file, { resizeWidth: 480, resizeQuality: 'low' } as ImageBitmapOptions);
+  const bitmap = await createImageBitmap(await wholeFile(file), { resizeWidth: 480, resizeQuality: 'low' } as ImageBitmapOptions);
   const longest = Math.max(bitmap.width, bitmap.height);
   if (longest <= 480) return bitmap;
   const scale = 480 / longest;
@@ -399,7 +401,7 @@ const FACE_PRESCAN_MIN_BATCH = 4;
  */
 /** Calea de pre-scanare fara URI de galerie (selector de fisiere): decodare mica in JS, apoi acelasi detector nativ. */
 async function prescanViaCanvas(file: File) {
-  const bitmap = await createImageBitmap(file, { resizeWidth: FACE_PRESCAN_SIZE, resizeQuality: 'low' } as ImageBitmapOptions);
+  const bitmap = await createImageBitmap(await wholeFile(file), { resizeWidth: FACE_PRESCAN_SIZE, resizeQuality: 'low' } as ImageBitmapOptions);
   const c = document.createElement('canvas');
   c.width = bitmap.width;
   c.height = bitmap.height;
@@ -1124,6 +1126,11 @@ export async function importFiles(
     firstLook?: boolean;
     /** Căutarea fețelor nu merge deloc pe telefonul ăsta acum: omul trebuie să afle, nu doar să vadă poze nehotărâte. */
     onFacesOff?: () => void;
+    /**
+     * Doar la prima privire: când analizele complete ale lotului și verdictele seriilor lui sunt gata
+     * (importul s-a întors deja). Până atunci seriile sunt provizorii și nu se arată ca sigure.
+     */
+    onVerdicts?: (ready: Promise<void>) => void;
   }
 ): Promise<Map<string, string>> {
   const firstLook = options?.firstLook === true;
@@ -1394,6 +1401,42 @@ export async function importFiles(
     item.photo = { ...current, status: 'review' };
     remember(item);
   };
+  /** Notează analiza completă a unei poze și ce se schimbă din ea. `false` = poza nu mai e în bază. */
+  const settleAnalysis = async (row: { item: ImportedPhoto }, ready: StageOneReady, analysis: AnalysisRecord): Promise<boolean> => {
+    const prediction = await contextEngine.predict(analysis, genre);
+    analysis.aiScore = prediction.score;
+    analysis.aiFactors = prediction.topFactors;
+    analysis.aiUncertainty = prediction.uncertainty;
+    analysis.aiPersonalDelta = prediction.personalDelta;
+    // Rândul din bază, nu copia din memorie: între timp omul poate să fi hotărât
+    // (aiDecided: false) sau gruparea să fi pus seria. Raportat la QA: o rafală cu un singur
+    // cadru păstrat ajungea, după analiza completă din fundal, cu două păstrate, iar
+    // galeria pierdea seria (copia din memorie avea groupId gol).
+    const current = await db.photos.get(row.item.photo.id);
+    if (!current) return false;
+    row.item.analysis = analysis;
+    row.item.prediction = prediction;
+    await db.analyses.put(analysis);
+    // Documentele și capturile rămân „de decis”, la Deoparte: decidePhotoStatus nu știe de ele.
+    // Găsit la QA: un bon dintr-o „serie” de hârtii albe ieșea, după analiza completă,
+    // „Nu păstrez” (și deci la ștergere). Analiza completă poate și descoperi un document.
+    const aside = current.aside ?? asideOf({
+      fileName: current.fileName, width: current.width, height: current.height,
+      faceCount: analysis.faceCount, paperScore: ready.paperScore, textCoverage: analysis.textCoverage, sceneTags: analysis.sceneTags
+    });
+    // Poza prinsă deja într-o serie își păstrează verdictul seriei: completarea din fundal de după prima
+    // privire o re-hotăra după scor și lăsa ambele cadre păstrate (măsurat, 24 dec.).
+    const next = current.aiDecided === false || current.groupId ? current.status
+      : aside ? 'review'
+      : decidePhotoStatus(prediction.score, analysis, thresholds);
+    if (next !== current.status || aside !== current.aside) await db.photos.update(current.id, { status: next, ...(aside ? { aside } : {}) });
+    // Jurnalul AI: o re-hotărâre luată singură, după primul rezultat, se vede.
+    if (next !== current.status) void recordAiActivity({ kind: 'redecide', photoId: current.id, from: current.status, to: next });
+    row.item.photo = { ...current, status: next, ...(aside ? { aside } : {}) };
+    // remember, nu doar onPhoto: și gruparea trebuie să vadă analiza completă (fețe, persoane, amprente).
+    remember(row.item);
+    return true;
+  };
   const upgradeIndex = async (myIndex: number, firstLookRun = false) => {
     const row = committed.get(myIndex);
     const image = images[myIndex];
@@ -1421,38 +1464,7 @@ export async function importFiles(
         if (analysis.posePending) posePendingQueue.push(myIndex);
         if (analysis.tilesPending) tilesPendingQueue.push(myIndex);
       }
-      const prediction = await contextEngine.predict(analysis, genre);
-      analysis.aiScore = prediction.score;
-      analysis.aiFactors = prediction.topFactors;
-      analysis.aiUncertainty = prediction.uncertainty;
-      analysis.aiPersonalDelta = prediction.personalDelta;
-      // Rândul din bază, nu copia din memorie: între timp omul poate să fi hotărât
-      // (aiDecided: false) sau gruparea să fi pus seria. Raportat la QA: o rafală cu un singur
-      // cadru păstrat ajungea, după analiza completă din fundal, cu două păstrate, iar
-      // galeria pierdea seria (copia din memorie avea groupId gol).
-      const current = await db.photos.get(row.item.photo.id);
-      if (!current) return;
-      row.item.analysis = analysis;
-      row.item.prediction = prediction;
-      await db.analyses.put(analysis);
-      // Documentele și capturile rămân „de decis”, la Deoparte: decidePhotoStatus nu știe de ele.
-      // Găsit la QA: un bon dintr-o „serie” de hârtii albe ieșea, după analiza completă,
-      // „Nu păstrez” (și deci la ștergere). Analiza completă poate și descoperi un document.
-      const aside = current.aside ?? asideOf({
-        fileName: current.fileName, width: current.width, height: current.height,
-        faceCount: analysis.faceCount, paperScore: ready.paperScore, textCoverage: analysis.textCoverage, sceneTags: analysis.sceneTags
-      });
-      // Poza prinsă deja într-o serie își păstrează verdictul seriei: completarea din fundal de după prima
-      // privire o re-hotăra după scor și lăsa ambele cadre păstrate (măsurat, 24 dec.).
-      const next = current.aiDecided === false || current.groupId ? current.status
-        : aside ? 'review'
-        : decidePhotoStatus(prediction.score, analysis, thresholds);
-      if (next !== current.status || aside !== current.aside) await db.photos.update(current.id, { status: next, ...(aside ? { aside } : {}) });
-      // Jurnalul AI: o re-hotărâre luată singură, după primul rezultat, se vede.
-      if (next !== current.status) void recordAiActivity({ kind: 'redecide', photoId: current.id, from: current.status, to: next });
-      row.item.photo = { ...current, status: next, ...(aside ? { aside } : {}) };
-      // remember, nu doar onPhoto: și gruparea trebuie să vadă analiza completă (fețe, persoane, amprente).
-      remember(row.item);
+      if (!(await settleAnalysis(row, ready, analysis))) return;
       analysisWorked = true;
       unread.delete(row.item.photo.id);
     } catch {
@@ -1462,6 +1474,25 @@ export async function importFiles(
       analysisFailures++;
       if (!analysisWorked && !facesOffSaid && analysisFailures >= Math.min(FACES_OFF_AFTER, images.length)) { facesOffSaid = true; options?.onFacesOff?.(); }
     }
+  };
+  /**
+   * Postura amânată la prima privire: doar ea, nu încă o analiză întreagă (fețe, etichete, claritate)
+   * a aceleiași poze. Fără adresă de galerie, sau dacă modelul dă greș, rămâne analiza de până acum.
+   */
+  const completePose = async (myIndex: number) => {
+    const row = committed.get(myIndex);
+    const ready = staged[myIndex];
+    const uri = images[myIndex]?.mediaUri;
+    if (!row || !ready || cancelToken?.cancelled) return;
+    if (!uri || !analysisPool.analyzesFromUri()) { await upgradeIndex(myIndex); return; }
+    try {
+      const bodyCroppedAtEdge = await analysisPool.measureBodyCrop(uri);
+      // Din bază, nu din memorie: între timp fețele pot să fi primit amprenta și numele.
+      const stored = await db.analyses.get(row.item.photo.id) ?? row.item.analysis;
+      const analysis: AnalysisRecord = { ...stored, bodyCroppedAtEdge };
+      delete analysis.posePending;
+      await settleAnalysis(row, ready, analysis);
+    } catch { /* un semnal mic care lipsește: analiza de până acum rămâne */ }
   };
   let batchTasks = new Map<number, Promise<void>>();
   /** Câte upgrade-uri s-au încheiat + dacă suntem în așteptarea lor (A3). */
@@ -1736,6 +1767,8 @@ export async function importFiles(
   /** Membrii grupării provizorii (prima privire, A1): la gruparea finală, cei care
       nu mai ies în nicio serie își primesc groupId-ul gol înapoi. */
   let provisionalMemberIds = new Set<string>();
+  /** Cele scoase din serie de gruparea finală: cât păreau în serie, analiza completă nu le-a mai rehotărât. */
+  const leftSeries: string[] = [];
   /** Candidații din bibliotecă se încarcă o singură dată; gruparea finală (A1) îi refolosește. */
   let existingHashesCache: HashInput[] | null = null;
   /**
@@ -1866,13 +1899,23 @@ export async function importFiles(
       recs.forEach((rec, i) => {
         if (!rec) return;
         groups.delete(restoredIds[i]);
-        if (rec.groupId) updates.push({ ...rec, groupId: '' });
+        if (rec.groupId) { updates.push({ ...rec, groupId: '' }); leftSeries.push(rec.id); }
       });
     }
   }
   if (provisional) provisionalMemberIds = memberIdSet;
   const dbWrite = performance.now();
   if (updates.length) await db.photos.bulkPut(updates);
+  // Verdictele venite din fundal ajung și pe ecran: altfel seria se vedea hotărâtă abia la următoarea citire.
+  if (!provisional && firstLook) {
+    const itemById = new Map([...committed.values()].map(c => [c.item.photo.id, c.item]));
+    for (const rec of updates) {
+      const item = itemById.get(rec.id);
+      if (!item) continue;
+      item.photo = rec;
+      onPhoto(item);
+    }
+  }
   dbMs += performance.now() - dbWrite;
   record('grouping', performance.now() - groupingStart);
   if (demotedIds.length) {
@@ -1933,7 +1976,7 @@ export async function importFiles(
   // ei de legătură e mai larg decât cel de candidat), nu o mai atingem:
   // regula seriei a hotărât deja, iar o re-hotărâre după scor ar putea lăsa
   // două cadre păstrate în aceeași serie (bugul de QA povestit la upgradeIndex).
-  const deferredAnalysis = (async () => {
+  const deferredAnalysis = async () => {
     for (const i of deferredSingletons) {
       if (cancelToken?.cancelled) return;
       if (upgrading.has(i)) continue;
@@ -1946,38 +1989,49 @@ export async function importFiles(
       if (import.meta.env.MODE !== 'test') await waitForUserIdle();
       await upgradeIndex(i);
     }
-  })();
+  };
   // Semnalele amânate la prima privire — postura (B3) și căutarea de fețe pe
   // bucăți (B2) — se completează aici, în fundal, cu o rulare completă a
   // acelorași poze: una câte una, după liniștea omului, fără să țină importul
   // pe loc. La final, rezultatul e identic cu o analiză completă obișnuită.
-  const deferredDeep = (async () => {
-    for (const i of [...posePendingQueue, ...tilesPendingQueue]) {
+  const deferredDeep = async () => {
+    // Bucățile cer o analiză completă, care măsoară și postura: poza aceea nu mai intră și la postură.
+    const tiles = new Set(tilesPendingQueue);
+    for (const i of new Set([...posePendingQueue, ...tiles])) {
       if (cancelToken?.cancelled) return;
       if (import.meta.env.MODE !== 'test') await waitForUserIdle();
-      await upgradeIndex(i);
+      if (tiles.has(i)) await upgradeIndex(i); else await completePose(i);
     }
-  })();
+  };
   if (firstLook) {
     // Fundalul primei priviri (A1): întâi se golesc upgrade-urile și gruparea se
     // reface COMPLET (verdicte, jurnal, curățarea originalelor), abia apoi
     // trecerile amânate de mai sus — ordinea lor față de grupare rămâne cea
     // clasică. În teste se așteaptă tot lanțul, deci rezultatul final observat
     // e identic cu fluxul obișnuit; în producție importul s-a întors deja.
-    const finishFirstLook = (async () => {
+    // Pornesc abia după gruparea finală: pornite odată cu ea, cozile de completat erau încă goale
+    // (postura nu se mai măsura deloc), iar pozele singure țineau procesorul de care au nevoie seriile.
+    const verdicts = (async () => {
       await Promise.all(upgrades);
-      if (!cancelToken?.cancelled) await runGrouping(false);
-      await deferredAnalysis;
-      await deferredDeep;
+      if (cancelToken?.cancelled) return;
+      await runGrouping(false);
+      for (const [i, row] of committed) {
+        const ready = staged[i];
+        if (ready && upgrading.has(i) && !unread.has(row.item.photo.id) && leftSeries.includes(row.item.photo.id)) await settleAnalysis(row, ready, { ...row.item.analysis });
+      }
+    })();
+    options?.onVerdicts?.(verdicts);
+    const finishFirstLook = (async () => {
+      await verdicts;
+      await deferredAnalysis();
+      await deferredDeep();
     })();
     if (import.meta.env.MODE === 'test') await finishFirstLook;
     else void finishFirstLook.catch(() => {});
-  } else if (import.meta.env.MODE === 'test') {
-    await deferredAnalysis;
-    await deferredDeep;
   } else {
-    void deferredAnalysis.catch(() => {});
-    void deferredDeep.catch(() => {});
+    const later = Promise.all([deferredAnalysis(), deferredDeep()]);
+    if (import.meta.env.MODE === 'test') await later;
+    else void later.catch(() => {});
   }
   return groups;
 }

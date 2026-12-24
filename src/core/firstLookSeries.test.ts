@@ -25,13 +25,14 @@ const defaultAnalyze = async (photoId: string): Promise<Record<string, unknown>>
   sharpness: 5, exposure: 8, sceneType: 'landscape', aiScore: 0, analyzedAt: Date.now(), sceneTags: ['mountain'], ...fullAnalysis
 });
 const analyze = vi.fn(defaultAnalyze);
+const pose = vi.fn(async (_uri: string) => true);
 vi.mock('./workerPool', async () => {
   const actual = await vi.importActual<typeof import('./workerPool')>('./workerPool');
   return {
     ...actual,
     analysisPool: {
       waitWhileUiHeld: async () => undefined, size: 1, init: vi.fn(async () => {}), setKnownPersons: vi.fn(async () => {}),
-      analyzesFromUri: () => fromUri, analyze: async (id: string, _b?: ImageBitmap, _uri?: string, o?: { skipPose?: boolean }) => { return { ...(await analyze(id)), ...(o?.skipPose ? { posePending: true } : {}) }; }
+      measureBodyCrop: (uri: string) => pose(uri), analyzesFromUri: () => fromUri, analyze: async (id: string, _b?: ImageBitmap, _uri?: string, o?: { skipPose?: boolean }) => { return { ...(await analyze(id)), ...(o?.skipPose ? { posePending: true } : {}) }; }
     }
   };
 });
@@ -54,6 +55,7 @@ const jpeg = (name: string) => new File(['bytes'], name, { type: 'image/jpeg' })
 beforeEach(async () => {
   await Promise.all([db.photos.clear(), db.analyses.clear()]);
   analyze.mockClear();
+  pose.mockClear();
   analyze.mockImplementation(defaultAnalyze);
   fullAnalysis = {};
   fromUri = false;
@@ -72,4 +74,36 @@ describe('seria la prima privire', () => {
       expect((await db.analyses.toArray()).every(a => a.facesPending === false)).toBe(true);
     });
   }
+});
+
+const faces = { faceCount: 1, sharpness: 90, exposure: 50, bestSmile: .5, faces: [{ box: [0, 0, .5, .5], faceScore: 1, smile: .5, eyesOpen: { left: 1, right: 1 }, isBlinking: false }] };
+const twoShots = (options: Parameters<typeof importFiles>[9], onPhoto: Parameters<typeof importFiles>[2] = () => {}) =>
+  importFiles([jpeg('a.jpg'), jpeg('b.jpg')], () => {}, onPhoto, undefined, undefined, undefined, undefined, ['content://m/1', 'content://m/2'], undefined, options);
+
+describe('completarea din fundal a primei priviri', () => {
+  it('postura se măsoară singură: o analiză completă pe poză, nu două', async () => {
+    fromUri = true; fullAnalysis = faces;
+    await twoShots({ firstLook: true });
+    expect(analyze).toHaveBeenCalledTimes(2);
+    expect(pose.mock.calls.map(c => c[0]).sort()).toEqual(['content://m/1', 'content://m/2']);
+    const rows = await db.analyses.toArray();
+    expect(rows.every(a => a.bodyCroppedAtEdge === true && !a.posePending && a.faceCount === 1)).toBe(true);
+  });
+
+  it('un model de postură care dă greș lasă analiza și verdictul cum erau', async () => {
+    fromUri = true; fullAnalysis = faces;
+    pose.mockRejectedValue(new Error('fără model'));
+    await twoShots({ firstLook: true });
+    pose.mockImplementation(async () => true);
+    expect((await db.photos.toArray()).filter(r => r.status === 'selected')).toHaveLength(1);
+    expect((await db.analyses.toArray()).every(a => a.faceCount === 1 && a.bodyCroppedAtEdge === undefined)).toBe(true);
+  });
+
+  it('când anunță verdictele, ecranul a primit deja seria hotărâtă', async () => {
+    fromUri = true; fullAnalysis = faces;
+    const seen = new Map<string, string>();
+    let atReady: string[] = [];
+    await twoShots({ firstLook: true, onVerdicts: r => { void r.then(() => { atReady = [...seen.values()].sort(); }); } }, item => { seen.set(item.photo.id, item.photo.status); });
+    expect(atReady.filter(s => s === 'selected')).toHaveLength(1);
+  });
 });

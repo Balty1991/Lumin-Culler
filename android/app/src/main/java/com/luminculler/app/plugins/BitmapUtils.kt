@@ -61,6 +61,18 @@ private val bitmapCache = object : LinkedHashMap<String, Bitmap>(CACHE_ENTRIES, 
 }
 
 /**
+ * Al doilea cache, pentru latura mica: verificarea ochilor, etichetele, obiectele si amprenta
+ * animalului cer aceeasi poza la 480 px, una dupa alta, si fiecare o decoda din nou din original.
+ * Separat de cel de 1280, ca o poza mica sa nu scoata afara una mare aflata in analiza. 4 poze la
+ * 480 px inseamna cel mult ~3 MB. Aceleasi reguli: nu se recicleaza explicit, se golesc impreuna.
+ */
+private const val SMALL_SIDE = 480
+
+private val smallBitmapCache = object : LinkedHashMap<String, Bitmap>(CACHE_ENTRIES, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>): Boolean = size > CACHE_ENTRIES
+}
+
+/**
  * TOT ce a iesit vreodata din cache, tinut cu referinte SLABE — nu doar ce e
  * in cache CHIAR ACUM.
  *
@@ -193,13 +205,18 @@ private val decodeLocks = object : LinkedHashMap<String, Any>(DECODE_LOCKS, 0.75
 
 private fun lockFor(key: String): Any = synchronized(decodeLocks) { decodeLocks.getOrPut(key) { Any() } }
 
-private fun cachedBitmap(key: String): Bitmap? = synchronized(bitmapCache) {
-    bitmapCache[key]?.takeIf { !it.isRecycled }
+/** Lacatul e mereu `bitmapCache`, si pentru cel mic: evidenta de mai sus e comuna amandurora. */
+private fun cacheFor(maxSide: Int): LinkedHashMap<String, Bitmap> = if (maxSide == SMALL_SIDE) smallBitmapCache else bitmapCache
+
+private fun cachedBitmap(key: String, maxSide: Int): Bitmap? = synchronized(bitmapCache) {
+    cacheFor(maxSide)[key]?.takeIf { !it.isRecycled }
 }
 
 /**
  * NU se pune in cache orice, si asta nu e o optimizare — e ce tine cache-ul
  * destul de mare pentru poza in lucru.
+ *
+ * (Latura de 480 px are cache-ul ei, vezi SMALL_SIDE: pe ea o cer mai multe modele la rand.)
  *
  * Doua apeluri cer alta latura decat cea implicita, si AMANDOUA o cer o
  * singura data, pentru un singur model, fara ca nimeni sa mai ceara vreodata
@@ -218,19 +235,19 @@ private fun cachedBitmap(key: String): Bitmap? = synchronized(bitmapCache) {
  * terminat (vezi recycleIfOwned in TextRecognitionPlugin) in loc sa zaca intr-o
  * intrare de cache pana il impinge altcineva afara.
  */
-private fun sePastreazaInCache(maxSide: Int): Boolean = maxSide == DEFAULT_MAX_SIDE
+private fun sePastreazaInCache(maxSide: Int): Boolean = maxSide == DEFAULT_MAX_SIDE || maxSide == SMALL_SIDE
 
 private fun decodeUriCached(context: Context, uriString: String, maxSide: Int): Bitmap {
     if (!sePastreazaInCache(maxSide)) return decodeUri(context, Uri.parse(uriString), maxSide)
     val key = "$uriString|$maxSide"
-    cachedBitmap(key)?.let { return it }
+    cachedBitmap(key, maxSide)?.let { return it }
     synchronized(lockFor(key)) {
         // A doua verificare, sub lacat: cat am asteptat, alt fir poate sa fi
         // terminat exact decodarea pe care eram pe cale s-o repetam.
-        cachedBitmap(key)?.let { return it }
+        cachedBitmap(key, maxSide)?.let { return it }
         val bitmap = decodeUri(context, Uri.parse(uriString), maxSide)
         synchronized(bitmapCache) {
-            bitmapCache[key] = bitmap
+            cacheFor(maxSide)[key] = bitmap
             // Marcat ca "al cache-ului" pe viata bitmap-ului, nu doar cat sta
             // in cache — vezi bitmapuriProduseDeCache.
             bitmapuriProduseDeCache.add(bitmap)
@@ -279,7 +296,10 @@ fun recycleIfOwned(bitmap: Bitmap) {
  * stare, nu instantaneu.
  */
 fun releaseBitmapCache() {
-    synchronized(bitmapCache) { bitmapCache.clear() }
+    synchronized(bitmapCache) {
+        bitmapCache.clear()
+        smallBitmapCache.clear()
+    }
 }
 
 /**

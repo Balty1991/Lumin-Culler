@@ -14,6 +14,11 @@
  * isNativeMediaLibraryAvailable() inainte de a oferi actiunea in UI.
  */
 import { registerPlugin, Capacitor } from '@capacitor/core';
+import { createLazyFile } from './lazyFile';
+import { RAW_EXTENSIONS } from './rawDecoder';
+
+/** O poză din lista galeriei. `size`/`mime` lipsesc la un APK mai vechi decât pagina. */
+export interface GalleryListItem { uri: string; name: string; capturedAt: number; size?: number; mime?: string }
 
 interface MediaLibraryPluginApi {
   pickPhotos(): Promise<{ cancelled: boolean; photos: { uri: string; name: string }[] }>;
@@ -25,9 +30,9 @@ interface MediaLibraryPluginApi {
   galleryOverview(): Promise<{ granted: boolean; totalCount: number }>;
   galleryDateRange(): Promise<{ granted: boolean; earliestMs?: number; latestMs?: number }>;
   countPhotosSince(options: { sinceMs: string }): Promise<{ granted: boolean; count: number }>;
-  photosInRange(options: { startMs: string; endMs: string }): Promise<{ granted: boolean; photos: { uri: string; name: string; capturedAt: number }[] }>;
+  photosInRange(options: { startMs: string; endMs: string }): Promise<{ granted: boolean; photos: GalleryListItem[] }>;
   galleryFolders(): Promise<{ granted: boolean; folders: { id: string; name: string; count: number }[] }>;
-  photosInFolder(options: { bucketId: string }): Promise<{ granted: boolean; photos: { uri: string; name: string; capturedAt: number }[] }>;
+  photosInFolder(options: { bucketId: string }): Promise<{ granted: boolean; photos: GalleryListItem[] }>;
   photosAccess(): Promise<{ access: PhotosAccess }>;
   openAppSettings(): Promise<void>;
   photoLocations(options: { uris: string[] }): Promise<{ granted: boolean; locations: { uri: string; latitude: number; longitude: number }[] }>;
@@ -285,10 +290,44 @@ const READ_CONCURRENCY = 8;
 /** Cât poate dura citirea unui singur fișier din galerie înainte să fie sărit. */
 export const FILE_READ_TIMEOUT_MS = 30_000;
 
+/** Cât se citește din fiecare fișier la citirea galeriei: destul pentru EXIF (importPipeline.ts, EXIF_SNIFF_BYTES). */
+export const LAZY_HEAD_BYTES = 128 * 1024;
+
+async function fetchBlob(uri: string, range?: string): Promise<{ status: number; blob: Blob }> {
+  // Plafon pe fiecare fișier (Muse val 2, S8-1): un fetch care nu se mai
+  // întoarce ținea pe loc toată citirea, fără mesaj.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FILE_READ_TIMEOUT_MS);
+  try {
+    const response = await fetch(Capacitor.convertFileSrc(uri), { signal: ctrl.signal, ...(range ? { headers: { Range: range } } : {}) });
+    return { status: response.status, blob: await response.blob() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readOne(p: GalleryListItem, lazy: boolean): Promise<File> {
+  const options = (type: string): FilePropertyBag => ({ type, ...(p.capturedAt > 0 ? { lastModified: p.capturedAt } : {}) });
+  const whole = async (): Promise<File> => {
+    const { blob } = await fetchBlob(p.uri);
+    return new File([blob], p.name, options(blob.type || p.mime || ''));
+  };
+  const size = p.size ?? 0;
+  // RAW se decodează mereu în pagină, din fișierul întreg.
+  if (!lazy || size <= LAZY_HEAD_BYTES || RAW_EXTENSIONS.test(p.name)) return whole();
+  // Doar un răspuns care e exact ce s-a cerut e crezut; orice altceva (un WebView care nu știe
+  // „Range”, o mărime veche în MediaStore, o eroare) duce la citirea întreagă, ca până acum.
+  const got = await fetchBlob(p.uri, `bytes=0-${LAZY_HEAD_BYTES - 1}`).catch(() => null);
+  if (got && (got.status === 200 || got.status === 206) && got.blob.size === size) return new File([got.blob], p.name, options(got.blob.type || p.mime || ''));
+  if (got?.status !== 206 || got.blob.size !== LAZY_HEAD_BYTES) return whole();
+  return createLazyFile(got.blob, size, p.name, options(got.blob.type || p.mime || ''), whole);
+}
+
 /** Poze ilizibile individual sunt ignorate, nu opresc tot lotul. */
 async function toFiles(
-  raw: { uri: string; name: string; capturedAt: number }[],
-  onProgress?: (done: number, total: number) => void
+  raw: GalleryListItem[],
+  onProgress?: (done: number, total: number) => void,
+  lazy = false
 ): Promise<RangePickedPhoto[]> {
   const photos: RangePickedPhoto[] = [];
   let index = 0;
@@ -301,18 +340,7 @@ async function toFiles(
         if (i >= raw.length) break;
         const p = raw[i];
         try {
-          // Plafon pe fiecare fișier (Muse val 2, S8-1): un fetch care nu se mai
-          // întoarce ținea pe loc toată citirea, fără mesaj.
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), FILE_READ_TIMEOUT_MS);
-          let blob: Blob;
-          try {
-            const response = await fetch(Capacitor.convertFileSrc(p.uri), { signal: ctrl.signal });
-            blob = await response.blob();
-          } finally {
-            clearTimeout(timer);
-          }
-          photos.push({ uri: p.uri, name: p.name, capturedAt: p.capturedAt, file: new File([blob], p.name, { type: blob.type, ...(p.capturedAt > 0 ? { lastModified: p.capturedAt } : {}) }) });
+          photos.push({ uri: p.uri, name: p.name, capturedAt: p.capturedAt, file: await readOne(p, lazy) });
         } catch (err) {
           console.warn('Poza ilizibila, ignorata:', err);
         }
@@ -344,14 +372,17 @@ export async function pickPhotosInRange(
  * Pentru cititorul galeriei (lumin/galleryReader.ts): întâi alege ce lipsește,
  * apoi citește doar acelea, câte puțin — nu 1.300 de fișiere în memorie deodată.
  */
-export async function listPhotosInRange(startMs: number, endMs: number): Promise<{ granted: boolean; photos: { uri: string; name: string; capturedAt: number }[] }> {
+export async function listPhotosInRange(startMs: number, endMs: number): Promise<{ granted: boolean; photos: GalleryListItem[] }> {
   if (!(await mayTouchGallery())) return { granted: false, photos: [] };
   return MediaLibraryNative.photosInRange({ startMs: String(startMs), endMs: String(endMs) });
 }
 
-/** Citește fișierele unei liste (vezi listPhotosInRange). */
-export async function readPhotoFiles(raw: { uri: string; name: string; capturedAt: number }[]): Promise<RangePickedPhoto[]> {
-  return toFiles(raw);
+/**
+ * Citește fișierele unei liste (vezi listPhotosInRange). `lazy`: doar începutul fiecăruia, restul la
+ * cerere (core/lazyFile.ts) — numai pentru drumul prin importFiles, care știe să ceară fișierul întreg.
+ */
+export async function readPhotoFiles(raw: GalleryListItem[], opts?: { lazy?: boolean }): Promise<RangePickedPhoto[]> {
+  return toFiles(raw, undefined, opts?.lazy === true);
 }
 
 /**
@@ -447,7 +478,7 @@ export async function openAppSettings(): Promise<void> {
 }
 
 /** Doar lista pozelor dintr-un dosar (fără să citească fișierele): pentru curățenia pe dosare. */
-export async function listPhotosInFolder(bucketId: string): Promise<{ granted: boolean; photos: { uri: string; name: string; capturedAt: number }[] }> {
+export async function listPhotosInFolder(bucketId: string): Promise<{ granted: boolean; photos: GalleryListItem[] }> {
   if (!(await mayTouchGallery())) return { granted: false, photos: [] };
   return MediaLibraryNative.photosInFolder({ bucketId });
 }

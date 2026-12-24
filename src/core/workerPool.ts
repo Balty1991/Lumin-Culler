@@ -23,7 +23,7 @@ import { record } from './stageTiming';
 import { ANDROID_IDENTITY_EMBEDDINGS } from './faceEngine';
 import { selectActivePersons } from './activePersons';
 import { writeLastModelLoadMs } from './modelLoadTiming';
-import { analyzeNative, setModelsSerial } from './nativeAnalysis';
+import { analyzeNative, setModelsSerial, bodyCroppedNative } from './nativeAnalysis';
 import { watchThermalStatus, thermalConcurrencyCap } from './thermalStatus';
 import { setUiHeldProbe } from './userIdle';
 
@@ -736,6 +736,21 @@ export class AnalysisPool {
    * doar de dimensiuni. Atunci decodarea din JS se poate sări.
    */
   analyzesFromUri(): boolean { return this.nativeMode && !ANDROID_IDENTITY_EMBEDDINGS; }
+
+  /** Postura lăsată pentru fundal la prima privire, pe același permis (și aceleași pauze) ca analiza. */
+  async measureBodyCrop(uri: string): Promise<boolean> {
+    await this.acquireNativePermit();
+    const start = performance.now();
+    markInFlight(uri);
+    try {
+      return await withTimeout(bodyCroppedNative(uri), ANALYZE_TIMEOUT_MS, 'Postura a durat prea mult.');
+    } finally {
+      clearInFlight(uri);
+      const rest = restAfterPhoto(this.gentle, performance.now() - start);
+      if (rest > 0) await new Promise(r => setTimeout(r, rest));
+      this.releaseNativePermit();
+    }
+  }
 
   /** Analizează o fotografie. Bitmap-ul e transferat (nu copiat) și închis în worker — sau, pe native, închis direct în nativeAnalysis.ts. `mediaUri` (Android, poze din galerie) lasa partea nativa sa citeasca imaginea singura, fara nimic peste punte. */
   async analyze(photoId: string, bitmap: ImageBitmap, mediaUri?: string, opts?: { skipOcr?: boolean; skipPose?: boolean; skipTiles?: boolean }): Promise<AnalysisRecord> {

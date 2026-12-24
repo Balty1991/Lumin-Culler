@@ -1,3 +1,4 @@
+import { NO_FINDINGS, type ReadFindings } from './readFindings';
 import type { AlbumRecord } from '../core/db';
 import type { AutoSortResult } from './autoSort';
 import { create } from 'zustand';
@@ -48,11 +49,14 @@ interface LxState {
   autoResult: AutoSortResult | null;
   setAutoResult: (r: AutoSortResult | null) => void;
   /** Cititorul galeriei în fundal (lumin/galleryReader.ts); null = nu rulează. */
-  reader: { done: number; total: number; paused?: 'battery' | 'import' | 'training' | 'charging'; fast?: boolean } | null;
+  reader: { done: number; total: number; paused?: 'battery' | 'import' | 'training' | 'charging'; fast?: boolean; ready?: number } | null;
   /** Copiile identice găsite până acum în citirea galeriei (cifra din primul minut). */
   wow: import('../core/quickDuplicateScan').QuickScanResult | null;
   setWow: (w: import('../core/quickDuplicateScan').QuickScanResult | null) => void;
-  setReader: (r: { done: number; total: number; paused?: 'battery' | 'import' | 'training' | 'charging'; fast?: boolean } | null) => void;
+  setReader: (r: { done: number; total: number; paused?: 'battery' | 'import' | 'training' | 'charging'; fast?: boolean; ready?: number } | null) => void;
+  /** Ce s-a găsit sigur în citirea de acum (lumin/readFindings.ts). */
+  found: ReadFindings;
+  setFound: (f: ReadFindings) => void;
   /** „Am citit toată galeria”, arătat o dată pe Azi. */
   readerResult: { total: number; kept: number; waiting: number } | null;
   /** Citirea curentă e „prima privire” (cele mai noi ~150 de poze). */
@@ -109,6 +113,8 @@ export const useLx = create<LxState>((set, get) => ({
   reader: null,
   wow: null,
   setWow: wow => set({ wow }),
+  found: NO_FINDINGS,
+  setFound: found => set({ found }),
   // „fast” se păstrează între actualizările de progres; se schimbă doar când e dat explicit.
   setReader: r => set(s => ({ reader: r && r.fast === undefined && s.reader?.fast && !r.paused ? { ...r, fast: true } : r })),
   readerResult: null,

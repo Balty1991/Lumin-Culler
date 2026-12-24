@@ -13,6 +13,7 @@ import { autoNameFaces, canEmbedFaces, embedMissingFaces } from './faceIdentity'
 import { holdRejectsUntilTrained, holdUntilLearned, keepBestOfDays, protectNamedPeople, trainedEnough } from './trainingGate';
 import { readTasteQuizDone } from '../state/tasteQuiz';
 import { holdBackgroundAnalysis, releaseBackgroundAnalysis, updateHeldBackground } from '../core/backgroundAnalysis';
+import { addFindings, lotShare, NO_FINDINGS } from './readFindings';
 import { createQuickScanAccumulator } from '../core/quickDuplicateScan';
 
 /**
@@ -64,9 +65,16 @@ function trainingOffered(): boolean {
 export const SAMPLE_SIZE = 150;
 /** Cât așteaptă citirea întreagă după antrenament, fără răspuns (Muse val 17, D4). */
 const TRAIN_PAUSE_MAX_MS = 3 * 60_000;
+/** Cât așteaptă rezultatul primei priviri ultimele verdicte ale seriilor. */
+export const VERDICTS_MAX_MS = 6_000;
 const SAMPLE_DONE_KEY = 'cp.sample.done';
 const FULL_KEY = 'cp.sample.full';
 const SAMPLE_RESULT_KEY = 'cp.sample.result';
+/** Ce era în bibliotecă la începutul primei priviri: aplicația închisă la mijloc o continuă de unde a rămas. */
+const SAMPLE_RUN_KEY = 'cp.sample.run';
+function readSampleRun(): Set<string> | null {
+  try { const v = JSON.parse(localStorage.getItem(SAMPLE_RUN_KEY) ?? 'null') as unknown; return Array.isArray(v) ? new Set(v as string[]) : null; } catch { return null; }
+}
 /** Rezultatul primei priviri, și după repornirea aplicației (până pornește citirea întreagă). */
 export function storedSampleResult(): { ids: string[]; left: number; read?: number } | null {
   if (!sampleDone() || fullReadAccepted()) return null;
@@ -324,17 +332,22 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     readerStage = `citesc ${allMissing.length}`;
     // Prima privire: doar cele mai noi poze, o singură dată. O bibliotecă veche (deja citită)
     // sau o galerie mică trece direct la citirea întreagă.
-    const limit = sampleDone() ? null : sampleLimit(known.size, allMissing.length);
+    // Întreruptă la mijloc (aplicația închisă), prima privire continuă până la cele 150. Înainte, cu peste
+    // 50 de poze deja citite, repornirea trecea singură la toată galeria, fără ca omul s-o fi cerut.
+    const run = sampleDone() ? null : readSampleRun();
+    const already = run ? useStore.getState().photos.filter(p => p.mediaUri && !run.has(p.id)) : [];
+    const limit = sampleDone() ? null : run ? Math.max(0, SAMPLE_SIZE - already.length) : sampleLimit(known.size, allMissing.length);
     if (limit === null && !sampleDone()) { setFlag(SAMPLE_DONE_KEY); setFlag(FULL_KEY); }
     const sampling = limit !== null;
     const missing = sampling ? allMissing.slice(0, limit) : allMissing;
     useLx.getState().setSampling(sampling);
 
-    const beforeIds = new Set(useStore.getState().photos.map(p => p.id));
+    const beforeIds = run ?? new Set(useStore.getState().photos.map(p => p.id));
+    if (sampling && !run) { try { localStorage.setItem(SAMPLE_RUN_KEY, JSON.stringify([...beforeIds])); } catch { /* fără stocare */ } }
     const locale = useStore.getState().locale;
     // Progresul se arată din toată galeria, nu din runda de acum: după o repornire, contorul o lua
     // de la „1%” deși pozele citite rămăseseră (raportat). La prima privire, din cele 150.
-    const base = sampling ? 0 : Math.max(0, list.photos.length - allMissing.length);
+    const base = sampling ? already.length : Math.max(0, list.photos.length - allMissing.length);
     const all = base + missing.length;
     const bgText = (d: number) => t(locale, 'lx.reader.title', { done: base + d, total: all });
     // Câteva poze (ex. una salvată din editor) se citesc fără notificare: raportat
@@ -343,7 +356,19 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     // Cifra din primul minut: copiile identice, adunate peste toate pachetele (S4-1/S4-2).
     const wowScan = createQuickScanAccumulator();
     useLx.getState().setWow(null);
+    useLx.getState().setFound(already.length ? addFindings(NO_FINDINGS, useStore.getState().photos, new Set(already.map(p => p.id))) : NO_FINDINGS);
     let done = 0;
+    /** Bara nu merge înapoi: partea făcută dintr-un lot se estimează, iar estimarea se corectează. */
+    let shown = 0;
+    // Prima privire: analizele complete și verdictele seriilor vin în fundal, lot cu lot.
+    let settled = 0;
+    const verdicts: Promise<void>[] = [];
+    const ready = () => (sampling ? { ready: (already.length + settled) / Math.max(1, all) } : {});
+    const settle = (uris: ReadonlySet<string>) => {
+      const photos = useStore.getState().photos;
+      const lot = new Set(photos.filter(p => p.mediaUri && uris.has(p.mediaUri)).map(p => p.id));
+      useLx.getState().setFound(addFindings(useLx.getState().found, photos, lot));
+    };
     let lastNotified = 0;
     let recentAnnounced = false;
     // Fără informații despre baterie n-avem cum aștepta încărcatul: citește ca până acum.
@@ -399,7 +424,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       analysisPool.setBackground(!focus);
       analysisPool.setFocus(focus);
       useLx.getState().setReader({ done: base + done, total: all, fast });
-      const files = await jankSpan('citire-fisiere', () => readPhotoFiles(missing.slice(i, i + size)));
+      const files = await jankSpan('citire-fisiere', () => readPhotoFiles(missing.slice(i, i + size), { lazy: true }));
       if (files.length) {
         try { useLx.getState().setWow(await wowScan.add(files.map(f => f.file))); } catch { /* doar o cifră în plus */ }
         const notice = useStore.getState().notice;
@@ -408,15 +433,12 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         const unsub = useStore.subscribe(s => {
           const p = s.progress;
           if (p && p.total > 0 && p.phase !== 'finalizat') {
-            // Munca lotului = verdictele ușoare + upgrade-urile așteptate: în faza de
-            // grupare, `done` stă pe loc cât analizele complete se termină una câte una,
-            // deci numărăm și upgrade-urile încheiate (A3) — altfel cifra părea înghețată
-            // minute întregi în interiorul unui pachet greu.
-            const workTotal = p.total + (p.upgradesTotal ?? 0);
-            const workDone = p.done + (p.upgradesDone ?? 0);
-            const d = Math.min(missing.length, chunkStart + Math.round((workTotal > 0 ? workDone / workTotal : 0) * files.length));
+            // Munca lotului = verdictele ușoare + analizele complete așteptate la grupare (A3):
+            // altfel cifra părea înghețată minute întregi în interiorul unui pachet greu.
+            shown = Math.max(shown, Math.min(missing.length, chunkStart + Math.round(lotShare(p, sampling) * files.length)));
+            const d = shown;
             alive();
-            useLx.getState().setReader({ done: base + d, total: all });
+            useLx.getState().setReader({ done: base + d, total: all, ...ready() });
             // Notificarea urmează cifra din aplicație (raportat: 985 în aplicație, 936 în notificare),
             // cel mult o dată la 2 s, ca să nu încarce telefonul.
             if (holding && Date.now() - lastNotified >= 2000) { lastNotified = Date.now(); void updateHeldBackground(base + d, all, bgText(d)); }
@@ -424,14 +446,26 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         });
         // Momentele (cele mai bune 1–3 din fiecare) trec prin toată biblioteca:
         // nu după fiecare pachet, ci la ~200 de poze și la final.
-        const momentsNow = Math.floor((i + size) / 200) > Math.floor(i / 200) || i + size >= missing.length;
+        // La prima privire, doar la capăt, o dată (mai jos), după verdictele seriilor.
+        const momentsNow = !sampling && (Math.floor((i + size) / 200) > Math.floor(i / 200) || i + size >= missing.length);
+        const uris = new Set(files.map(f => f.uri));
+        const onVerdicts = sampling ? (gata: Promise<void>) => {
+          const lotSize = size;
+          // Verdictele abia venite trec prin aceeași reținere ca restul lotului (oamenii rămân „de văzut”).
+          verdicts.push(gata.then(() => holdRejectsUntilTrained(useStore.getState().photos.filter(p => p.mediaUri && uris.has(p.mediaUri)).map(p => p.id))).catch(() => 0).then(() => {
+            if (generation !== myGeneration) return;
+            settled += lotSize;
+            settle(uris);
+            const r = useLx.getState().reader;
+            if (r) useLx.getState().setReader({ ...r, ...ready() });
+          }));
+        } : undefined;
         try {
-          await jankSpan(momentsNow ? 'analiza+momente' : 'analiza', () => useStore.getState().runImport(files.map(f => f.file), undefined, files.map(f => f.uri), { deferMoments: !momentsNow, quiet: true, firstLook: sampling }));
+          await jankSpan(momentsNow ? 'analiza+momente' : 'analiza', () => useStore.getState().runImport(files.map(f => f.file), undefined, files.map(f => f.uri), { deferMoments: !momentsNow, quiet: true, firstLook: sampling, ...(onVerdicts ? { onVerdicts } : {}) }));
         } finally { unsub(); }
         // Fără mesajul „am importat 24 de poze” după fiecare pachet: rezumatul vine la final.
         useStore.setState({ notice });
         // Antrenat prea puțin: ce ar arunca AI-ul rămâne „de văzut” (vezi trainingGate.ts).
-        const uris = new Set(files.map(f => f.uri));
         await jankSpan('retinere-refuzuri', () => holdRejectsUntilTrained(useStore.getState().photos.filter(p => p.mediaUri && uris.has(p.mediaUri)).map(p => p.id)).catch(() => 0));
         // Mâncarea, locurile și obiectele: „de văzut” până știe că omul le păstrează.
         await holdUntilLearned(useStore.getState().photos.filter(p => p.mediaUri && uris.has(p.mediaUri)).map(p => p.id)).catch(() => 0);
@@ -443,11 +477,13 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         if (momentsNow) { await protectNamedPeople().catch(() => 0); await keepBestOfDays().catch(() => 0); }
       }
       if (generation !== myGeneration) return;
+      if (files.length && !sampling) settle(new Set(files.map(f => f.uri)));
       {
         const knownNow = new Set(useStore.getState().photos.map(p => p.mediaUri).filter(Boolean) as string[]);
         noteChunkOutcome(missing.slice(i, i + size).map(p => p.uri), knownNow);
       }
       done = Math.min(missing.length, i + size);
+      shown = Math.max(shown, done);
       // Ultimele 3 luni sunt gata (primele citite): omul află că le poate folosi deja.
       const recentEdge = Date.now() - 90 * 86_400_000;
       if (!recentAnnounced && i + size < missing.length && missing[i + size].capturedAt < recentEdge && missing[0].capturedAt >= recentEdge) {
@@ -455,7 +491,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
         useStore.getState().setNotice(t(useStore.getState().locale, 'lx.reader.recentDone', { left: missing.length - done }));
       }
       alive();
-      useLx.getState().setReader({ done: base + done, total: all });
+      useLx.getState().setReader({ done: base + done, total: all, ...ready() });
       if (holding) void updateHeldBackground(base + done, all, bgText(done));
       // Primele ~40 de poze sunt gata: pauză, ca omul să-l antreneze pe ele înainte de
       // restul galeriei. Continuă singur după test (sau când omul alege să continue fără).
@@ -487,7 +523,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       // În fundal, fără niciun temporizator: Chromium le rărește la unul pe minut în paginile
       // ascunse, iar fiecare pachet aștepta un minut întreg (raportat: „ieșeam din aplicație
       // și nu rula”).
-      if (document.visibilityState === 'visible') await sleep(800);
+      if (document.visibilityState === 'visible' && i + size < missing.length) await sleep(sampling ? 150 : 800);
     }
 
     if (generation !== myGeneration) return;
@@ -499,14 +535,25 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     writeSkipped([...skipped, ...missing.map(p => p.uri).filter(u => !nowKnown.has(u))]);
     const fresh = useStore.getState().photos.filter(p => !beforeIds.has(p.id));
     if (sampling) {
+      // `read`: câte s-au citit; diferența față de cele intrate e spusă pe card (raportat: „a scris 150, a terminat 56”).
+      const result = { ids: fresh.map(p => p.id), left: allMissing.length - missing.length, read: already.length + missing.length };
+      // Scris înainte de așteptarea de mai jos: aplicația închisă chiar acum își găsește rezultatul la repornire.
+      if (fresh.length) { try { localStorage.setItem(SAMPLE_RESULT_KEY, JSON.stringify(result)); } catch { /* fără stocare */ } }
       setFlag(SAMPLE_DONE_KEY);
       // Antrenamentul se oferă pe cardul rezultatului, nu ca pauză în mijlocul citirii.
-      try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); } catch { /* fără stocare */ }
+      try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); localStorage.removeItem(SAMPLE_RUN_KEY); } catch { /* fără stocare */ }
       if (fresh.length) {
+        // Verdictele seriilor, cu termen: ce nu e gata până atunci nu se arată ca hotărât (`found.ids`).
+        await Promise.race([Promise.all(verdicts), sleep(VERDICTS_MAX_MS)]);
+        if (generation !== myGeneration) return;
         await useStore.getState().applyMoments().catch(() => {});
-        // `read`: câte s-au citit; diferența față de cele intrate e spusă pe card (raportat: „a scris 150, a terminat 56”).
-        const result = { ids: fresh.map(p => p.id), left: allMissing.length - missing.length, read: missing.length };
-        try { localStorage.setItem(SAMPLE_RESULT_KEY, JSON.stringify(result)); } catch { /* fără stocare */ }
+        await holdRejectsUntilTrained(result.ids).catch(() => 0);
+        await holdUntilLearned(result.ids).catch(() => 0);
+        await protectNamedPeople().catch(() => 0);
+        await keepBestOfDays().catch(() => 0);
+        // Amprentele fețelor (poza decodată mare, una câte una, după 4 s fără atingeri) țineau ecranul
+        // la „150 din 150” câteva secunde bune. Rezultatul nu are nevoie de ele: „Cine e?” apare după.
+        if (canEmbedFaces()) void placeFaces();
         useLx.getState().setSampleResult(result);
       }
       return;

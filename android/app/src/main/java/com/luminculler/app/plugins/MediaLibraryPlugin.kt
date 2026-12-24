@@ -670,7 +670,9 @@ class MediaLibraryPlugin : Plugin() {
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.DISPLAY_NAME,
             MediaStore.Images.Media.DATE_TAKEN,
-            MediaStore.Images.Media.DATE_ADDED
+            MediaStore.Images.Media.DATE_ADDED,
+            MediaStore.Images.Media.SIZE,
+            MediaStore.Images.Media.MIME_TYPE
         )
         val photos = JSArray()
         context.contentResolver.query(
@@ -681,6 +683,9 @@ class MediaLibraryPlugin : Plugin() {
             val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
             val takenCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
             val addedCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
+            // Marimea si tipul lasa pagina sa citeasca doar inceputul fisierului (core/lazyFile.ts).
+            val sizeCol = cursor.getColumnIndex(MediaStore.Images.Media.SIZE)
+            val mimeCol = cursor.getColumnIndex(MediaStore.Images.Media.MIME_TYPE)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id.toString())
@@ -692,6 +697,8 @@ class MediaLibraryPlugin : Plugin() {
                         .put("uri", uri.toString())
                         .put("name", cursor.getString(nameCol) ?: "photo_$id.jpg")
                         .put("capturedAt", capturedAt)
+                        .put("size", if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L)
+                        .put("mime", (if (mimeCol >= 0) cursor.getString(mimeCol) else null) ?: "")
                 )
             }
         }
