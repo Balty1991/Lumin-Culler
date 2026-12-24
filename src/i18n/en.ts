@@ -4423,7 +4423,7 @@ export const en: Record<TranslationKey, string> = {
   "lx.local.p1": "Analysis, sorting and explanations happen here, on your phone. No photo is ever sent to the internet.",
   "lx.local.p2": "No account, no cloud, no server: nobody sees your photos, not even us.",
   "lx.local.p3": "Recognised faces and the names you give stay only in the app, on this phone.",
-  "lx.local.p4": "The internet is used only to download the AI engines once and for the subscription, through Google Play.",
+  "lx.local.p4": "The internet is used to download the AI engines once, for the places map and for the subscription, through Google Play.",
   "lx.local.ok": "Got it",
   "lx.local.settings": "Everything happens on your phone: photos, faces and names never leave it. The internet is only for downloading the AI engines and the subscription.",
   "lx.textSize.s1": "Normal",

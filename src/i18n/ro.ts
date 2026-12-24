@@ -4509,7 +4509,7 @@ export const ro = {
   "lx.local.p1": "Analiza, sortarea și explicațiile se fac aici, pe telefonul tău. Nicio poză nu e trimisă pe internet.",
   "lx.local.p2": "Nu ai cont, nu ai nor, nu ai server: nimeni nu-ți vede pozele, nici noi.",
   "lx.local.p3": "Fețele recunoscute și numele date de tine rămân doar în aplicație, pe acest telefon.",
-  "lx.local.p4": "Internetul e folosit doar ca să descarci o dată motoarele AI și pentru abonament, prin Google Play.",
+  "lx.local.p4": "Internetul e folosit ca să descarci o dată motoarele AI, pentru harta locurilor și pentru abonament, prin Google Play.",
   "lx.local.ok": "Am înțeles",
   "lx.local.settings": "Totul se face pe telefon: pozele, fețele și numele nu pleacă nicăieri. Internetul servește doar la descărcarea motoarelor AI și la abonament.",
   "lx.textSize.s1": "Normal",
