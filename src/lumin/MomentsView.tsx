@@ -75,7 +75,7 @@ export function MomentsView() {
             <button key={e.id} className="lx-event" onClick={() => setOpen(e.id)}>
               <Thumb id={e.cover.id} lqip={e.cover.lqip} edits={e.cover.edits} />
               <span className="lx-album-shade" />
-              <span className="lx-event-text"><i>{EVENT_ICON[e.kind ?? 'party']}</i><b>{e.title}</b><span>{tr('lx.moments.meta', { count: e.photos.length, kept: e.photos.filter(p => p.status === 'selected').length })}</span></span>
+              <span className="lx-event-text"><b>{e.title}</b><span>{tr('lx.moments.meta', { count: e.photos.length, kept: e.photos.filter(p => p.status === 'selected').length })}</span></span>
             </button>
           ))}
         </div>
@@ -101,7 +101,6 @@ export function MomentsView() {
 /** Câte albume se montează odată: la 30.000 de poze erau ~700 de coperți deodată (Muse val 12, E-1). */
 const ALBUM_PAGE = 40;
 
-const EVENT_ICON = { christmas: '🎄', newyear: '🎆', easter: '🐣', birthday: '🎂', party: '🎉', trip: '🧳' } as const;
 
 export function albumTitle(a: MomentAlbum, locale: string, tr: (k: string, p?: Record<string, string | number>) => string): string {
   if (a.title) return a.title;
@@ -122,7 +121,7 @@ function BestOf({ album, title }: { album: MomentAlbum<PhotoView>; title: string
   const setNotice = useStore(s => s.setNotice);
   const [picks, setPicks] = useState<PhotoView[] | null>(null);
   const n = Math.min(30, Math.max(10, Math.round(album.photos.length / 10)));
-  if (!picks) return <button className="lx-btn primary wide" onClick={() => setPicks(bestSpread(album.photos, n))}>✨ {tr('lx.best.button', { count: n, total: album.photos.length })}</button>;
+  if (!picks) return <button className="lx-btn primary wide" onClick={() => setPicks(bestSpread(album.photos, n))}>{tr('lx.best.button', { count: n, total: album.photos.length })}</button>;
   const keepAll = async () => {
     for (const p of picks) if (p.status !== 'selected') await setStatus(p.id, 'selected');
     setNotice(tr('lx.best.kept', { count: picks.length }));
@@ -174,7 +173,7 @@ function AlbumView({ album, onBack }: { album: MomentAlbum<PhotoView>; onBack: (
         <button className="lx-icon-btn lx-album-back" onClick={onBack} aria-label={tr('lx.back')}>‹</button>
         <div className="lx-album-hero-text">
           <h2>{typeof ai?.title === 'string' && ai.title ? ai.title : title}</h2>
-          {typeof ai?.line === 'string' && ai.line && <p className="lx-album-ai">☁ {ai.line}</p>}
+          {typeof ai?.line === 'string' && ai.line && <p className="lx-album-ai">{ai.line}</p>}
           <span>{ai?.title ? `${title} · ` : ''}{tr('lx.moments.meta', { count: album.photos.length, kept: kept.length })}</span>
         </div>
       </div>

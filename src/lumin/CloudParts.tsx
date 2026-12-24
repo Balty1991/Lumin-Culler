@@ -36,7 +36,7 @@ export function CloudSection() {
 
   return (
     <section className="lx-group">
-      <h2>☁ {tr('lx.cloud.title')}</h2>
+      <h2>{tr('lx.cloud.title')}</h2>
       <button className="lx-row button" role="switch" aria-checked={on} onClick={() => void toggle()}>
         <span><b>{tr('lx.cloud.row')}</b><small>{tr('lx.cloud.sub')}</small></span>
         <span className={on ? 'lx-switch on' : 'lx-switch'} aria-hidden="true"><i /></span>
@@ -96,7 +96,7 @@ export function CaptionSheet({ photo, onClose }: { photo: PhotoView; onClose: ()
   return createPortal(
     <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet" onClick={e => e.stopPropagation()}>
-        <h2>✍ {tr('lx.caption.title')}</h2>
+        <h2>{tr('lx.caption.title')}</h2>
         {!captions && !failed && <div className="lx-enhance-wait"><span className="lx-spinner" />{tr('lx.caption.working')}</div>}
         {failed && <p className="lx-hint">{tr(cloudBudgetOut() ? 'lx.cloud.budget' : 'lx.caption.failed')}</p>}
         {captions?.map(c => (

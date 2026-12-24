@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { explainWhy, type WhySignals } from './whyText';
+import { explainWhy, reasonOnly, type WhySignals } from './whyText';
 import { ro } from '../i18n/ro';
 import { en } from '../i18n/en';
 
@@ -163,5 +163,23 @@ describe('motivele din conținut, fără dubluri și fără contradicții', () =
     const r = explainWhy({ ...base, sceneTags: ['christmas tree', 'child'], ruleOfThirds: 0.8, avgEyeContact: 0.7 }, { loved: [], keptSubject: true }, tr);
     expect(r.sentence.startsWith('Am păstrat-o: e lângă bradul de Crăciun')).toBe(true);
     expect(r.sentence).not.toMatch(/^Am păstrat-o: e genul de poză/);
+  });
+});
+
+describe('reasonOnly: motivul de pe cardul de sortare', () => {
+  it('scoate „Am păstrat-o”, verdictul fiind scris deasupra', () => {
+    expect(reasonOnly('Am păstrat-o: zâmbește și e clară.', tr)).toBe('Zâmbește și e clară.');
+    expect(reasonOnly('Văd o fetiță. Am pus-o la Nu păstrez: e mișcată.', tr)).toBe('Văd o fetiță. E mișcată.');
+    expect(reasonOnly('Am păstrat-o, deși e mișcată.', tr)).toBe('Deși e mișcată.');
+  });
+  it('la „Nu sunt sigur”, cusurul e primul, ca să nu se taie de pe card', () => {
+    expect(reasonOnly('Am păstrat-o: zâmbește și lumina e bună, deși e mișcată.', tr, true)).toBe('E mișcată, dar zâmbește și lumina e bună.');
+    expect(reasonOnly('Am păstrat-o: zâmbește, deși e mișcată.', tr)).toBe('Zâmbește, deși e mișcată.');
+  });
+  it('la „Nu sunt sigur” fără cusur, spune ce nu știe', () => {
+    expect(reasonOnly('Cred că ai păstra-o: e clară.', tr, true)).toBe('Nu știu încă dacă păstrezi poze ca asta. E clară.');
+  });
+  it('ce a ales omul rămâne spus', () => {
+    expect(reasonOnly('Ai păstrat-o: zâmbește.', tr)).toBe('Ai păstrat-o: zâmbește.');
   });
 });

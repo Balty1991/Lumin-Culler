@@ -15,6 +15,7 @@ import { useLx } from './lxStore';
 import { readerStarted, startFullRead } from './galleryReader';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { CleanPath, useCleanPath } from './CleanPath';
+import { postponedToday } from './postponed';
 import './v38-galerie.css';
 
 /**
@@ -34,7 +35,8 @@ export function CleanScreen() {
   // „Galeria e curată” doar când chiar nu e nimic la „Nu păstrez” (nici măcar ce nu se poate șterge de aici).
   const anyRejected = useMemo(() => visible.some(p => p.status === 'rejected'), [visible]);
   // Nimic de șters, dar sunt poze nehotărâte: ecranul rămânea gol (o singură poză respinsă ascundea placa).
-  const waiting = useMemo(() => visible.filter(p => p.status === 'review' || p.status === 'pending' || p.status === 'candidate'), [visible]);
+  // Fără cele amânate azi cu „Revin mâine”: altfel aici ieșeau 7, iar pe Azi 6.
+  const waiting = useMemo(() => { const later = postponedToday(); return visible.filter(p => (p.status === 'review' || p.status === 'pending' || p.status === 'candidate') && !later.has(p.id)); }, [visible]);
   // Galeria necitită sau în citire: „Galeria e curată” ar fi o minciună — n-am căutat încă
   // (Muse val 2, S5-1). Pe web, fără galerie nativă, placa rămâne ca înainte.
   const reader = useLx(s => s.reader);

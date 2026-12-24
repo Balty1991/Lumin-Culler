@@ -13,6 +13,7 @@ import { notePilotCheck } from './autoSort';
 import { forgetPilotVerdict } from '../core/pilot';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/importPipeline';
 import { personalWhy, useWhyContext } from './why';
+import { reasonOnly } from './whyText';
 import { CloudLine } from './CloudParts';
 import { useLx } from './lxStore';
 import { useTr } from './context';
@@ -327,7 +328,10 @@ export function SwipeSort() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [deckOpen]);
-  const whyText = useMemo(() => (shown ? personalWhy(shown, why, tr) : ''), [shown, why, tr]);
+  // Două cadre cu aceeași notă ieșeau amândouă „cea mai reușită”, iar sub al doilea scria „am una mai bună”.
+  const lead = seriesInfo.seriesBest;
+  const tiedLoser = !!lead && !!shown && lead.id !== shown.id && shown.aiScore >= lead.aiScore;
+  const whyText = useMemo(() => (shown ? reasonOnly(personalWhy(shown, tiedLoser ? { ...why, groupBest: undefined } : why, tr), tr, (aiView.get(shown.id) ?? 'unsure') === 'unsure') : ''), [shown, why, tr, aiView, tiedLoser]);
 
   const reasonBand = ask ? (
     <div className="v38s-reason" role="group" aria-label={tr('lx.sort.reason.ask')}>
@@ -645,6 +649,12 @@ export function SwipeSort() {
 
   if (!current || !shown) {
     const finish = () => { close(); offerAfterSort(); };
+    // „Te-am ghicit?” și minutul de poze vechi trec prin poze din alte zile: „Ziua e pusă în ordine” și „Trimite ziua” ar minți.
+    // „Am ales ca tine în 9 din 11”, după 11 carduri cu „Nu sunt sigur”, se lăuda cu alegeri pe care nu le-am făcut:
+    // se numără doar pozele unde am spus „Aș păstra-o” sau „N-aș păstra-o”.
+    const firm = queue.flatMap(id => { const v = aiView.get(id), p = byId.get(id); return p && p.aiDecided === false && (v === 'keep' || v === 'drop') ? [(v === 'keep') === (p.status === 'selected')] : []; });
+    const today = startOfDay(Date.now());
+    const ofToday = queue.some(id => { const p = byId.get(id); return !!p && startOfDay(photoTime(p)) === today; });
     return (
       <div ref={layerRef} className={`lx-sort v38s done${labels ? ' labels' : ''}`} role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
         <header className="v38s-head">
@@ -652,10 +662,10 @@ export function SwipeSort() {
           <div className="v38s-where"><b>{title ?? tr('lx.sort.title')}</b></div>
           {undoButton}
         </header>
-        <RitualDone ids={queue} decided={decisions} whole={ritual}
+        <RitualDone ids={queue} decided={decisions} whole={ritual && ofToday}
           top={<>{reasonBand}<KeptCollage ids={queue} /></>}
-          match={ritual && decisions >= 5 ? tr('lx.sort.guessed', { hits: guessed, count: decisions }) : undefined}
-          extra={ritual && decisions > 0 ? <DayRecap ids={queue} seconds={took} /> : undefined}
+          match={firm.length >= 5 ? tr('lx.sort.guessed', { hits: firm.filter(Boolean).length, count: firm.length }) : null}
+          extra={ritual && decisions > 0 ? <DayRecap ids={queue} seconds={took} ofToday={ofToday} /> : undefined}
           onFinish={finish} />
       </div>
     );
@@ -763,7 +773,8 @@ export function SwipeSort() {
             );
           })()}
           {whyOpen && <CloudLine id={shown.id} />}
-          {seriesBest && (
+          {/* Sub „N-aș păstra-o”, „păstreaz-o pe asta” spunea pe dos. */}
+          {seriesBest && !(ai === 'drop' && seriesBest.id === shown.id) && (
             <span className={`v38s-note${whyOpen ? ' open' : ''}`}>
               {seriesBest.id === shown.id
                 ? tr('lx.sort.seriesBest', { count: series.length })
@@ -1010,7 +1021,7 @@ export function SeriesPicker({ ids, aiPick, onPick, onClose, share = false }: { 
 }
 
 /** Finalul ritualului: „Trimite ziua” (cele mai bune trei poze păstrate) și săptămâna ta. */
-function DayRecap({ ids, seconds }: { ids: readonly string[]; seconds: number | null }) {
+function DayRecap({ ids, seconds, ofToday }: { ids: readonly string[]; seconds: number | null; ofToday: boolean }) {
   const tr = useTr();
   const photos = usePacedPhotos();
   const top = useMemo(() => {
@@ -1028,7 +1039,7 @@ function DayRecap({ ids, seconds }: { ids: readonly string[]; seconds: number | 
   const [sharing, setSharing] = useState(false);
   return (
     <>
-      {top.length > 0 && (
+      {ofToday && top.length > 0 && (
         <button className="v38r-row" disabled={sharing} onClick={() => {
           setSharing(true);
           void (async () => {

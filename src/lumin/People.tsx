@@ -7,6 +7,7 @@ import { FaceThumb as FaceCropThumb } from './FaceThumb';
 import type { FaceCluster } from '../core/faceClustering';
 import { usePeopleFaces, rememberPersonFace, type LooseFace } from './faces';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { useLx } from './lxStore';
 import { PERSON_GROUPS, readPersonGroups, type PersonGroup } from './personGroups';
 import { autoNameFaces } from './faceIdentity';
@@ -85,7 +86,7 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
     <>
       {learning}
       <div className="lx-empty-card">
-        <span className="lx-empty-icon" aria-hidden="true">👨‍👩‍👧</span>
+        <span className="lx-empty-icon" aria-hidden="true"><Icon name="faces" size={26} /></span>
         <b>{tr('lx.people.emptyTitle')}</b>
         <p>{tr('lx.brain.peopleNone')}</p>
       </div>
@@ -106,7 +107,7 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
               const names = new Set(people.filter(p => groups[p.name] === group).map(p => p.name));
               const ids = useStore.getState().photos.filter(ph => ph.status === 'selected' && ph.personNames.some(n => names.has(n))).sort((a, b) => (b.capturedAt ?? 0) - (a.capturedAt ?? 0)).map(ph => ph.id);
               if (ids.length) useLx.getState().openViewer(ids);
-            }}>🖼 {tr('lx.group.album')}</button>
+            }}>{tr('lx.group.album')}</button>
           )}
         </div>
       )}

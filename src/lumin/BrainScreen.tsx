@@ -15,6 +15,7 @@ import { ShadowMode } from './ShadowMode';
 import { AiJournal } from './AiJournal';
 import { TastePortrait } from './TastePortrait';
 import { SafetyLine } from './TwinParts';
+import { MIN_LESSONS } from './trainingGate';
 import { readTwin } from './twin';
 import { beautyScore } from './beauty';
 import { coverable } from './coverable';
@@ -69,7 +70,9 @@ export function BrainScreen() {
         )}
         <div className="v38-ai-text">
           <h2>{twin.percent === null ? tr('lx.twin.learning') : tr('lx.twin.percent', { percent: twin.percent })}</h2>
-          <p>{tr(`lx.twin.level.${twin.level}`)}</p>
+          {/* „Poți să mă lași să sortez singur” contrazicea „Mai am nevoie de 7 alegeri” de pe Azi. */}
+          <p>{twin.level === 'close' && lessons > 0 && lessons < MIN_LESSONS
+            ? tr(plural(MIN_LESSONS - lessons, 'v39.om.ai.more.one', 'v39.om.ai.more'), { count: MIN_LESSONS - lessons }) : tr(`lx.twin.level.${twin.level}`)}</p>
         </div>
       </section>
       <button className="v38-ai-cta" onClick={openTasteQuiz}>{tr(training.total > 0 ? 'lx.brain.trainMore' : 'lx.brain.train')}</button>

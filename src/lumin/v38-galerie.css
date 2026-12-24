@@ -267,3 +267,11 @@ html[data-text-scale] .lx-sheet-wrap.rc .v38-clean-sheet > .lx-decide-actions { 
 .rc .v38-cloudnote { display: grid; grid-template-columns: 18px 1fr; gap: 4px 10px; align-items: start; margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: var(--rc-raised); color: var(--rc-ink); }
 .rc .v38-cloudnote p { margin: 0; font-size: 14px; line-height: 1.45; }
 .rc .v38-cloudnote button { grid-column: 2; justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--rc-ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+/* O secțiune fără nimic înăuntru (pe web, sau când n-are ce arăta) se deschidea în gol. */
+.v38-clean .lx-clean-more:not(:has(> :not(summary))) { display: none; }
+.v38-clean-calm ~ .lx-clean-more { margin-top: 20px; }
+
+/* Conturul de focalizare stă pe toată caseta de căutare, nu ca un pătrat în pastila rotundă. */
+.lx .lx-search input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.lx .lx-search:focus-within { outline: 2px solid var(--rc-accent, var(--accent)); outline-offset: 0; }

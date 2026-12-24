@@ -31,4 +31,9 @@ describe('„înapoi” al telefonului pe straturi', () => {
     document.body.innerHTML = ''; layer('<div aria-modal="true" data-back-exit></div>');
     expect(closeTopLayer(['Închide'])).toBe(false);
   });
+  it('meniul „⋯” deschis se închide înainte de a pleca de pe ecran', () => {
+    layer('<button class="rc-menu-backdrop"></button>');
+    const m = vi.fn(); document.querySelector<HTMLElement>('.rc-menu-backdrop')!.onclick = m;
+    expect(closeTopLayer(['Închide'])).toBe(true); expect(m).toHaveBeenCalledTimes(1);
+  });
 });

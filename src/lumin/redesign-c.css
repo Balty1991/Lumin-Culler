@@ -1406,3 +1406,5 @@ html[data-sysfont-large] .lx-compare.rc .lx-hint, html[data-text-scale] .lx-comp
 .rc .lx-recaps-sheet .lx-recap-text span { color: var(--rc-dim); }
 .rc .lx-recaps-sheet .lx-recap-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .rc .lx-recaps-sheet .lx-recap-actions .lx-btn { flex: 1 1 auto; min-width: 0; }
+/* Cu scris mărit, eticheta activă îngroșată nu mai încăpea: „Curățe…”. */
+.rc .lx-dock > button.on:not(.lx-dock-add) > span { font-weight: 600; letter-spacing: -.45px; }

@@ -180,7 +180,7 @@ function AlbumScreen({ first, albums, photos, onClose }: { first: AlbumRecord; a
       </header>
       <div className="v39-alb-scroll">
         <h1>{tr(ready ? 'v39.album.ready' : 'v39.album.soFar', { month })}</h1>
-        <p className="v39-alb-sub">{tr(`v39.album.sub${rec.edited ? '.edited' : ''}${days === 1 ? '.one' : ''}`, { count: inAlbum.length, days })} {tr(ready ? 'v39.album.sub.touch' : 'v39.album.sub.open')}</p>
+        <p className="v39-alb-sub">{tr(`v39.album.sub${rec.edited ? '.edited' : ''}${days === 1 ? '.one' : ''}`, { count: inAlbum.length, days })} {tr(ready || frozen(rec) ? 'v39.album.sub.touch' : 'v39.album.sub.open')}</p>
         <AlbumPages sheets={sheets} at={page} onAt={setAt} label={pageName} onPhoto={work ? undefined : setTouched} />
         <p className="v39-alb-count" aria-live="polite">{page === 0 ? tr('v39.album.coverOf', { total: view.length }) : tr('v39.album.pageOf', { name: pageName(page), total: view.length })}</p>
         {page === 0 && <label className="v38-field"><span>{tr('v39.album.title.label')}</span>

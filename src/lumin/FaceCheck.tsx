@@ -51,7 +51,7 @@ export function FaceCheckButton({ name }: { name: string }) {
   if (!open) {
     return (
       <button className="lx-btn ghost wide" onClick={() => { setAt(0); setOpen(true); }}>
-        🙂 {tr('lx.faceCheck.open', { name, count: faces!.length })}
+        {tr('lx.faceCheck.open', { name, count: faces!.length })}
       </button>
     );
   }

@@ -56,10 +56,24 @@ describe('sortatorul zilnic: anulări, verdict AI, pachet curat', () => {
     expect(screen.queryByText('De ce?')).toBeNull();
   });
 
+  /** Ca în aplicație: hotărârea omului ajunge pe poză. */
+  const marks = () => vi.fn(async (id: string, status: PhotoView['status']) => { useStore.setState(st => ({ photos: st.photos.map(p => (p.id === id ? { ...p, status, aiDecided: false } : p)) })); });
+
+  it('după un lot numai cu „Nu sunt sigur”, finalul nu se laudă că a ales la fel', async () => {
+    const six = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map(id => ({ ...photo(id, 90), groupId: undefined, capturedAt: 1_700_000_000_000 }) as unknown as PhotoView);
+    useStore.setState({ photos: six, setStatus: marks(), locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(six.map(p => p.id), 'Un minut azi', true); });
+    const { container } = render(<SwipeSort />);
+    for (let i = 0; i < 6; i++) { fireEvent.click(container.querySelector('.lx-round.keep') as HTMLElement); await wait(300); }
+    // Pozele nu sunt de azi: nici „Ziua e pusă în ordine”.
+    expect(await screen.findByText('Gata. Ai trecut prin toate.')).toBeTruthy();
+    expect(screen.queryByText(/Am ales ca tine/)).toBeNull();
+  });
+
   it('anulezi și reiei: finalul numără deciziile reale, nu încercările (6 din 6, nu 7 din 7)', async () => {
-    const setStatus = vi.fn(async () => undefined);
-    const restoreDecisions = vi.fn(async () => undefined);
-    const six = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(id => ({ ...photo(id, 90), groupId: undefined }) as unknown as PhotoView);
+    const setStatus = marks();
+    const restoreDecisions = vi.fn(async (back: { id: string; status: PhotoView['status']; aiDecided?: boolean }[]) => { useStore.setState(st => ({ photos: st.photos.map(p => ({ ...p, ...back.find(x => x.id === p.id) })) })); });
+    const six = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(id => ({ ...photo(id, 90), status: 'selected', groupId: undefined }) as unknown as PhotoView);
     useStore.setState({ photos: six, setStatus, restoreDecisions, locale: 'ro' } as never);
     act(() => { useLx.getState().openSort(six.map(p => p.id), 'Azi', true); });
     const { container } = render(<SwipeSort />);

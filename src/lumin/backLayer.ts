@@ -17,7 +17,12 @@ export function topLayer(): HTMLElement | null {
 /** `true` dacă un strat a preluat „înapoi”. `closeLabels`: etichetele butoanelor de închidere, în limba curentă. */
 export function closeTopLayer(closeLabels: readonly string[]): boolean {
   const layer = topLayer();
-  if (!layer) return false;
+  if (!layer) {
+    // Meniul „⋯” din Galerie nu e dialog, dar „înapoi” îl închide pe el, nu pleacă de pe ecran.
+    const menu = document.querySelector<HTMLElement>('.rc-menu-backdrop');
+    menu?.click();
+    return !!menu;
+  }
   const own = Array.from(layer.querySelectorAll<HTMLElement>('button'))
     .filter(b => b.closest('[aria-modal="true"]') === layer && !(b as HTMLButtonElement).disabled);
   const button = own.find(b => b.hasAttribute('data-back')) ?? own.find(b => closeLabels.includes(b.getAttribute('aria-label') ?? ''));

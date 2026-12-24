@@ -1,3 +1,4 @@
+import { useFirstAlbumFree } from '../lumin/firstAlbum';
 import { useMemo } from 'react';
 import { useLxPhotos } from '../lumin/useLxPhotos';
 import { useStore, type PhotoView, type PremiumReason } from '../state/store';
@@ -28,6 +29,7 @@ const FIRST: Partial<Record<PremiumReason, Card>> = { acceptAll: 'auto', film: '
 export function ProVisuals({ reason, junk, checksLeft }: { reason: PremiumReason | null; junk: readonly PhotoView[]; checksLeft: number }) {
   const locale = useStore(s => s.locale);
   const photos = useLxPhotos();
+  const firstFree = useFirstAlbumFree();
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   const shots = useMemo(() => {
     const look = firstLookOf(photos);
@@ -56,7 +58,7 @@ export function ProVisuals({ reason, junk, checksLeft }: { reason: PremiumReason
         <h4>{tr('v39.pro.album.title')}</h4>
         <p>{tr('v39.pro.album.sub')}</p>
         {KID_STORY_READY && <p>{tr('v39.pro.kid')}</p>}
-        <p className="v38p-cond">{tr('v39.pro.album.free')}</p>
+        <p className="v38p-cond">{tr(firstFree ? 'v39.pro.album.free' : 'v39.om.pro.used')}</p>
       </article>
     ),
     auto: (

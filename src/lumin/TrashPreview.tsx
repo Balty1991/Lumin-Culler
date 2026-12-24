@@ -83,8 +83,8 @@ export function TrashPreviewHost() {
             <span key={g.kind} className="lx-chip">{tr(`lx.trashCheck.kind.${g.kind}`, { count: g.count })}</span>
           ))}
         </div>
-        {view.withPeople > 0 && <p className="lx-hint lx-trash-people">👤 {tr('lx.trashCheck.people', { count: view.withPeople })}</p>}
-        {inAlbums > 0 && <p className="lx-hint lx-trash-people">📁 {tr('lx.trashCheck.albums', { count: inAlbums })}</p>}
+        {view.withPeople > 0 && <p className="lx-hint lx-trash-people">{tr('lx.trashCheck.people', { count: view.withPeople })}</p>}
+        {inAlbums > 0 && <p className="lx-hint lx-trash-people">{tr('lx.trashCheck.albums', { count: inAlbums })}</p>}
         <p className="lx-hint">{tr('lx.trashCheck.sub', { size: formatBytes(bytes, locale) })}</p>
         <CloudNote />
         <div className="lx-video-grid">
@@ -103,7 +103,7 @@ export function TrashPreviewHost() {
               >
                 <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
                 {!kept && (hasPeople(p) || view.albums.has(id)) && (
-                  <span className="lx-trash-badge" aria-hidden="true">{hasPeople(p) ? '👤' : ''}{view.albums.has(id) ? '📁' : ''}</span>
+                  <span className="lx-trash-badge" aria-hidden="true">{hasPeople(p) && <Icon name="faces" size={14} />}{view.albums.has(id) && <Icon name="folder" size={14} />}</span>
                 )}
                 {kept && <span className="lx-trash-keep">{tr('lx.trashCheck.kept')}</span>}
               </button>

@@ -17,6 +17,7 @@ export function LocaleToggle() {
 
   const option = (value: Locale, label: string) => (
     <button
+      key={value}
       type="button"
       className={locale === value ? 'locale-toggle-option active' : 'locale-toggle-option'}
       onClick={() => setLocale(value)}

@@ -1,3 +1,4 @@
+import { postponedToday } from './postponed';
 import { hasLife } from '../core/life';
 import { db } from '../core/db';
 import { useStore, type PhotoView } from '../state/store';
@@ -37,12 +38,25 @@ export async function holdRejectsUntilTrained(ids: string[]): Promise<number> {
 
 
 /**
+ * Din ce se poate învăța acum: pozele nehotărâte și cele scoase de AI, fără ce ai hotărât deja tu și fără
+ * cele amânate azi (antrenamentul întreba din nou „Ai pus-o la Nu păstrez”). Dacă nu ajung, se
+ * completează cu păstrate de AI, cele mai puțin sigure întâi: și un „da” al tău îl învață.
+ */
+export function trainable(photos: readonly PhotoView[], n = 20): PhotoView[] {
+  const later = postponedToday();
+  const open = photos.filter(p => !p.aside && p.status !== 'selected' && !(p.status === 'rejected' && p.aiDecided === false) && !later.has(p.id));
+  if (open.length >= n) return open;
+  const kept = photos.filter(p => !p.aside && p.status === 'selected' && p.aiDecided === true).sort((a, b) => a.aiScore - b.aiScore);
+  return [...open, ...kept.slice(0, n - open.length)];
+}
+
+/**
  * Pozele pentru antrenament: variate, nu doar cele mai bune — de pe tot
  * intervalul de scor (sus, mijloc, jos) și din zile diferite, ca fiecare
  * alegere să învețe ceva nou. Fără documente și fără cele deja decise de om.
  */
 export function trainingSample(photos: readonly PhotoView[], n = 20): string[] {
-  const pool = photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate' || p.status === 'rejected'));
+  const pool = trainable(photos, n);
   if (pool.length <= n) return pool.map(p => p.id);
   const byScore = [...pool].sort((a, b) => a.aiScore - b.aiScore);
   const out: PhotoView[] = [];
@@ -68,7 +82,7 @@ export function trainingSample(photos: readonly PhotoView[], n = 20): string[] {
  * alegerea veche (pe scor și zile).
  */
 export async function typicalTrainingSample(photos: readonly PhotoView[], n = 20): Promise<string[]> {
-  const pool = photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate' || p.status === 'rejected'));
+  const pool = trainable(photos, n);
   if (pool.length <= n) return pool.map(p => p.id);
   try {
     // Cel mult 1500 de poze în calcul (pe telefon rămâne sub o secundă).

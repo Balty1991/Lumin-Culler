@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { PhotoView } from '../state/store';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { Thumb } from './Thumb';
 import { hasPeople, trashBreakdown } from './trashBreakdown';
 
@@ -50,7 +51,7 @@ export function TrashReasonGrid({ list, keep, onToggleKeep, onOpen }: {
           ))}
         </div>
       )}
-      {view.withPeople > 0 && <p className="lx-hint lx-trash-people">👤 {tr('lx.trashCheck.people', { count: view.withPeople })}</p>}
+      {view.withPeople > 0 && <p className="lx-hint lx-trash-people">{tr('lx.trashCheck.people', { count: view.withPeople })}</p>}
       <div className="lx-video-grid">
         {list.slice(0, shown).map((p, i) => (
           <TrashCell key={p.id} photo={p} index={i} kept={keep.has(p.id)} onToggle={toggle} onOpen={open} />
@@ -79,7 +80,7 @@ const TrashCell = memo(function TrashCell({ photo: p, index, kept, onToggle, onO
         onClick={() => onToggle(p.id)}
       >
         <Thumb id={p.id} lqip={p.lqip} edits={p.edits} sharp={false} />
-        {hasPeople(p) && !kept && <span className="lx-trash-badge" aria-hidden="true">👤</span>}
+        {hasPeople(p) && !kept && <span className="lx-trash-badge" aria-hidden="true"><Icon name="faces" size={14} /></span>}
         {kept && <span className="lx-trash-keep">{tr('lx.trashCheck.kept')}</span>}
       </button>
       <button type="button" className="lx-trash-zoom" aria-label={tr('lx.cleanPreview.zoom')} onClick={() => onOpen(index)}>⤢</button>
