@@ -40,6 +40,12 @@ describe('cadrul mai reușit din serie, spus concret', () => {
     expect(s).toContain(tr('lx.why2.twin.eyes'));
     expect(s).not.toContain(tr('lx.reason.eyesClosed.why'));
   });
+  it('la mai mulți oameni: „toți au ochii deschiși”, fără „și unul singur clipește” lipit după', () => {
+    const s = personalWhy({ ...base, faceCount: 4, allEyesOpen: false, groupEyesOpenRatio: 0.75, bestSmile: 0.2, sharpness: 60, aiScore: 40, status: 'rejected', aiDecided: true, groupId: 'g', personNames: [] },
+      ctx({ faceCount: 4, allEyesOpen: true, bestSmile: 0.2 }), tr);
+    expect(s).toContain(tr('v40.test.twin.eyes'));
+    expect(s).not.toContain(tr('lx.reason.eyesMinor.why'));
+  });
   it('spune că în celălalt cadru zâmbește', () => {
     const s = personalWhy({ ...base, faceCount: 1, allEyesOpen: true, bestSmile: 0.1, sharpness: 60, aiScore: 40, status: 'rejected', aiDecided: true, groupId: 'g', personNames: [] },
       ctx({ faceCount: 1, allEyesOpen: true, bestSmile: 0.8 }), tr);

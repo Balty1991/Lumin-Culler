@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { PhotoView } from '../state/store';
-import { firstLookOf, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
+import { firstLookOf, guessOutcome, pickGuessIds, rememberGuess, seriesEdge } from './lookData';
 import { facePosition } from './FacePhoto';
 import { shortReason } from './FirstLook';
 
@@ -22,6 +22,13 @@ describe('Prima privire: ce se arată', () => {
     expect(look.series[0].others.map(p => p.id).sort()).toEqual(['alt', 'dup']);
     expect(look.extras.map(p => p.id)).toEqual(['dup']);
     expect(look.bytes).toBe(2_000_000);
+  });
+
+  it('spune ce o deosebește de celelalte cadre, nu ce e adevărat la toată seria', () => {
+    const best = photo('b', { faceCount: 4 });
+    expect(seriesEdge(best, [photo('x', { faceCount: 4 })])).toBeNull();
+    expect(seriesEdge(best, [photo('x', { faceCount: 4, allEyesOpen: false }), photo('y', { faceCount: 4 })])).toEqual({ kind: 'eyes', count: 1, all: false });
+    expect(seriesEdge(best, [photo('x', { faceCount: 4, sharpness: 20 })])).toEqual({ kind: 'sharp', count: 1, all: true });
   });
 
   it('capturile și documentele nu intră în serii', () => {

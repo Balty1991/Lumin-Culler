@@ -6,6 +6,7 @@
 import { seriesLeader, type PhotoView } from '../state/store';
 import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
 import { safeSeriesExtra } from '../core/trustGuard';
+import { twinEdge } from './why';
 
 export interface LookSeries {
   best: PhotoView;
@@ -55,6 +56,19 @@ export function firstLookOf(photos: readonly PhotoView[]): FirstLookData {
   // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
   const best = [...(withPeople.length >= 2 ? withPeople : kept)].sort((a, b) => b.aiScore - a.aiScore).slice(0, 5);
   return { series, extras, bytes: extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0), best };
+}
+
+/**
+ * Ce are cadrul ales și nu au celelalte, numărat pe cadre: „e lângă brad” era adevărat la toată seria,
+ * deci nu spunea de ce pe asta. `null` = nicio diferență măsurată.
+ */
+export function seriesEdge(best: PhotoView, others: readonly PhotoView[]): { kind: 'eyes' | 'sharp'; count: number; all: boolean } | null {
+  const edges = others.map(p => twinEdge(p, best));
+  const count = (f: (e: ReturnType<typeof twinEdge>) => boolean | undefined) => edges.filter(f).length;
+  const eyes = count(e => e.eyes);
+  if (eyes) return { kind: 'eyes', count: eyes, all: eyes === others.length };
+  const sharp = count(e => e.sharper);
+  return sharp ? { kind: 'sharp', count: sharp, all: sharp === others.length } : null;
 }
 
 /** Câte alegeri rapide cerem după prima privire: sub un minut, destul cât să se vadă cum învață. */

@@ -11,6 +11,17 @@ export const en: Record<TranslationKey, string> = {
   // 4.0 · An ordinary person's test
   'v40.test.noAccess': "I can't see your photos yet",
   'v40.test.noPhotos': "No photos yet",
+  'v40.test.twin.eyes': "it's almost the same as one where everyone's eyes are open",
+  'v40.test.twin.smile': "it's almost the same as one with a smile",
+  'v40.test.edge.eyesOnly': "The only one where everyone's eyes are open.",
+  'v40.test.edge.eyesOnlyOne': "The only one with open eyes.",
+  'v40.test.edge.eyes.one': "Everyone's eyes are open here. In another one, someone's are closed.",
+  'v40.test.edge.eyes': "Everyone's eyes are open here. In {count} others, someone's are closed.",
+  'v40.test.edge.eyes1.one': "Eyes are open here. In another one they're closed.",
+  'v40.test.edge.eyes1': "Eyes are open here. In {count} others they're closed.",
+  'v40.test.edge.sharpOnly': "It's the sharpest of them.",
+  'v40.test.edge.sharp.one': "It's sharper than one of the others.",
+  'v40.test.edge.sharp': "It's sharper than {count} of the others.",
   'lx.work.block.empty': "I found no photos on this phone. Take a few and come back.",
   // 4.0 · Search, Assistant, People, Settings
   'v40.set.ai': "What I do on my own",

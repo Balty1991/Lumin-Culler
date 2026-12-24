@@ -154,7 +154,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   if (!keep && k.betterTwin) {
     // Ce anume e mai bun acolo, spus concret: ochii, claritatea, zâmbetul.
     const edge = k.betterTwin.eyes ? 'eyes' : k.betterTwin.sharper ? 'sharper' : k.betterTwin.smile ? 'smile' : k.betterTwin.slight ? 'slightlySharper' : 'better';
-    add(tr(`lx.why2.twin.${edge}`), tr('lx.why2.chip.twin'), 'bad');
+    // La mai mulți oameni, „în care are ochii deschiși” nu spunea cine.
+    const many = p.faceCount > 1 && (edge === 'eyes' || edge === 'smile');
+    add(tr(many ? `v40.test.twin.${edge}` : `lx.why2.twin.${edge}`), tr('lx.why2.chip.twin'), 'bad');
   }
 
   // 2. Oamenii: cei la care ții, cu cifra ta; altfel doar numele, dacă îl știm.
@@ -204,7 +206,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     .filter(r => !(r.key === 'lx.reason.smile' && allNotes.includes('smiling'))
       && !(r.key === 'lx.reason.eyesClosed' && p.faceCount === 1 && allNotes.includes('eyesDown'))
       && !(r.key === 'v40.alege.eyesDown' && allNotes.includes('eyesDown'))
-      && !(r.key === 'lx.reason.eyesClosed' && !keep && k.betterTwin?.eyes)
+      // „…una în care toți au ochii deschiși și unul singur clipește” se citea despre cealaltă poză.
+      && !((r.key === 'lx.reason.eyesClosed' || r.key === 'lx.reason.eyesMinor') && !keep && k.betterTwin?.eyes)
       // Apa mișcată nu se laudă nici „clară”: claritatea e ridicată doar ca să nu se spună „mișcată”.
       && !(water && r.key === 'lx.reason.sharp'));
   // „Chipul se vede clar” nu stă lângă „e mișcată”.

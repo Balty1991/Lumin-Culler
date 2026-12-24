@@ -8,6 +8,17 @@ export const ro = {
   // 4.0 · Testul unui om obișnuit
   'v40.test.noAccess': "Nu văd încă pozele",
   'v40.test.noPhotos': "Nicio poză încă",
+  'v40.test.twin.eyes': "e aproape la fel cu una în care toți au ochii deschiși",
+  'v40.test.twin.smile': "e aproape la fel cu una în care se zâmbește",
+  'v40.test.edge.eyesOnly': "Doar aici au toți ochii deschiși.",
+  'v40.test.edge.eyesOnlyOne': "Doar aici are ochii deschiși.",
+  'v40.test.edge.eyes.one': "Aici toți au ochii deschiși. În alta, cineva îi are închiși.",
+  'v40.test.edge.eyes': "Aici toți au ochii deschiși. În alte {count}, cineva îi are închiși.",
+  'v40.test.edge.eyes1.one': "Aici are ochii deschiși. În alta sunt închiși.",
+  'v40.test.edge.eyes1': "Aici are ochii deschiși. În alte {count} sunt închiși.",
+  'v40.test.edge.sharpOnly': "E cea mai clară dintre ele.",
+  'v40.test.edge.sharp.one': "E mai clară decât una dintre celelalte.",
+  'v40.test.edge.sharp': "E mai clară decât {count} dintre celelalte.",
   'lx.work.block.empty': "Nu am găsit nicio poză în telefon. Fă câteva și revino.",
   // 4.0 · Căutarea, Asistentul, Oamenii, Setările
   'v40.set.ai': "Ce fac singur",

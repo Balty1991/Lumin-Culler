@@ -10,7 +10,7 @@ import { FacePhoto } from './FacePhoto';
 import { Thumb } from './Thumb';
 import { WhoIsThis } from './WhoIsThis';
 import { personalWhy, useWhyContext } from './why';
-import { firstLookOf, type LookSeries } from './lookData';
+import { firstLookOf, seriesEdge, type LookSeries } from './lookData';
 
 /**
  * lumin/FirstLook.tsx
@@ -62,7 +62,13 @@ export function useLookReason(shown: PhotoView | null, series: LookSeries | null
   // Titlul spune deja „am ales una din serie”, iar verdictul e scris deasupra: aici rămâne doar motivul.
   const full = personalWhy(shown, keep && series ? { ...why, groupBest: undefined } : why, tr, keep ? null : series?.best);
   const cut = full.indexOf(': ');
-  const reason = shortReason(cut > 0 && cut < 40 ? full.slice(cut + 2) : full);
+  const own = cut > 0 && cut < 40 ? full.slice(cut + 2) : full;
+  // Întâi ce o deosebește de celelalte cadre: motivul care e adevărat la toată seria nu spune de ce pe asta.
+  const edge = keep && series ? seriesEdge(series.best, series.others) : null;
+  const only = edge ? tr(edge.kind === 'eyes'
+    ? (!edge.all ? shown.faceCount > 1 ? plural(edge.count, 'v40.test.edge.eyes.one', 'v40.test.edge.eyes') : plural(edge.count, 'v40.test.edge.eyes1.one', 'v40.test.edge.eyes1') : shown.faceCount > 1 ? 'v40.test.edge.eyesOnly' : 'v40.test.edge.eyesOnlyOne')
+    : edge.all ? 'v40.test.edge.sharpOnly' : plural(edge.count, 'v40.test.edge.sharp.one', 'v40.test.edge.sharp'), { count: edge.count }) : '';
+  const reason = only || shortReason(own);
   // Un cadru cu alți oameni nu e o dublură: AI-ul nu l-ar scoate singur, deci nici aici nu spune asta.
   const verdict = tr(keep ? 'v38.pro.look.keep' : series?.drop.has(shown.id) ? 'v38.pro.look.drop' : 'v38.pro.look.ask');
   return { keep, verdict, reason: reason.charAt(0).toUpperCase() + reason.slice(1) };
