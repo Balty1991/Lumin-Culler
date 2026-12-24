@@ -38,6 +38,7 @@ import { SortCard, paintDrag, clearDrag, type StageSize } from './SortCard';
 import { fitPhoto, loadGeo, peekGeo } from './sortFit';
 import { canSharpen, SCREEN_SIZE, sharpUrl } from './sharp';
 import { KeptCollage } from './KeptCollage';
+import { seriesMoment } from './seriesMoment';
 import './v38-sort.css';
 
 type Verdict = 'keep' | 'drop' | 'unsure';
@@ -435,7 +436,8 @@ export function SwipeSort() {
   // O serie lungă se alege dintr-o privire, nu două câte două (raportat de Alin: „o serie lungă
   // nu poți s-o compari cum ar trebui”): toate cadrele într-o grilă, atingi pe cel bun.
   const pickFromSeries = (winner: string, all: readonly string[]) => {
-    haptic('success');
+    haptic('confirm');
+    const moment = momentOf('.lx-series-big-img, .v38s-pick-img', '.v38s-pick .v38s-frames button:not(.on) img', byId.get(winner)?.lqip);
     const others = all.filter(id => id !== winner);
     remember(index, [winner, ...others], { counted: true });
     passed.current.add(winner);
@@ -446,9 +448,11 @@ export function SwipeSort() {
     setPickingSeries(null);
     setPeek(null);
     if (current && doneIds.current.has(current.id)) advance();
+    moment();
   };
   const pickInCompare = (winner: string, loser: string) => {
-    haptic('success');
+    haptic('confirm');
+    const moment = momentOf(`.lx-compare-pane[data-id="${CSS.escape(winner)}"] img`, `.lx-compare-pane[data-id="${CSS.escape(loser)}"] img`, byId.get(winner)?.lqip);
     remember(index, [winner, loser], { counted: true });
     passed.current.add(winner); passed.current.add(loser);
     void setStatus(winner, 'selected');
@@ -459,6 +463,7 @@ export function SwipeSort() {
     setComparing(null);
     setPeek(null);
     if (current && doneIds.current.has(current.id)) advance();
+    moment();
   };
   function advance() {
     setIndex(i => {
@@ -803,6 +808,11 @@ export function SwipeSort() {
   );
 }
 
+/** Cadrele de pe ecran, gata de strâns sub cel ales (seriesMoment.ts). */
+function momentOf(winner: string, others: string, lqip?: string): () => void {
+  return seriesMoment(document.querySelector<HTMLImageElement>(winner), Array.from(document.querySelectorAll<HTMLImageElement>(others)), lqip);
+}
+
 /** Săgeata „Înapoi” și colțurile „toată poza”, în conturul celorlalte pictograme. */
 function UndoIcon() {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4.5 10H14a5.5 5.5 0 010 11h-3" /></svg>;
@@ -914,7 +924,7 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
           pozei o alege; mărită, alege doar butonul „✓” (ca tragerea să nu aleagă din greșeală). */}
       <div className={wide ? 'lx-compare-panes stack' : 'lx-compare-panes'}>
         {[[pa, pb], [pb, pa]].map(([w, l]) => (
-          <div key={w.id} className={`lx-compare-pane${zoom.z.s > 1 ? ' zoomed' : ''}`} role="button" tabIndex={0}
+          <div key={w.id} data-id={w.id} className={`lx-compare-pane${zoom.z.s > 1 ? ' zoomed' : ''}`} role="button" tabIndex={0}
             aria-label={`${tr('lx.sort.compareThis')}${w.id === aiPick ? ` · ${tr('lx.duel.aiPick')}` : ''}`}
             {...zoom.handlers}
             onClick={() => { if (zoom.canPick()) onPick(w.id, l.id); }}

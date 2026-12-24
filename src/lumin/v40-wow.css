@@ -71,3 +71,9 @@
 .v40-story[data-drag]::after { opacity: 0; }
 :root .lx.rc:is(.v40-story, .v38-viewer) .v38-round.v38-round { background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .16); color: #fff; box-shadow: none; }
 :root .lx-story-preview.rc .lx-viewer-top { padding-inline: 16px; }
+
+/* ── Clipa seriei (seriesMoment.ts) ───────────────────────────────────────── */
+.v40-series { position: fixed; inset: 0; z-index: 1170; overflow: hidden; background: #0b0807; touch-action: none; contain: strict; }
+.v40-series > i { position: absolute; inset: -6%; background-size: cover; background-position: center; opacity: .3; }
+.v40-series > div { position: absolute; overflow: hidden; box-shadow: 0 0 0 2px #0b0807; will-change: transform; }
+.v40-series img { position: absolute; max-width: none; }

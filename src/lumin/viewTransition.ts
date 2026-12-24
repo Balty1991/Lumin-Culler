@@ -16,9 +16,9 @@ const OPEN_MS = 320;
 const CLOSE_MS = 300;
 const STEPS = 20;
 
-type Rect = { x: number; y: number; w: number; h: number };
+export type Rect = { x: number; y: number; w: number; h: number };
 /** Cum se vede o poză acum: fereastra prin care se vede și poza întreagă, ambele în pixeli de ecran. */
-interface Pose { box: Rect; img: Rect; radius: number }
+export interface Pose { box: Rect; img: Rect; radius: number }
 interface Source { el: HTMLImageElement; id: string | null }
 
 let tapped: { el: HTMLImageElement; at: number } | null = null;
@@ -38,7 +38,7 @@ if (typeof document !== 'undefined') {
   }, { capture: true, passive: true });
 }
 
-function canAnimate(): boolean {
+export function canAnimate(): boolean {
   if (typeof document === 'undefined' || typeof document.body.animate !== 'function') return false;
   try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; }
 }
@@ -46,7 +46,7 @@ function canAnimate(): boolean {
 const share = (v: string | undefined, d: number) => (v?.endsWith('%') ? parseFloat(v) / 100 : d);
 
 /** Poza dintr-un `<img>` (cover sau contain, cu `object-position`), tăiată de butonul în care stă. */
-function poseOf(el: HTMLImageElement): Pose | null {
+export function poseOf(el: HTMLImageElement): Pose | null {
   const r = el.getBoundingClientRect();
   const nw = el.naturalWidth, nh = el.naturalHeight;
   if (!(r.width > 4 && r.height > 4 && nw > 0 && nh > 0)) return null;
