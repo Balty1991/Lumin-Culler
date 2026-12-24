@@ -65,8 +65,20 @@ function trainingOffered(): boolean {
 export const SAMPLE_SIZE = 150;
 /** Cât așteaptă citirea întreagă după antrenament, fără răspuns (Muse val 17, D4). */
 const TRAIN_PAUSE_MAX_MS = 3 * 60_000;
-/** Cât așteaptă rezultatul primei priviri ultimele verdicte ale seriilor. */
-export const VERDICTS_MAX_MS = 6_000;
+/** Atât fără niciun lot nou hotărât înseamnă că nu mai vine nimic: rezultatul se arată cu ce e gata. */
+export const VERDICTS_MAX_MS = 8_000;
+/** Cu atâta din eșantion hotărât, rezultatul nu mai stă după ultimele loturi: ele se văd pe Azi. */
+const VERDICTS_ENOUGH = 0.6;
+async function awaitVerdicts(all: Promise<unknown>, share: () => number): Promise<void> {
+  let settled = false;
+  void all.then(() => { settled = true; }, () => { settled = true; });
+  let best = share(), since = Date.now();
+  while (!settled && best < VERDICTS_ENOUGH && Date.now() - since < VERDICTS_MAX_MS) {
+    await sleep(100);
+    const now = share();
+    if (now > best) { best = now; since = Date.now(); }
+  }
+}
 const SAMPLE_DONE_KEY = 'cp.sample.done';
 const FULL_KEY = 'cp.sample.full';
 const SAMPLE_RESULT_KEY = 'cp.sample.result';
@@ -423,7 +435,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       analysisPool.setGentle(!fast);
       analysisPool.setBackground(!focus);
       analysisPool.setFocus(focus);
-      useLx.getState().setReader({ done: base + done, total: all, fast });
+      useLx.getState().setReader({ done: base + done, total: all, fast, ...ready() });
       const files = await jankSpan('citire-fisiere', () => readPhotoFiles(missing.slice(i, i + size), { lazy: true }));
       if (files.length) {
         try { useLx.getState().setWow(await wowScan.add(files.map(f => f.file))); } catch { /* doar o cifră în plus */ }
@@ -544,7 +556,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); localStorage.removeItem(SAMPLE_RUN_KEY); } catch { /* fără stocare */ }
       if (fresh.length) {
         // Verdictele seriilor, cu termen: ce nu e gata până atunci nu se arată ca hotărât (`found.ids`).
-        await Promise.race([Promise.all(verdicts), sleep(VERDICTS_MAX_MS)]);
+        await awaitVerdicts(Promise.all(verdicts), () => ready().ready ?? 1);
         if (generation !== myGeneration) return;
         await useStore.getState().applyMoments().catch(() => {});
         await holdRejectsUntilTrained(result.ids).catch(() => 0);

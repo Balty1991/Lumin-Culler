@@ -28,8 +28,8 @@ describe('ce s-a găsit sigur în timpul citirii', () => {
 describe('procentul citirii', () => {
   it('nu ajunge la 100 cât mai e de lucru', () => {
     expect(readPct({ done: 150, total: 150 })).toBe(99);
-    expect(readPct({ done: 150, total: 150, ready: 0 })).toBe(90);
-    expect(readPct({ done: 150, total: 150, ready: 0.5 })).toBe(95);
+    expect(readPct({ done: 150, total: 150, ready: 0 })).toBe(50);
+    expect(readPct({ done: 150, total: 150, ready: 0.5 })).toBe(75);
     expect(readPct({ done: 150, total: 150, ready: 1 })).toBe(99);
     expect(readPct({ done: 0, total: 0 })).toBe(0);
   });

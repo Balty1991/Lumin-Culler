@@ -27,8 +27,8 @@ export function addFindings(prev: ReadFindings, photos: readonly PhotoView[], lo
   };
 }
 
-/** Partea din bară lăsată pentru verdictele care vin după citirea ultimei poze (prima privire). */
-const VERDICTS_SHARE = 0.1;
+/** Partea din bară pentru verdicte (fețe, ochi, serii): cea mai grea jumătate, și vine după citirea rapidă. */
+const VERDICTS_SHARE = 0.5;
 
 /** Procentul arătat: 100 abia când rezultatul chiar e gata. `ready` = partea de poze cu verdictul final. */
 export function readPct(r: { done: number; total: number; ready?: number }): number {
