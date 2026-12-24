@@ -8,6 +8,7 @@ export const ro = {
   // 4.0 · Testul unui om obișnuit
   'v40.test.noAccess': "Nu văd încă pozele",
   'v40.test.noPhotos': "Nicio poză încă",
+  'v40.test.tied': "La fel de reușită ca alta din serie. Ajunge una.",
   'v40.test.twin.eyes': "e aproape la fel cu una în care toți au ochii deschiși",
   'v40.test.twin.smile': "e aproape la fel cu una în care se zâmbește",
   'v40.test.edge.eyesOnly': "Doar aici au toți ochii deschiși.",

@@ -455,6 +455,14 @@ function hasAwkwardBodyCrop(people: NativePose[]): boolean {
   return false;
 }
 
+/** Omul de pe mijlocul scenei, văzut de la mâini la glezne, cu puncte văzute, nu extrapolate. */
+function seenWhole(people: NativePose[]): boolean {
+  return people.length === 1 && [15, 16, 27, 28].every(i => {
+    const lm = people[0].landmarks[i];
+    return !!lm && (lm.visibility ?? 0) >= 0.6 && lm.x > 0 && lm.x < 1 && lm.y > 0 && lm.y < 1;
+  });
+}
+
 /**
  * Ruleaza recunoasterea per-fata (vezi header-ul fisierului) si muteaza
  * FIECARE FaceInsight din `faces` in-place cu rezultatul — index-uri identice
@@ -828,10 +836,10 @@ export async function analyzeNative(
     // MediaPipe întreg per poză cu oameni, pentru un singur semnal mic (corp tăiat de margine).
     // La prima privire (skipPose) e amânată la fel, pe orice telefon: vezi poseSkipped.
     () => poseDue && !opts?.skipPose
-      ? timed('mPose', () => detectPoseNative(source)).then(r => hasAwkwardBodyCrop(r.people))
+      ? timed('mPose', () => detectPoseNative(source)).then(r => ({ cropped: hasAwkwardBodyCrop(r.people), whole: seenWhole(r.people) }))
       : Promise.resolve(undefined)
   ] as const;
-  const [[meshStats, imageEmbedding, bodyCroppedAtEdge], ocr] = await timed('nativeModels', async () => {
+  const [[meshStats, imageEmbedding, body], ocr] = await timed('nativeModels', async () => {
     const [mesh, embed, pose] = stage2();
     if (!ocrPromise) {
       const a = await mesh(); const b = await embed(); const c = await pose();
@@ -884,7 +892,7 @@ export async function analyzeNative(
     ...(textCoverage !== undefined ? { textCoverage } : {}),
     ...(ocrText !== undefined ? { ocrText } : {}),
     ...(imageEmbedding ? { imageEmbedding } : {}),
-    ...(bodyCroppedAtEdge !== undefined ? { bodyCroppedAtEdge } : {}),
+    ...(body ? { bodyCroppedAtEdge: body.cropped, bodyWhole: body.whole } : {}),
     ...(poseSkipped ? { posePending: true } : {}),
     ...(tilesSkipped ? { tilesPending: true } : {})
   };

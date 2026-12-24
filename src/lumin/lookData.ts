@@ -7,6 +7,7 @@ import { seriesLeader, type PhotoView } from '../state/store';
 import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
 import { safeSeriesExtra } from '../core/trustGuard';
 import { twinEdge } from './why';
+import { plural } from '../i18n';
 
 export interface LookSeries {
   best: PhotoView;
@@ -69,6 +70,16 @@ export function seriesEdge(best: PhotoView, others: readonly PhotoView[]): { kin
   if (eyes) return { kind: 'eyes', count: eyes, all: eyes === others.length };
   const sharp = count(e => e.sharper);
   return sharp ? { kind: 'sharp', count: sharp, all: sharp === others.length } : null;
+}
+
+/** Diferența, ca propoziție; '' când nu s-a măsurat niciuna. */
+export function edgeText(best: PhotoView, others: readonly PhotoView[], tr: (key: string, vars?: Record<string, string | number>) => string): string {
+  const e = seriesEdge(best, others);
+  if (!e) return '';
+  const key = e.kind === 'eyes'
+    ? (e.all ? (best.faceCount > 1 ? 'v40.test.edge.eyesOnly' : 'v40.test.edge.eyesOnlyOne') : best.faceCount > 1 ? plural(e.count, 'v40.test.edge.eyes.one', 'v40.test.edge.eyes') : plural(e.count, 'v40.test.edge.eyes1.one', 'v40.test.edge.eyes1'))
+    : e.all ? 'v40.test.edge.sharpOnly' : plural(e.count, 'v40.test.edge.sharp.one', 'v40.test.edge.sharp');
+  return tr(key, { count: e.count });
 }
 
 /** Câte alegeri rapide cerem după prima privire: sub un minut, destul cât să se vadă cum învață. */

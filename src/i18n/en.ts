@@ -11,6 +11,7 @@ export const en: Record<TranslationKey, string> = {
   // 4.0 · An ordinary person's test
   'v40.test.noAccess': "I can't see your photos yet",
   'v40.test.noPhotos': "No photos yet",
+  'v40.test.tied': "Just as good as another one in the series. One is enough.",
   'v40.test.twin.eyes': "it's almost the same as one where everyone's eyes are open",
   'v40.test.twin.smile': "it's almost the same as one with a smile",
   'v40.test.edge.eyesOnly': "The only one where everyone's eyes are open.",

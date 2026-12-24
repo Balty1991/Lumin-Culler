@@ -46,6 +46,7 @@ export interface NoteInput {
   joy?: number;
   headroom?: number;
   bodyCroppedAtEdge?: boolean;
+  bodyWhole?: boolean;
   clipEmbedding?: ArrayLike<number>;
   sceneTags?: readonly string[];
 }
@@ -129,8 +130,10 @@ export function contentNotesOf(a: NoteInput, opts?: { clip?: boolean }): Content
   if (contact.length && Math.max(...contact) >= 0.6 && !down && !eyesLow && main.isBlinking !== true) out.push('lookingAtCamera');
   if (area >= CLOSE_FACE_AREA && !hidden) out.push('closeUp');
   if ((a.bestSmile ?? 0) >= 0.6) out.push('smiling');
-  // „Încape tot în cadru” doar când postura chiar a fost verificată (false, nu absent) și nu e portret de aproape.
-  if (a.bodyCroppedAtEdge === false && !faceCut && area >= SMALL_FACE_AREA && area < CLOSE_FACE_AREA) out.push('wholeFrame');
+  // „Încape tot în cadru” doar când gleznele și mâinile chiar s-au văzut. „Nimic tăiat de margine” nu ajunge:
+  // iese și când postura n-a găsit pe nimeni, și la fetița de după masă, din care se văd doar umerii.
+  // La mai mulți oameni nu se știe despre cine e vorba.
+  if (a.bodyWhole === true && a.faceCount === 1 && a.bodyCroppedAtEdge === false && !faceCut && area >= SMALL_FACE_AREA && area < CLOSE_FACE_AREA) out.push('wholeFrame');
   return out;
 }
 

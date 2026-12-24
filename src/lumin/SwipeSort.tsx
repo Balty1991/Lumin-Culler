@@ -16,6 +16,7 @@ import { notePilotCheck } from './autoSort';
 import { forgetPilotVerdict } from '../core/pilot';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/importPipeline';
 import { personalWhy, useWhyContext } from './why';
+import { edgeText } from './lookData';
 import { reasonOnly } from './whyText';
 import { sortCount } from './sortCount';
 import { CloudLine } from './CloudParts';
@@ -330,7 +331,17 @@ export function SwipeSort() {
   // Două cadre cu aceeași notă ieșeau amândouă „cea mai reușită”, iar sub al doilea scria „am una mai bună”.
   const lead = seriesInfo.seriesBest;
   const tiedLoser = !!lead && !!shown && lead.id !== shown.id && shown.aiScore >= lead.aiScore;
-  const whyText = useMemo(() => (shown ? reasonOnly(personalWhy(shown, tiedLoser ? { ...why, groupBest: undefined } : why, tr), tr, (aiView.get(shown.id) ?? 'unsure') === 'unsure') : ''), [shown, why, tr, aiView, tiedLoser]);
+  const whyText = useMemo(() => {
+    if (!shown) return '';
+    const doubt = (aiView.get(shown.id) ?? 'unsure') === 'unsure';
+    // Un cadru la fel de bun ca vecinul lui: „nu știu dacă păstrezi poze ca asta” era fals, l-aș păstra pe celălalt.
+    if (tiedLoser && doubt && !cryingSeen(shown)) return tr('v40.test.tied');
+    // Alesul seriei: rândul de sub text spune deja că e cel mai reușit. Aici, ce îl deosebește, dacă s-a măsurat.
+    const isLead = !!lead && lead.id === shown.id;
+    const text = reasonOnly(personalWhy(shown, tiedLoser || isLead ? { ...why, groupBest: undefined } : why, tr), tr, doubt);
+    const only = isLead ? edgeText(shown, seriesInfo.series.filter(p => p.id !== shown.id), tr) : '';
+    return only ? `${only} ${text}` : text;
+  }, [shown, why, tr, aiView, tiedLoser, lead, seriesInfo]);
 
   const reasonBand = ask ? (
     <div className="v38s-reason" role="group" aria-label={tr('lx.sort.reason.ask')}>
@@ -782,7 +793,7 @@ export function SwipeSort() {
             <span className={`v38s-note${whyOpen ? ' open' : ''}`}>
               {seriesBest.id === shown.id
                 ? tr('lx.sort.seriesBest', { count: series.length })
-                : cryingSeen(shown) ? tr('v40.alege.sameMoment', { count: series.length }) : tr('lx.sort.seriesOther', { count: series.length })}
+                : cryingSeen(shown) || tiedLoser ? tr('v40.alege.sameMoment', { count: series.length }) : tr('lx.sort.seriesOther', { count: series.length })}
             </span>
           )}
         </div>
