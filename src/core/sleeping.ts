@@ -7,7 +7,12 @@
  * Doarme: eticheta de somn, sau un bebeluș cu ochii închiși. Un adult care clipește NU doarme:
  * acolo ochii închiși rămân cusur. Nici un bebeluș care plânge: ochii lui sunt strânși, dar gura e deschisă
  * fără zâmbet (raportat cu captură: „doarme liniștit”, nota 93, pe un bebeluș care urla).
+ *
+ * Aici e judecata pentru NOTĂ, îngăduitoare: un bebeluș cu ochii închiși nu e pedepsit. Ca să se și SPUNĂ
+ * „doarme”, trebuie dovadă: core/evidence.ts (asleepProven).
  */
+import { cryingIn } from './evidence';
+
 const SLEEP_TAG = /^(sleep|sleeping|nap|asleep)$/i;
 const BABY_TAG = /^(baby|newborn|infant)$/i;
 /** Spus de o descriere a pozei, nu ghicit din „bebeluș + ochi strânși”. */
@@ -23,7 +28,7 @@ export function sleepingSubject(a: {
 }): boolean {
   if ((a.faceCount ?? 0) <= 0) return false;
   const tags = a.sceneTags ?? [];
-  if (tags.some(t => CRY_TAG.test(t))) return false;
+  if (tags.some(t => CRY_TAG.test(t)) || cryingIn(a as Parameters<typeof cryingIn>[0])) return false;
   if (tags.some(t => SLEEP_SEEN.test(t))) return true;
   // Gura larg deschisă, fără zâmbet: plâns, căscat sau vorbă, nu somn.
   if ((a.groupAwkwardRatio ?? 0) > 0 || (a.faces ?? []).some(f => f.isBlinking === true && f.mouthOpen === true && (f.smile ?? 0) < 0.4)) return false;

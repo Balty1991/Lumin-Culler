@@ -8,7 +8,7 @@
 const RULES: readonly [RegExp, string][] = [
   [/\b(child|children|kid|kids|boy|boys|girl|girls|toddler|toddlers)\b/, 'child'],
   [/\b(baby|babies|infant|newborn)\b/, 'baby'],
-  [/\bsanta( claus)?\b/, 'santa'],
+  [/\bsanta( claus)?\b(?! (hat|hats|costume|figurine|ornament|decoration))/, 'santa'],
   [/\bchristmas tree\b/, 'christmas tree'],
   [/\b(christmas|nativity|manger)\b/, 'christmas'],
   [/\btraditional (dress|dresses|clothes|clothing|costume|costumes|outfit|outfits)\b|\bfolk (costume|costumes|dress)\b/, 'folk costume'],
@@ -22,19 +22,39 @@ const RULES: readonly [RegExp, string][] = [
   [/\b(dance|dances|dancing)\b/, 'dancing'],
   [/\bplaying\b/, 'play'],
   [/\blaugh(s|ing)?\b/, 'laughing'],
-  [/\b(sleep|sleeps|sleeping|asleep)\b/, 'sleeping'],
+  [/\b(cry|cries|crying|sobbing|in tears)\b/, 'crying'],
+  [/\b(sleep|sleeps|sleeping|asleep)\b(?! bags?)/, 'sleeping'],
   [/\b(dog|puppy)\b/, 'dog'],
   [/\b(cat|kitten)\b/, 'cat'],
   [/\bbeach\b/, 'beach'],
-  [/\bsnow\b/, 'snow'],
+  [/\bsnow\b(?! globes?)/, 'snow'],
   [/\bwaterfall\b/, 'waterfall']
 ];
 
+/**
+ * Ce e în descriere, dar nu e în fața aparatului: „a toy dog”, „a clock with cats painted on it”,
+ * „a baby doll”, „hot dog”. Scos înainte de potrivire; rămâne „toy” sau „drawing”, ca restul să știe.
+ */
+const THING = '(dogs?|pupp(?:y|ies)|cats?|kittens?|bab(?:y|ies)|child(?:ren)?|boys?|girls?|cake|horses?)';
+const PRETEND = new RegExp(`\\b(?:toy|stuffed|plush|ceramic|wooden|plastic|knitted|fake|cartoon|painted|porcelain) (?:\\w+ )?${THING}\\b|\\b${THING}(?:'s)? (?:dolls?|toys?|statues?|figurines?|costumes?|ears|masks?|plush(?:ie)?s?|drawings?|stickers?|topper)\\b`, 'g');
+const PICTURED = new RegExp(`\\b(?:drawings?|paintings?|pictures?|posters?|statues?|sculptures?|illustrations?|prints?|figurines?|images?|clock|mug|shirt|sweater|pillow|blanket) (?:of|with|showing) (?:\\w+ ){0,4}?${THING}\\b`, 'g');
+function onlyReal(text: string): { text: string; extra: string[] } {
+  // „A picture of a cat” la începutul descrierii e chiar poza, nu un tablou.
+  const lead = text.replace(/^\s*(?:this is |it is |the image is )?(?:an? |the )?(?:close[- ]?up )?(?:picture|image|photo|photograph) (?:of|with|showing) /, '');
+  const extra: string[] = [];
+  const out = lead.replace(/\bhot dogs?\b/g, ' ')
+    .replace(PRETEND, () => { extra.push('toy'); return ' '; })
+    .replace(PICTURED, () => { extra.push('drawing'); return ' '; });
+  return { text: out, extra: [...new Set(extra)] };
+}
+
 export function tagsFromCaption(caption: string | null | undefined): string[] {
-  const text = (caption ?? '').toLowerCase();
-  if (!text.trim()) return [];
+  const raw = (caption ?? '').toLowerCase();
+  if (!raw.trim()) return [];
+  const { text, extra } = onlyReal(raw);
   const out: string[] = [];
   for (const [re, tag] of RULES) if (re.test(text) && !out.includes(tag)) out.push(tag);
+  for (const tag of extra) if (!out.includes(tag)) out.push(tag);
   return out;
 }
 

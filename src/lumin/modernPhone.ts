@@ -116,10 +116,11 @@ export function useModernPhone(booted: boolean, runImport: RunImport): void {
       // O dată, după 23 dec.: pozele cu fețe clare tăiate la 45 de părerea CLIP („mișcată”) se renotează
       // cu regula nouă (fețele măsurate clare bat CLIP-ul). Doar deciziile AI-ului; ale omului rămân.
       // 3.8 (rescore38): și scara nouă a notelor de peste 85, cu ochii închiși plafonați.
+      // 4.0 (rescore40): plânsul nu mai e nici cusur, nici „93”; mișcarea scurtă pe față se vede.
       let blurAgain = false;
-      try { blurAgain = localStorage.getItem('cp.mig.rescore39') !== '1'; } catch { /* fără stocare */ }
+      try { blurAgain = localStorage.getItem('cp.mig.rescore40') !== '1'; } catch { /* fără stocare */ }
       if (blurAgain && useStore.getState().photos.length > 0 && !useStore.getState().progress && !useLx.getState().reader) {
-        try { localStorage.setItem('cp.mig.rescore39', '1'); } catch { /* fără stocare */ }
+        try { localStorage.setItem('cp.mig.rescore40', '1'); } catch { /* fără stocare */ }
         // Și seriile vechi, judecate cu ce vede CLIP: scene diferite legate la prima citire se desfac.
         await (await import('./seriesCheck')).checkSeriesByClip().catch(() => 0);
         await useStore.getState().rescorePhotos().catch(() => undefined);

@@ -1,3 +1,4 @@
+import { useLearning } from './learning';
 import './v38-pro.css';
 import './v39-pilot.css';
 import { useMemo, useRef, useState } from 'react';
@@ -28,6 +29,7 @@ export function PilotCheck() {
   const layer = useLayerA11y<HTMLDivElement>();
   const photos = useStore(s => s.photos);
   const why = useWhyContext();
+  const learning = useLearning();
   // Părerea AI-ului se ține de la deschidere: alegerile de acum învață motorul și ar muta notele sub ele.
   const [frozen, setFrozen] = useState<PhotoView[]>(() => {
     markPilotRuleTold();
@@ -102,6 +104,7 @@ export function PilotCheck() {
   }
 
   const rules = pilotRules();
+  const missing = Math.max(rules.missing, learning?.left ?? 0);
   const plan = pilotLibraryPlan();
   const total = plan.keep + plan.drop;
   const on = readAutonomy() === 'all';
@@ -126,7 +129,7 @@ export function PilotCheck() {
       {top}
       <div className="v39p-end">
         <h2>{rules.ready ? tr('v39.pro.res.ready') : rules.missing > 0
-          ? tr(plural(rules.missing, 'v39.pro.res.missing.one', 'v39.pro.res.missing.other'), { count: rules.missing })
+          ? tr(plural(missing, 'v39.pro.res.missing.one', 'v39.pro.res.missing.other'), { count: missing })
           : tr('v39.pro.res.notYet')}</h2>
         <ul>{side('keep', rules.keep)}{side('drop', rules.drop)}</ul>
         <p>{rules.ready

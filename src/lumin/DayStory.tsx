@@ -1,3 +1,4 @@
+import { spokenTags } from '../core/evidence';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import type { PhotoView } from '../state/store';
 import { useStore } from '../state/store';
@@ -19,7 +20,7 @@ export function storyOf(photos: readonly PhotoView[], locale: 'ro' | 'en') {
   const tags = new Map<string, number>();
   for (const p of photos) {
     for (const n of p.personNames) people.set(n, (people.get(n) ?? 0) + 1);
-    for (const t of p.sceneTags ?? []) if (!GENERIC.has(t.toLowerCase())) tags.set(t, (tags.get(t) ?? 0) + 1);
+    for (const t of spokenTags(p)) if (!GENERIC.has(t.toLowerCase())) tags.set(t, (tags.get(t) ?? 0) + 1);
   }
   const top = <K,>(m: Map<K, number>, n: number) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
   return {

@@ -9,6 +9,7 @@ import type { PhotoView } from '../state/store';
 import { photoTime } from './days';
 import { fold } from './textSearch';
 import { BLURRY_SHARPNESS } from '../state/batchOps';
+import { seenSharpness, softEdges } from '../core/qualityJudge';
 
 export interface ParsedQuery {
   from?: number;
@@ -99,7 +100,7 @@ export function applyFilters(photos: readonly PhotoView[], p: ParsedQuery): Phot
     if (p.status && ph.status !== p.status) return false;
     // Claritatea e pe 0–100, cu aceeași graniță ca filtrul „Neclare” din Galerie (pragul vechi, 0.3,
     // era pe altă scară și nu prindea nicio poză: „poze neclare” răspundea „n-am găsit nimic”).
-    if (p.quality === 'blurry' && !(ph.sharpness < BLURRY_SHARPNESS && !ph.subjectInFocus)) return false;
+    if (p.quality === 'blurry' && !(seenSharpness(ph) < BLURRY_SHARPNESS && (!ph.subjectInFocus || softEdges(ph)))) return false;
     if (p.quality === 'eyesClosed' && !(ph.faceCount > 0 && !ph.allEyesOpen)) return false;
     if (p.quality === 'group' && !(ph.faceCount >= 3)) return false;
     return true;

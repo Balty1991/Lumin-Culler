@@ -80,7 +80,7 @@ describe('Pilotul Pro spune ce face acum și ce lipsește', () => {
   const rules = (missing: number, keep: number | null = null, drop: number | null = null) => ({ checks: 15 - missing, missing, keep: s(keep), drop: s(drop), ready: keep !== null || drop !== null });
   it('oprit: regula; pornit fără verificări: dublurile și câte lipsesc', () => {
     expect(autonomyAllSub('sure', false, rules(15), tr)).toBe(tr('v39.pro.set.sub'));
-    expect(autonomyAllSub('all', false, rules(15), tr)).toBe('Acum scoate singur dublurile și copiile identice. Pentru pozele nesigure mai lipsesc 15 verificări.');
+    expect(autonomyAllSub('all', false, rules(15), tr)).toBe('Acum scoate singur dublurile și copiile identice. Pentru pozele nesigure mai lipsesc 15 alegeri de-ale tale.');
   });
   it('dovadă pe o parte, pe ambele sau pe niciuna', () => {
     expect(autonomyAllSub('all', false, rules(0, 57), tr)).toBe(tr('v39.pro.pilot.onKeep'));

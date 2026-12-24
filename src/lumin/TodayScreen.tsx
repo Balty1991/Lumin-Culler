@@ -1,3 +1,4 @@
+import { learningLine, useLearning } from './learning';
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { todayMissingCount, useStore } from '../state/store';
 import { startOfDay } from '../core/todayDigest';
@@ -506,14 +507,9 @@ function GallerySection() {
   const progress = useStore(s => s.progress);
   const busy = !!progress && progress.phase !== 'finalizat';
   const counts = useGalleryMonths(busy ? -1 : photos.length);
-  const pilot = useMemo(() => {
-    const st = readShadowState();
-    const now = Date.now();
-    const progress = (['exactDuplicates', 'oldScreenshots'] as const).map(c => shadowProgress(st.stats[c], now)).filter(p => p.decisions > 0)
-      .sort((x, y) => y.decisions - x.decisions)[0] ?? null;
-    return { proposals: st.proposals.length, progress };
-  }, [photos]);
+  const pilot = useMemo(() => ({ proposals: readShadowState().proposals.length }), [photos]); // eslint-disable-line react-hooks/exhaustive-deps -- se recitește când se schimbă galeria
   const twin = readTwin();
+  const learning = useLearning();
   const score = readTasteScore();
   const hasStatus = !!counts && counts.size > 0;
   if (!hasStatus && guessing) return null;
@@ -530,7 +526,7 @@ function GallerySection() {
               <b>{tr('lx.brain.title')}</b>
               {/* Pilotul vizibil pe Azi (Muse val 18, C5): propunerile de verificat întâi, apoi progresul. */}
               <span>{pilot.proposals > 0 ? tr('lx.pilot.mini.proposals', { count: pilot.proposals })
-                : pilot.progress ? tr('lx.pilot.mini.progress', { days: pilot.progress.days, decisions: pilot.progress.decisions })
+                : learning && learning.left > 0 && learning.done > 0 ? learningLine(learning, tr)
                 : twin.percent !== null ? tr('lx.twin.percent', { percent: twin.percent }) : score.total > 0 ? tr('lx.brain.miniScore', { hits: score.hits, total: score.total }) : tr('lx.brain.miniTrain')}</span>
             </div>
             <span className="lx-chev" aria-hidden="true">›</span>

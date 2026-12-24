@@ -1,3 +1,4 @@
+import { seenSharpness } from '../core/qualityJudge';
 import './v38-creatii.css';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -85,7 +86,7 @@ const CATS: Cat[] = ['send', 'post', 'keep', 'play'];
 /** Uneltele despre oameni își arată previzualizarea cu oameni, nu cu peisaje. */
 const FACES = new Set<ToolId>(['month', 'kid', 'family', 'growth', 'firsts', 'links', 'look', 'together', 'profile', 'cover', 'capsule', 'joy']);
 /** Destul de clară pentru o previzualizare mare. */
-const clear = (p: PhotoView) => (p.sharpness ?? 100) >= 70;
+const clear = (p: PhotoView) => seenSharpness(p) >= 70;
 const own = (id: ToolId) => id === 'card' || id === 'week';
 const toolText = (id: ToolId, part: 't' | 'd' | 'info') => (id === 'month' ? `v39.album.tool.${part}` : id === 'kid' ? `v39.kid.tool.${part}` : own(id) ? `v38.cre.${part}.${id}` : `lx.studio.${part}.${id}`);
 const capital = (s: string) => s.replace(/^./, c => c.toUpperCase());

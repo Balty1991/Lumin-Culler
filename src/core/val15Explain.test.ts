@@ -47,7 +47,7 @@ describe('fetița cu pisica (raportat de Alin): fără „niciun zâmbet” la u
     personNames: [], sceneTags: ['child', 'cat'], aiFactors: []
   };
   it('zâmbet blând (0,4) + pisică, scor 45: înclină spre păstrare și spune ce vede', () => {
-    const r = explainWhy({ ...base, bestSmile: 0.4, contentNotes: [] } as never, { loved: [] } as never, tr);
+    const r = explainWhy({ ...base, bestSmile: 0.4, joy: 0.5, contentNotes: [] } as never, { loved: [] } as never, tr);
     expect(r.sentence).not.toMatch(/niciun zâmbet|nicio privire/);
     expect(r.sentence).toMatch(/^Cred că ai păstra-o/);
     expect(r.sentence).toContain('zâmbește');

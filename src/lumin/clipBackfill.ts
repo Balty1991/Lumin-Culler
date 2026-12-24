@@ -25,6 +25,8 @@ import { releaseTranslator, translateLangFor, translateTexts } from '../core/tra
 import { ENGINES, engineReady, refreshEngines } from './engines';
 import { captionPhoto, closeFlorence, joyOf, prepareFlorence } from '../core/extraEngines';
 import { mergeCaptionTags } from '../core/captionTags';
+import { cryingIn, readFaces, type FaceReading } from '../core/evidence';
+import type { AnalysisRecord } from '../core/db';
 /** Câte poze nesigure descrie Florence-2 la o trecere (doar la încărcare, pe telefoane puternice). */
 const UNSURE_PER_PASS = 30;
 /** Pe baterie: mai puține, și doar cu bateria peste 30 %. */
@@ -314,9 +316,12 @@ async function deepPass(): Promise<void> {
   const skip = readDeepSkip();
   const wantsCaption = (a: { photoId: string; aiDescription?: string; clipEmbedding?: number[] }) =>
     describeReady && !a.aiDescription && a.clipEmbedding !== undefined && keptNow.has(a.photoId) && !skip.has(a.photoId);
-  const rows = await filterAnalyses(a => !skip.has(a.photoId) && ((a.joy === undefined && a.faces.length > 0) || wantsCaption(a) || needsTr(a)), {
+  // Și fețele cu gura larg deschisă și ochii strânși, citite înainte ca supărarea să fie ținută minte.
+  const wantsExpression = (a: Pick<AnalysisRecord, 'joy' | 'faces'>) => a.faces.length > 0
+    && (a.joy === undefined || a.faces.some(f => f.distress === undefined && f.isBlinking && f.mouthOpen === true));
+  const rows = await filterAnalyses(a => !skip.has(a.photoId) && (wantsExpression(a) || wantsCaption(a) || needsTr(a)), {
     // Pre-sita fără vectori: doar rândurile candidate se citesc întregi (CLIP-ul se verifică după).
-    scalar: a => !skip.has(a.photoId) && ((a.joy === undefined && a.faces.length > 0) || (describeReady && !a.aiDescription && keptNow.has(a.photoId)) || needsTr(a))
+    scalar: a => !skip.has(a.photoId) && (wantsExpression(a) || (describeReady && !a.aiDescription && keptNow.has(a.photoId)) || needsTr(a))
   });
   if (!rows.length) return;
   // Vizibil în Setări și ținut viu în fundal, ca trecerea CLIP.
@@ -328,7 +333,7 @@ async function deepPass(): Promise<void> {
   if (!holding) { await holdBackgroundAnalysis(rows.length, bgText(0)); holding = true; }
   else void updateHeldBackground(0, rows.length, bgText(0));
   const kept = keptNow;
-  let captioned = 0;
+  let captioned = 0, crying = 0;
   // Descrierile (Florence-2, ~275 MB în lucru) doar pe telefoanele cu memorie destulă.
   const weak = await weakDevice();
   const needFlorence = !weak && rows.some(a => wantsCaption(a) && kept.has(a.photoId));
@@ -338,7 +343,7 @@ async function deepPass(): Promise<void> {
   // „Ultimele detalii: x din N” pe loc la nesfârșit și bloca trecerile următoare (`running`).
   const florence = needFlorence ? (await capped(prepareFlorence())) === true : false;
   let done = 0;
-  const pending = new Map<string, { aiScore: number; sceneTags?: string[]; aiDescription?: string; aiDescriptionTr?: string; aiDescriptionLang?: string }>();
+  const pending = new Map<string, { joy?: number; reading?: FaceReading; aiScore: number; sceneTags?: string[]; aiDescription?: string; aiDescriptionTr?: string; aiDescriptionLang?: string }>();
   const flush = () => {
     if (!pending.size) return;
     const ch = new Map(pending); pending.clear();
@@ -351,9 +356,12 @@ async function deepPass(): Promise<void> {
     if (!photo?.mediaUri) { skip.add(a.photoId); done++; continue; }
     const next = { ...a };
     let changed = false;
-    if (a.joy === undefined && a.faces.length > 0) {
-      const joy = (await capped(joyOf(photo.mediaUri, a.faces.map(f => f.box as number[])), 30_000)) ?? null;
-      next.joy = joy ?? 0;
+    if (wantsExpression(a)) {
+      const read = (await capped(joyOf(photo.mediaUri, a.faces.map(f => f.box as number[])), 30_000)) ?? null;
+      const joy = read?.joy ?? null;
+      next.joy = joy ?? a.joy ?? 0;
+      // Fără citire (față prea mică), 0: altfel poza ar fi întrebată din nou la fiecare trecere.
+      next.faces = a.faces.map((f, i) => ({ ...f, distress: read?.distress[i] ?? 0 }));
       if (joy !== null && joy > 0.85 && !(next.sceneTags ?? []).includes('laughing')) next.sceneTags = [...(next.sceneTags ?? []), 'laughing'];
       changed = true;
     }
@@ -371,11 +379,12 @@ async function deepPass(): Promise<void> {
       if (t) { next.aiDescriptionTr = t; next.aiDescriptionLang = trLang; changed = true; }
     }
     if (changed) {
+      if (cryingIn(next)) crying++;
       const prediction = await contextEngine.predict(next, photo.genre);
       next.aiScore = prediction.score;
       next.aiFactors = prediction.topFactors;
       await db.analyses.put(next);
-      pending.set(a.photoId, { aiScore: next.aiScore, sceneTags: next.sceneTags, aiDescription: next.aiDescription, aiDescriptionTr: next.aiDescriptionTr, aiDescriptionLang: next.aiDescriptionLang });
+      pending.set(a.photoId, { joy: next.joy, reading: readFaces(next.faces), aiScore: next.aiScore, sceneTags: next.sceneTags, aiDescription: next.aiDescription, aiDescriptionTr: next.aiDescriptionTr, aiDescriptionLang: next.aiDescriptionLang });
     }
     done++;
     // Galeria se redesenează o dată la 10 poze, nu după fiecare (sacadări la derulare).
@@ -388,7 +397,7 @@ async function deepPass(): Promise<void> {
   writeDeepSkip(skip);
   if (florence) await closeFlorence();
   // Pozele citite acum pot fi momente (copiii cu Moș Crăciun): verdictul AI-ului se reia pe ele.
-  if (captioned > 0) await useStore.getState().rescorePhotos().catch(() => undefined);
+  if (captioned > 0 || crying > 0) await useStore.getState().rescorePhotos().catch(() => undefined);
   if (canTranslate) await releaseTranslator();
   setModelsState({ phase: getModelsState().textReady ? 'ready' : 'idle', scanned: rows.length });
 }

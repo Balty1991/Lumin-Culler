@@ -1,3 +1,4 @@
+import { learningLine, learningNow, useLearning } from './learning';
 import { useMemo, useState } from 'react';
 import { autonomyOfferFor, readOfferSnooze, snoozeOffer } from './autonomyOffer';
 import { useStore } from '../state/store';
@@ -19,6 +20,7 @@ import { paywallSilenced } from './paywallMoment';
 export function TwinHero({ compact = false }: { compact?: boolean }) {
   const tr = useTr();
   const twin = readTwin();
+  const learning = useLearning();
   const p = twin.percent;
   return (
     <section className={compact ? 'lx-twin compact' : 'lx-twin'}>
@@ -27,10 +29,8 @@ export function TwinHero({ compact = false }: { compact?: boolean }) {
       </div>
       <div className="lx-twin-text">
         <span className="lx-eyebrow">{tr('lx.twin.eyebrow')}</span>
-        {p === null
-          ? <b>{tr('lx.twin.learning')}</b>
-          : <b>{tr('lx.twin.percent', { percent: p })}</b>}
-        <span>{tr(`lx.twin.level.${twin.level}`)}</span>
+        <b>{learning && learning.left > 0 ? tr('v40.alege.learn.count', { done: learning.done, need: learning.need }) : p === null ? tr('lx.twin.learning') : tr('lx.twin.percent', { percent: p })}</b>
+        <span>{learning && learning.left > 0 ? learningLine(learning, tr) : tr(`lx.twin.level.${twin.level}`)}</span>
         {twin.trend !== null && twin.trend > 0 && <span className="lx-twin-trend">▲ {tr('lx.twin.trend', { points: twin.trend })}</span>}
       </div>
     </section>
@@ -84,6 +84,8 @@ export function AutonomyPicker() {
 /** Oferta de acum, sau `null`. Azi întreabă aici dacă are ce pune în rândurile liniștite. */
 export function autonomyOfferNow(premiumLocked: boolean): ReturnType<typeof autonomyOfferFor> {
   const twin = readTwin();
+  // „Te cunosc destul de bine (83%)” lângă „încă 7 alegeri” se bătea cap în cap: întâi alegerile.
+  if ((learningNow()?.goal ?? 'done') === 'sort') return null;
   const offer = autonomyOfferFor({
     percent: twin.percent, decisions: twin.decisions, safe: readSafety().safe,
     autonomy: readAutonomy(), snoozedUntil: readOfferSnooze(), now: Date.now(),
@@ -154,6 +156,8 @@ export function FreedCard() {
 export function autonomyAllSub(value: Autonomy, premiumLocked: boolean, rules: PilotRules, tr: (key: string, params?: Record<string, string | number>) => string): string {
   if (value !== 'all') return tr('v39.pro.set.sub');
   if (premiumLocked) return tr('lx.twin.auto.all.paused');
-  if (rules.missing > 0) return tr(plural(rules.missing, 'v39.pro.pilot.onA.one', 'v39.pro.pilot.onA.other'), { count: rules.missing });
+  // Același număr ca pe Azi și în „AI-ul tău” (lumin/learning.ts).
+  const left = Math.max(rules.missing, learningNow()?.left ?? 0);
+  if (rules.missing > 0) return tr(plural(left, 'v39.pro.pilot.onA.one', 'v39.pro.pilot.onA.other'), { count: left });
   return tr(!rules.ready ? 'v39.pro.pilot.onANot' : rules.keep.at === null ? 'v39.pro.pilot.onDrop' : rules.drop.at === null ? 'v39.pro.pilot.onKeep' : 'v39.pro.pilot.onBoth');
 }

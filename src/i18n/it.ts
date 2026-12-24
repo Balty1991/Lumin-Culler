@@ -1289,7 +1289,7 @@ export const dict: Record<string, string> = {
   "lx.day.asideNote.one": "Più 1 screenshot o documento, qui sotto.",
   "lx.day.notTodayNote": "Non sono ancora eliminate. Le elimini tu quando vuoi; finiscono nel cestino della galleria e si possono recuperare.",
   "lx.clean.why.rejectedBecause": "In «Non tenere»: {why}",
-  "lx.safety.learning": "Finché non controlli {need} foto che ho scartato (finora {count}), per quelle incerte chiedo a te.",
+  "lx.safety.learning": "Finché non vedo abbastanza tue scelte sulle foto che ho scartato, ti chiedo delle incerte.",
   "lx.today.onlyAsideSub": "Le trovi in Galleria, in «Screenshot e documenti». Oggi nessuna foto da scegliere.",
   "fr.photos.leadPick": "Scegli qualche foto dal telefono. Le leggo qui, sul telefono, e in pochi secondi ti mostro quali terrei.",
   "fr.photos.safe": "Non cancello niente. Le tue foto restano nella galleria del telefono; alla fine decidi tu cosa farne.",

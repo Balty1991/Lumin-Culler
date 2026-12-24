@@ -15,7 +15,7 @@ import { ShadowMode } from './ShadowMode';
 import { AiJournal } from './AiJournal';
 import { TastePortrait } from './TastePortrait';
 import { SafetyLine } from './TwinParts';
-import { MIN_LESSONS } from './trainingGate';
+import { learningLine, useLearning } from './learning';
 import { readTwin } from './twin';
 import { beautyScore } from './beauty';
 import { coverable } from './coverable';
@@ -38,6 +38,7 @@ export function BrainScreen() {
   const [subjects, setSubjects] = useState<string[]>([]);
   const [refresh, setRefresh] = useState(0);
   const twin = readTwin();
+  const learning = useLearning();
   const training = readTasteScore();
   const loved = favoritePeople();
 
@@ -69,10 +70,9 @@ export function BrainScreen() {
           </div>
         )}
         <div className="v38-ai-text">
-          <h2>{twin.percent === null ? tr('lx.twin.learning') : tr('lx.twin.percent', { percent: twin.percent })}</h2>
+          <h2>{learning && learning.left > 0 ? tr('v40.alege.learn.count', { done: learning.done, need: learning.need }) : twin.percent === null ? tr('lx.twin.learning') : tr('lx.twin.percent', { percent: twin.percent })}</h2>
           {/* „Poți să mă lași să sortez singur” contrazicea „Mai am nevoie de 7 alegeri” de pe Azi. */}
-          <p>{twin.level === 'close' && lessons > 0 && lessons < MIN_LESSONS
-            ? tr(plural(MIN_LESSONS - lessons, 'v39.om.ai.more.one', 'v39.om.ai.more'), { count: MIN_LESSONS - lessons }) : tr(`lx.twin.level.${twin.level}`)}</p>
+          <p>{learning && learning.left > 0 ? learningLine(learning, tr) : tr(`lx.twin.level.${twin.level}`)}</p>
         </div>
       </section>
       <button className="v38-ai-cta" onClick={openTasteQuiz}>{tr(training.total > 0 ? 'lx.brain.trainMore' : 'lx.brain.train')}</button>
