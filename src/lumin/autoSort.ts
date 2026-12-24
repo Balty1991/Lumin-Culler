@@ -1,3 +1,4 @@
+import { hasLife } from '../core/life';
 import { noteProUse } from '../core/proUse';
 import { countGalleryPhotosSince, getPhotosAccess, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { startOfDay } from '../core/todayDigest';
@@ -39,7 +40,7 @@ export function libraryUnsureIds(photos: readonly PhotoView[]): string[] {
 
 function unsureOf(pool: readonly PhotoView[]): string[] {
   // Fețe încă necăutate = nu știu dacă e cineva în poză: nu o hotărăsc în lot.
-  return pool.filter(p => !p.facesPending && autopilotKeeps(p) !== 'family' && (p.faceCount ?? 0) === 0 && (p.petNames?.length ?? 0) === 0 && !(p.sceneTags ?? []).some(t => /\b(cat|dog|kitten|puppy|pet)\b/i.test(t))).map(p => p.id);
+  return pool.filter(p => !p.facesPending && autopilotKeeps(p) !== 'family' && !hasLife(p)).map(p => p.id);
 }
 
 /**

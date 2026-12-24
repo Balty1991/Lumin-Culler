@@ -99,6 +99,7 @@ import { repairSeriesOnce } from '../core/seriesRepair';
 import { redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { facesNotMeasured } from '../core/lightAnalysis';
+import { hasLife } from '../core/life';
 import { noteProUse } from '../core/proUse';
 import { claimPaywall, markActivation, setPaywallContext } from '../lumin/paywallMoment';
 
@@ -183,6 +184,8 @@ export interface PhotoView {
   /** Momentul importului in aplicatie (nu data capturii — vezi capturedAt), folosit pentru raportul de sesiune. */
   importedAt: number;
   status: PhotoRecord['status'];
+  /** `false` = data e a fișierului, nu a pozei: nu se pune în albumul unei luni. */
+  capturedAtExact?: boolean;
   rating: number;
   /** Eticheta de culoare (vezi core/db.ts) — absent = fara eticheta ('none'). */
   colorLabel?: ColorLabel;
@@ -1148,6 +1151,7 @@ export function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined,
     id: photo.id,
     fileName: photo.fileName,
     importedAt: photo.importedAt,
+    capturedAtExact: photo.capturedAtExact,
     status: photo.status,
     aiDecided: photo.aiDecided,
     rating: photo.rating ?? 0,
@@ -5059,7 +5063,7 @@ export const useStore = create<AppState>((set, get) => ({
       const p = byId.get(id);
       // „Decide tot” nu scoate poze cu oameni: rămân la „De ales” (o copie a ta nu aruncă singură
       // pozele cu cei dragi — raportat: o lună întreagă cu fetița la „Nu păstrez”).
-      return p?.status === 'review' && !p.facesPending && autopilotKeeps(p) !== 'family' && !((p.faceCount ?? 0) > 0);
+      return p?.status === 'review' && !p.facesPending && autopilotKeeps(p) !== 'family' && !hasLife(p);
     });
     if (!ids.length) return 0;
     const changes = ids.map(id => ({ photoId: id, previousStatus: byId.get(id)?.status ?? 'pending' as PhotoRecord['status'] }));

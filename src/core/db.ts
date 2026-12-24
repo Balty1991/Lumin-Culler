@@ -877,6 +877,8 @@ export class LuminDB extends Dexie {
   corrections!: Table<CorrectionRecord, number>;
   history!: Table<HistoryRecord, number>;
   aiJournal!: Table<AiJournalRecord, number>;
+  albums!: Table<AlbumRecord, string>;
+  safCopies!: Table<SafCopyRecord, [string, string]>;
   collections!: Table<CollectionRecord, string>;
   /** Amprentele etapei 1, ca o rescanare să nu mai decodeze aceeași poză. */
   stageOneCache!: Table<StageOneCacheRecord, string>;
@@ -1146,8 +1148,32 @@ export class LuminDB extends Dexie {
     this.version(15).stores({
       aiJournal: '++id, at'
     });
+    // v16 (3.9): albumele lunare și ale copiilor, și evidența pozelor copiate pe card/stick. Tabele noi.
+    this.version(16).stores({
+      albums: 'id, kind',
+      safCopies: '[dest+photoId], dest, state'
+    });
   }
 }
+
+/** Un album pregătit de Cherrypic: luna („2026-12”) sau povestea unui copil („kid:<personId>”). Doar id-uri, nu imagini. */
+export interface AlbumRecord {
+  id: string;
+  kind: 'month' | 'kid';
+  title: string;
+  pages: { photoIds: string[]; line?: string }[];
+  /** Scoase de om: nu mai sunt propuse la refacere. */
+  removed: string[];
+  /** Omul a schimbat ceva: albumul nu se mai recalculează singur. */
+  edited?: boolean;
+  seen?: boolean;
+  /** Primul album gratuit sau făcut în timpul Pro: rămâne al omului, și după expirare. */
+  unlocked?: boolean;
+  updatedAt: number;
+}
+
+/** O poză copiată (sau în curs) într-un folder ales de om, pe card sau stick. */
+export interface SafCopyRecord { dest: string; photoId: string; uri?: string; size?: number; state: 'pending' | 'done'; at: number }
 
 /** O poză mutată în coșul Android de Cherrypic, cu miniatura ei, ca să poată fi pusă înapoi. */
 export interface TrashedRecord {

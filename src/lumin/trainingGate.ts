@@ -1,3 +1,4 @@
+import { hasLife } from '../core/life';
 import { db } from '../core/db';
 import { useStore, type PhotoView } from '../state/store';
 
@@ -34,12 +35,6 @@ export async function holdRejectsUntilTrained(ids: string[]): Promise<number> {
   return living.length ? useStore.getState().softenAutoRejects(living) : 0;
 }
 
-const LIFE_TAG = /^(child|baby|person|people|girl|boy|man|woman|toddler|selfie|group photo|cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
-/** Oameni sau animale în poză, după orice semn avem (fețe, nume, CLIP, etichete). */
-function hasLife(p: PhotoView): boolean {
-  return p.faceCount > 0 || p.personNames.length > 0 || (p.petNames?.length ?? 0) > 0
-    || (p.contentNotes ?? []).includes('peopleFar') || (p.sceneTags ?? []).some(t => LIFE_TAG.test(t));
-}
 
 /**
  * Pozele pentru antrenament: variate, nu doar cele mai bune — de pe tot
