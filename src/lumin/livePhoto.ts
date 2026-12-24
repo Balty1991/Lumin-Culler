@@ -96,7 +96,16 @@ function texture(gl: WebGLRenderingContext, unit: number, src: TexImageSource) {
 }
 
 /** Desenatorul: o pânză WebGL care arată poza la momentul t (0..1 dintr-o buclă). */
-export interface LiveRenderer { canvas: HTMLCanvasElement; render: (t: number) => void }
+export interface LiveRenderer {
+  canvas: HTMLCanvasElement;
+  render: (t: number) => void;
+  /** Android a luat înapoi placa video (memorie puțină, aplicația în spate): pânza nu mai desenează nimic. */
+  lost: () => boolean;
+  /** Chemat o dată, când se întâmplă. */
+  onLost?: () => void;
+  /** Dă înapoi placa video; browserul ține doar câteva pânze WebGL deodată și le pierde pe cele vechi. */
+  dispose: () => void;
+}
 
 export async function prepareLivePhoto(photoId: string, motion: LiveMotion, strength = 1): Promise<LiveRenderer | null> {
   const uri = await originalUri(photoId);
@@ -145,7 +154,9 @@ export async function prepareLivePhoto(photoId: string, motion: LiveMotion, stre
   const aspect = canvas.width / canvas.height;
   // Curbă lină (fără porniri bruște) pentru bucla dus-întors.
   const ease = (x: number) => 0.5 - 0.5 * Math.cos(x * Math.PI * 2);
+  let gone = false;
   const render = (t: number) => {
+    if (gone) return;
     const a = t * Math.PI * 2;
     let sx = 0, sy = 0, push = 0;
     if (motion === 'orbit') { sx = Math.cos(a) * amp; sy = Math.sin(a) * amp * 0.55; }
@@ -161,7 +172,16 @@ export async function prepareLivePhoto(photoId: string, motion: LiveMotion, stre
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   render(0);
-  return { canvas, render };
+  const live: LiveRenderer = {
+    canvas, render, lost: () => gone,
+    dispose: () => { if (gone) return; gone = true; live.onLost = undefined; gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  };
+  canvas.addEventListener('webglcontextlost', () => {
+    if (gone) return;
+    gone = true;
+    live.onLost?.();
+  });
+  return live;
 }
 
 const LOOP_S = 5;
@@ -183,19 +203,24 @@ export async function recordLivePhoto(r: LiveRenderer, music: 'none' | MusicMood
   const done = new Promise<void>(res => { rec.onstop = () => res(); });
   rec.start();
   const t0 = performance.now();
-  await new Promise<void>(resolve => {
+  // Întrerupt la mijloc (placa video pierdută, aplicația în spate, unde desenarea stă): un film cu imaginea
+  // înghețată nu se dă drept bun.
+  const broken = await new Promise<boolean>(resolve => {
     const step = () => {
+      if (r.lost() || document.visibilityState !== 'visible') { resolve(true); return; }
       const el = (performance.now() - t0) / 1000;
-      if (el >= LOOP_S * 2) { resolve(); return; }
+      if (el >= LOOP_S * 2) { resolve(false); return; }
       r.render((el % LOOP_S) / LOOP_S);
       onProgress?.(el / (LOOP_S * 2));
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') resolve(true); }, { once: true });
   });
   rec.stop();
   await done;
   m?.stop();
+  if (broken) return null;
   const frames = LOOP_S * FPS;
   return {
     blob: new Blob(chunks, { type: used.split(';')[0] }), ext: extensionFor(used), music: m ? music : 'none',

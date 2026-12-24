@@ -98,12 +98,30 @@ export const Thumb = memo(function Thumb({ id, lqip, full = false, sharp = true,
     io.observe(el);
     return () => { alive = false; io.disconnect(); };
   }, [id, full, sharp, node, urgent]);
+  // Fișierul nu se mai poate afișa (poza ștearsă din telefon, accesul retras, un format pe care WebView nu-l
+  // știe): coborâm la ce are aplicația — previzualizarea, miniatura, apoi amprenta mică. Altfel, pe tot
+  // ecranul de Azi rămânea o iconiță de imagine ruptă.
+  const failed = useRef(new Set<string>());
+  useEffect(() => { failed.current = new Set(); }, [id]);
+  const fallBack = () => {
+    if (!src || failed.current.has(src)) return;
+    failed.current.add(src);
+    const asked = id;
+    void (async () => {
+      const own = await getCachedPreviewUrl(id).catch(() => null) ?? null;
+      const next = own && !failed.current.has(own) ? own : await getCachedThumbUrl(id).catch(() => null);
+      if (asked !== current.current) return;
+      setSrcRaw(now => (now !== src ? now : next && !failed.current.has(next) ? next : null));
+    })();
+  };
+  const current = useRef(id);
+  current.current = id;
   const shown = src ?? lqip;
   if (src && edits && !isNeutral(edits)) return <AdjustedImage className={className} src={src} edits={edits} alt={alt} />;
   // Doar previzualizarea de 24 px (miniatura încă se încarcă): estompată, nu pătrățele
   // pixelate (raportat cu video: „poze neclarificate” la derulare în timpul citirii).
   const tiny = !src && !!lqip;
   return shown
-    ? <img ref={setNode} className={tiny ? `${className ?? ''} lx-lqip`.trim() : className} src={shown} alt={alt} draggable={false} decoding="async" data-photo-id={full ? undefined : id} />
+    ? <img ref={setNode} className={tiny ? `${className ?? ''} lx-lqip`.trim() : className} src={shown} alt={alt} draggable={false} decoding="async" onError={fallBack} data-photo-id={full ? undefined : id} />
     : <span ref={setNode} className={className ? `${className} lx-thumb-empty` : 'lx-thumb-empty'} aria-hidden="true" data-photo-id={full ? undefined : id} />;
 });

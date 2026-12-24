@@ -24,15 +24,24 @@ export function LivePhotoSheet({ photoId, onClose }: { photoId: string; onClose:
   const [pct, setPct] = useState(0);
   const [film, setFilm] = useState<BurstFilm | null>(null);
 
+  // Placa video luată înapoi de telefon: se reface singură, de cel mult două ori.
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     let alive = true;
+    let mine: LiveRenderer | null = null;
     setRenderer(null);
-    prepareLivePhoto(photoId, motion, strong ? 1.8 : 1).then(r => { if (alive) { if (r) setRenderer(r); else setFailed(true); } }, e => {
+    prepareLivePhoto(photoId, motion, strong ? 1.8 : 1).then(r => {
+      if (!alive) { r?.dispose(); return; }
+      if (!r) { setFailed(true); return; }
+      mine = r;
+      r.onLost = () => { if (alive) { if (again < 2) setAgain(again + 1); else { setRenderer(null); setFailed(true); } } };
+      setRenderer(r);
+    }, e => {
       logError('live', e instanceof Error ? e.message : String(e), 'LivePhoto');
       if (alive) setFailed(true);
     });
-    return () => { alive = false; };
-  }, [photoId, motion, strong]);
+    return () => { alive = false; mine?.dispose(); };
+  }, [photoId, motion, strong, again]);
 
   // Previzualizarea: bucla rulează cât e deschisă (și nu se înregistrează).
   useEffect(() => {
@@ -53,6 +62,9 @@ export function LivePhotoSheet({ photoId, onClose }: { photoId: string; onClose:
     try {
       const f = await recordLivePhoto(renderer, music, setPct);
       if (f) setFilm(f); else useStore.getState().setNotice(tr('lx.magic.failed'));
+    } catch (e) {
+      logError('live', e instanceof Error ? e.message : String(e), 'LivePhoto');
+      useStore.getState().setNotice(tr('lx.magic.failed'));
     } finally { setBusy(false); setPct(0); }
   };
 
