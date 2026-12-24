@@ -682,7 +682,7 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
   const label = dayLabel(day.start, locale);
   // Coperta zilei: cea mai bună dintre păstrate, cu oamenii înaintea obiectelor.
   const cover = day.kept.reduce<PhotoView | null>((a, p) => (!a || Number(p.faceCount > 0) - Number(a.faceCount > 0) > 0
-    || (p.faceCount > 0) === (a.faceCount > 0) && p.aiScore > a.aiScore ? p : a), null);
+    || (p.faceCount > 0) === (a.faceCount > 0) && (!!p.facesPending === !!a.facesPending ? p.aiScore > a.aiScore : !p.facesPending) ? p : a), null);
 
   return (
     <div className="lx-screen">

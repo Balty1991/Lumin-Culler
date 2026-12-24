@@ -747,7 +747,7 @@ const MonthSection = memo(function MonthSection({ month: m, covers, density, cel
     // Coperta lunii: doar dintre pozele păstrate, cu oamenii înaintea obiectelor
     // (raportat: „cea mai bună din lună” era un fierbător, într-o lună cu 0 păstrate).
     const hero = covers ? m.items.filter(x => x.p.status === 'selected' && !x.p.aside).sort((a, b) =>
-      Number((b.p.faceCount ?? 0) > 0) - Number((a.p.faceCount ?? 0) > 0) || b.p.aiScore - a.p.aiScore)[0] : undefined;
+      Number((b.p.faceCount ?? 0) > 0) - Number((a.p.faceCount ?? 0) > 0) || Number(!!a.p.facesPending) - Number(!!b.p.facesPending) || b.p.aiScore - a.p.aiScore)[0] : undefined;
     const rest = hero ? m.items.filter(x => x !== hero) : m.items;
     return { hero, rest, spans: computeSpans(rest.map(x => x.p), density), kept: m.items.filter(x => x.p.status === 'selected').length };
   }, [m, covers, density]);

@@ -14,8 +14,10 @@ export function SharedCompare({ ids }: { ids: readonly string[] }) {
   const set = new Set(ids);
   const list = photos.filter(p => set.has(p.id));
   if (list.length < 2) return null;
+  // Steaua apare abia după ce toate au fost citite până la capăt: pe miniatură, o poză mișcată poate câștiga.
+  const read = list.every(p => !p.facesPending);
   return (
-    <SeriesPicker share ids={list.map(p => p.id)} aiPick={seriesLeader(list)?.id ?? null} onClose={close}
+    <SeriesPicker share ids={list.map(p => p.id)} aiPick={read ? seriesLeader(list)?.id ?? null : null} onClose={close}
       onPick={id => { close(); void useStore.getState().exportSelection('apps', [id]); }} />
   );
 }

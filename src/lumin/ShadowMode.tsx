@@ -92,9 +92,10 @@ export function ShadowMode() {
   const now = Date.now();
   const hasDecisions = CATEGORIES.some(c => state.stats[c].agreed + state.stats[c].disagreed > 0);
 
+  // Fără propuneri și fără istoric, un card care spune „nimic acum” doar încărca pagina.
+  if (!state.proposals.length && !hasDecisions) return null;
   return (
     <section className="lx-card lx-shadow-card">
-      <span className="lx-eyebrow">{tr('lx.shadow.eyebrow')}</span>
       <h2 className="lx-auto-title">{tr('lx.shadow.title')}</h2>
       <p className="lx-sub">{tr('lx.shadow.sub')}</p>
 
@@ -116,10 +117,6 @@ export function ShadowMode() {
           </div>
         </div>
       ))}
-
-      {!state.proposals.length && !hasDecisions && (
-        <p className="lx-sub">{tr('lx.shadow.empty')}</p>
-      )}
 
       {CATEGORIES.map(cat => {
         const prog = shadowProgress(state.stats[cat], now);

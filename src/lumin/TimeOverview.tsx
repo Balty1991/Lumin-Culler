@@ -21,7 +21,7 @@ export interface TimeCard { start: number; count: number; kept: number; cover: P
 /** Coperta: întâi păstratele, apoi cele cu oameni, apoi scorul (raportat: „cea mai bună” era un fierbător). */
 function better(a: PhotoView, b: PhotoView): boolean {
   const rank = (p: PhotoView) => (p.status === 'selected' ? 4 : p.status === 'rejected' ? 0 : 2) + ((p.faceCount ?? 0) > 0 ? 1 : 0);
-  return rank(a) - rank(b) > 0 || (rank(a) === rank(b) && a.aiScore > b.aiScore);
+  return rank(a) - rank(b) > 0 || (rank(a) === rank(b) && (!!a.facesPending === !!b.facesPending ? a.aiScore > b.aiScore : !a.facesPending));
 }
 
 export function timeCards(list: readonly PhotoView[], by: 'years' | 'months'): TimeCard[] {

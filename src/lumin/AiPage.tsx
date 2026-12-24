@@ -1,9 +1,6 @@
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { BrainScreen } from './BrainScreen';
-import { AiJournal } from './AiJournal';
-import { ShadowMode } from './ShadowMode';
-import { PageIntro } from './PageHead';
 
 /**
  * lumin/AiPage.tsx
@@ -25,10 +22,7 @@ export function AiPage() {
         <h1 className="lx-title small">{tr('lx.brain.title')}</h1>
         <span />
       </header>
-      <PageIntro textKey="lx.page.ai.sub" />
-      <BrainScreen embedded />
-      <ShadowMode />
-      <AiJournal />
+      <BrainScreen />
     </div>
   );
 }

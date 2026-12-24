@@ -2,6 +2,27 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.8.0
+
+```
+<ro>
+• Aspect nou: pozele tale ocupă ecranul, pe Azi, la sortare și în galerie.
+• Pozele mișcate nu mai sunt aprobate singure.
+• Curățenia te duce pas cu pas: serii, neclare, capturi vechi.
+• Felicitări gata făcute și colaje care nu mai taie fețe.
+• „Care e mai bună?”: trimite câteva poze către Cherrypic și alegi una.
+• „Înapoi” anulează și ce a învățat AI-ul.
+</ro>
+<en-US>
+• New look: your photos fill the screen in Today, sorting and gallery.
+• Motion-blurred photos are no longer approved on their own.
+• Clean up walks you step by step: bursts, blurry shots, old screenshots.
+• Ready-made greeting cards, and collages that no longer crop faces.
+• “Which one is better?”: share a few photos to Cherrypic and pick one.
+• Undo also takes back what the AI learned.
+</en-US>
+```
+
 ## 3.7.6
 
 ```

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { intlTag } from '../i18n';
+import { intlTag, plural } from '../i18n';
 import { formatBytes, freedSummary } from '../core/freedSpace';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { holdCleanupOffer } from '../state/lastTrash';
@@ -188,7 +188,7 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
               </>
             ) : open.length > 0 ? (
               <>
-                <span className="v38-big text">{tr('v38.gal.clean.seriesOnly', { count: groups.length })}</span>
+                <span className="v38-big text">{tr(plural(groups.length, 'v38.gal.clean.seriesOnly.one', 'v38.gal.clean.seriesOnly'), { count: groups.length })}</span>
                 <span className="v38-lead">{tr('v38.gal.clean.seriesOnlySub')}</span>
               </>
             ) : month.state === 'used' && (

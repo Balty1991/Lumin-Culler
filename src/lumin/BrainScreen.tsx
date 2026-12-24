@@ -1,66 +1,56 @@
-import { ProThisMonth } from '../ui/ProThisMonth';
-import { usePacedPhotos } from './useLxPhotos';
-import { TastePortrait } from './TastePortrait';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { db } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
-import { PeopleGrid } from './People';
-import { readTasteScore, readDailyScore } from '../core/tasteScore';
+import { readTasteScore } from '../core/tasteScore';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import { favoritePeople } from '../core/personTaste';
 import { openTasteQuiz } from '../state/tasteQuiz';
+import { baseLocale, plural } from '../i18n';
+import { usePacedPhotos } from './useLxPhotos';
 import { useTr } from './context';
+import { PeopleGrid } from './People';
 import { CloudSection } from './CloudParts';
-import { AutonomyPicker, FreedCard, SafetyLine, TwinHero } from './TwinParts';
-import { Housekeeping } from './Housekeeping';
-import { VideoCleanup } from './VideoCleanup';
-import { baseLocale } from '../i18n';
+import { ShadowMode } from './ShadowMode';
+import { AiJournal } from './AiJournal';
+import { TastePortrait } from './TastePortrait';
+import { SafetyLine } from './TwinParts';
+import { readTwin } from './twin';
+import { beautyScore } from './beauty';
+import { coverable } from './coverable';
+import { Thumb } from './Thumb';
+import './v38-ai.css';
 
 /**
  * lumin/BrainScreen.tsx
- * „Copia ta”: AI-ul care alege ca tine — cât de bine te imită, cât îi dai
- * voie să facă singur, ce spațiu a eliberat. Dedesubt, ce știe AI-ul despre tine. Cât de des alege ca tine (măsurat,
- * nu promis), ce a învățat în cuvinte, câte a văzut, și oamenii tăi — cu fața
- * lor, ca să știi pe cine numești (raportat: „Cine e această persoană?” fără
- * miniatura feței nu spunea la cine se referă).
+ * „AI-ul tău”, 3.8: o propoziție mare peste pozele pe care le-ai păstrat, un buton, apoi ce a învățat și
+ * oamenii tăi. Cifrele se spun doar când sunt măsurate. Istoricul și „Uită ce a învățat” stau închise jos:
+ * erau pagini întregi de text pe care nu le caută nimeni la prima deschidere.
  */
-export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
+export function BrainScreen() {
   const tr = useTr();
   const photos = usePacedPhotos();
-  const persons = useStore(s => s.persons);
   const locale = useStore(s => s.locale);
   const askConfirm = useStore(s => s.askConfirm);
   const rescorePhotos = useStore(s => s.rescorePhotos);
-
   const [lessons, setLessons] = useState(0);
-  const [notes, setNotes] = useState<string[]>([]);
   const [subjects, setSubjects] = useState<string[]>([]);
-  const [level, setLevel] = useState(0);
   const [refresh, setRefresh] = useState(0);
+  const twin = readTwin();
   const training = readTasteScore();
-  const daily = readDailyScore();
   const loved = favoritePeople();
 
   useEffect(() => {
     let alive = true;
-    void db.corrections.toArray().then(rows => {
-      if (!alive) return;
-      setLessons(rows.length);
-    }).catch(() => {});
-    void contextEngine.summarize(baseLocale(locale)).then(models => {
-      if (alive) setNotes([...new Set(models.flatMap(m => m.notes))].slice(0, 5));
-    }).catch(() => {});
+    void db.corrections.count().then(n => { if (alive) setLessons(n); }).catch(() => {});
     void contextEngine.keptSubjects().then(list => {
-      if (alive) setSubjects(list.map(x => translateSceneTag(x.tag, baseLocale(locale))));
+      if (alive) setSubjects([...new Set(list.map(x => translateSceneTag(x.tag, baseLocale(locale))))].slice(0, 6));
     }).catch(() => {});
-    void contextEngine.learnedWeight().then(w => { if (alive) setLevel(w); }).catch(() => {});
     return () => { alive = false; };
   }, [locale, refresh]);
 
-  const memory = useMemo(() => ({ seen: photos.length }), [photos]);
-
-  const levelKey = level >= 1 ? 'lx.brain.level.trained' : level >= 0.3 ? 'lx.brain.level.learning' : 'lx.brain.level.new';
+  const wall = useMemo(() => photos.filter(p => p.status === 'selected' && coverable(p))
+    .sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 6), [photos]);
 
   const forget = async () => {
     if (!await askConfirm(tr('lx.brain.forgetConfirm'), { confirmLabel: tr('lx.brain.forget'), danger: true })) return;
@@ -70,79 +60,49 @@ export function BrainScreen({ embedded = false }: { embedded?: boolean }) {
   };
 
   return (
-    <div className="lx-screen lx-brain" id={embedded ? 'lx-brain-embedded' : undefined}>
-      {!embedded && (
-        <header className="lx-head">
-          <h1 className="lx-title">{tr('lx.brain.title')}</h1>
-          <span className="lx-pill violet">{tr(levelKey)}</span>
-        </header>
-      )}
+    <div className="v38-ai">
+      <section className={wall.length >= 3 ? 'v38-ai-hero' : 'v38-ai-hero bare'}>
+        {wall.length >= 3 && (
+          <div className={wall.length >= 6 ? 'v38-ai-wall six' : 'v38-ai-wall'} aria-hidden="true">
+            {wall.slice(0, wall.length >= 6 ? 6 : 3).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
+          </div>
+        )}
+        <div className="v38-ai-text">
+          <h2>{twin.percent === null ? tr('lx.twin.learning') : tr('lx.twin.percent', { percent: twin.percent })}</h2>
+          <p>{tr(`lx.twin.level.${twin.level}`)}</p>
+        </div>
+      </section>
+      <button className="v38-ai-cta" onClick={openTasteQuiz}>{tr(training.total > 0 ? 'lx.brain.trainMore' : 'lx.brain.train')}</button>
+      <p className="v38-ai-count">{tr(plural(photos.length, 'v38.ai.seen.one', 'v38.ai.seen'), { count: photos.length })}{lessons > 0 ? ` ${tr(plural(lessons, 'v38.ai.lessons.one', 'v38.ai.lessons'), { count: lessons })}` : ''}</p>
 
-      <TwinHero />
-      <SafetyLine />
+      <ShadowMode />
       <TastePortrait />
 
-      {/* În Studio, „cât îmi dai voie” stă deja în Setări, iar curățenia (spațiu eliberat, capturi
-          vechi, video) în Curățenie: aceleași carduri în trei locuri derutau. */}
-      {!embedded && (
-        <section className="lx-group">
-          <h2>{tr('lx.twin.autonomy')}</h2>
-          <AutonomyPicker />
+      {(loved.length > 0 || subjects.length > 0) && (
+        <section className="v38-ai-block">
+          <h3>{tr('lx.brain.learned')}</h3>
+          {loved.length > 0 && <p><span>{tr('lx.brain.loved')}</span> <b>{loved.map(f => f.name).join(', ')}</b></p>}
+          {subjects.length > 0 && <p><span>{tr('lx.brain.subjects')}</span> <b>{subjects.join(', ')}</b></p>}
         </section>
       )}
 
-      {!embedded && <FreedCard />}
-      {!embedded && <ProThisMonth variant="brain" />}
-      <CloudSection />
-      {!embedded && <Housekeeping />}
-      {!embedded && <VideoCleanup />}
-
-      {/* Fără „serii”: cuvânt tehnic, iar cifra nu-i spunea nimic omului. */}
-      <section className="lx-stats">
-        <div><b>{memory.seen}</b><span>{tr('lx.brain.seen')}</span></div>
-        <div><b>{lessons}</b><span>{tr('lx.brain.lessons')}</span></div>
-        <div><b>{persons.length}</b><span>{tr('lx.brain.people')}</span></div>
-      </section>
-
-      <section className="lx-section">
-        <div className="lx-section-head"><h2>{tr('lx.brain.learned')}</h2></div>
-        {daily.total > 0 && (
-          <div className="tq-compare">
-            <div><b className="v3-mono">{daily.hits}/{daily.total}</b><span>{tr('lx.brain.dailyYours')}</span></div>
-            <div><b className="v3-mono">{daily.genericHits}/{daily.total}</b><span>{tr('taste.done.generic')}</span></div>
-          </div>
-        )}
-        {loved.length > 0 && (
-          <div className="lx-subjects">
-            <span>{tr('lx.brain.loved')}</span>
-            <div className="lx-chips">{loved.map(f => <span key={f.name} className="lx-chip good">{f.name} · {Math.round(f.rate * 100)}%</span>)}</div>
-          </div>
-        )}
-        {subjects.length > 0 && (
-          <div className="lx-subjects">
-            <span>{tr('lx.brain.subjects')}</span>
-            <div className="lx-chips">{subjects.map(x => <span key={x} className="lx-chip good">{x}</span>)}</div>
-          </div>
-        )}
-        {notes.length > 0 ? (
-          <ul className="lx-notes">{notes.map(n => <li key={n}>{n}</li>)}</ul>
-        ) : (
-          <p className="lx-empty small">{tr('lx.brain.learnedNone')}</p>
-        )}
-        <button className="lx-btn primary wide" onClick={openTasteQuiz}>{tr(training.total > 0 ? 'lx.brain.trainMore' : 'lx.brain.train')}</button>
-      </section>
-
-      <section className="lx-section">
-        <div className="lx-section-head"><h2>{tr('lx.brain.yourPeople')}</h2></div>
+      <section className="v38-ai-block">
+        <h3>{tr('lx.brain.yourPeople')}</h3>
         <PeopleGrid />
       </section>
 
-      <section className="lx-card lx-privacy">
-        <b>{tr('lx.brain.privacyTitle')}</b>
-        <span>{tr('lx.brain.privacy')}</span>
-      </section>
+      <CloudSection />
 
-      <button className="lx-btn danger-ghost wide" onClick={() => void forget()}>{tr('lx.brain.forget')}</button>
+      <details className="v38-ai-more">
+        <summary>{tr('v38.ai.history')}</summary>
+        <SafetyLine />
+        <AiJournal />
+      </details>
+      <details className="v38-ai-more">
+        <summary>{tr('v38.ai.memory')}</summary>
+        <p>{tr('lx.brain.privacy')}</p>
+        <button className="lx-btn danger-ghost wide" onClick={() => void forget()}>{tr('lx.brain.forget')}</button>
+      </details>
     </div>
   );
 }
