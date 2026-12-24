@@ -721,7 +721,7 @@ export const en: Record<TranslationKey, string> = {
   'premium.subscribe.trialYear': '{count} days free, then {price}/year',
   'premium.subscribe.trialMonth': '{count} days free, then {price}/month',
   'premium.price.tagYear': '{price} per year · cancel anytime from Google Play',
-  'premium.pickPlan': 'Choose a plan above',
+  'premium.pickPlan': 'Choose a plan',
   'premium.subscribe': 'Subscribe — {price}',
   'premium.subscribing': 'Opening Google Play…',
   'premium.pending': 'Your payment is still processing with Google Play. Pro turns on by itself once it completes — no need to pay again.',
