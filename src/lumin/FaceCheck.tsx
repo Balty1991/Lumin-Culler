@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { FaceThumb } from './FaceThumb';
+import { plural } from '../i18n';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { useLx } from './lxStore';
@@ -17,7 +18,7 @@ import { vibrate } from '../ui/haptics';
  * (raportat cu captură: „ar merge niște miniaturi mai clare” — se decupa din miniatura de 256 px).
  */
 function FaceCrop({ face }: { face: UnsureFace }) {
-  return <FaceThumb key={`${face.photoId}:${face.faceIndex}`} photoId={face.photoId} box={face.box} size={160} sourceSize={1440} className="lx-facecheck-img" />;
+  return <FaceThumb key={`${face.photoId}:${face.faceIndex}`} photoId={face.photoId} box={face.box} size={208} sourceSize={1440} className="v40-face" />;
 }
 
 export function FaceCheckButton({ name }: { name: string }) {
@@ -50,23 +51,24 @@ export function FaceCheckButton({ name }: { name: string }) {
   };
   if (!open) {
     return (
-      <button className="lx-btn ghost wide" onClick={() => { setAt(0); setOpen(true); }}>
-        {tr('lx.faceCheck.open', { name, count: faces!.length })}
+      <button className="lx-row button" onClick={() => { setAt(0); setOpen(true); }}>
+        <span><b>{tr('v40.check.title')}</b><small>{tr(plural(faces!.length, 'v40.check.sub.one', 'v40.check.sub'), { name, count: faces!.length })}</small></span>
+        <span className="lx-chev" aria-hidden="true">›</span>
       </button>
     );
   }
   return (
-    <section className="lx-facecheck" aria-live="polite">
+    <section className="v40-who" aria-live="polite">
       {face ? (
         <>
           <FaceCrop face={face} />
-          <p className="lx-facecheck-q">{tr('lx.faceCheck.question', { name })}</p>
-          <small className="lx-hint">{at + 1} / {faces!.length}</small>
-          <div className="lx-decide-actions">
-            <button className="lx-btn ghost" disabled={busy} onClick={() => void answer(false)}>✕ {tr('lx.faceCheck.no')}</button>
-            <button className="lx-btn primary" disabled={busy} onClick={() => void answer(true)}>✓ {tr('lx.faceCheck.yes')}</button>
+          <h2>{tr('v40.who.is', { name })}</h2>
+          <p>{at + 1} / {faces!.length}</p>
+          <div className="v40-yesno">
+            <button className="lx-btn ghost" disabled={busy} onClick={() => void answer(false)}>{tr('lx.faceCheck.no')}</button>
+            <button className="lx-btn primary" disabled={busy} onClick={() => void answer(true)}>{tr('lx.faceCheck.yes')}</button>
           </div>
-          <button className="lx-link" onClick={() => { setOpen(false); setAt(0); useLx.getState().bumpFaces(); }}>{tr('lx.faceCheck.later')}</button>
+          <button className="v40-act" onClick={() => { setOpen(false); setAt(0); useLx.getState().bumpFaces(); }}>{tr('lx.faceCheck.later')}</button>
         </>
       ) : null}
     </section>

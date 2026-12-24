@@ -47,16 +47,26 @@ export function parseQuery(input: string, now = Date.now()): ParsedQuery {
   take(/ (anul|year) (trecut|last) | last year /, () => range(new Date(d.getFullYear() - 1, 0, 1).getTime(), new Date(d.getFullYear(), 0, 1).getTime()));
   take(/ (anul|year) (asta|acesta|this) | this year /, () => range(new Date(d.getFullYear(), 0, 1).getTime(), today + DAY));
   take(/ (ultimele|ultima|last|past) (\d+|doua|trei|patru|cinci|sase|sapte) (zile|days) /, m => range(today - ((Number(m[2]) || NUMBERS[m[2]]) - 1) * DAY, today + DAY));
+  take(/ (ultimele|last|past) (\d+|doua|trei|patru|cinci|sase) (saptamani|weeks) /, m => range(today - (Number(m[2]) || NUMBERS[m[2]]) * 7 * DAY, today + DAY));
+  take(/ (ultimele|last|past) (\d+|doua|trei|patru|cinci|sase) (luni|months) /, m => range(new Date(d.getFullYear(), d.getMonth() - (Number(m[2]) || NUMBERS[m[2]]), d.getDate()).getTime(), today + DAY));
+  // „Weekendul trecut”: sâmbăta și duminica de dinaintea săptămânii ăsteia; „ăsta”, cele din ea.
+  take(/ (weekendul|weekend|week end) (trecut|last) | last weekend /, () => { const mon = today - ((d.getDay() + 6) % 7) * DAY; range(mon - 2 * DAY, mon); });
+  take(/ (weekendul|weekend|week end) (asta|acesta|this) | this weekend /, () => { const mon = today - ((d.getDay() + 6) % 7) * DAY; range(mon + 5 * DAY, mon + 7 * DAY); });
+  take(/ acum (un|\d+|doi|trei|patru|cinci) (an|ani) | (a|\d+|one|two|three) years? ago /, m => {
+    const w = m[1] ?? m[3];
+    const y = d.getFullYear() - (Number(w) || NUMBERS[w] || (w === 'two' ? 2 : w === 'three' ? 3 : 1));
+    range(new Date(y, 0, 1).getTime(), new Date(y + 1, 0, 1).getTime());
+  });
   // Anotimpurile: „vara trecută” = vara anului trecut dacă vara de anul ăsta n-a venit încă.
   const SEASONS: [string, number, number][] = [['vara|summer', 5, 8], ['toamna|autumn|fall', 8, 11], ['primavara|spring', 2, 5], ['iarna|winter', 11, 14]];
   for (const [words, m0, m1] of SEASONS) {
-    take(new RegExp(` (${words}) (trecuta|trecut|last) `), () => {
+    take(new RegExp(` (${words}) (trecuta|trecut|last) | last (${words}) `), () => {
       // Anotimpul încheiat cel mai recent (iarna trece peste an: dec–feb).
       let y = d.getFullYear();
       if (new Date(y, m1, 1).getTime() > now) y -= 1;
       range(new Date(y, m0, 1).getTime(), new Date(y, m1, 1).getTime());
     });
-    take(new RegExp(` (${words}) (asta|aceasta|this) `), () => {
+    take(new RegExp(` (${words}) (asta|aceasta|this) | this (${words}) `), () => {
       let y = d.getFullYear();
       if (new Date(y, m0, 1).getTime() > now) y -= 1;
       range(new Date(y, m0, 1).getTime(), new Date(y, m1, 1).getTime());

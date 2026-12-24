@@ -8,7 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { OFFERED_LOCALES, intlTag } from '../i18n';
 import { Share } from '@capacitor/share';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
-import { buildErrorReport, readErrorLog } from '../core/errorLog';
+import { buildErrorReport } from '../core/errorLog';
 import { countLessons } from './trainingGate';
 import { cloudEnabled } from './cloud';
 import { readerStopped } from './galleryReader';
@@ -30,13 +30,14 @@ import { useTr } from './context';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { readAutonomy } from './twin';
 import './v38-galerie.css';
+import './v40-cauta.css';
 import { LicensesSheet } from './LicensesSheet';
 import { readFreeCleanupStatus } from './freeCleanupStatus';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
 import { autoBackupAvailable, autoBackupOn, lastAutoBackupAt, readAutoBackupFile, setAutoBackup } from './autoBackup';
 import { canMakePhoneAlbums, organizeKeptByMonth, organizeKeptByPeople, peopleAlbumsAuto, setPeopleAlbumsAuto, syncPeopleAlbums } from './phoneAlbums';
 import { funnelReport, readFunnel, readPaywallLog } from './paywallMoment';
-import { numaraPermisiuni, openAppSettings, permisiuniRelevante, readAppPermissions, requestMissingPermissions, toatePermisiunileDate, type StarePermisiuni } from '../core/appPermissions';
+import { openAppSettings, permisiuniRelevante, readAppPermissions, requestMissingPermissions, toatePermisiunileDate, type StarePermisiuni } from '../core/appPermissions';
 
 const STRICTNESS: CullingStrictness[] = ['lax', 'balanced', 'strict'];
 const THEMES: Theme[] = ['dark', 'light', 'auto'];
@@ -55,8 +56,8 @@ function languageName(code: string): string {
 
 /**
  * lumin/SettingsScreen.tsx
- * „Setări”, pe înțelesul omului: Ce face AI-ul singur → Confidențialitate și copie → Aspect → Pro →
- * Ajutor → Avansat. Rânduri de cel puțin 56 px; o alegere cu mai multe variante stă pe un rând cu
+ * „Setări”, pe înțelesul omului: Ce fac singur → Pozele tale → Aspect → Pro → Ajutor → Avansat. Fiecare
+ * rând spune ce se întâmplă; permisiunile și bateria apar sus doar când e ceva de reparat. Rânduri de cel puțin 56 px; o alegere cu mai multe variante stă pe un rând cu
  * valoarea de acum și se deschide la atingere. Ce se caută rar e sub „Avansat”; nimic nu a dispărut.
  */
 export function SettingsScreen() {
@@ -95,16 +96,16 @@ export function SettingsScreen() {
     <div className="lx-screen lx-settings">
       <header className="lx-head">
         <button className="lx-icon-btn" onClick={() => { const { prevTab } = useLx.getState(); setTab(prevTab === 'settings' ? 'today' : prevTab); }} aria-label={tr('lx.back')}>‹</button>
-        <h1 className="lx-title small">{tr('lx.settings.title')}</h1>
+        <h1 className="lx-title v40-set-title">{tr('lx.settings.title')}</h1>
         <span />
       </header>
       <section className="lx-group">
-        <h2>{tr('v38.gal.set.ai')}</h2>
+        <h2>{tr('v40.set.ai')}</h2>
         <div className="v38-rows">
-          <FoldRow {...fold('autonomy')} title={tr('lx.twin.autonomy')} value={tr(`lx.twin.auto.${readAutonomy()}`)}>
+          <FoldRow {...fold('autonomy')} title={tr('lx.twin.autonomy')} value={tr(`v40.set.auto.${readAutonomy()}`)}>
             <AutonomyPicker />
           </FoldRow>
-          <FoldRow {...fold('strict')} title={tr('lx.settings.ai')} value={tr(`fr.strict.${strictness}`)}>
+          <FoldRow {...fold('strict')} title={tr('lx.settings.ai')} value={tr(`v40.set.strict.${strictness}`)}>
             <div className="lx-seg" role="radiogroup" aria-label={tr('fr.strict.title')}>
               {STRICTNESS.map(v => (
                 <button key={v} role="radio" aria-checked={strictness === v} className={strictness === v ? 'on' : ''} onClick={() => void setStrictness(v)}>
@@ -118,30 +119,25 @@ export function SettingsScreen() {
           </FoldRow>
           {isNativeNotificationsAvailable() && (
             <button className="lx-row button" onClick={() => void requestNotificationAccess().catch(() => {})}>
-              <span><b>{tr('lx.settings.evening')}</b><small>{tr('lx.settings.eveningSub')}</small></span>
+              <span><b>{tr('v40.set.evening')}</b><small>{tr('v40.set.evening.sub')}</small></span>
               <span className="lx-chev" aria-hidden="true">›</span>
             </button>
           )}
-          <PermissionsRow />
-          <BackgroundWork />
+          <PermissionsRow show="broken" />
+          <BackgroundWork show="broken" />
         </div>
         {/* Spus o dată, pentru toate: „hotărăște singur” sună a ștergere fără întrebare. */}
-        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.settings.safeNote')}</span></p>
+        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('v40.set.safe')}</span></p>
       </section>
 
       <section className="lx-group">
-        <h2>{tr('v38.gal.set.privacy')}</h2>
+        <h2>{tr('v40.set.photos')}</h2>
         <div className="v38-rows">
           <PrivatePhotosRow />
           <BestCopyRow />
           <AutoBackupRow />
-          <AutoBackupRestoreRow />
-          <button className="lx-row button" onClick={() => void exportBackup()}>
-            <span><b>{tr('lx.settings.backup')}</b><small>{tr('lx.settings.backupSub')}</small></span>
-            <span className="lx-chev" aria-hidden="true">›</span>
-          </button>
         </div>
-        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.local.settings')}</span></p>
+        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('v40.set.private')}</span></p>
       </section>
 
       <section className="lx-group">
@@ -193,15 +189,11 @@ export function SettingsScreen() {
             <span className="lx-chev" aria-hidden="true">›</span>
           </button>
           <button className="lx-row button" onClick={() => void sendReport()}>
-            <span><b>{tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
+            <span><b>{tr('lx.report.title')}</b><small>{tr('v40.set.report')}</small></span>
             <span className="lx-chev" aria-hidden="true">›</span>
           </button>
           <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'), tr('lx.recommend.copied'))}>
             <span><b>{tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
-            <span className="lx-chev" aria-hidden="true">›</span>
-          </button>
-          <button className="lx-row button" onClick={() => setLicOpen(true)}>
-            <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
             <span className="lx-chev" aria-hidden="true">›</span>
           </button>
         </div>
@@ -209,7 +201,7 @@ export function SettingsScreen() {
 
       <section className="lx-group v38-advanced">
         <button className="lx-fold-head lx-fold-card" onClick={() => toggleData()} aria-expanded={dataOpen}>
-          <span><h2>{tr('v38.gal.set.advanced')}</h2><small className="lx-fold-hint">{tr('v38.gal.set.advancedSub')}</small></span>
+          <span><h2>{tr('v38.gal.set.advanced')}</h2><small className="lx-fold-hint">{tr('v40.set.advanced')}</small></span>
           <i aria-hidden="true">›</i>
         </button>
         {dataOpen && (
@@ -232,6 +224,17 @@ export function SettingsScreen() {
               <FoldRow {...fold('palette')} title={tr('lx.palette.title')} value={tr(`lx.palette.${readStoredPalette()}`)}><PaletteRow /></FoldRow>
               <HapticsRow />
               <HdrRow />
+              <PermissionsRow show="fine" />
+              <BackgroundWork show="fine" />
+              <AutoBackupRestoreRow />
+              <button className="lx-row button" onClick={() => void exportBackup()}>
+                <span><b>{tr('lx.settings.backup')}</b><small>{tr('lx.settings.backupSub')}</small></span>
+                <span className="lx-chev" aria-hidden="true">›</span>
+              </button>
+              <button className="lx-row button" onClick={() => setLicOpen(true)}>
+                <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
+                <span className="lx-chev" aria-hidden="true">›</span>
+              </button>
               {/* Opțional, la alegerea omului: cifrele anonime ale ofertei (afișări, probe, cumpărări pe
                   săptămână), ca proprietarul să vadă ce merge. Nimic nu pleacă singur. */}
               {readFunnel().length > 0 && (
@@ -242,7 +245,7 @@ export function SettingsScreen() {
               )}
               {devUnlimitedAvailable && <DevUnlimitedRow />}
               <button className="lx-row button danger" onClick={() => void clear()} disabled={photos.length === 0}>
-                <span><b>{tr('lx.settings.clear')}</b><small>{tr('lx.settings.clearSub')}</small></span>
+                <span><b>{tr('lx.settings.clear')}</b><small>{tr('v40.set.clear')}</small></span>
               </button>
             </div>
             <AiModelsSection />
@@ -412,7 +415,7 @@ function HdrRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.hdr.title')}</b><small>{tr('lx.hdr.sub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
     </button>
   );
 }
@@ -424,7 +427,7 @@ function HapticsRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.haptics.title')}</b><small>{tr('lx.haptics.sub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
     </button>
   );
 }
@@ -441,7 +444,7 @@ function DevUnlimitedRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.dev.unlimited')}</b><small>{tr('lx.dev.unlimitedSub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
     </button>
   );
 }
@@ -454,7 +457,7 @@ function PeopleAlbumsAutoRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.phone.peopleAuto')}</b><small>{tr('lx.phone.peopleAutoSub')}</small></span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
     </button>
   );
 }
@@ -474,9 +477,9 @@ function AutoBackupRow() {
     <button className="lx-row button" role="switch" aria-checked={on} onClick={() => void toggle()}>
       <span>
         <b>{tr('lx.autoBackup.title')}</b>
-        <small>{on && last ? tr('lx.autoBackup.last', { date: new Date(last).toLocaleDateString() }) : tr('lx.autoBackup.sub')}</small>
+        <small>{on && last ? tr('lx.autoBackup.last', { date: new Date(last).toLocaleDateString() }) : tr('v40.set.backup')}</small>
       </span>
-      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{on ? `✓ ${tr('lx.switch.on')}` : tr('lx.switch.off')}</span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
     </button>
   );
 }
@@ -520,7 +523,7 @@ function AutoBackupRestoreRow() {
  * Drumul înapoi pentru cine a refuzat sau a sărit permisiunile la instalare (Muse val 2,
  * S2-1). Logica era gata în core/appPermissions.ts, dar niciun ecran n-o folosea.
  */
-function PermissionsRow() {
+function PermissionsRow({ show }: { show: 'broken' | 'fine' }) {
   const tr = useTr();
   const setNotice = useStore(st => st.setNotice);
   const [stare, setStare] = useState<StarePermisiuni | null>(null);
@@ -533,7 +536,7 @@ function PermissionsRow() {
   }, []);
   if (!stare || !permisiuniRelevante(stare)) return null;
   const ok = toatePermisiunileDate(stare);
-  const { date, total } = numaraPermisiuni(stare);
+  if (ok !== (show === 'fine')) return null;
   const fix = async () => {
     const r = await requestMissingPermissions();
     setStare(r.stare);
@@ -546,15 +549,14 @@ function PermissionsRow() {
       <button className="lx-row button" onClick={() => { if (!ok) void fix(); }} disabled={ok}>
         <span>
           <b>{tr('menu.permissions')}</b>
-          <small>{ok ? tr('menu.permissions.allGranted') : tr('menu.permissions.some', { date, total })}</small>
-          {!ok && <small>{tr(stare.galerie === 'limited' ? 'menu.permissions.limitedSub' : 'menu.permissions.title')}</small>}
+          <small>{tr(ok ? 'menu.permissions.allGranted' : stare.galerie === 'limited' ? 'menu.permissions.limitedSub' : 'menu.permissions.title')}</small>
         </span>
         <span className={ok ? 'lx-pill ok' : 'lx-pill warm'}>{ok ? '✓' : '!'}</span>
       </button>
   );
 }
 
-function BackgroundWork() {
+function BackgroundWork({ show }: { show: 'broken' | 'fine' }) {
   const tr = useTr();
   const [state, setState] = useState<BatteryRestriction>('unknown');
   useEffect(() => {
@@ -564,7 +566,7 @@ function BackgroundWork() {
     document.addEventListener('visibilitychange', read);
     return () => { alive = false; document.removeEventListener('visibilitychange', read); };
   }, []);
-  if (state === 'unknown') return null;
+  if (state === 'unknown' || (state === 'unrestricted') !== (show === 'fine')) return null;
   return (
       <button className="lx-row button" onClick={() => void openBatterySettings()}>
         <span>
