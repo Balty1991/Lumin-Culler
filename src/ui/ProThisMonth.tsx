@@ -1,3 +1,4 @@
+import '../lumin/v38-pro.css';
 import { useEffect, useState } from 'react';
 import { AI_WEEK_FETCH, recentAiActivity } from '../core/aiJournal';
 import { db } from '../core/db';
@@ -6,11 +7,13 @@ import { formatBytes, freedSummary } from '../core/freedSpace';
 import { formatSpan } from '../core/formatTime';
 import { monthBounds, summarizeProMonth } from '../core/proMonth';
 import { readShadowState, shadowProgress, SHADOW_MIN_DAYS, SHADOW_MIN_DECISIONS, type ShadowCategory } from '../core/shadowMode';
-import { intlTag, t } from '../i18n';
+import { hasProUse, readProUse, type ProUse } from '../core/proUse';
+import { intlTag, plural, t } from '../i18n';
 import { readTwin } from '../lumin/twin';
 import { useStore } from '../state/store';
 
 const MB = 1_048_576;
+const NO_USE: ProUse = { cleanups: 0, cleanedPhotos: 0, decided: 0, creations: 0, albums: 0 };
 
 export interface ProMonthData {
   count: number;
@@ -18,6 +21,8 @@ export interface ProMonthData {
   freed: number;
   percent: number | null;
   seconds: number | null;
+  /** Doar ce vine din abonament (core/proUse.ts), separat de ce lucrează și gratuit. */
+  use?: ProUse;
   /** AB-P3: în primele 7 zile ale lunii, fără nimic nou, cardul arată luna trecută — etichetat. */
   lastMonth?: boolean;
   /** AB-P2: progresul umbrei celei mai avansate categorii (doar când pilotul n-a lucrat încă). */
@@ -45,17 +50,17 @@ async function loadProMonth(now: number): Promise<ProMonthData> {
   let { count, days } = summarizeProMonth(entries, at);
   let freed = freedSummary(at).month;
   let lastMonth = false;
-  if (count === 0 && freed < MB && new Date(now).getDate() <= LAST_MONTH_DAYS) {
+  if (count === 0 && freed < MB && !hasProUse(readProUse(at)) && new Date(now).getDate() <= LAST_MONTH_DAYS) {
     const prev = monthBounds(now).start - 1;
     const p = summarizeProMonth(entries, prev);
     const pf = freedSummary(prev).month;
-    if (p.count > 0 || pf >= MB) { at = prev; ({ count, days } = p); freed = pf; lastMonth = true; }
+    if (p.count > 0 || pf >= MB || hasProUse(readProUse(prev))) { at = prev; ({ count, days } = p); freed = pf; lastMonth = true; }
   }
   let pace: number | null = null;
   try { pace = medianDecisionSeconds((await db.corrections.orderBy('ts').toArray()).map(r => r.ts)); } catch { /* fără ritm, fără rândul de timp */ }
   return {
     count, days, freed, percent: readTwin().percent, seconds: estimateSecondsSaved(count, pace),
-    lastMonth, learning: count === 0 ? shadowLearning(now) : null
+    lastMonth, use: readProUse(at), learning: count === 0 ? shadowLearning(now) : null
   };
 }
 
@@ -82,6 +87,14 @@ export function ProThisMonthView({ variant, data, now }: { variant: 'today' | 'p
   const locale = useStore(s => s.locale);
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   const rows: { num: string; label: string; sub?: string }[] = [];
+  const use = data.use ?? NO_USE;
+  const n = (v: number) => v.toLocaleString(intlTag(locale));
+  // Întâi ce a plătit omul: fiecare rând e o faptă numărată când s-a întâmplat. Fără fapte, fără rând.
+  const pro: { num: string; label: string }[] = [];
+  if (use.cleanups) pro.push({ num: n(use.cleanedPhotos), label: tr(plural(use.cleanups, 'v38.pro.month.clean.one', 'v38.pro.month.clean.other'), { count: use.cleanups }) });
+  if (use.decided) pro.push({ num: n(use.decided), label: tr(plural(use.decided, 'v38.pro.month.decided.one', 'v38.pro.month.decided.other'), { count: use.decided }) });
+  if (use.creations) pro.push({ num: n(use.creations), label: tr(plural(use.creations, 'v38.pro.month.creations.one', 'v38.pro.month.creations.other'), { count: use.creations }) });
+  if (use.albums) pro.push({ num: n(use.albums), label: tr(plural(use.albums, 'v38.pro.month.albums.one', 'v38.pro.month.albums.other'), { count: use.albums }) });
   if (data.count >= 1) {
     rows.push({
       num: data.count.toLocaleString(intlTag(locale)),
@@ -100,15 +113,20 @@ export function ProThisMonthView({ variant, data, now }: { variant: 'today' | 'p
         cat: tr(`lx.shadow.cat.${data.learning.category}`)
       })}</p>
     : null;
-  if (!rows.length) {
+  if (!rows.length && !pro.length) {
     return variant === 'panel' ? <><p className="lx-hint pro-month-empty">{tr('premium.month.empty')}</p>{learning}</> : null;
   }
   const monthAt = data.lastMonth ? monthBounds(now).start - 1 : now;
   const month = new Intl.DateTimeFormat(intlTag(locale), { month: 'long', year: 'numeric' }).format(monthAt);
   const title = tr(data.lastMonth ? 'premium.month.lastTitle' : 'premium.month.title', { month });
   return (
-    <section className={variant === 'panel' ? 'pro-month' : 'lx-card pro-month'} aria-label={title}>
+    <section className="v38p-month" aria-label={title}>
       <span className="pro-month-title">{title}</span>
+      {pro.length > 0 && (
+        <div className="v38p-month-pro">{pro.map(r => <div key={r.label}><b>{r.num}</b><span>{r.label}</span></div>)}</div>
+      )}
+      {/* Pilotul, acordul și spațiul total sunt ale tuturor: spuse separat, nu trecute în contul Pro. */}
+      {pro.length > 0 && rows.length > 0 && <span className="v38p-small">{tr('v38.pro.month.rest')}</span>}
       {rows.map(r => (
         <div key={r.label} className="pro-month-row">
           <b>{r.num}</b>

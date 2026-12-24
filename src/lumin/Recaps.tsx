@@ -1,3 +1,4 @@
+import { noteProUse } from '../core/proUse';
 import { isPremium } from '../core/entitlement';
 import { shareCaption } from './shareCards';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -121,7 +122,7 @@ export function Recaps({ empty = null }: { empty?: ReactNode } = {}) {
         title: tr('lx.book.title'), subtitle: tr('lx.book.subtitle', { count: kept.filter(p => new Date(photoTime(p)).getFullYear() === year).length }),
         month: m => fmt(m).charAt(0).toUpperCase() + fmt(m).slice(1)
       }, (d, t) => setBookProgress(`${d}/${t}`));
-      if (blob) await shareYearBook(blob, `cherrypic-album-${year}.pdf`);
+      if (blob) { noteProUse({ albums: 1 }); await shareYearBook(blob, `cherrypic-album-${year}.pdf`); }
       else useStore.getState().setNotice(tr('lx.recap.failed'));
     } catch {
       useStore.getState().setNotice(tr('lx.recap.failed'));

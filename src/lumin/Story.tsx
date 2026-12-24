@@ -1,3 +1,4 @@
+import { noteProUse } from '../core/proUse';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { appCaption } from './shareCards';
@@ -75,6 +76,7 @@ function StoryPreview({ ids, title, subtitle, onClose }: { ids: string[]; title:
     setBusy(true);
     try {
       const ok = await saveEditedBlob(film.blob, 'film', film.ext);
+      if (ok) noteProUse({ creations: 1 });
       setNotice(tr(ok ? 'lx.burstFilm.saved' : 'lx.magic.failed'));
     } finally { setBusy(false); }
   };

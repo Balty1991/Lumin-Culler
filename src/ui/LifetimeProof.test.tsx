@@ -58,20 +58,19 @@ describe('cifrele aratate sunt cele numarate', () => {
     recordLifetimeSession({ imported: 100, autoDecided: 90 });
     render(<LifetimeProof locale="ro" premium={false} />);
 
-    expect(await screen.findByText(/300 de poze triate până acum/)).toBeInTheDocument();
-    expect(screen.getByText(/300 de poze triate în 2 sesiuni/)).toBeInTheDocument();
+    expect(await screen.findByText(/300 de poze triate în 2 sesiuni/)).toBeInTheDocument();
     expect(screen.queryByText(/economisite până acum/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ritmul tău măsurat/)).not.toBeInTheDocument();
   });
 
   it('cu ritm masurat arata timpul SI baza din care iese', async () => {
-    // 4 s pe decizie x 270 de decizii automate = 1 080 s = 18 minute.
+    // 4 s pe decizie x 2 700 de decizii automate = 10 800 s = 3 ore.
     await writeDecisions(MIN_GAPS + 10, 4000);
-    recordLifetimeSession({ imported: 200, autoDecided: 180 });
-    recordLifetimeSession({ imported: 100, autoDecided: 90 });
+    recordLifetimeSession({ imported: 2000, autoDecided: 1800 });
+    recordLifetimeSession({ imported: 1000, autoDecided: 900 });
     render(<LifetimeProof locale="ro" premium={false} />);
 
-    expect(await screen.findByText(/18 min economisite până acum/)).toBeInTheDocument();
+    expect(await screen.findByText(/3 h economisite până acum/)).toBeInTheDocument();
     // Baza sta MEREU langa cifra: cine vede din ce iese numarul il poate judeca
     // singur, si asta e diferenta dintre o masuratoare si o reclama.
     expect(screen.getByText(/ritmul tău măsurat, 4\.0 s pe decizie/)).toBeInTheDocument();
@@ -81,11 +80,11 @@ describe('cifrele aratate sunt cele numarate', () => {
     // Poza pe care ai decis-o tu n-a fost economisita de nimeni. Daca inmultirea
     // s-ar face pe `imported`, cifra ar fi umflata exact cu munca ta.
     await writeDecisions(MIN_GAPS + 10, 10_000);
-    recordLifetimeSession({ imported: 1000, autoDecided: 6 });
-    recordLifetimeSession({ imported: 1000, autoDecided: 6 });
+    recordLifetimeSession({ imported: 1000, autoDecided: 200 });
+    recordLifetimeSession({ imported: 1000, autoDecided: 200 });
     render(<LifetimeProof locale="ro" premium={false} />);
-    // 12 decizii automate x 10 s = 2 minute, nu 2 000 de poze x 10 s.
-    expect(await screen.findByText(/2 min economisite până acum/)).toBeInTheDocument();
+    // 400 de decizii automate x 10 s = 1 h 6 min, nu 2 000 de poze x 10 s.
+    expect(await screen.findByText(/1 h.* economisite până acum/)).toBeInTheDocument();
   });
 });
 
@@ -113,40 +112,24 @@ describe('formularea urmeaza starea reala a abonamentului', () => {
   });
 });
 
-/**
- * Cifra de acord AI-tu, in ecranul de plata. Concurenta scrie "92-97% acord cu
- * selectia manuala" — un numar de laborator, despre pozele altcuiva. Aici e
- * masurat pe telefonul omului, deci are voie sa iasa si prost, si NU are voie
- * sa apara cat timp nu inseamna inca nimic.
- */
-describe('acordul dintre motor si om', () => {
-  beforeEach(() => { localStorage.clear(); });
-
-  it('nu apare sub pragul de decizii judecate de om', async () => {
-    recordLifetimeSession({ imported: 100, autoDecided: 80 });
-    recordLifetimeSession({ imported: 100, autoDecided: 80 });
-    await writeDecisions(10, 4000);
-
+/** Filmarea din 24 dec.: 59% sus si 73% jos, plus „≈ 3 min economisite” langa pret. */
+describe('fara argumente slabe langa pret', () => {
+  it('sub o ora economisita nu apare timpul, ci pozele', async () => {
+    await writeDecisions(MIN_GAPS + 10, 4000);
+    recordLifetimeSession({ imported: 200, autoDecided: 180 });
+    recordLifetimeSession({ imported: 100, autoDecided: 90 });
     render(<LifetimeProof locale="ro" premium={false} />);
-    expect(await screen.findByText(/200 de poze triate în 2 sesiuni/)).toBeInTheDocument();
-    expect(screen.queryByText(/propusese același lucru/)).not.toBeInTheDocument();
+    await new Promise(r => setTimeout(r, 60));
+    expect(screen.queryByText(/economisite/)).not.toBeInTheDocument();
+    expect(screen.getByText(/300 de poze triate/)).toBeInTheDocument();
   });
 
-  it('cu destule decizii, spune procentul si din cate decizii vine', async () => {
+  it('niciun procent de acord: singurul e cel din „copia ta”', async () => {
+    await writeDecisions(40, 4000);
     recordLifetimeSession({ imported: 100, autoDecided: 80 });
     recordLifetimeSession({ imported: 100, autoDecided: 80 });
-    // 40 de decizii, jumatate in acord cu motorul: 50%.
-    await db.corrections.clear();
-    const base = 1_700_000_000_000;
-    await db.corrections.bulkAdd(
-      Array.from({ length: 40 }, (_, i) => ({
-        photoId: `p${i}`, contextKey: 'x', features: {},
-        aiDecision: true, userDecision: i % 2 === 0, ts: base + i * 4000
-      }))
-    );
-
-    render(<LifetimeProof locale="ro" premium={false} />);
-    expect(await screen.findByText(/Din cele 40 de decizii/)).toBeInTheDocument();
-    expect(screen.getByText(/50% din cazuri/)).toBeInTheDocument();
+    const { container } = render(<LifetimeProof locale="ro" premium={false} />);
+    await new Promise(r => setTimeout(r, 60));
+    expect(container.textContent).not.toContain('%');
   });
 });

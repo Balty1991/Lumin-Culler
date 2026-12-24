@@ -33,7 +33,7 @@ interface BillingPluginApi {
    * `productId`: produsul activ, cand partea nativa il raporteaza. OPTIONAL si
    * deocamdata NETRIMIS de BillingPlugin.kt — vezi queryActiveProductAnswer().
    */
-  status(): Promise<{ active: boolean; productId?: string; autoRenewing?: boolean }>;
+  status(): Promise<{ active: boolean; productId?: string; autoRenewing?: boolean; purchaseTime?: number }>;
   price(): Promise<{ price?: string }>;
   plans(): Promise<{ plans: RawPlan[] }>;
   subscribe(options?: { productId?: string }): Promise<{ purchased: boolean; cancelled: boolean; pending?: boolean }>;
@@ -104,6 +104,8 @@ export interface ActiveProductAnswer {
    * (Pro pe viata), SAU partea nativa nu raporteaza campul.
    */
   productId: string | null;
+  /** Când s-a încheiat cumpărarea, după Play. Lipsește la versiunile vechi ale părții native. */
+  purchaseTime?: number;
 }
 
 /**
@@ -124,7 +126,7 @@ export async function queryActiveProductAnswer(): Promise<ActiveProductAnswer> {
   if (!isBillingAvailable()) return { answered: false, productId: null };
   try {
     const status = await within(BillingNative.status(), QUERY_MS);
-    return { answered: true, productId: status.active ? (status.productId ?? null) : null };
+    return { answered: true, productId: status.active ? (status.productId ?? null) : null, ...(status.active && status.purchaseTime ? { purchaseTime: status.purchaseTime } : {}) };
   } catch (err) {
     console.error('Nu am putut citi planul activ:', err);
     return { answered: false, productId: null };

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
+import { noteProUse } from '../core/proUse';
 import { Capacitor } from '@capacitor/core';
 import { maybeAskForReview } from '../state/reviewPrompt';
 import { createPortal } from 'react-dom';
@@ -129,7 +130,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
       const blob = await make();
       const ok = blob ? await saveEditedBlob(blob, 'colaj') : false;
       useStore.getState().setNotice(tr(ok ? 'lx.collage.saved' : 'lx.collage.saveFailed'));
-      if (ok) { void learnFromShare(pool.filter(p => used.includes(p.id))); maybeAskForReview(1); }
+      if (ok) { void learnFromShare(pool.filter(p => used.includes(p.id))); maybeAskForReview(1); noteProUse({ creations: 1 }); void import('./SignaturePreview').then(m => m.offerSignaturePreview(imgs, opts)); }
     } finally { setBusy(false); }
   };
   const send = async () => {

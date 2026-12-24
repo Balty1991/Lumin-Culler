@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { readPaywallLog, trialEndAt, trialLength, FALLBACK_TRIAL_DAYS, type PaywallLogEntry } from './paywallMoment';
+import { queryActiveProductAnswer } from '../core/billing';
+import { logPaywall, readPaywallLog, trialEndAt, trialLength, FALLBACK_TRIAL_DAYS, type PaywallLogEntry } from './paywallMoment';
 import { intlTag } from '../i18n';
 
 /**
@@ -76,4 +77,55 @@ export function cancelTrialReminder(): void {
 /** S-a reînnoit din nou (omul a reactivat): mementoul poate fi programat iar. */
 export function clearTrialCancelled(): void {
   try { localStorage.removeItem(CANCELLED_KEY); } catch { /* fără stocare */ }
+}
+
+/**
+ * Proba cerută, dar neconfirmată încă (plata PENDING sau ecranul Play închis de sistem). Fără ea,
+ * o probă confirmată abia la reverificare nu lăsa nicio urmă: nici memento, nici data primei plăți.
+ */
+const EXPECTED_KEY = 'v38.pro.trialExpected';
+const HOUR_MS = 3_600_000;
+interface ExpectedTrial { planId: string; days: number; at: number }
+
+export function expectTrial(planId: string, days: number, now = Date.now()): void {
+  try { localStorage.setItem(EXPECTED_KEY, JSON.stringify({ planId, days, at: now })); } catch { /* fără stocare */ }
+}
+export function dropExpectedTrial(): void {
+  try { localStorage.removeItem(EXPECTED_KEY); } catch { /* fără stocare */ }
+}
+function expectedTrial(): ExpectedTrial | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(EXPECTED_KEY) ?? 'null') as ExpectedTrial | null;
+    return v && typeof v.planId === 'string' && v.days > 0 && v.at > 0 ? v : null;
+  } catch { return null; }
+}
+
+/**
+ * Play spune acum ce plan e activ: dacă e cel cerut cu probă, o notează. Începutul e cel dat de Play;
+ * fără el, momentul apăsării — cel mai devreme posibil, deci mementoul nu poate veni după prima plată.
+ */
+export function settleExpectedTrial(active: { productId: string | null; purchaseTime?: number }, now = Date.now()): boolean {
+  const want = expectedTrial();
+  if (!want || !active.productId) return false;
+  dropExpectedTrial();
+  if (active.productId !== want.planId) return false;
+  const told = active.purchaseTime ?? 0;
+  const start = told >= want.at - HOUR_MS && told <= now ? told : want.at;
+  if (start + want.days * 24 * HOUR_MS <= now) return false;
+  logPaywall('trial_started', want.planId, start, want.days);
+  return true;
+}
+
+export async function settleTrialFromPlay(): Promise<boolean> {
+  if (!expectedTrial()) return false;
+  const answer = await queryActiveProductAnswer();
+  return answer.answered ? settleExpectedTrial(answer) : false;
+}
+
+/** Când va suna mementoul probei în curs, sau `null` (fără probă, anulată, ori a trecut deja). */
+export function trialReminderAt(now = Date.now(), log: readonly PaywallLogEntry[] = readPaywallLog()): number | null {
+  const start = log.find(e => e.event === 'trial_started');
+  if (!start || trialCancelled()) return null;
+  const at = trialReminderTime(start.at, trialLength(start));
+  return at > now ? at : null;
 }

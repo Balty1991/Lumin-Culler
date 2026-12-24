@@ -1,0 +1,112 @@
+/**
+ * lumin/lookData.ts
+ * Ce arată „Prima privire”: seriile găsite, cadrul pe care l-ar păstra AI-ul lângă celelalte, cât
+ * spațiu ocupă cadrele în plus și cele 6 alegeri rapide de verificat. Doar cifre din pozele citite.
+ */
+import { seriesLeader, type PhotoView } from '../state/store';
+import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
+import { safeSeriesExtra } from '../core/trustGuard';
+
+export interface LookSeries {
+  best: PhotoView;
+  others: PhotoView[];
+  /** Cadrele pe care AI-ul chiar le-ar scoate (core/trustGuard.ts); la celelalte întreabă omul. */
+  drop: ReadonlySet<string>;
+  /** Toate cadrele seriei. */
+  size: number;
+}
+export interface FirstLookData {
+  series: LookSeries[];
+  /** Cadrele în plus din toate seriile și cât ocupă ele pe telefon. */
+  extras: PhotoView[];
+  bytes: number;
+  best: PhotoView[];
+}
+
+/** Pragul din sortare (SwipeSort): la nesigure, peste el AI-ul înclină spre păstrat. */
+const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
+
+const people = (p: PhotoView) => ((p.faceCount ?? 0) > 0 ? 1 : 0);
+
+export function firstLookOf(photos: readonly PhotoView[]): FirstLookData {
+  const real = photos.filter(p => !p.aside);
+  const groups = new Map<string, PhotoView[]>();
+  for (const p of real) {
+    if (!p.groupId) continue;
+    const g = groups.get(p.groupId);
+    if (g) g.push(p); else groups.set(p.groupId, [p]);
+  }
+  const series: LookSeries[] = [];
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    // Același cadru ca steaua din sortare, altfel cele două ecrane s-ar contrazice.
+    const best = seriesLeader(g);
+    if (!best) continue;
+    const others = g.filter(p => p !== best && p.status !== 'selected');
+    if (!others.length) continue;
+    const drop = new Set(others.filter(p => safeSeriesExtra(p, best)).map(p => p.id));
+    series.push({ best, others, drop, size: g.length });
+  }
+  // Întâi seriile cu oameni, apoi cele cu mai multe cadre: acolo se vede cel mai bine alegerea.
+  series.sort((a, b) => people(b.best) - people(a.best) || b.drop.size - a.drop.size || b.others.length - a.others.length);
+  const extras = series.flatMap(s => s.others.filter(p => s.drop.has(p.id)));
+  const kept = real.filter(p => p.status === 'selected');
+  const withPeople = kept.filter(people);
+  // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
+  const best = [...(withPeople.length >= 2 ? withPeople : kept)].sort((a, b) => b.aiScore - a.aiScore).slice(0, 5);
+  return { series, extras, bytes: extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0), best };
+}
+
+/** Câte alegeri rapide cerem după prima privire: sub un minut, destul cât să se vadă cum învață. */
+export const GUESS_COUNT = 6;
+export const GUESS_MIN = 5;
+
+/** Ce crede AI-ul despre o poză, cu aceeași regulă ca sortarea (nesigurele, după notă). */
+export function aiWouldKeep(p: PhotoView): boolean {
+  if (p.status === 'selected') return true;
+  if (p.status === 'rejected') return false;
+  return p.aiScore >= MIDPOINT;
+}
+
+/** Alegerile de verificat: jumătate păstrate, jumătate scoase, pe rând. */
+export function pickGuessIds(photos: readonly PhotoView[]): string[] {
+  const real = photos.filter(p => !p.aside && p.aiDecided !== false);
+  // Pozele fără serie întâi: sortarea aduce și celelalte cadre ale seriei, iar „6 alegeri” devenea 11.
+  const alone = (p: PhotoView) => (p.groupId ? 1 : 0);
+  const keep = real.filter(aiWouldKeep).sort((a, b) => alone(a) - alone(b) || b.aiScore - a.aiScore);
+  const drop = real.filter(p => !aiWouldKeep(p)).sort((a, b) => alone(a) - alone(b) || a.aiScore - b.aiScore);
+  const half = GUESS_COUNT / 2;
+  // Refuzurile sunt ținute „de văzut” până la antrenament, deci o jumătate poate fi mică: cealaltă o completează.
+  const k = keep.slice(0, Math.max(half, GUESS_COUNT - drop.length));
+  const d = drop.slice(0, GUESS_COUNT - Math.min(k.length, half));
+  const out: string[] = [];
+  for (let i = 0; i < GUESS_COUNT && out.length < GUESS_COUNT; i++) {
+    if (k[i]) out.push(k[i].id);
+    if (d[i] && out.length < GUESS_COUNT) out.push(d[i].id);
+  }
+  return out;
+}
+
+const RUN_KEY = 'v38.pro.guessRun';
+
+/** Părerea AI-ului dinaintea verificării, ca rezultatul să se compare cu ea, nu cu ce a devenit poza. */
+export function rememberGuess(photos: readonly PhotoView[], ids: readonly string[]): void {
+  const set = new Set(ids);
+  const ai: Record<string, boolean> = {};
+  for (const p of photos) if (set.has(p.id)) ai[p.id] = aiWouldKeep(p);
+  try { localStorage.setItem(RUN_KEY, JSON.stringify(ai)); } catch { /* fără stocare */ }
+}
+
+/** Câte dintre alegerile verificate au fost la fel. `null` = încă n-a verificat nimic. */
+export function guessOutcome(photos: readonly PhotoView[]): { hits: number; total: number } | null {
+  let ai: Record<string, boolean>;
+  try { ai = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as Record<string, boolean>; } catch { return null; }
+  if (!ai || typeof ai !== 'object') return null;
+  let hits = 0, total = 0;
+  for (const p of photos) {
+    if (!(p.id in ai) || p.aiDecided !== false || (p.status !== 'selected' && p.status !== 'rejected')) continue;
+    total++;
+    if (ai[p.id] === (p.status === 'selected')) hits++;
+  }
+  return total ? { hits, total } : null;
+}

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { scheduleTrialReminder, trialReminderTime } from './trialReminder';
-import type { PaywallLogEntry } from './paywallMoment';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { expectTrial, scheduleTrialReminder, settleExpectedTrial, trialReminderAt, trialReminderTime } from './trialReminder';
+import { trialEndAt, type PaywallLogEntry } from './paywallMoment';
 
 const DAY = 86_400_000;
 const start = new Date(2026, 10, 18, 21, 30).getTime();
@@ -41,5 +41,35 @@ describe('proba citită din ofertă (audit 11 dec.)', () => {
     const log = [{ at: start, event: 'trial_started' as const, source: 'x', days: 3 }];
     expect(trialDaysLeft(start + 86_400_000, log)).toBe(2);
     expect(trialDaysLeft(start + 4 * 86_400_000, log)).toBeNull();
+  });
+});
+
+describe('proba confirmată abia la reverificare', () => {
+  const YEARLY = 'lumin_premium_yearly';
+  beforeEach(() => localStorage.clear());
+
+  it('se notează cu începutul dat de Play', () => {
+    expectTrial(YEARLY, 7, start);
+    expect(settleExpectedTrial({ productId: YEARLY, purchaseTime: start + DAY }, start + 2 * DAY)).toBe(true);
+    expect(trialEndAt()).toBe(start + 8 * DAY);
+    // O singură dată.
+    expect(settleExpectedTrial({ productId: YEARLY }, start + 2 * DAY)).toBe(false);
+  });
+
+  it('fără ora din Play, începutul e apăsarea butonului: mementoul nu vine niciodată prea târziu', () => {
+    expectTrial(YEARLY, 7, start);
+    settleExpectedTrial({ productId: YEARLY }, start + 2 * DAY);
+    expect(trialEndAt()).toBe(start + 7 * DAY);
+    expect(trialReminderAt(start + 2 * DAY)).toBe(trialReminderTime(start, 7));
+  });
+
+  it('alt plan activ, plată încă neconfirmată sau probă deja trecută: nimic notat', () => {
+    expectTrial(YEARLY, 7, start);
+    expect(settleExpectedTrial({ productId: null }, start + DAY)).toBe(false);
+    expect(settleExpectedTrial({ productId: 'lumin_premium_monthly' }, start + DAY)).toBe(false);
+    expect(trialEndAt()).toBeNull();
+    expectTrial(YEARLY, 7, start);
+    expect(settleExpectedTrial({ productId: YEARLY }, start + 9 * DAY)).toBe(false);
+    expect(trialEndAt()).toBeNull();
   });
 });
