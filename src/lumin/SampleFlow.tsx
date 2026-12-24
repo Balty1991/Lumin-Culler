@@ -25,7 +25,7 @@ import { translateSceneTag } from '../core/sceneTagLabels';
 import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
-import { FirstLook, ProHintLink, SeriesStrip, useLook, useLookReason } from './FirstLook';
+import { FirstLook, ProHintLink, SeeBig, SeriesStrip, useLook, useLookReason } from './FirstLook';
 import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
 import { FacePhoto } from './FacePhoto';
 import { coverable } from './coverable';
@@ -128,6 +128,7 @@ export function SampleResultCard() {
       <div className="v38p-card-hero">
         <FacePhoto key={look.shown.id} photo={look.shown} usable={.8} className="v38p-fade" />
         <span className="v38p-shade" aria-hidden="true" />
+        <SeeBig ids={(look.series ? [look.series.best, ...look.series.others] : look.data.best).map(p => p.id)} id={look.shown.id} />
         <div className="v38p-over">
           <div className="v38p-verdict-row">
             <span className={keep ? 'v38p-verdict' : 'v38p-verdict out'}>{verdict}</span>

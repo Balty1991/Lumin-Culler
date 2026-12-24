@@ -1,0 +1,143 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   4.0 · momentele: poza care zboară, povestea, seria, finalul.
+   Doar transform și opacity în mișcare; peste poze, aceleași culori pe ambele teme.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Poza zboară (viewTransition.ts) ──────────────────────────────────────── */
+.v40-fly { position: fixed; inset: 0; z-index: 1170; overflow: hidden; pointer-events: none; contain: strict; }
+.v40-fly > i { position: absolute; inset: 0; background: #000; will-change: opacity; }
+.v40-fly > div { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; will-change: transform; }
+.v40-fly img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
+/* Cât zboară sau e trasă, sub poză se vede pagina de unde a plecat. */
+.lx.rc.lx-viewer.v38-viewer[data-moving], :root[data-theme="light"] .lx.rc.lx-viewer.v38-viewer[data-moving] { background: transparent; }
+.v38-viewer[data-moving="drag"] > :is(.v38-vtop, .v38-vbottom) { opacity: 0; }
+.v38-viewer[data-moving="drag"] > :is(.v38-vtop, .v38-vbottom) button { pointer-events: none; }
+
+/* Poza mare din „Prima privire” se atinge; textul și butoanele stau deasupra. */
+.rc .v40-hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.rc .v40-hit:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+/* ── Povestea pe tot ecranul (StoryPlay.tsx) ──────────────────────────────── */
+.lx.rc.v40-story, :root[data-theme="light"] .lx.rc.v40-story { position: fixed; inset: 0; z-index: 1000; min-height: 0; padding: 0; overflow: hidden; isolation: isolate; background: none; color: #f6efe5; outline: none; box-shadow: none; user-select: none; -webkit-user-select: none; }
+.v40-black { position: absolute; inset: 0; z-index: 0; background: #0b0807; }
+.v40-stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; touch-action: none; }
+.v40-slide { position: absolute; inset: 0; overflow: hidden; background: #0b0807; }
+.v40-slide.was { z-index: 1; }
+.v40-slide.on { z-index: 2; }
+.v40-slide.next { z-index: 0; opacity: 0; }
+/* Marginile: miniatura de 24 px întinsă, deja netedă. Fără filtru: ar fi recalculat la fiecare cadru al trecerii. */
+.v40-slide-bg { position: absolute; inset: -6%; background-size: cover; background-position: center; opacity: .38; }
+.v40-shot { position: absolute; left: 0; right: 0; overflow: hidden; }
+.v40-shot > div { position: absolute; inset: 0; will-change: transform; }
+.v40-shot :is(img, .lx-thumb-empty) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--at); pointer-events: none; }
+.v40-story-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(rgb(11 8 7 / .5), transparent 17%, transparent 58%, rgb(11 8 7 / .74)); transition: opacity .3s; }
+.v40-story::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(rgb(11 8 7 / .2), rgb(11 8 7 / .5) 45%, rgb(11 8 7 / .94) 82%); opacity: 0; transition: opacity .42s ease-out; }
+.v40-story.ended::after { opacity: 1; }
+.v40-story-top { position: absolute; z-index: 3; inset: 0 0 auto; padding: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 0; pointer-events: none; transition: opacity .2s; }
+.v40-story-bar { display: flex; gap: 4px; }
+.v40-story-bar i { flex: 1; height: 3px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .34); }
+.v40-story-bar b { display: block; height: 100%; border-radius: inherit; background: #fff; transform: scaleX(0); transform-origin: left; }
+.v40-story-bar b.full { transform: none; }
+.v40-story-ctl { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.v40-story-ctl button { pointer-events: auto; }
+.v40-story-title, .v40-story-when { position: absolute; z-index: 3; left: 22px; right: 22px; bottom: calc(44px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); pointer-events: none; }
+.v40-story :is(.v40-story-title, .v40-story-end) h2 { margin: 0; font: 560 clamp(38px, 11.5vw, 48px)/1.04 var(--rc-font-display); letter-spacing: -.025em; text-wrap: balance; color: #fff; text-shadow: 0 1px 24px rgb(0 0 0 / .45); }
+.v40-story :is(.v40-story-title, .v40-story-end) p { margin: 10px 0 0; font-size: 16px; line-height: 1.4; color: rgb(246 239 229 / .9); }
+.v40-story-title { animation: v40-say 3.6s cubic-bezier(.2, .8, .2, 1) .16s both; }
+.v40-story-title p { animation: v40-up .42s cubic-bezier(.2, .8, .2, 1) .3s backwards; }
+.v40-story-when { margin: 0; font: 560 21px/1.2 var(--rc-font-display); font-variant-numeric: lining-nums tabular-nums; color: rgb(255 255 255 / .92); text-shadow: 0 1px 10px rgb(0 0 0 / .6); animation: v40-up .42s cubic-bezier(.2, .8, .2, 1) .24s backwards; }
+.v40-story.paused:not(.ended) .v40-story-title { animation-play-state: paused; }
+.v40-story[data-drag] > :not(.v40-black, .v40-stage) { opacity: 0; }
+.v40-story-end { position: absolute; z-index: 3; left: 22px; right: 22px; bottom: calc(18px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); max-width: 480px; margin: 0 auto; }
+.v40-story-end > * { animation: v40-up .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+.v40-story-end > :nth-child(2) { animation-delay: 60ms; }
+.v40-story-end > :nth-child(3) { animation-delay: 120ms; }
+.v40-story-end > :nth-child(4) { animation-delay: 180ms; }
+.rc .v40-story-end .v38-cta, .rc.v40-story .v38-cta { gap: 10px; }
+.v40-story-more { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.v40-story-more button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 12px; border: 1px solid rgb(255 255 255 / .16); border-radius: 26px; background: rgb(18 14 12 / .5); color: #f6efe5; font: 600 15px/1.2 var(--rc-font); }
+.v40-story button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.v40-story .sr-only:focus-visible { width: auto; height: 48px; clip: auto; left: 16px; bottom: 100px; z-index: 5; clip-path: none; margin: 0; padding: 0 18px; border-radius: 24px; background: #f6efe5; color: #0b0807; }
+@keyframes v40-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes v40-say { 0% { opacity: 0; transform: translateY(14px); } 14%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .v40-story-title { animation: none; }
+  .v40-story :is(.v40-story-title p, .v40-story-when, .v40-story-end > *) { animation: none; }
+}
+
+/* Semnul poveștii de pe erou. */
+:root .rc .v40-play { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin: 0 0 10px; padding: 0 18px 0 14px; border: 1px solid rgb(255 255 255 / .16); border-radius: 24px; background: rgb(18 14 12 / .5); color: #fff; font: 600 15px/1.2 var(--rc-font); pointer-events: auto; }
+:root .rc .v38-collage .v40-play { position: absolute; left: 8px; bottom: 8px; min-height: 36px; margin: 0; padding: 0 12px 0 9px; font-size: 14px; background: rgb(18 14 12 / .66); }
+.v40-story[data-drag]::after { opacity: 0; }
+:root .lx.rc:is(.v40-story, .v38-viewer) .v38-round.v38-round { background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .16); color: #fff; box-shadow: none; }
+:root .lx-story-preview.rc .lx-viewer-top { padding-inline: 16px; }
+
+/* ── Clipa seriei (seriesMoment.ts) ───────────────────────────────────────── */
+.v40-series { position: fixed; inset: 0; z-index: 1170; overflow: hidden; background: #0b0807; touch-action: none; contain: strict; }
+.v40-series > i { position: absolute; inset: -6%; background-size: cover; background-position: center; opacity: .3; }
+.v40-series > div { position: absolute; overflow: hidden; box-shadow: 0 0 0 2px #0b0807; will-change: transform; }
+.v40-series img { position: absolute; max-width: none; }
+
+/* ── „Gata” (KeptCollage.tsx, RitualDone.tsx) ─────────────────────────────── */
+/* Pozele păstrate vin de jos, una câte una, ca împărțite pe masă; cea mai reușită, ultima, deasupra. */
+:root .rc .v38r-collage button { animation: v40-deal .42s cubic-bezier(.2, .9, .3, 1) both; }
+:root .rc .v38r-collage button:nth-child(1) { animation-delay: .34s; }
+:root .rc .v38r-collage button:nth-child(2) { animation-delay: .25s; }
+:root .rc .v38r-collage button:nth-child(3) { animation-delay: .17s; }
+:root .rc .v38r-collage button:nth-child(4) { animation-delay: .09s; }
+@keyframes v40-deal { from { opacity: 0; transform: translate(calc(-50% + var(--x) * .3), 46%) rotate(calc(var(--r) * -1.4)) scale(calc(var(--k) * .86)); } }
+/* Un singur accent pe ecran: butonul. Cifrele și săptămâna sunt cerneală. */
+:root .rc.rc .v38r-stats .kept b.v40-n { color: var(--rc-ink); }
+:root .rc .v38r-week i.on { background: var(--rc-ink); }
+@media (prefers-reduced-motion: reduce) { :root .rc .v38r-collage button { animation: none !important; } }
+/* Butonul rotund de peste poze (v38-galerie.css vine doar cu Galeria; povestea se deschide și din Azi). */
+.rc.v40-story .v38-round { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+
+/* ── Consecvență ──────────────────────────────────────────────────────────── */
+/* „Prima privire” pe Azi: parte din pagină. Poza merge de la margine la margine, lista stă pe hârtie. */
+:root .rc .v38p-card { margin-inline: -22px; border-radius: 0; background: none; overflow: visible; }
+:root .rc .v38p-card-hero { overflow: hidden; background: var(--rc-bg); }
+:root .rc .v38p-card-hero .v38p-over { padding: 22px; }
+:root[data-theme="light"] .rc .v38p-card-hero { background: #0c0907; }
+:root:not([data-theme="light"]) .rc .v38p-card-hero .v38p-shade { background: linear-gradient(transparent 36%, color-mix(in srgb, var(--rc-bg) 86%, transparent) 62%, var(--rc-bg) 74%); }
+:root .rc .v38p-card-body { padding: 10px 22px 0; }
+:root .rc .v38p-card .v38p-list { border-radius: 0; background: none; }
+:root .rc .v38p-card .v38p-list button { min-height: 60px; padding: 0; }
+:root .rc .v38p-card .v38p-list button:active { background: none; opacity: .7; }
+:root .rc .v38p-card .v38p-details { border-top: 1px solid var(--rc-hair); }
+/* Titlul stă deasupra pozei, fără încă o dată aceeași poză între ele. */
+:root .rc.rc .v38-azi[data-mode="sample"] .v38-hero.dark { min-height: 0; padding-bottom: 0; }
+:root .rc.rc .v38-azi[data-mode="sample"] .v38-hero.dark .v38-hero-date { margin-bottom: 8px; }
+:root .rc.rc .v38-azi[data-mode="sample"] .v38-under { margin-top: 0; padding-top: 20px; border-top: 0; }
+
+/* Colajul și duelul, pe temă. */
+.lx-cc.rc .lx-cc-top { padding-inline: 16px; }
+.lx-cc.rc .lx-cc-panel { border-top: 1px solid var(--rc-hair); }
+.lx-cc.rc .lx-cc-canvas { box-shadow: 0 14px 34px -16px rgb(0 0 0 / .5); }
+.lx-cc.rc :is(.lx-cc-row, .lx-cc-slider) > span { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--rc-ink); }
+.lx-cc.rc .lx-cc-models button { color: var(--rc-dim); }
+.lx-cc.rc .lx-cc-models button.on small { color: var(--rc-ink); }
+.lx-cc.rc .lx-cc-mthumb { background: var(--rc-raised); }
+.lx-cc.rc .lx-cc-models button.on .lx-cc-mthumb { outline-color: var(--rc-ink); transform: none; }
+.lx-cc.rc .lx-cc-text { background: var(--rc-surface); border-color: var(--rc-btn2-line); color: var(--rc-ink); }
+.lx-cc.rc .lx-cc-slider input { accent-color: var(--rc-pill-bg); }
+.lx-cc.rc .lx-cc-picker { background: var(--rc-bg); color: var(--rc-ink); }
+.lx-cc.rc .lx-cc-mthumb :is(img, .lx-thumb-empty) { width: 100%; height: 100%; object-fit: cover; }
+/* Cât se pregătește colajul, pozele lui, estompate până vin: nu un cerc pe gol. */
+.v40-cc-wait { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 6px; width: min(100%, 300px); aspect-ratio: 4 / 5; padding: 10px; box-sizing: border-box; border-radius: 14px; overflow: hidden; background: var(--rc-surface); }
+.v40-cc-wait > * { width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: 8px; }
+.v40-cc-wait > :first-child { grid-area: 1 / 1 / 3 / 3; }
+.lx-duel.rc .lx-viewer-top { padding-inline: 16px; }
+:root .rc.lx-duel .lx-viewer-top .lx-viewer-date { background: none; color: var(--rc-ink); font-size: 15px; font-weight: 600; text-shadow: none; }
+:root .rc.lx-duel .lx-icon-btn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--rc-raised); color: var(--rc-ink); }
+.lx-duel.rc .lx-duel-hud { padding-top: 12px; }
+:root[data-theme="light"] .rc .lx-duel-dots i:not(.done, .now) { background: var(--rc-btn2-line); }
+.rc .lx-duel-photo { background: var(--rc-raised); }
+.rc .lx-duel-arena .lx-duel-photo.lose { filter: none; transition: transform .3s, opacity .3s; }
+.rc .lx-duel-ring span { background: var(--rc-bg); color: var(--rc-ink); }
+.lx-cc.rc .lx-cc-actions { box-shadow: none; border-top: 1px solid var(--rc-hair); padding-top: 12px; }
+.lx-cc.rc .lx-cc-models { padding: 3px 3px 4px; margin-inline: -3px; }
+.lx-duel.rc .lx-duel-hud:not(:has(.lx-duel-meter)) { justify-content: center; }
+html[data-text-scale] .v40-story :is(.v40-story-title, .v40-story-end) h2 { font-size: clamp(27px, 8.4vw, 36px); }
+/* Mesajele trecătoare nu cad peste titlul poveștii; erorile și cele ale filmului rămân. */
+body:has(.v40-story):not(:has(.lx-story-preview)) .lx-toast:not(.error) { display: none; }

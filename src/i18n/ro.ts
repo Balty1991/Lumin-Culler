@@ -149,6 +149,17 @@ export const ro = {
   'v40.alege.unsurePlain': "nu văd un cusur, dar nici ceva care s-o scoată în evidență. Hotărăște tu",
   'v40.alege.kid': "e și un copil în cadru",
   'v40.alege.folkOne': "e în costum popular",
+  // 4.0 · Momentele: povestea pe tot ecranul
+  'v40.wow.story.see': "Vezi povestea",
+  'v40.wow.story.day': "Povestea zilei",
+  'v40.wow.story.pause': "Pauză",
+  'v40.wow.story.play': "Continuă",
+  'v40.wow.story.at': "Poza {index} din {total}",
+  'v40.wow.story.end': "Povestea ta, în {countDe} poze.",
+  'v40.wow.story.end.one': "Povestea ta, într-o poză.",
+  'v40.wow.story.send': "Trimite",
+  'v40.wow.story.album': "Fă albumul",
+  'v40.wow.story.again': "Din nou",
   // 4.0 · Albumul
   'v40.album.prev': "Pagina dinainte",
   'v40.album.next': "Pagina următoare",

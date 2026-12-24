@@ -152,6 +152,17 @@ export const en: Record<TranslationKey, string> = {
   'v40.alege.unsurePlain': "I see no flaw, but nothing that makes it stand out either. You decide",
   'v40.alege.kid': "there's a child in the frame",
   'v40.alege.folkOne': "it shows folk costume",
+  // 4.0 · Moments: the full-screen story
+  'v40.wow.story.see': "Watch the story",
+  'v40.wow.story.day': "Story of the day",
+  'v40.wow.story.pause': "Pause",
+  'v40.wow.story.play': "Resume",
+  'v40.wow.story.at': "Photo {index} of {total}",
+  'v40.wow.story.end': "Your story, in {count} photos.",
+  'v40.wow.story.end.one': "Your story, in one photo.",
+  'v40.wow.story.send': "Share",
+  'v40.wow.story.album': "Make the album",
+  'v40.wow.story.again': "Watch again",
   // 4.0 · Albumul
   'v40.album.prev': "Previous page",
   'v40.album.next': "Next page",

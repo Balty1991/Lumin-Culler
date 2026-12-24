@@ -4,6 +4,7 @@ import { useStore, type PhotoView } from '../state/store';
 import { plural } from '../i18n';
 import { formatBytes } from '../core/freedSpace';
 import { useTr } from './context';
+import { useLx } from './lxStore';
 import { Icon } from './icons';
 import { FacePhoto } from './FacePhoto';
 import { Thumb } from './Thumb';
@@ -82,6 +83,7 @@ export function FirstLook({ photos, sampling, guessCount, onGuess, onClose }: {
       <div className="v38p-look-hero">
         <FacePhoto key={shown.id} photo={shown} full usable={.85} className="v38p-fade" />
         <span className="v38p-shade" aria-hidden="true" />
+        <SeeBig ids={(series ? [series.best, ...series.others] : data.best).map(p => p.id)} id={shown.id} />
         <div className="v38p-top">
           <span className="v38p-topline">{tr(sampling ? 'lx.sample.eyebrow' : 'lx.work.done')}</span>
           <button className="v38p-round" onClick={onClose} aria-label={tr('lx.work.see')}><Icon name="x" size={22} /></button>
@@ -125,6 +127,13 @@ export function FirstLook({ photos, sampling, guessCount, onGuess, onClose }: {
       <div className="v38p-look-who"><WhoIsThis /></div>
     </div>
   );
+}
+
+/** Atingerea pozei mari din „Prima privire” o deschide pe tot ecranul (poza zboară din locul ei). */
+export function SeeBig({ ids, id }: { ids: readonly string[]; id: string }) {
+  const tr = useTr();
+  const list = ids.includes(id) ? [...ids] : [id, ...ids];
+  return <button className="v40-hit" onClick={() => useLx.getState().openViewer(list, list.indexOf(id))} aria-label={tr('v38.azi.seePhoto')} />;
 }
 
 /** Drumul discret spre Pro din prima sesiune: un link, nicio fereastră deschisă singură. */

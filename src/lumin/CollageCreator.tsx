@@ -161,7 +161,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
           : (loaded || !ids.length)
             // Nicio poză (sau niciuna nu s-a putut citi): spune ce e de făcut, nu un cerc care se tot învârte.
             ? <div className="lx-enhance-wait"><p className="lx-hint center">{tr(pool.length ? 'lx.cc.emptyPick' : 'lx.cc.emptyNone')}</p></div>
-            : <div className="lx-enhance-wait"><span className="lx-spinner" />{tr('lx.cc.loading')}</div>}
+            : <div className="v40-cc-wait" role="status" aria-label={tr('lx.cc.loading')}>{ids.slice(0, 6).map(id => { const p = all.find(x => x.id === id); return <Thumb key={id} id={id} lqip={p?.lqip} edits={p?.edits} sharp={false} />; })}</div>}
       </div>
       <div className="lx-cc-panel">
         {/* Semnătura de pe pânză, numită (val 9, Y1-8): colajul se face identic; Pro îl scoate fără ea. */}
@@ -173,7 +173,7 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
         <div className="lx-cc-models" role="radiogroup" aria-label={tr('lx.cc.model')}>
           {COLLAGE_MODELS.map(m => (
             <button key={m} role="radio" aria-checked={opts.model === m} className={opts.model === m ? 'on' : ''} onClick={() => set('model', m)}>
-              <span className={`lx-cc-mthumb f-${opts.format}`}>{thumbs[m] ? <img src={thumbs[m]} alt="" /> : <i className="lx-spinner" />}</span>
+              <span className={`lx-cc-mthumb f-${opts.format}`}>{thumbs[m] ? <img src={thumbs[m]} alt="" /> : <Thumb id={ids[0] ?? ''} lqip={all.find(x => x.id === ids[0])?.lqip} sharp={false} />}</span>
               <small>{tr(`lx.cc.m.${m}`)}</small>
             </button>
           ))}

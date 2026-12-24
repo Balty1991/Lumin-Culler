@@ -65,8 +65,13 @@ function Cta({ copy, light }: { copy: HeroCopy; light: boolean }) {
 
 const STRIP = 5;
 
-export function PhotoHero({ copy, date, cover, strip, extra, short = false }: {
-  copy: HeroCopy; date: string; cover: PhotoView | null; strip: readonly PhotoView[]; extra?: ReactNode; short?: boolean;
+/** Povestea din pozele eroului: pornește din poza mare. Fără destule poze, poza mare se deschide simplu. */
+export interface HeroStory { label: string; go: () => void }
+
+const Play = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>;
+
+export function PhotoHero({ copy, date, cover, strip, extra, story, short = false }: {
+  copy: HeroCopy; date: string; cover: PhotoView | null; strip: readonly PhotoView[]; extra?: ReactNode; story?: HeroStory; short?: boolean;
 }) {
   const tr = useTr();
   const light = useLightTheme();
@@ -82,8 +87,9 @@ export function PhotoHero({ copy, date, cover, strip, extra, short = false }: {
         {shots.length > 0 && (
           <div className="v38-collage" data-n={shots.length}>
             {shots.map((p, k) => (
-              <button key={p.id} onClick={() => open(p.id)} aria-label={`${see} ${k + 1}`}>
+              <button key={p.id} onClick={() => (k === 0 && story ? story.go() : open(p.id))} aria-label={k === 0 && story ? story.label : `${see} ${k + 1}`}>
                 <Thumb id={p.id} lqip={p.lqip} edits={p.edits} full={k === 0} sharp={k > 0} />
+                {k === 0 && story && <span className="v40-play" aria-hidden="true"><Play />{story.label}</span>}
                 {k === shots.length - 1 && all.length > shots.length && <span className="v38-more-n" aria-hidden="true">+{all.length - shots.length}</span>}
               </button>
             ))}
@@ -99,13 +105,14 @@ export function PhotoHero({ copy, date, cover, strip, extra, short = false }: {
     <section className={`v38-hero dark${short ? ' short' : ''}${cover ? '' : ' bare'}`}>
       <TopMark />
       {cover && (
-        <button className="v38-hero-media" onClick={() => open(cover.id)} aria-label={see}>
+        <button className="v38-hero-media" onClick={() => (story ? story.go() : open(cover.id))} aria-label={story?.label ?? see}>
           <Thumb key={cover.id} id={cover.id} lqip={cover.lqip} edits={cover.edits} full />
         </button>
       )}
       <span className="v38-hero-shade" aria-hidden="true" />
       <p className="v38-hero-date">{date}</p>
       <div className="v38-hero-body">
+        {story && cover && <button className="v40-play" onClick={story.go}><Play />{story.label}</button>}
         <Text copy={copy} light={false} />
         {row.length > 1 && (
           <div className="v38-strip">
