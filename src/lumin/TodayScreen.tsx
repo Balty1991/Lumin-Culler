@@ -240,7 +240,7 @@ export function TodayScreen() {
     <div className="lx-screen lx-today v38-azi" data-mode={mode}>
       {wall
         ? <WallHero copy={copy} date={date} photos={newest} urls={glimpse?.urls} progress={mode === 'reading' && readingNow ? { done: readingNow.done, total: readingNow.total } : undefined} />
-        : <PhotoHero copy={copy} date={date} cover={hero.cover} strip={hero.strip} story={story} short={mode === 'sample'}
+        : <PhotoHero copy={copy} date={date} cover={mode === 'sample' ? null : hero.cover} strip={mode === 'sample' ? [] : hero.strip} story={story} short={mode === 'sample'}
             extra={mode === 'done' && today ? <DayExtras day={today} cover={hero.cover} /> : undefined} />}
 
       <EnginesIntro />

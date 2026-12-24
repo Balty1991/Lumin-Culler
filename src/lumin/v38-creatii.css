@@ -162,5 +162,4 @@
 .rc .lx-duel-meter { font-family: inherit; }
 .rc .lx-duel-meter span { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--rc-dim); }
 .rc .lx-duel-meter b { color: var(--rc-ink); text-shadow: none; }
-/* Panoul colajului era albăstrui. */
-.lx-cc.rc .lx-cc-panel, .lx-cc.rc .lx-cc-actions { background: #171310; }
+.lx-cc.rc .lx-cc-panel, .lx-cc.rc .lx-cc-actions { background: var(--rc-bg); }

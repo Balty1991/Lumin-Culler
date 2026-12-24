@@ -1065,7 +1065,7 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
 /* Suprafețele mereu-închise (comparația, seria, previzualizările de film/poveste/scut, gemenii):
    pe tema luminoasă își păstrează valorile întunecate, altfel textul închis moștenit cade pe negru
    (A4/C1/Y6-8 din raportul valului 9). */
-:root[data-theme="light"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare, .lx-work, .lx-cc) {
+:root[data-theme="light"] .rc:is(.lx-compare, .lx-enhance:not(.lx-duel), .lx-twin-compare, .lx-work) {
   --rc-bg: #100d0b;
   --rc-surface: #1b1714;
   --rc-raised: #27211d;
@@ -1076,7 +1076,7 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
   --line-strong: rgb(246 239 229 / .2);
   color: #f6efe5;
 }
-:root[data-theme="light"][data-palette="aurora"] .rc:is(.lx-compare, .lx-enhance, .lx-twin-compare, .lx-work, .lx-cc) {
+:root[data-theme="light"][data-palette="aurora"] .rc:is(.lx-compare, .lx-enhance:not(.lx-duel), .lx-twin-compare, .lx-work) {
   --rc-bg: #0a0f15;
   --rc-surface: #131b24;
   --rc-raised: #1c2732;
@@ -1086,7 +1086,9 @@ body:has(.lx-sheet-wrap) .lx.lx-viewer { z-index: 1160; }
   color: #edf3f8;
 }
 /* Fundalul lor rămâne cel aproape-negru propriu, nu cafeniul .rc. */
-.lx.rc:is(.lx-enhance, .lx-twin-compare, .lx-cc), html:root[data-palette] .lx.rc:is(.lx-enhance, .lx-twin-compare, .lx-cc) { background: #07070b; }
+.lx.rc:is(.lx-enhance, .lx-twin-compare), html:root[data-palette] .lx.rc:is(.lx-enhance, .lx-twin-compare) { background: #07070b; }
+/* Colajul și duelul urmează tema (raportat de tester: rămâneau negre pe tema deschisă). */
+.lx.rc:is(.lx-cc, .lx-duel), html:root[data-palette] .lx.rc.rc:is(.lx-cc, .lx-duel) { background: var(--rc-bg); color: var(--rc-ink); }
 .lx-viewer.rc .lx-viewer-top .lx-viewer-date, .lx-viewer.rc .lx-viewer-top .lx-viewer-count,
 :root[data-theme="light"] .lx-viewer.rc .lx-viewer-top .lx-viewer-date, :root[data-theme="light"] .lx-viewer.rc .lx-viewer-top .lx-viewer-count { color: #fff; }
 /* Textul de așteptare din foaia de descrieri (B1): în foaie urmează tema. */
