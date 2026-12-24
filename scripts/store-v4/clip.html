@@ -1,0 +1,59 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><style>@font-face{font-family:Fr;src:url(file://@APP@/node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Fr;src:url(file://@APP@/node_modules/@fontsource-variable/fraunces/files/fraunces-latin-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+0100-02FF}
+@font-face{font-family:Fr;font-style:italic;src:url(file://@APP@/node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Fr;font-style:italic;src:url(file://@APP@/node_modules/@fontsource-variable/fraunces/files/fraunces-latin-ext-wght-italic.woff2);font-weight:100 900;unicode-range:U+0100-02FF}
+@font-face{font-family:In;src:url(file:///usr/share/fonts/opentype/inter/Inter-Medium.otf);font-weight:500}
+
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#100d0b;color:#f6efe5}
+.a{position:absolute}.glow{inset:0;background:radial-gradient(900px 700px at 85% 6%,rgba(201,47,71,.36),transparent 70%),radial-gradient(900px 900px at 5% 75%,rgba(201,47,71,.2),transparent 70%)}
+#wall{left:-130px;right:-130px;top:-120px;display:grid;grid-template-columns:repeat(5,1fr);gap:22px;transform-origin:50% 40%}
+#wall div{aspect-ratio:3/4;border-radius:26px;background:#222 center/cover}
+#veil{inset:0;background:radial-gradient(ellipse at 50% 43%,rgba(16,13,11,.9) 12%,rgba(16,13,11,.55) 60%,rgba(16,13,11,.78))}
+#brand{left:70px;top:190px;display:flex;align-items:center;gap:16px;font:600 40px Fr;letter-spacing:-.02em}#brand img{width:60px;height:60px;border-radius:15px}
+#tag{right:150px;top:198px;padding:8px 22px;border:2px solid #f0697c;color:#f0697c;border-radius:99px;font:500 27px In}
+.t{left:70px;right:150px;font:600 92px/1.04 Fr;letter-spacing:-.03em}em{font-style:normal;color:#f0697c}
+#hook{top:660px;right:70px;text-align:center;font-size:122px}#ex{left:70px;right:70px;top:1000px;text-align:center;font:500 34px/1.4 In;color:#d8ccbe}
+.cap{top:290px}.cap small{display:block;margin-top:16px;font:500 36px/1.35 In;letter-spacing:-.01em;color:#c9bdaf}
+#ph{left:50%;top:548px;width:534px;margin-left:-281px;padding:14px;border-radius:64px;background:#2b2420;box-shadow:0 0 0 2px #463b34,0 40px 110px rgba(0,0,0,.75),0 0 150px rgba(201,47,71,.25);overflow:hidden}
+#ph .in{position:relative;border-radius:52px;overflow:hidden;height:1038px}#ph img{position:absolute;inset:0;width:534px;display:block}
+#tap{width:90px;height:90px;margin:-45px;border-radius:50%;background:rgba(246,239,229,.42);box-shadow:0 0 0 3px rgba(246,239,229,.8)}
+#bun{left:150px;width:640px;top:560px;height:800px;border-radius:44px;background:url(file://@S@/famt/B11_bunica_mia.jpg) center/cover;box-shadow:0 40px 110px rgba(0,0,0,.7)}
+#msg{left:250px;top:1230px;width:640px;box-sizing:border-box;padding:20px;border-radius:32px;background:#f6f1e9;color:#241d18;display:flex;gap:22px;align-items:center;box-shadow:0 26px 80px rgba(0,0,0,.7)}
+#msg img{width:112px;height:158px;object-fit:cover;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3)}#msg b{font:600 38px/1.15 Fr;display:block}#msg span{font:500 27px/1.4 In;color:#6b5f55;display:block;margin-top:8px}
+#end{inset:0;text-align:center}#end img{position:absolute;left:420px;top:520px;width:240px;border-radius:56px;box-shadow:0 0 110px rgba(201,47,71,.6)}
+#end h1{position:absolute;left:0;right:0;top:800px;margin:0;font:600 124px/1 Fr;letter-spacing:-.03em}#end p{position:absolute;left:90px;right:90px;top:950px;margin:0;font:500 44px/1.35 In;color:#e6dccf}
+#end div{position:absolute;left:250px;width:580px;top:1110px;padding:30px 0;border-radius:99px;background:#c92f47;font:500 44px In;color:#fff}#end small{position:absolute;left:0;right:0;top:1260px;font:500 31px In;color:#ab9f92}
+</style></head><body><div class="a glow"></div><div class="a" id="wall"></div><div class="a" id="veil"></div>
+<div class="a" id="brand"><img src="file://@APP@/store/incarcare/icon-512.png">Cherrypic</div><div class="a" id="tag">Exemplu</div>
+<div class="a t" id="hook">214 poze<br>în decembrie.<br><em>Un album de 12.</em></div><div class="a" id="ex" style="top:1080px">Scenariu de exemplu, cu poze generate de AI</div>
+<div class="a t cap" id="c1">Alege <em>12</em> pentru tine<small>Din pozele pe care le-ai păstrat</small></div>
+<div class="a t cap" id="c2">Le așază <em>pe pagini</em><small>Schimbi orice poză vrei</small></div>
+<div class="a t cap" id="c3">Tu îl trimiți <em>familiei</em><small>Ca PDF, film sau poze</small></div>
+<div class="a t cap" id="c4">Și <em>bunica</em> îl primește</div>
+<div class="a" id="ph"><div class="in"><img id="v"><img id="v2" src="clip/trimite.jpg"></div></div><div class="a" id="tap"></div>
+<div class="a" id="bun"></div><div class="a" id="msg"><img src="clip/coperta.jpg"><div><b>Decembrie 2026 – albumul nostru</b><span>PDF, 7 pagini</span></div></div>
+<div class="a" id="end"><img src="file://@APP@/store/incarcare/icon-512.png"><h1>Cherrypic</h1><p>Albumul lunii, din pozele tale.<br>Primul album PDF e gratuit.</p><div>Pe Google Play</div><small>Fără cont · Fără reclame · Pozele rămân pe telefon</small></div>
+<script>
+const $=i=>document.getElementById(i),cl=x=>Math.max(0,Math.min(1,x)),out=x=>1-Math.pow(1-cl(x),3),seg=(t,a,b)=>cl((t-a)/(b-a));
+const GOOD=['A1a','A2a','A3a','A4a','B05','B06','B09','B10','B13','B15','B17','D32'];
+const files=['A1a_tort_perfect.jpg', 'A1b_tort_ochi_inchisi.jpg', 'A1c_tort_miscata.jpg', 'A1d_tort_neclara.jpg', 'A2a_familie_brad_perfect.jpg', 'A2b_familie_brad_tata_clipeste.jpg', 'A2c_familie_brad_mia_priveste_alaturi.jpg', 'A2d_familie_brad_cadru_stramb.jpg', 'A3a_canapea_ras_perfect.jpg', 'A3b_canapea_luca_plange.jpg', 'A3c_canapea_miscata.jpg', 'A3d_canapea_aproape_identica.jpg', 'A4a_serbare_clara.jpg', 'A4b_serbare_telefon_primplan.jpg', 'A4c_serbare_miscata.jpg', 'A4d_serbare_intunecata.jpg', 'B05_mama_mia_fursecuri.jpg', 'B06_tata_mia_targ_sibiu.jpg', 'B07_luca_doarme.jpg', 'B08_mia_om_zapada.jpg', 'B09_selfie_familie_munte.jpg', 'B10_mia_deschide_cadou.jpg', 'B11_bunica_mia.jpg', 'B12_pisica_luca.jpg', 'B13_parinti_danseaza.jpg', 'B14_mia_patinoar.jpg', 'B15_masa_craciun.jpg', 'B16_mia_deseneaza.jpg', 'B17_luca_primii_pasi.jpg', 'B18_apus_sat_munte.jpg', 'C21_meme.jpg', 'C22_felicitare_craciun.jpg', 'C24_buzunar.jpg', 'C25_deget_obiectiv.jpg', 'C26_tavan.jpg', 'C27_sufragerie_intunecata.jpg', 'C28_mia_alearga_miscata.jpg', 'C30_dublura_targ.jpg', 'D31_ciocolata_calda.jpg', 'D32_cozonac_taiat.jpg', 'D33_pizza_restaurant.jpg', 'D34_brasov_centru_vechi.jpg', 'D35_brad_oras_noapte.jpg', 'D36_lac_inghetat_munte.jpg'];let s=41;const rnd=()=>(s=(s*9301+49297)%233280)/233280;const arr=files.map(f=>[rnd(),f]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+for(let i=0;i<45;i++){const f=arr[i%arr.length],d=document.createElement('div');d.style.backgroundImage=`url(thumbs/${f})`;d.g=GOOD.some(g=>f.startsWith(g))&&i<arr.length;$('wall').append(d)}
+const vis=(id,o,tr)=>{const e=$(id);e.style.opacity=o;e.style.visibility=o>0.003?'':'hidden';if(tr!==undefined)e.style.transform=tr};
+const cap=(id,t,a,b)=>{const i=out(seg(t,a,a+.35)),o=seg(t,b-.2,b);vis(id,i*(1-o),`translateY(${(1-i)*36-o*24}px)`)};
+const T={hook:2.3,send:8.45,bun:10.6,end:13.0,total:15.4};const HOLD=.5,TURN=34/60;
+window.TOTAL=T.total;window.render=async t=>{
+ const w=seg(t,T.hook-.1,T.hook+.45);vis('wall',1-w,`perspective(1500px) rotateX(20deg) rotateZ(-7deg) translateY(${-t*46}px) scale(${1+w*.12})`);
+ let k=0;for(const d of $('wall').children){const on=d.g?out(seg(t,-1.1+k*.17,-.7+k++*.17)):0;d.style.filter=`brightness(${.62+on*.5})`;d.style.boxShadow=`0 0 0 ${on*7}px #ec5a6f,0 0 ${on*50}px rgba(236,90,111,${on*.7})`;d.style.transform=`scale(${1+on*.05})`}
+ vis('veil',(1-w)*.86);const h=seg(t,T.hook-.25,T.hook+.05);vis('hook',1-h,`translateY(${-h*50}px)`);vis('ex',1-h);
+ const br=1-seg(t,T.end-.1,T.end+.2);vis('brand',br);vis('tag',br);
+ cap('c1',t,T.hook+.15,4.9);cap('c2',t,4.95,T.send);cap('c3',t,T.send+.05,T.bun);cap('c4',t,T.bun+.05,T.end);
+ const pi=out(seg(t,T.hook,T.hook+.7)),po=seg(t,T.bun-.05,T.bun+.35);vis('ph',pi*(1-po),`translateY(${(1-pi)*340}px) scale(${.92+pi*.08-po*.07})`);
+ let b=t-(T.hook+.95),f=0;if(b>0){const c=Math.floor(b/(HOLD+TURN)),r=b-c*(HOLD+TURN);f=c>=5?170:c*34+Math.min(34,Math.max(0,Math.round(r*60)))}f=Math.min(170,f);
+ const src=`clip/carte/${String(f).padStart(4,'0')}.jpg`;if(!$('v').src.endsWith(src)){$('v').src=src;await $('v').decode()}
+ const s2=out(seg(t,T.send,T.send+.35));$('v2').style.opacity=s2;$('v2').style.transform=`translateY(${(1-s2)*70}px)`;
+ // degetul: întâi pe „Trimite familiei”, apoi pe „Albumul, ca PDF”
+ const tap=(a,x,y)=>{const i=seg(t,a,a+.15),o=seg(t,a+.32,a+.5);return i>0&&o<1?[i*(1-o),x,y,1.25-i*.35]:null};const tp=tap(T.send-.4,533,1522)||tap(T.bun-.65,560,920)||[0,0,0,1];$('tap').style.left=tp[1]+'px';$('tap').style.top=tp[2]+'px';vis('tap',tp[0],`scale(${tp[3]})`);
+ const bi=out(seg(t,T.bun+.1,T.bun+.65)),bo=seg(t,T.end-.15,T.end+.15);vis('bun',bi*(1-bo),`translateY(${(1-bi)*120}px) scale(${1+seg(t,T.bun,T.end)*.035})`);
+ const mi=out(seg(t,T.bun+.75,T.bun+1.15));vis('msg',mi*(1-bo),`translateY(${(1-mi)*90}px) scale(${.9+mi*.1})`);
+ const e=out(seg(t,T.end,T.end+.5));vis('end',e,`scale(${.95+e*.05})`)};
+</script></body></html>

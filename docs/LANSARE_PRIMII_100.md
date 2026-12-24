@@ -2,12 +2,15 @@
 
 Obiectiv: 100 de instalări în 7–10 zile, din canale gratuite, cu măsurarea fiecărui canal.
 
+> **Întâi cei 10 părinți:** `docs/PRIMII_10_PARINTI.md`. Postările în grupuri vin după ce am reparat ce găsesc ei.
+
 ## Materiale
 
 | Material | Fișier | Unde se folosește |
 |---|---|---|
 | Clip vertical, 16 s (RO / EN) | `store/promo/cherrypic-promo-ro.mp4`, `-en.mp4` | TikTok, Instagram Reels, YouTube Shorts, Facebook Stories |
 | Clip pătrat, 16 s (RO / EN) | `store/promo/cherrypic-promo-patrat-ro.mp4`, `-en.mp4` | Feed Facebook și Instagram, grupuri |
+| Clip nou „Albumul lunii”, 15 s (RO) | livrat separat, refăcut cu `CLIP=1 scripts/store-v4/capturi.sh` | TikTok, Reels, Shorts |
 | Copertă Facebook, 1640×624 (RO / EN) | `store/promo/facebook-coperta-ro.png`, `-en.png` | Pagina de Facebook |
 | Pictogramă 512×512 | `docs/play/icon-512.png` | Poza de profil pe toate conturile |
 
@@ -58,7 +61,7 @@ Reguli:
 
 ## Textele
 
-Despre preț, peste tot aceeași formulare: **„Gratuit, cu funcții Pro opționale”** (engleză: „Free, with optional Pro features”). Dacă cineva întreabă ce e în Pro: Pilotul automat pentru toată galeria, curățenia nelimitată dintr-o atingere, stilurile avansate din editor și filmele fără semnătura Cherrypic. Sortarea, galeria, căutarea, Studio și guma rămân gratuite. Nu scrie „totul gratuit”.
+Despre preț, peste tot aceeași formulare: **„Gratuit, cu funcții Pro opționale”** (engleză: „Free, with optional Pro features”). Dacă cineva întreabă ce e în Pro: albumul PDF în fiecare lună (primul e gratuit), povestea copilului în PDF, curățenia fără limită, Pilotul Pro și creațiile fără semnătura Cherrypic. Sortarea, galeria, căutarea, Studio și guma rămân gratuite. Nu scrie „totul gratuit”.
 
 ### WhatsApp
 ```

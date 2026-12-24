@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'); const { execFileSync } = require('child_process');
+const T = { ro: { t: 'Din 4 la fel,<br>rămâne <em>cea bună</em>', s: 'Îți spune de ce. Tu hotărăști.<br>Pozele rămân pe telefon.' }, en: { t: 'Of 4 alike,<br>keep <em>the good one</em>', s: 'It tells you why. You decide.<br>Your photos stay on your phone.' } };
+(async () => { const b = await chromium.launch({ args: ['--allow-file-access-from-files'] }); for (const l of ['ro', 'en']) { const p = await b.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 }); await p.goto('file://' + __dirname + '/feature.html#' + encodeURIComponent(JSON.stringify(T[l]))); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(800);
+  await p.screenshot({ path: 'fg.png' }); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'fg.png', '-pix_fmt', 'rgb24', `../capturi/imagine-mare-${l}.png`]); } await b.close(); })();
