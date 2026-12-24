@@ -6,6 +6,8 @@ import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { dayLabel } from './format';
 import { photoTime } from './days';
+import { pickStory } from './storyMotion';
+import { MIN_STORY_PHOTOS } from './storyVideo';
 import { buildStories, type Story } from './stories';
 import { readRitualDays } from '../core/ritualStreak';
 import { startOfDay } from '../core/todayDigest';
@@ -52,6 +54,7 @@ export function StoryStrip({ stories }: { stories: readonly Story[] }) {
     const ids = s.photos.map(p => p.id);
     if (s.kind === 'waiting') useLx.getState().openSort(ids, tr('lx.story.waiting.title', { count: ids.length }));
     else if (s.kind === 'series') useLx.getState().openSort(ids, tr('lx.story.series.badge'));
+    else if (ids.length >= MIN_STORY_PHOTOS) useLx.getState().openStory({ ids, title: s.kind === 'person' && s.person ? s.person : label(s)[0], sub: tr('lx.story.count', { count: Math.min(ids.length, pickStory(s.photos, s.cover.id).length) }), first: s.cover.id });
     else useLx.getState().openViewer(ids, 0);
   };
   return (

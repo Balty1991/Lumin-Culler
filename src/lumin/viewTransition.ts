@@ -55,7 +55,7 @@ function poseOf(el: HTMLImageElement): Pose | null {
   const k = contain ? Math.min(r.width / nw, r.height / nh) : Math.max(r.width / nw, r.height / nh);
   const [px, py] = css.objectPosition.split(' ');
   const img = { x: r.left + (r.width - nw * k) * share(px, .5), y: r.top + (r.height - nh * k) * share(py, .5), w: nw * k, h: nh * k };
-  const host = el.closest<HTMLElement>('button, figure, .v38p-face, .lx-viewer-photo');
+  const host = el.closest<HTMLElement>('button, figure, .v38p-face, .lx-viewer-photo, .v40-shot');
   const c = host?.getBoundingClientRect() ?? r;
   const x = Math.max(r.left, c.left, img.x), y = Math.max(r.top, c.top, img.y);
   const box = { x, y, w: Math.min(r.right, c.right, img.x + img.w) - x, h: Math.min(r.bottom, c.bottom, img.y + img.h) - y };
@@ -81,7 +81,7 @@ function uncovered(el: HTMLImageElement, b: Rect): boolean {
 function findTile(id: string, reveal: boolean): Source | null {
   const key = CSS.escape(id);
   const all = Array.from(document.querySelectorAll<HTMLImageElement>(`img[data-photo-id="${key}"], img[data-photo-full="${key}"]`))
-    .filter(el => !el.closest('.lx-viewer') && el.getClientRects().length > 0);
+    .filter(el => !el.closest('.lx-viewer, .v40-story') && el.getClientRects().length > 0);
   if (opener?.id === id && all.includes(opener.el)) { all.splice(all.indexOf(opener.el), 1); all.unshift(opener.el); }
   let best: HTMLImageElement | null = null, size = 0;
   for (const el of all) {
@@ -180,9 +180,9 @@ export function openWithTransition(update: () => void, photoId?: string, from?: 
 
 /**
  * Vizualizatorul e montat: poza zboară din dală până la locul ei. Întoarce `null` când n-are de unde
- * (atunci apare simplu), altfel promisiunea aterizării.
+ * (atunci apare simplu), altfel promisiunea aterizării. `into`: poza așezată altfel decât întreagă (povestea).
  */
-export function landPhoto(photo: HTMLElement, stage: HTMLElement): Promise<void> | null {
+export function landPhoto(photo: HTMLElement, stage: HTMLElement, into?: HTMLImageElement): Promise<void> | null {
   const p = pending;
   pending = null;
   if (!p || Date.now() - p.at > 2500 || !p.src.el.isConnected) return null;
@@ -191,7 +191,7 @@ export function landPhoto(photo: HTMLElement, stage: HTMLElement): Promise<void>
   const s = stage.getBoundingClientRect(), ratio = from.img.w / from.img.h;
   const w = ratio > s.width / s.height ? s.width : s.height * ratio, h = w / ratio;
   const full = { x: s.left + (s.width - w) / 2, y: s.top + (s.height - h) / 2, w, h };
-  const flight = fly(p.src.el.currentSrc || p.src.el.src, from, { box: full, img: full, radius: 0 }, OPEN_MS);
+  const flight = fly(p.src.el.currentSrc || p.src.el.src, from, (into && poseOf(into)) ?? { box: full, img: full, radius: 0 }, OPEN_MS);
   const tile = p.src.el;
   tile.style.visibility = 'hidden';
   photo.style.animation = 'none';
@@ -211,13 +211,13 @@ export function endFlight(): void { live?.stop(); }
 
 /** Închide poza mare: se întoarce în dala ei, de unde era (și de sub deget, la tragere). */
 export function closeWithTransition(update: () => void, photoId?: string): void {
-  const photo = document.querySelector<HTMLElement>('.lx-viewer .lx-viewer-photo');
+  const photo = document.querySelector<HTMLElement>('.v40-story .v40-slide.on, .lx-viewer .lx-viewer-photo');
   const img = photo?.querySelector('img');
   const flying = livePose();
   const from = flying ?? (img ? poseOf(img) : null);
   if (!photoId || !from || !img || !canAnimate()) { live?.stop(); update(); return; }
   const src = flying && live ? (live.inner as HTMLImageElement).src : img.currentSrc || img.src;
-  const bg = document.querySelector<HTMLElement>('.lx-viewer > .lx-viewer-bg');
+  const bg = document.querySelector<HTMLElement>('.v40-black, .lx-viewer > .lx-viewer-bg');
   const shade = bg ? Number(getComputedStyle(bg).opacity) : 1;
   live?.stop();
   document.body.classList.remove('lx-viewer-open');

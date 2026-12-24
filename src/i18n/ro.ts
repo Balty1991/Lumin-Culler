@@ -5,6 +5,17 @@
  * ca sa ramana usor de gasit sursa unui text la nevoie.
  */
 export const ro = {
+  // 4.0 · Momentele: povestea pe tot ecranul
+  'v40.wow.story.see': "Vezi povestea",
+  'v40.wow.story.day': "Povestea zilei",
+  'v40.wow.story.pause': "Pauză",
+  'v40.wow.story.play': "Continuă",
+  'v40.wow.story.at': "Poza {index} din {total}",
+  'v40.wow.story.end': "Povestea ta, în {countDe} poze.",
+  'v40.wow.story.end.one': "Povestea ta, într-o poză.",
+  'v40.wow.story.send': "Trimite",
+  'v40.wow.story.album': "Fă albumul",
+  'v40.wow.story.again': "Din nou",
   // 3.9 · Drumul unui om obișnuit
   'v39.om.read.compare': "Le compar între ele.",
   'v39.om.why.but': "dar",

@@ -46,6 +46,8 @@ import { LumiFeed, seriesExtras } from './LumiFeed';
 import { TrainingCard, useTraining } from './TrainingCard';
 import { IsItThem, WhoIsThis } from './WhoIsThis';
 import { StoryButton } from './Story';
+import { pickStory } from './storyMotion';
+import { MIN_STORY_PHOTOS } from './storyVideo';
 import { LocalBadge } from './LocalBadge';
 import { FilmCreator } from './FilmCreator';
 import { RephotoSheet, canRephoto } from './Rephoto';
@@ -152,6 +154,19 @@ export function TodayScreen() {
   const newest = useMemo(() => (mode === 'reading' || mode === 'empty' ? [...photos].filter(p => !p.aside).sort((a, b) => b.importedAt - a.importedAt).slice(0, 9) : []), [mode, photos]);
   const hero = useMemo(() => heroFor(mode, { photos, today, numbers, minute: minute.ids, days, memory: stories.find(s => s.kind === 'memory') }), [mode, photos, today, numbers, minute, days, stories]);
 
+  // Eroul e și începutul poveștii: poza mare, atinsă, crește și restul curg după ea.
+  const story = useMemo(() => {
+    const list = pickStory((hero.story ?? hero.strip).filter(p => p.status === 'selected'), hero.cover?.id);
+    if (list.length < MIN_STORY_PHOTOS || mode === 'sample') return undefined;
+    const ofToday = mode === 'choose' || mode === 'done';
+    const title = hero.years ? tr(hero.years === 1 ? 'lx.onThisDay' : 'lx.onThisDay.other', { years: hero.years })
+      : hero.week ? tr('lx.hero.weekBest') : dayLabel(ofToday ? todayStart : photoTime(list[0]), locale);
+    return {
+      label: tr(ofToday ? 'v40.wow.story.day' : 'v40.wow.story.see'),
+      go: () => useLx.getState().openStory({ ids: list.map(p => p.id), title, sub: tr('lx.hero.count', { count: list.length }), first: hero.cover?.id })
+    };
+  }, [hero, mode, tr, todayStart, locale]);
+
   const copy: HeroCopy = (() => {
     const see = (list: readonly PhotoView[]) => () => openViewer(list.map(p => p.id), 0);
     const made = tr(plural(numbers.made, 'lx.today.from.one', 'lx.today.from'), { count: numbers.made });
@@ -199,7 +214,7 @@ export function TodayScreen() {
             // „Ai păstrat” doar când omul a hotărât; altfel e alegerea AI-ului și o spunem așa.
             : kept.some(p => p.aiDecided !== false) ? tr(kept.length === 1 ? 'lx.today.kept.one' : 'lx.today.kept', { count: kept.length })
             : tr(kept.length === 1 ? 'v38.azi.done.one' : 'v38.azi.done', { count: kept.length }),
-          sub: tr('v38.azi.done.sub'), cta: { label: tr('v38.azi.done.cta'), go: see(list) },
+          sub: tr('v38.azi.done.sub'), cta: { label: tr('v38.azi.done.cta'), go: story?.go ?? see(list) },
           paper: kept.length >= 2 ? { title: tr('v38.azi.paper.day', { count: kept.length }) } : undefined
         };
       }
@@ -212,7 +227,7 @@ export function TodayScreen() {
         return { title: tr('v38.azi.none.title'), accent: tr('v38.azi.minute.accent', { count: minute.ids.length }), sub: minute.left > minute.ids.length ? tr('v38.azi.minute.sub', { count: minute.left }) : undefined, cta: { label: tr('v38.azi.minute.cta'), go: () => openSort(minute.ids, tr('lx.minute.title'), true) } };
       default: {
         const list = hero.cover ? [hero.cover, ...hero.strip.filter(p => p.id !== hero.cover!.id)] : hero.strip;
-        const cta = list.length ? { label: tr('lx.story.see'), go: see(list) } : { label: tr(native ? 'lx.today.checkGallery' : 'lx.addPhotos'), go: () => { if (native) void sortToday(); else pick(); } };
+        const cta = list.length ? { label: tr('lx.story.see'), go: story?.go ?? see(list) } : { label: tr(native ? 'lx.today.checkGallery' : 'lx.addPhotos'), go: () => { if (native) void sortToday(); else pick(); } };
         if (hero.years) return { title: tr(hero.years === 1 ? 'v38.azi.memory.one' : 'v38.azi.memory', { years: hero.years }), sub: tr('lx.story.count', { count: list.length }), cta };
         return { title: tr(ritual.done ? 'v38.azi.rest.done' : 'v38.azi.none.title'), sub: !hero.cover ? tr('lx.today.emptySub') : hero.week ? tr('lx.hero.weekBest') : dayLabel(photoTime(hero.cover), locale), cta };
       }
@@ -225,7 +240,7 @@ export function TodayScreen() {
     <div className="lx-screen lx-today v38-azi" data-mode={mode}>
       {wall
         ? <WallHero copy={copy} date={date} photos={newest} urls={glimpse?.urls} progress={mode === 'reading' && readingNow ? { done: readingNow.done, total: readingNow.total } : undefined} />
-        : <PhotoHero copy={copy} date={date} cover={hero.cover} strip={hero.strip} short={mode === 'sample'}
+        : <PhotoHero copy={copy} date={date} cover={hero.cover} strip={hero.strip} story={story} short={mode === 'sample'}
             extra={mode === 'done' && today ? <DayExtras day={today} cover={hero.cover} /> : undefined} />}
 
       <EnginesIntro />
@@ -264,7 +279,7 @@ export function TodayScreen() {
 function heroFor(mode: HeroMode, d: {
   photos: readonly PhotoView[]; today?: Day<PhotoView>; numbers: ReturnType<typeof todayNumbers>; minute: readonly string[];
   days: readonly Day<PhotoView>[]; memory?: { photos: PhotoView[]; cover: PhotoView; years?: number };
-}): { cover: PhotoView | null; strip: PhotoView[]; years?: number; week?: boolean } {
+}): { cover: PhotoView | null; strip: PhotoView[]; /** Din ce se face povestea, când nu e chiar banda. */ story?: PhotoView[]; years?: number; week?: boolean } {
   const recent = () => {
     const week = pickDayPhoto(d.photos);
     if (week) return { cover: week.photo, strip: week.list, week: true };
@@ -284,7 +299,8 @@ function heroFor(mode: HeroMode, d: {
       const byId = new Map(d.photos.map(p => [p.id, p]));
       const strip = d.minute.map(id => byId.get(id)).filter((p): p is PhotoView => !!p);
       // Mare, o poză păstrată: cele nehotărâte sunt tocmai cele îndoielnice (mișcate, întunecate).
-      return { cover: recent().cover ?? coverFrom(strip), strip };
+      const r = recent();
+      return { cover: r.cover ?? coverFrom(strip), strip, story: r.strip, week: 'week' in r && r.week };
     }
     case 'rest':
       return d.memory ? { cover: coverFrom(d.memory.photos) ?? d.memory.cover, strip: d.memory.photos, years: d.memory.years ?? 1 } : recent();

@@ -2,6 +2,8 @@ import { frameOpacity, frameScale, planRecapVideo, type RecapPlan } from '../cor
 import { extensionFor, pickFilmMimeType as pickMimeType } from '../core/recapVideoRender';
 import { startStoryMusic } from './storyMusic';
 import { getCachedPreviewUrl } from '../core/previewUrlCache';
+import { loadGeo } from './sortFit';
+import { shotOf, type Shot } from './storyMotion';
 import { canSharpen, peekSharpUrl, SCREEN_SIZE, sharpUrl } from './sharp';
 
 /** Poza din film: clară (Android, 1600 px), altfel preview-ul salvat. */
@@ -68,17 +70,22 @@ function backdropOf(img: Img): HTMLCanvasElement {
   return c;
 }
 
-function drawPhoto(ctx: CanvasRenderingContext2D, img: Img, scale: number, alpha: number) {
+/** Aceeași regie ca povestea de pe ecran: banda cea mai înaltă în care încap oamenii, apropiată de fețele lor. */
+function drawPhoto(ctx: CanvasRenderingContext2D, img: Img, scale: number, alpha: number, shot: Shot) {
   const w = img.naturalWidth, h = img.naturalHeight;
   // Fundal: aceeași poză, mărită până acoperă, estompată și întunecată.
   ctx.globalAlpha = alpha;
+  const bandH = STORY_H * shot.height, bandY = STORY_H * shot.top;
   const cover = Math.max(STORY_W / w, STORY_H / h) * 1.1;
   // Estomparea: din aceeași poză micșorată foarte mult (o dată, apoi din memorie)
   // și mărită înapoi — arată ca un blur, fără un filtru greu la fiecare cadru.
-  ctx.drawImage(backdropOf(img), (STORY_W - w * cover) / 2, (STORY_H - h * cover) / 2, w * cover, h * cover);
-  // Poza întreagă, cât încape, cu mișcarea lentă (Ken Burns).
-  const fit = Math.min(STORY_W / w, (STORY_H * 0.78) / h) * scale;
-  ctx.drawImage(img, (STORY_W - w * fit) / 2, (STORY_H - h * fit) / 2, w * fit, h * fit);
+  if (shot.height < .999) ctx.drawImage(backdropOf(img), (STORY_W - w * cover) / 2, (STORY_H - h * cover) / 2, w * cover, h * cover);
+  const k = Math.max(STORY_W / w, bandH / h);
+  // Bucata din poză care se vede: decupajul benzii, strâns spre punctul de interes.
+  const sw = STORY_W / k / scale, sh = bandH / k / scale;
+  const sx = (w - STORY_W / k) * shot.x / 100 + (STORY_W / k - sw) * shot.ox / 100;
+  const sy = (h - bandH / k) * shot.y / 100 + (bandH / k - sh) * shot.oy / 100;
+  ctx.drawImage(img, sx, sy, sw, sh, 0, bandY, STORY_W, bandH);
   ctx.globalAlpha = 1;
 }
 
@@ -88,9 +95,9 @@ function drawText(ctx: CanvasRenderingContext2D, title: string, subtitle: string
   ctx.fillStyle = '#fff';
   ctx.shadowColor = 'rgba(0,0,0,.45)';
   ctx.shadowBlur = 24;
-  ctx.font = '600 80px "Sora Variable", system-ui, sans-serif';
+  ctx.font = '560 88px "Fraunces Variable", Georgia, serif';
   ctx.fillText(title, STORY_W / 2, y, STORY_W - 120);
-  ctx.font = '500 40px system-ui, sans-serif';
+  ctx.font = '500 40px "Inter Variable", system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,.82)';
   ctx.fillText(subtitle, STORY_W / 2, y + 70, STORY_W - 120);
   ctx.shadowBlur = 0;
@@ -128,7 +135,13 @@ export async function renderStory(
     loading.add(i);
     return load(urls[i]!).then(img => { images[i] = img; }, () => {}).finally(() => loading.delete(i));
   };
-  await Promise.all([ensure(0), ensure(1)]);
+  const geos = await Promise.all(plan.frames.map(f => loadGeo(f.id).catch(() => null)));
+  // Dimensiunile imaginii chiar încărcate au ultimul cuvânt (rotiri, decupaje): atunci, fără fețe.
+  const shotFor = (i: number, img: Img): Shot => {
+    const aspect = img.naturalWidth / img.naturalHeight, g = geos[i];
+    return shotOf(g && Math.abs(g.aspect / aspect - 1) < 0.02 ? g : { aspect, faces: [] }, STORY_W, STORY_H);
+  };
+  await Promise.all([ensure(0), ensure(1), document.fonts?.load('560 88px "Fraunces Variable"').catch(() => [])]);
 
   const canvas = opts.canvas ?? document.createElement('canvas');
   canvas.width = STORY_W;
@@ -170,7 +183,7 @@ export async function renderStory(
         if (!img) continue;
         // Prima poză stă deja sub titlu; ultima rămâne sub final.
         const a = frameOpacity(plan, i, pt);
-        if (a > 0) drawPhoto(ctx, img, frameScale(plan, i, pt), a);
+        if (a > 0) drawPhoto(ctx, img, 1 + (frameScale(plan, i, pt) - 1) * 1.8, a, shotFor(i, img));
       }
       if (t < TITLE_MS + 400) {
         const a = t < TITLE_MS ? 1 : 1 - (t - TITLE_MS) / 400;

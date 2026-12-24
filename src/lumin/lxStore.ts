@@ -36,6 +36,9 @@ interface LxState {
   openViewer: (ids: string[], index?: number) => void;
   closeViewer: () => void;
   closeSort: () => void;
+  /** Povestea pe tot ecranul (lumin/StoryPlay.tsx): pozele curg singure. `first`: cu ce poză începe. */
+  story: { ids: string[]; title: string; sub: string; first?: string } | null;
+  openStory: (story: { ids: string[]; title: string; sub: string; first?: string }) => void;
   /** Ziua deschisă în „Zile” (început de zi, ms); null = lista. */
   openDay: number | null;
   setOpenDay: (day: number | null) => void;
@@ -101,6 +104,8 @@ export const useLx = create<LxState>((set, get) => ({
     openWithTransition(() => set({ viewer: ids.length ? { ids, index: at } : null }), ids[at]);
   },
   closeViewer: () => closeWithTransition(() => set({ viewer: null }), get().viewer ? get().viewer!.ids[get().viewer!.index] : undefined),
+  story: null,
+  openStory: story => openWithTransition(() => set({ story: story.ids.length ? story : null }), story.first ?? story.ids[0]),
   closeSort: () => set({ sortIds: null, sortTitle: null, sortRitual: false }),
   openDay: null,
   setOpenDay: day => set({ openDay: day }),

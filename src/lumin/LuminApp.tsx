@@ -76,6 +76,7 @@ const Assistant = lazy(() => import('./Assistant').then(m => ({ default: m.Assis
 // Poza mare vine cu codul Galeriei (mare, cu toate foile ei): adus la prima deschidere sau din
 // timp, cu restul ecranelor, nu la pornire. Pornirea citea și compila tot ce ține de Galerie.
 const Viewer = lazy(() => import('./GalleryWall').then(m => ({ default: m.Viewer })));
+const StoryPlay = lazy(() => import('./StoryPlay').then(m => ({ default: m.StoryPlay })));
 const AppTour = lazy(() => import('./AppTour').then(m => ({ default: m.AppTour })));
 const MonthAlbum = lazy(() => import('./MonthAlbum').then(m => ({ default: m.MonthAlbum })));
 const KidStory = lazy(() => import('./KidStory').then(m => ({ default: m.KidStory })));
@@ -245,9 +246,10 @@ export function LuminApp() {
   const setTab = useLx(s => s.setTab);
   const sortOpen = useLx(s => s.sortIds !== null);
   // Sub sortare sau sub poza mare, fila din spate nu se vede: stă pe loc (vezi PaneActive).
-  const overlayOpen = useLx(s => s.sortIds !== null || s.viewer !== null || s.monthAlbum !== null || s.kidStory !== null);
+  const overlayOpen = useLx(s => s.sortIds !== null || s.viewer !== null || s.story !== null || s.monthAlbum !== null || s.kidStory !== null);
   const monthAlbum = useLx(s => s.monthAlbum);
   const kidStory = useLx(s => s.kidStory);
+  const storyOpen = useLx(s => s.story !== null);
   const tourOpen = useLx(s => s.tourOpen);
   const fileRef = useRef<HTMLInputElement>(null);
   const [booted, setBooted] = useState(false);
@@ -265,7 +267,7 @@ export function LuminApp() {
   // ca prima atingere să nu mai aștepte descărcarea și citirea lui.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const load = () => { void import('./DaysScreen'); void import('./Studio'); void import('./SettingsScreen'); void import('./AiPage'); void import('./CleanScreen'); void import('./SwipeSort'); void import('./Assistant'); };
+      const load = () => { void import('./DaysScreen'); void import('./Studio'); void import('./SettingsScreen'); void import('./AiPage'); void import('./CleanScreen'); void import('./SwipeSort'); void import('./Assistant'); void import('./StoryPlay'); };
       const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       if (ric) ric(load, { timeout: 2000 }); else load();
     }, 2500);
@@ -706,6 +708,7 @@ export function LuminApp() {
         {monthAlbum && <Suspense fallback={null}><MonthAlbum id={monthAlbum} onClose={() => useLx.getState().openMonthAlbum(null)} /></Suspense>}
         {kidStory && <Suspense fallback={null}><KidStory personId={kidStory} onClose={() => useLx.getState().openKidStory(null)} /></Suspense>}
         <GlobalViewer />
+        {storyOpen && <Suspense fallback={null}><StoryPlay /></Suspense>}
 
         {/* Peste ecranul de lucru doar erorile: „38 de poze importate” stătea peste bara de sus (video 3 dec.). */}
         {notice && !(workModeOn && noticeTone(notice) !== 'error') && (

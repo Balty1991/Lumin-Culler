@@ -24,7 +24,7 @@ import { translateSceneTag } from '../core/sceneTagLabels';
 import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
-import { FirstLook, ProHintLink, SeriesStrip, useLook, useLookReason } from './FirstLook';
+import { FirstLook, ProHintLink, SeeBig, SeriesStrip, useLook, useLookReason } from './FirstLook';
 import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
 import { FacePhoto } from './FacePhoto';
 import { coverable } from './coverable';

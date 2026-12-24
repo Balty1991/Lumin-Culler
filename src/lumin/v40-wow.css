@@ -16,3 +16,58 @@
 /* Poza mare din „Prima privire” se atinge; textul și butoanele stau deasupra. */
 .rc .v40-hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .rc .v40-hit:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+/* ── Povestea pe tot ecranul (StoryPlay.tsx) ──────────────────────────────── */
+.lx.rc.v40-story, :root[data-theme="light"] .lx.rc.v40-story { position: fixed; inset: 0; z-index: 1000; min-height: 0; padding: 0; overflow: hidden; isolation: isolate; background: none; color: #f6efe5; outline: none; box-shadow: none; user-select: none; -webkit-user-select: none; }
+.v40-black { position: absolute; inset: 0; z-index: 0; background: #0b0807; }
+.v40-stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; touch-action: none; }
+.v40-slide { position: absolute; inset: 0; overflow: hidden; background: #0b0807; }
+.v40-slide.was { z-index: 1; }
+.v40-slide.on { z-index: 2; }
+.v40-slide.next { z-index: 0; opacity: 0; }
+/* Marginile: miniatura de 24 px întinsă, deja netedă. Fără filtru: ar fi recalculat la fiecare cadru al trecerii. */
+.v40-slide-bg { position: absolute; inset: -6%; background-size: cover; background-position: center; opacity: .38; }
+.v40-shot { position: absolute; left: 0; right: 0; overflow: hidden; }
+.v40-shot > div { position: absolute; inset: 0; will-change: transform; }
+.v40-shot :is(img, .lx-thumb-empty) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--at); pointer-events: none; }
+.v40-story-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(rgb(11 8 7 / .5), transparent 17%, transparent 58%, rgb(11 8 7 / .74)); transition: opacity .3s; }
+.v40-story::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(rgb(11 8 7 / .2), rgb(11 8 7 / .5) 45%, rgb(11 8 7 / .94) 82%); opacity: 0; transition: opacity .42s ease-out; }
+.v40-story.ended::after { opacity: 1; }
+.v40-story-top { position: absolute; z-index: 3; inset: 0 0 auto; padding: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 0; pointer-events: none; transition: opacity .2s; }
+.v40-story-bar { display: flex; gap: 4px; }
+.v40-story-bar i { flex: 1; height: 3px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .34); }
+.v40-story-bar b { display: block; height: 100%; border-radius: inherit; background: #fff; transform: scaleX(0); transform-origin: left; }
+.v40-story-bar b.full { transform: none; }
+.v40-story-ctl { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.v40-story-ctl button { pointer-events: auto; }
+.v40-story-title, .v40-story-when { position: absolute; z-index: 3; left: 22px; right: 22px; bottom: calc(44px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); pointer-events: none; }
+.v40-story :is(.v40-story-title, .v40-story-end) h2 { margin: 0; font: 560 clamp(38px, 11.5vw, 48px)/1.04 var(--rc-font-display); letter-spacing: -.025em; text-wrap: balance; color: #fff; text-shadow: 0 1px 24px rgb(0 0 0 / .45); }
+.v40-story :is(.v40-story-title, .v40-story-end) p { margin: 10px 0 0; font-size: 16px; line-height: 1.4; color: rgb(246 239 229 / .9); }
+.v40-story-title { animation: v40-say 3.6s cubic-bezier(.2, .8, .2, 1) .16s both; }
+.v40-story-title p { animation: v40-up .42s cubic-bezier(.2, .8, .2, 1) .3s backwards; }
+.v40-story-when { margin: 0; font: 560 21px/1.2 var(--rc-font-display); font-variant-numeric: lining-nums tabular-nums; color: rgb(255 255 255 / .92); text-shadow: 0 1px 10px rgb(0 0 0 / .6); animation: v40-up .42s cubic-bezier(.2, .8, .2, 1) .24s backwards; }
+.v40-story.paused:not(.ended) .v40-story-title { animation-play-state: paused; }
+.v40-story[data-drag] > :not(.v40-black, .v40-stage) { opacity: 0; }
+.v40-story-end { position: absolute; z-index: 3; left: 22px; right: 22px; bottom: calc(18px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); max-width: 480px; margin: 0 auto; }
+.v40-story-end > * { animation: v40-up .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+.v40-story-end > :nth-child(2) { animation-delay: 60ms; }
+.v40-story-end > :nth-child(3) { animation-delay: 120ms; }
+.v40-story-end > :nth-child(4) { animation-delay: 180ms; }
+.rc .v40-story-end .v38-cta, .rc.v40-story .v38-cta { gap: 10px; }
+.v40-story-more { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.v40-story-more button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 12px; border: 1px solid rgb(255 255 255 / .16); border-radius: 26px; background: rgb(18 14 12 / .5); color: #f6efe5; font: 600 15px/1.2 var(--rc-font); }
+.v40-story button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.v40-story .v38-sr:focus-visible { width: auto; height: 48px; left: 16px; bottom: 100px; z-index: 5; clip-path: none; margin: 0; padding: 0 18px; border-radius: 24px; background: #f6efe5; color: #0b0807; }
+@keyframes v40-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes v40-say { 0% { opacity: 0; transform: translateY(14px); } 14%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .v40-story-title { animation: none; }
+  .v40-story :is(.v40-story-title p, .v40-story-when, .v40-story-end > *) { animation: none; }
+}
+
+/* Semnul poveștii de pe erou. */
+:root .rc .v40-play { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin: 0 0 10px; padding: 0 18px 0 14px; border: 1px solid rgb(255 255 255 / .16); border-radius: 24px; background: rgb(18 14 12 / .5); color: #fff; font: 600 15px/1.2 var(--rc-font); pointer-events: auto; }
+:root .rc .v38-collage .v40-play { position: absolute; left: 8px; bottom: 8px; min-height: 36px; margin: 0; padding: 0 12px 0 9px; font-size: 14px; background: rgb(18 14 12 / .66); }
+.v40-story[data-drag]::after { opacity: 0; }
+:root .lx.rc:is(.v40-story, .v38-viewer) .v38-round.v38-round { background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .16); color: #fff; box-shadow: none; }
+:root .lx-story-preview.rc .lx-viewer-top { padding-inline: 16px; }

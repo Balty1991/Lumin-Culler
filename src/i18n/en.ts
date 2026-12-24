@@ -8,6 +8,17 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  // 4.0 · Moments: the full-screen story
+  'v40.wow.story.see': "Watch the story",
+  'v40.wow.story.day': "Story of the day",
+  'v40.wow.story.pause': "Pause",
+  'v40.wow.story.play': "Resume",
+  'v40.wow.story.at': "Photo {index} of {total}",
+  'v40.wow.story.end': "Your story, in {count} photos.",
+  'v40.wow.story.end.one': "Your story, in one photo.",
+  'v40.wow.story.send': "Share",
+  'v40.wow.story.album': "Make the album",
+  'v40.wow.story.again': "Watch again",
   // 3.9 · An ordinary person's path
   'v39.om.read.compare': "I'm comparing them.",
   'v39.om.why.but': "but",
