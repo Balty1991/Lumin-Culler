@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { favoritePeople } from '../core/personTaste';
 import { seriesLeader, useStore, type PhotoView } from '../state/store';
+import { seenSharpness } from '../core/qualityJudge';
 import { explainWhy, type WhyResult, type WhySignals } from './whyText';
 
 /**
@@ -40,9 +41,9 @@ type Twin = { sharpness: number } & Partial<TwinFace>;
  * ochii deschiși acolo unde aici sunt închiși, apoi mai clar, apoi zâmbetul. Doar diferențe măsurate.
  */
 export function twinEdge(p: WhySignals, twin: Twin | undefined): { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean } {
-  const sharper = !!twin && twin.sharpness >= p.sharpness + SHARPER_BY;
+  const sharper = !!twin && twin.sharpness >= seenSharpness(p) + SHARPER_BY;
   // Treapta dintre „mai clară” și „mai reușită” (Muse val 19, V12): un pic mai clară, sub 10 puncte.
-  const slight = !!twin && !sharper && twin.sharpness > p.sharpness;
+  const slight = !!twin && !sharper && twin.sharpness > seenSharpness(p);
   const base = slight ? { sharper, slight } : { sharper };
   if (!twin || p.faceCount <= 0 || !twin.faceCount) return base;
   const eyes = !p.allEyesOpen && twin.allEyesOpen === true;
@@ -83,7 +84,7 @@ export function useWhyContext(): WhyContext {
     for (const [id, g] of members) {
       const p = seriesLeader(g);
       if (!p) continue;
-      size.set(id, g.length); best.set(id, p.aiScore); sharp.set(id, p.sharpness);
+      size.set(id, g.length); best.set(id, p.aiScore); sharp.set(id, seenSharpness(p));
       face.set(id, { faceCount: p.faceCount, allEyesOpen: p.allEyesOpen, bestSmile: p.bestSmile });
     }
     return { best, sharp, size, face };

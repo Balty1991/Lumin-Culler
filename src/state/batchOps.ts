@@ -8,6 +8,7 @@ import type { PhotoView } from './store';
 import { compareBySignificance } from '../core/subjectSignificance';
 import { uncertainty } from '../core/uncertainty';
 import { closedEyesFlaw } from '../core/evidence';
+import { seenSharpness, softEdges } from '../core/qualityJudge';
 import { isProtected } from './protectedPersons';
 
 /**
@@ -225,11 +226,12 @@ const SHARP_ALTERNATIVE = 60;
 export function selectBlurry(photos: PhotoView[]): PhotoView[] {
   const sharpAlternative = new Set<string>();
   for (const p of photos) {
-    if (p.groupId && p.sharpness >= SHARP_ALTERNATIVE) sharpAlternative.add(p.groupId);
+    if (p.groupId && seenSharpness(p) >= SHARP_ALTERNATIVE) sharpAlternative.add(p.groupId);
   }
   return photos.filter(p => {
-    if (p.sharpness >= BLURRY_SHARPNESS) return false;
-    if (p.subjectInFocus) return false;
+    if (seenSharpness(p) >= BLURRY_SHARPNESS) return false;
+    // Subiectul „în focus” e doar o comparație cu fundalul: când se mișcă tot cadrul, marginile hotărăsc.
+    if (p.subjectInFocus && !softEdges(p)) return false;
     if (p.groupId && sharpAlternative.has(p.groupId)) return false;
     return true;
   });

@@ -103,6 +103,11 @@ const FACE_SOFT = 0.165;
 /** O urmă mai scurtă (12 px) se vede doar la rezoluție întreagă; se cere și la jumătate un semn. */
 const FACE_FINE_SOFT = 0.15;
 const FACE_FINE_AGREE = 0.21;
+/**
+ * O mișcare și mai scurtă (6 px la 1600) lasă fața la 0,21–0,24: acolo mai cere un martor, urma într-o singură
+ * direcție. Măsurat (4.0) pe cele 111 fețe clare și stricările lor: 6 px prinse 64 → 69, nicio poză clară în plus.
+ */
+const FACE_STREAK = 0.25;
 /** Fără față de judecat: nici cele mai clare zone din cadru nu sunt clare. */
 const FRAME_SOFT = 0.27;
 /** De aici în sus marginile sunt sigur ascuțite, chiar dacă poza are contrast mic (ceață, zăpadă). */
@@ -112,16 +117,17 @@ const FRAME_CRISP = 0.45;
 const measured = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
 
 /** Marginile spun „mișcată sau neclară”: întâi fața; fără ea, cele mai clare zone ale cadrului. */
-export function softEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge'>): boolean {
+export function softEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge' | 'motionRatio'>): boolean {
   if (measured(a.faceEdge)) {
     return a.faceEdge < FACE_SOFT
+      || (measured(a.faceEdgeFine) && measured(a.motionRatio) && a.faceEdgeFine < FACE_FINE_SOFT && a.faceEdge < FACE_CRISP && a.motionRatio < FACE_STREAK)
       || (measured(a.faceEdgeFine) && a.faceEdgeFine < FACE_FINE_SOFT && a.faceEdge < FACE_FINE_AGREE);
   }
   return measured(a.frameEdge) && a.frameEdge < FRAME_SOFT;
 }
 
 /** Marginile spun sigur „clară”. */
-export function crispEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge'>): boolean {
+export function crispEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge' | 'motionRatio'>): boolean {
   if (measured(a.faceEdge)) return a.faceEdge >= FACE_CRISP && !softEdges(a);
   return measured(a.frameEdge) && a.frameEdge >= FRAME_CRISP;
 }
@@ -176,6 +182,14 @@ export function judgedSharpness(a: QualitySignals, humanSubject = personInFrame(
   }
   if (shaken || softEdges(a)) return Math.min(judged, DEFECT_SHARPNESS - 1);
   return crispEdges(a) ? Math.max(judged, CRISP_FLOOR) : judged;
+}
+
+/**
+ * Claritatea care se arată și se compară. Cifra brută a pozei mișcate de pe canapea era 60, „destul de clară”, deși
+ * marginile spuneau deja că e mișcată: ecranele care citeau cifra brută o lăsau să treacă.
+ */
+export function seenSharpness(a: QualitySignals): number {
+  return softEdges(a) || cameraShake(a) ? Math.min(a.sharpness, DEFECT_SHARPNESS - 1) : a.sharpness;
 }
 
 /** Cât de îngăduitor e pragul de claritate, învățat din salvările omului (core/defectTolerance.ts). */

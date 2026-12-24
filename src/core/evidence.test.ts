@@ -7,6 +7,7 @@ import { cryingIn, kidsSeen, lookalike, readFaces, realPet, spokenTags } from '.
 import { decidePhotoStatus } from './photoVerdict';
 import { contextEngine, CRYING_SCORE_CAP } from './learning/ContextEngine';
 import { ro } from '../i18n/ro';
+import { seenSharpness, softEdges } from './qualityJudge';
 import type { AnalysisRecord, FaceInsight } from './db';
 
 /** Fiecare rând e o poză pe care AI-ul ar putea minți, cu ce NU are voie să spună despre ea. */
@@ -107,5 +108,14 @@ describe('plânsul: nici cusur, nici „93”', () => {
     const k = reasonsFor({ sharpness: 80, exposure: 50, faceCount: 2, allEyesOpen: false, bestSmile: .9, reading: readFaces([crier(), face({ smile: .9 })]) }).map(r => r.key);
     expect(k).toContain('v40.alege.mixed');
     expect(k).not.toContain('lx.reason.eyesClosed');
+  });
+});
+
+describe('poza mișcată de pe canapea (claritate brută 61, ochii fetei întinși)', () => {
+  const sofa = { faceCount: 2, sharpness: 61, peakSharpness: 100, exposure: 53, motionRatio: .197, subjectInFocus: true, faceEdge: .22, faceEdgeFine: .146, frameEdge: .334 };
+  it('urma într-o direcție întărește marginile fine; fără ea rămâne la fel', () => {
+    expect(softEdges(sofa)).toBe(true);
+    expect(seenSharpness(sofa)).toBeLessThan(45);
+    expect(softEdges({ ...sofa, motionRatio: .5 })).toBe(false);
   });
 });
