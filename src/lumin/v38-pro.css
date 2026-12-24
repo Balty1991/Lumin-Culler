@@ -348,3 +348,4 @@ html:root .lx.rc.v38p-sheet-layer.v38p-sheet-layer {
 
 /* Foaia primește focusul la deschidere (useLayerA11y); inelul are sens pe butoane, nu în jurul ei. */
 .rc :is(.v38p-sheet, .v38p-pro):is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; } /* regula de temă din palettes.css e mai puternică */
+.rc .v38p-vis-ex { color: var(--rc-dim); font-size: 12.5px; }

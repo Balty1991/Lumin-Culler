@@ -26,8 +26,8 @@ export function AiPage() {
         <span />
       </header>
       <PageIntro textKey="lx.page.ai.sub" />
-      <ShadowMode />
       <BrainScreen embedded />
+      <ShadowMode />
       <AiJournal />
     </div>
   );

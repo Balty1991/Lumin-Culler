@@ -4,12 +4,16 @@ import { Icon } from '../lumin/icons';
 import { Thumb } from '../lumin/Thumb';
 import { firstLookOf } from '../lumin/lookData';
 import { t } from '../i18n';
+import exampleA from '../assets/v38/exemplu-a.webp';
+import exampleB from '../assets/v38/exemplu-b.webp';
+import exampleC from '../assets/v38/exemplu-c.webp';
+import exampleD from '../assets/v38/exemplu-d.webp';
 
 /**
  * ui/ProVisuals.tsx
  * Cele trei lucruri pentru care se plătește, arătate pe pozele omului: seria care se golește, pozele
  * nesigure care trec singure la „Nu păstrez” (cele cu oameni nu) și colajul cu și fără semnătură.
- * Fără poze de arătat, plăcile rămân cu forme simple, nu cu poze străine.
+ * Fără o serie de-a lui, seria-exemplu de la prima pornire, etichetată; fără poze nesigure, doar textul.
  */
 const pic = (p: PhotoView | undefined) => p && <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />;
 
@@ -44,21 +48,24 @@ export function ProVisuals({ reason, unsureIds, autoCondition }: { reason: Premi
     cleanup: (
       <article key="cleanup" className="v38p-vis">
         <div className="v38p-vis-art clean" aria-hidden="true">
-          <span className="best">{pic(shots.series?.best ?? fill(0))}<i><Icon name="check" size={16} /></i></span>
-          {[0, 1, 2].map(i => <span key={i} className="out">{pic(shots.series?.others[i])}</span>)}
+          <span className="best">{shots.series ? pic(shots.series.best) : <img src={exampleA} alt="" />}<i><Icon name="check" size={16} /></i></span>
+          {shots.series
+            ? shots.series.others.slice(0, 3).map(p => <span key={p.id} className="out">{pic(p)}</span>)
+            : [exampleB, exampleC, exampleD].map(src => <span key={src} className="out"><img src={src} alt="" /></span>)}
         </div>
+        {!shots.series && <small className="v38p-vis-ex">{tr('v38.pro.fr.example')}</small>}
         <h4>{tr('v38.pro.vis.clean')}</h4>
         <p>{tr('v38.pro.vis.cleanSub')}</p>
       </article>
     ),
     auto: (
       <article key="auto" className="v38p-vis">
-        <div className="v38p-vis-art auto" aria-hidden="true">
-          <div className="pile">{[0, 1, 2].map(i => <span key={i} className={`out n${i}`}>{pic(shots.unsure[i])}</span>)}</div>
+        {shots.unsure.length > 0 && <div className="v38p-vis-art auto" aria-hidden="true">
+          <div className="pile">{shots.unsure.map((p, i) => <span key={p.id} className={`out n${i}`}>{pic(p)}</span>)}</div>
           <span className="arrow">→</span>
           <small>{tr('lx.notToday')}</small>
-          <div className="mine"><span className="best">{pic(shots.person)}</span><small>{tr('v38.pro.vis.autoPeople')}</small></div>
-        </div>
+          {shots.person && <div className="mine"><span className="best">{pic(shots.person)}</span><small>{tr('v38.pro.vis.autoPeople')}</small></div>}
+        </div>}
         <h4>{tr('premium.cp.pillar.pilot')}</h4>
         <p>{tr('v38.pro.vis.autoSub')}</p>
         {autoCondition && <p className="v38p-cond">{autoCondition}</p>}

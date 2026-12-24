@@ -451,6 +451,14 @@ export interface AnalysisRecord {
    */
   motionRatio?: number;
   /**
+   * Cât de ascuțite sunt marginile (0,08 = întinse, ~0,35 = clare): pe fața principală, la jumătate de
+   * rezoluție și la rezoluție întreagă, și în cele mai clare zone ale cadrului. Prinde poza mișcată cu
+   * mult contrast, pe care `sharpness` o dă drept clară. Absent = nemăsurat. Vezi core/edgeDetail.ts.
+   */
+  faceEdge?: number;
+  faceEdgeFine?: number;
+  frameEdge?: number;
+  /**
    * Luminanța sub care stau 99% din pixeli (0..100). O scenă de noapte cu
    * luminile aprinse are expunerea medie mică, dar luminile sus; o poză doar
    * subexpusă le are pe toate jos. Absent = nemăsurat.

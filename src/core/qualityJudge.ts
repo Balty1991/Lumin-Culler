@@ -25,6 +25,10 @@
  *     luminile sus (`brightLevel`, zone arse mici); o poză doar întunecată le
  *     are pe toate jos. Cerul negru al nopții nici nu e „umbre înfundate”.
  *
+ *  5. Mișcată uniform, dar cu mult contrast, ieșea „clară” (raportat: copilul mișcat la tort). Unde
+ *     s-au măsurat marginile (core/edgeDetail.ts: faceEdge, frameEdge), ele hotărăsc: întinse =
+ *     mișcată sau neclară, oricât de mare ar fi varianța; ascuțite = clară, chiar cu contrast mic.
+ *
  * Toate câmpurile noi sunt opționale: o analiză veche, fără ele, e judecată
  * exact ca înainte (cu excepția punctului 1, care are nevoie doar de expunere).
  *
@@ -48,6 +52,10 @@ export interface QualitySignals {
   peakSharpness?: number;
   motionRatio?: number;
   brightLevel?: number;
+  /** Marginile feței principale, la jumătate și la rezoluție întreagă, și ale cadrului (core/edgeDetail.ts). */
+  faceEdge?: number;
+  faceEdgeFine?: number;
+  frameEdge?: number;
   /** Etichetele de scenă: un om fără față găsită (mișcat, din spate) tot om e. */
   sceneTags?: readonly string[];
 }
@@ -86,12 +94,47 @@ const STREAK_RATIO = 0.2;
  */
 const STREAK_MAX_SHARPNESS = 65;
 
+/*
+ * Pragurile marginilor, măsurate pe 153 de poze clare (69 cu oameni reali, neatinse la reglaj) și 16 stricări controlate ale fiecăreia
+ * (scripts/quality-eval/degrade.py; cifrele în edgeQuality.eval.fixture.json): o față clară stă aproape mereu peste 0,2, și cu zgomot de noapte, ceață
+ * sau compresie de WhatsApp; mișcată cu 20 px la 1600 stă pe la 0,12.
+ */
+const FACE_SOFT = 0.165;
+/** O urmă mai scurtă (12 px) se vede doar la rezoluție întreagă; se cere și la jumătate un semn. */
+const FACE_FINE_SOFT = 0.15;
+const FACE_FINE_AGREE = 0.21;
+/** Fără față de judecat: nici cele mai clare zone din cadru nu sunt clare. */
+const FRAME_SOFT = 0.27;
+/** De aici în sus marginile sunt sigur ascuțite, chiar dacă poza are contrast mic (ceață, zăpadă). */
+const FACE_CRISP = 0.24;
+const FRAME_CRISP = 0.45;
+
+const measured = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
+
+/** Marginile spun „mișcată sau neclară”: întâi fața; fără ea, cele mai clare zone ale cadrului. */
+export function softEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge'>): boolean {
+  if (measured(a.faceEdge)) {
+    return a.faceEdge < FACE_SOFT
+      || (measured(a.faceEdgeFine) && a.faceEdgeFine < FACE_FINE_SOFT && a.faceEdge < FACE_FINE_AGREE);
+  }
+  return measured(a.frameEdge) && a.frameEdge < FRAME_SOFT;
+}
+
+/** Marginile spun sigur „clară”. */
+export function crispEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge'>): boolean {
+  if (measured(a.faceEdge)) return a.faceEdge >= FACE_CRISP && !softEdges(a);
+  return measured(a.frameEdge) && a.frameEdge >= FRAME_CRISP;
+}
+
 /** Aparatul a tremurat: detaliul a rămas într-o singură direcție, iar poza nu e clară. */
 export function cameraShake(a: QualitySignals): boolean {
   if (a.motionRatio === undefined || !Number.isFinite(a.motionRatio)) return false;
-  // Fața e clară față de fundal: aparatul a stat, s-a mișcat (eventual) fundalul.
-  if (a.faceCount > 0 && a.subjectInFocus === true) return false;
-  return a.motionRatio < STREAK_RATIO && a.sharpness < STREAK_MAX_SHARPNESS;
+  if (crispEdges(a)) return false;
+  const soft = softEdges(a);
+  // Fața e clară față de fundal: aparatul a stat, s-a mișcat (eventual) fundalul. Comparația e doar cu
+  // fundalul, deci nu mai apără o față măsurată mișcată: când se mișcă tot cadrul, ea iese tot „în focus”.
+  if (a.faceCount > 0 && a.subjectInFocus === true && !soft) return false;
+  return a.motionRatio < STREAK_RATIO && (soft || a.sharpness < STREAK_MAX_SHARPNESS);
 }
 
 /**
@@ -99,6 +142,8 @@ export function cameraShake(a: QualitySignals): boolean {
  * un fundal topit nu e totuna cu o poză clară peste tot, dar nici neclară.
  */
 const PEAK_SHARE = 0.8;
+/** Cât primește o poză cu margini sigur ascuțite și contrast mic: nu e un defect, dar nici „foarte clară”. */
+const CRISP_FLOOR = 50;
 
 /**
  * Claritatea, așa cum o judecă un om, 0..100: raportată la luminozitate,
@@ -129,7 +174,8 @@ export function judgedSharpness(a: QualitySignals, humanSubject = personInFrame(
       : 0;
     judged = landscapeCurve(Math.max(raw, peak));
   }
-  return shaken ? Math.min(judged, DEFECT_SHARPNESS - 1) : judged;
+  if (shaken || softEdges(a)) return Math.min(judged, DEFECT_SHARPNESS - 1);
+  return crispEdges(a) ? Math.max(judged, CRISP_FLOOR) : judged;
 }
 
 /** Cât de îngăduitor e pragul de claritate, învățat din salvările omului (core/defectTolerance.ts). */

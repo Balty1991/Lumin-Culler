@@ -18,6 +18,7 @@ import { decidePhotoStatus } from '../core/photoVerdict';
 import { waitForUserIdle } from '../core/userIdle';
 import { lockedFromAutoDecision } from '../core/aiDecision';
 import { toView, useStore, type PhotoView } from '../state/store';
+import { t } from '../i18n';
 
 let running = false;
 /** Cât se reia într-o sesiune: restul la pornirea următoare, ca bateria să nu plece pe o galerie mare. */
@@ -70,7 +71,9 @@ export async function resumePendingFaces(limit = RESUME_LIMIT): Promise<number> 
         failedInARow = 0;
       } catch {
         // Poza ștearsă din galerie sau motorul oprit: rămâne în așteptare, nu blochează restul.
-        if (++failedInARow >= 5) break;
+        if (++failedInARow < 5) continue;
+        if (!done) useStore.getState().setNotice(t(useStore.getState().locale, 'calitate.facesOff'));
+        break;
       }
     }
   } finally { running = false; }

@@ -324,6 +324,7 @@ export const ro = {
   "v38.pro.sign.sub": "Restul e la fel: aceleași poze, aceeași calitate. Colajul tău e deja salvat.",
   "v38.pro.sign.go": "Vezi ce adaugă Pro",
   "v38.pro.sign.no": "Nu acum",
+  'calitate.facesOff': 'Căutarea fețelor n-a pornit, așa că pozele noi rămân „de decis”. Închide și redeschide aplicația ca să încerc din nou.',
   'home.greet.night': 'Bună noaptea! 🌙',
   'home.greet.morning': 'Bună dimineața! 👋',
   'home.greet.afternoon': 'Bună ziua! 👋',

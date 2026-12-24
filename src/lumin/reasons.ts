@@ -6,7 +6,7 @@
  */
 import { isMoment } from '../core/momentKind';
 import { PEOPLE_TAG } from '../core/contentNotes';
-import { cameraShake, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
+import { cameraShake, judgedSharpness, lowKeyWithLights, softEdges } from '../core/qualityJudge';
 import { sleepingSubject } from '../core/sleeping';
 
 export interface ReasonInput {
@@ -27,6 +27,9 @@ export interface ReasonInput {
   peakSharpness?: number;
   motionRatio?: number;
   brightLevel?: number;
+  faceEdge?: number;
+  faceEdgeFine?: number;
+  frameEdge?: number;
   /** Cât din grup are ochii deschiși (0..1), când s-a măsurat. */
   groupEyesOpenRatio?: number;
 }
@@ -58,7 +61,7 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   // Prea mișcată ca expresia să se mai citească (V7): zâmbetul și ochii nu se mai laudă.
   const severe = p.faceCount > 0 && sharp < BLUR_SEVERE;
   if (severe) out.push({ key: 'lx.reason.blurSevere', tone: 'bad' });
-  else if (sharp < 40 || cameraShake(p)) out.push({ key: 'lx.reason.blurry', tone: 'bad' });
+  else if (sharp < 40 || cameraShake(p) || softEdges(p)) out.push({ key: 'lx.reason.blurry', tone: 'bad' });
   // Noaptea cu luminile aprinse nu e „prea întunecată”; cadrul aproape negru e „nu se distinge nimic” (V8).
   if (p.exposure < 28 && !lowKeyWithLights(p)) {
     const black = p.faceCount === 0 && p.brightLevel !== undefined && p.brightLevel < 15;
@@ -73,7 +76,7 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   // „Clară” lângă „prea întunecată” (Muse val 15, P1-3): în poza întunecată, lauda vine din claritatea brută,
   // nu din curba de peisaj — întunericul e chiar motivul pentru care nu se vede.
   const dark = p.exposure < 28 && !lowKeyWithLights(p);
-  if ((dark ? p.sharpness : sharp) >= 70) out.push({ key: 'lx.reason.sharp', tone: 'good' });
+  if ((dark ? p.sharpness : sharp) >= 70 && !softEdges(p)) out.push({ key: 'lx.reason.sharp', tone: 'good' });
   // Lumina caldă din casă (bradul, sala de serbare) nu e „apus” (raportat cu video, 22 dec.).
   if (p.goldenHourDetected && nearSunriseOrSunset(p.capturedAt) && !(p.sceneTags ?? []).some(t => INDOOR_TAG.test(t))) out.push({ key: 'lx.reason.goldenHour', tone: 'good' });
   if (p.groupId) out.push({ key: 'lx.reason.series', tone: 'info' });

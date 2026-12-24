@@ -22,7 +22,7 @@ import { db, type AnalysisRecord, type ContextModelRecord, type EmbeddingMemoryR
 import { affinity, readEmbeddingMemory, recordEmbeddingDecision, resetEmbeddingMemory } from './embeddingMemory';
 import { tagAffinity, readTagMemory, recordTagDecision, resetTagMemory } from './tagMemory';
 import { hasProminentFace, subjectProminence } from '../subjectProminence';
-import { judgedExposure, judgedSharpness, personInFrame } from '../qualityJudge';
+import { judgedExposure, judgedSharpness, personInFrame, softEdges } from '../qualityJudge';
 import { sleepingSubject } from '../sleeping';
 import { qualityOf } from '../clip/clipEngine';
 import { t, type Locale } from '../../i18n';
@@ -894,7 +894,86 @@ export function displayScore(probability: number, z: number): number {
 /** Cât poate muta o singură decizie părerea despre poza ei (în logiți). */
 export const MAX_STEP_LOGIT = 1;
 
+/** Câte decizii (sau acțiuni în masă) se pot dezvăța, de la cea mai recentă în urmă. */
+const UNLEARN_DEPTH = 20;
+
+/** Ce știa motorul înaintea unei decizii: „Înapoi” îl pune la loc exact. */
+interface LearningCheckpoint {
+  ids: Set<string>;
+  /** Doar modelele atinse; undefined = nu exista încă. */
+  models: Map<string, ContextModelRecord | undefined>;
+  embedding: EmbeddingMemoryRecord | undefined;
+  clip: EmbeddingMemoryRecord | undefined;
+  tags: TagMemoryRecord | undefined;
+  corrections: number[];
+}
+
 export class ContextEngine {
+  /** Doar în memorie: după repornire nu mai e nici „Înapoi” pentru deciziile vechi. */
+  private checkpoints: LearningCheckpoint[] = [];
+  /** O acțiune în masă = un singur punct de întoarcere. */
+  private groupOpen = false;
+  private groupCheckpoint: LearningCheckpoint | null = null;
+  /** Deciziile rapide se învață pe rând: altfel punctul de întoarcere al uneia ar prinde-o pe cealaltă la mijloc. */
+  private learning: Promise<unknown> = Promise.resolve();
+
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.learning.then(work, work);
+    this.learning = run.catch(() => undefined);
+    return run;
+  }
+
+  private checkpoint(ids: string[], contextKeys: string[]): LearningCheckpoint {
+    let c = this.groupCheckpoint;
+    if (!c) {
+      c = { ids: new Set(), models: new Map(), embedding: this.embeddingMemory, clip: this.clipMemory, tags: this.tagMemory, corrections: [] };
+      this.checkpoints.push(c);
+      if (this.checkpoints.length > UNLEARN_DEPTH) this.checkpoints.shift();
+      if (this.groupOpen) this.groupCheckpoint = c;
+    }
+    for (const id of ids) c.ids.add(id);
+    for (const key of contextKeys) {
+      if (c.models.has(key)) continue;
+      const m = this.models.get(key);
+      c.models.set(key, m && structuredClone(m));
+    }
+    return c;
+  }
+
+  /** Ce se învață în `work` se dezvață dintr-o dată (o acțiune pe mai multe poze). */
+  async learnTogether<T>(work: () => Promise<T>): Promise<T> {
+    this.groupOpen = true;
+    this.groupCheckpoint = null;
+    try { return await work(); } finally { this.groupOpen = false; this.groupCheckpoint = null; }
+  }
+
+  /**
+   * „Înapoi” pe o decizie dezvață și ce a învățat motorul din ea. Doar dacă e ultima: peste o decizie
+   * mai nouă nu se poate reveni fără să o pierdem și pe aceea. Întoarce false când nu e nimic de dezvățat.
+   */
+  unlearn(photoIds: readonly string[]): Promise<boolean> {
+    return this.inTurn(async () => {
+      const last = this.checkpoints[this.checkpoints.length - 1];
+      const undone = new Set(photoIds);
+      if (!last || ![...last.ids].every(id => undone.has(id))) return false;
+      this.checkpoints.pop();
+      for (const [key, model] of last.models) { if (model) this.models.set(key, model); else this.models.delete(key); }
+      this.embeddingMemory = last.embedding;
+      this.clipMemory = last.clip;
+      this.tagMemory = last.tags;
+      await db.transaction('rw', [db.contextModels, db.corrections, db.embeddingMemory, db.tagMemory], async () => {
+        for (const [key, model] of last.models) await (model ? db.contextModels.put(model) : db.contextModels.delete(key));
+        await db.corrections.bulkDelete(last.corrections);
+        // Memoriile întregi: ce nu exista înainte nu mai există nici după.
+        await db.embeddingMemory.clear();
+        await db.embeddingMemory.bulkPut([last.embedding, last.clip].filter((m): m is EmbeddingMemoryRecord => !!m));
+        await db.tagMemory.clear();
+        if (last.tags) await db.tagMemory.put(last.tags);
+      });
+      return true;
+    });
+  }
+
   private models = new Map<string, ContextModelRecord>();
   /** Memoria de continut (vezi learning/embeddingMemory.ts) — tinuta aici ca predict() sa nu citeasca din DB pentru fiecare poza dintr-un import de sute. */
   private embeddingMemory: EmbeddingMemoryRecord | undefined;
@@ -1017,12 +1096,15 @@ export class ContextEngine {
     // nu găsește fețe pe o poză tremurată); pozele de grup de la serbare rămâneau la 45 (raportat, 23 dec.).
     const faces = analysis.faceCount ?? 0;
     const facesSharp = faces >= 2 || (faces === 1 && (analysis.sharpness ?? 0) >= FACES_SHARP);
-    if (e && e.length === 512 && analysis.subjectInFocus !== true && !facesSharp) {
+    // Marginile întinse (core/edgeDetail.ts) sunt măsurate, nu o părere: aceeași limită, și la grupuri.
+    let blurSeen = softEdges(analysis);
+    if (!blurSeen && e && e.length === 512 && analysis.subjectInFocus !== true && !facesSharp) {
       const sharp = qualityOf(e).parts.sharp;
-      if (sharp !== undefined && sharp < CLIP_BLUR_CAP_AT && score > BLUR_SCORE_CAP) {
-        score = BLUR_SCORE_CAP;
-        top = [{ feature: 'sharpness', contribution: -1 }, ...top.filter(f => f.feature !== 'sharpness')].slice(0, 4);
-      }
+      blurSeen = sharp !== undefined && sharp < CLIP_BLUR_CAP_AT;
+    }
+    if (blurSeen && score > BLUR_SCORE_CAP) {
+      score = BLUR_SCORE_CAP;
+      top = [{ feature: 'sharpness', contribution: -1 }, ...top.filter(f => f.feature !== 'sharpness')].slice(0, 4);
     }
 
     return {
@@ -1056,9 +1138,14 @@ export class ContextEngine {
    * (acelasi subset deja folosit de summarize() pentru panoul agregat) —
    * consistenta cu ce utilizatorul poate vedea acolo daca deschide panoul.
    */
-  async recordCorrection(input: CorrectionInput): Promise<{ topShift: WeightShift | null }> {
+  recordCorrection(input: CorrectionInput): Promise<{ topShift: WeightShift | null }> {
+    return this.inTurn(() => this.learnCorrection(input));
+  }
+
+  private async learnCorrection(input: CorrectionInput): Promise<{ topShift: WeightShift | null }> {
     await this.init();
     const contextKey = deriveContextKey(input.analysis, input.genre);
+    const before = this.checkpoint([input.photoId], [contextKey, GLOBAL_CONTEXT_KEY]);
     const model = this.getOrCreateModel(contextKey);
     const globalModel = this.getOrCreateModel(GLOBAL_CONTEXT_KEY);
     const features = extractFeatures(input.analysis, this.memorySignals(input.analysis), this.enrolledPersonCount > 0);
@@ -1077,7 +1164,7 @@ export class ContextEngine {
     // intrerupere la mijloc (crash/tab inchis) putea lasa modelele si logul
     // de corectii inconsistente intre ele.
     await db.transaction('rw', db.contextModels, db.corrections, async () => {
-      await Promise.all([
+      const [, , correctionId] = await Promise.all([
         db.contextModels.put(model),
         db.contextModels.put(globalModel),
         db.corrections.add({
@@ -1092,6 +1179,7 @@ export class ContextEngine {
           ts: Date.now()
         })
       ]);
+      before.corrections.push(correctionId as number);
     });
 
     // Memoria de continut invata din aceeasi decizie (vezi learning/embeddingMemory.ts).
@@ -1235,10 +1323,15 @@ export class ContextEngine {
    * singura decizie de-a omului, si de el atarna atat rata de invatare cat si
    * eticheta de incredere aratata in UI.
    */
-  async recordPreference(input: PreferenceInput): Promise<void> {
+  recordPreference(input: PreferenceInput): Promise<void> {
+    return this.inTurn(() => this.learnPreference(input));
+  }
+
+  private async learnPreference(input: PreferenceInput): Promise<void> {
     if (!input.losers.length) return;
     await this.init();
     const contextKey = deriveContextKey(input.winner.analysis, input.genre);
+    this.checkpoint([input.winner.photoId, ...input.losers.map(l => l.photoId)], [contextKey, GLOBAL_CONTEXT_KEY]);
     const model = this.getOrCreateModel(contextKey);
     const globalModel = this.getOrCreateModel(GLOBAL_CONTEXT_KEY);
     const enrolled = this.enrolledPersonCount > 0;
@@ -1376,6 +1469,7 @@ export class ContextEngine {
 
   /** Re-citeste modelele din DB, ignorand cache-ul in memorie — necesar dupa ce alt cod (ex. restaurarea unui backup) a scris direct in db.contextModels. */
   async reload(): Promise<void> {
+    this.checkpoints = [];
     this.models.clear();
     this.embeddingMemory = undefined;
     this.clipMemory = undefined;
@@ -1385,6 +1479,7 @@ export class ContextEngine {
   }
 
   async reset(contextKey?: string): Promise<void> {
+    this.checkpoints = [];
     if (contextKey) {
       this.models.delete(contextKey);
       await db.contextModels.delete(contextKey);

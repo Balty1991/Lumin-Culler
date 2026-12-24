@@ -21,6 +21,10 @@ export interface NativeImageAnalysisResult {
   peakSharpness?: number;
   motionRatio?: number;
   brightLevel?: number;
+  /** Marginile feței și ale cadrului (EdgeDetail.kt, port al core/edgeDetail.ts). */
+  faceEdge?: number;
+  faceEdgeFine?: number;
+  frameEdge?: number;
   horizonTiltDeg?: number;
   ruleOfThirds: number;
   headroom: number;

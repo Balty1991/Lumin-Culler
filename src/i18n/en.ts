@@ -327,6 +327,7 @@ export const en: Record<TranslationKey, string> = {
   "v38.pro.sign.sub": "Everything else is the same: same photos, same quality. Your collage is already saved.",
   "v38.pro.sign.go": "See what Pro adds",
   "v38.pro.sign.no": "Not now",
+  'calitate.facesOff': 'Face detection did not start, so I did not approve the new photos on my own: they stay “to decide”. Close and reopen the app and I will try again.',
   'home.greet.night': 'Good night! 🌙',
   'home.greet.morning': 'Good morning! 👋',
   'home.greet.afternoon': 'Good afternoon! 👋',
