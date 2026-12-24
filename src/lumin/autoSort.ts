@@ -1,5 +1,7 @@
+import { harvestPilotCorrections } from '../core/aiJournal';
+import { db } from '../core/db';
 import { hasLife } from '../core/life';
-import { noteProUse } from '../core/proUse';
+import { pilotNeedsRows, pilotSample, planProven, planUnsure, provenPaused, readPilotLog, readPilotRules, readPilotSkip, recordPilotVerdicts, type PilotPick, type PilotRow, type PilotRules } from '../core/pilot';
 import { countGalleryPhotosSince, getPhotosAccess, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { startOfDay } from '../core/todayDigest';
 import { t } from '../i18n';
@@ -7,6 +9,7 @@ import { autopilotKeeps } from '../state/batchOps';
 import { useStore, type PhotoView } from '../state/store';
 import { groupDays, photoTime } from './days';
 import { readSafety, readAutonomy } from './twin';
+import { visiblePhotos } from './useLxPhotos';
 
 /**
  * lumin/autoSort.ts
@@ -30,47 +33,92 @@ export function autoSortEnabled(): boolean {
 }
 
 /**
- * Pozele nesigure din galerie pe care „Decid tot” le-ar hotărî (val 9, Y1-3): aceeași listă pe
- * care o folosește pasul, ca cifra arătată să fie exact cea decisă. Familia, oamenii și animalele
- * rămân mereu ale omului (plasa din core/trustGuard.ts).
+ * Pozele nesigure din galerie: cele din care Pilotul Pro învață și pe care le poate hotărî. Familia,
+ * oamenii și animalele rămân mereu ale omului (core/life.ts).
  */
 export function libraryUnsureIds(photos: readonly PhotoView[]): string[] {
-  return unsureOf(photos.filter(p => !p.aside && p.status === 'review'));
+  return unsureOf(photos).map(p => p.id);
 }
 
-function unsureOf(pool: readonly PhotoView[]): string[] {
+function unsureOf(pool: readonly PhotoView[]): PhotoView[] {
   // Fețe încă necăutate = nu știu dacă e cineva în poză: nu o hotărăsc în lot.
-  return pool.filter(p => !p.facesPending && autopilotKeeps(p) !== 'family' && !hasLife(p)).map(p => p.id);
+  return pool.filter(p => !p.aside && p.status === 'review' && !p.facesPending && autopilotKeeps(p) !== 'family' && !hasLife(p));
 }
 
-/**
- * Cu autonomia „decide tot” (Pro), și pozele nesigure primesc o decizie: cele
- * alese rămân, restul trec la „Nu azi” (nimic nu se șterge fără tine).
- * `today` = doar ziua asta (la deschidere). `library` = toată galeria deja citită,
- * cu o confirmare, ca „Sortează tot” să nu lase lunile vechi pe loc.
- */
-export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today'): Promise<number> {
-  const store = useStore.getState();
-  if (readAutonomy() !== 'all' || store.premiumLocked) return 0;
-  // Frâna de siguranță: „decide tot” doar cât AI-ul s-a dovedit sigur pe alegerile omului.
+/** Regulile de acum: pragurile din verificări, oprite de tot cât AI-ul greșește la pozele scoase ferm. */
+export function pilotRules(): PilotRules & { braked: boolean } {
+  const rules = readPilotRules();
   const safety = readSafety();
-  // Cădere închisă (Muse val 6, W7-3): fără precizie măsurată (sub 15 respingeri ferme), „decide tot” nu
-  // pornește — înainte trecea exact când n-aveam nicio dovadă.
-  if (!safety.safe) return 0;
-  // Familia rămâne de hotărât de om, și la ziua de azi, și la toată galeria.
-  // Plasa de siguranță (core/trustGuard.ts): nici în „decide tot” nu scot singur o poză cu oameni
-  // sau cu un animal, numiți sau nu; pe acelea le hotărăști tu.
-  const unsure = scope === 'library'
-    ? libraryUnsureIds(store.photos)
-    : unsureOf(groupDays(store.photos).find(d => d.start === startOfDay())?.waiting.filter(p => p.status === 'review') ?? []);
-  if (!unsure.length) return 0;
-  if (scope === 'library') {
-    const ok = await store.askConfirm(t(store.locale, 'lx.sortAll.confirm', { count: unsure.length }), { confirmLabel: t(store.locale, 'lx.today.acceptAll') });
-    if (!ok) return 0;
+  const braked = safety.rejectPrecision !== null && !safety.safe;
+  if (!braked) return { ...rules, braked };
+  return { ...rules, braked, ready: false, keep: { ...rules.keep, at: null }, drop: { ...rules.drop, at: null } };
+}
+
+/** Pozele de arătat la „Verifică 15”. */
+export function pilotCheckIds(): string[] {
+  return pilotSample(unsureOf(visiblePhotos()), readPilotLog(), readPilotSkip());
+}
+
+/** O alegere a omului pe o poză nesigură, din „Verifică 15” sau din sortarea obișnuită: dovadă pentru Pilot. */
+export function notePilotCheck(p: PhotoView, keep: boolean): void {
+  if (unsureOf([p]).length && p.aiDecided !== false) recordPilotVerdicts([{ id: p.id, score: p.aiScore, keep, via: 'check' }]);
+}
+
+/** Ce ar hotărî acum din toată galeria, pe verificările de până acum. `taken` = plecate deja ca dubluri. */
+export function pilotLibraryPlan(taken: ReadonlySet<string> = new Set()): { keep: number; drop: number; stay: number } {
+  const unsure = unsureOf(visiblePhotos()).filter(p => !taken.has(p.id));
+  const plan = planUnsure(unsure, pilotRules(), readPilotSkip());
+  const keep = plan.filter(k => k.to === 'selected').length;
+  return { keep, drop: plan.length - keep, stay: unsure.length - plan.length };
+}
+
+/** „păstrez 41, scot 63, te întreb de 5”, fără părțile goale. */
+export function planWords(plan: { keep: number; drop: number; stay: number }, tr: (key: string, params: { count: number }) => string): string {
+  return (['keep', 'drop', 'stay'] as const).filter(k => plan[k] > 0).map(k => tr(`v39.pro.res.w.${k}`, { count: plan[k] })).join(', ');
+}
+
+/** Etapa A pe toată galeria: dublurile pozelor păstrate și copiile identice. */
+async function provenPicks(photos: readonly PhotoView[]): Promise<PilotPick[]> {
+  if (provenPaused()) return [];
+  const skip = readPilotSkip();
+  const ids = pilotNeedsRows(photos, skip);
+  if (!ids.length) return [];
+  const rows = new Map<string, PilotRow>();
+  // Pe felii: analizele sunt grele (vectorul CLIP), iar o galerie mare are mii de serii.
+  for (let i = 0; i < ids.length; i += 200) {
+    const part = ids.slice(i, i + 200);
+    const [recs, analyses] = await Promise.all([db.photos.bulkGet(part), db.analyses.bulkGet(part)]);
+    part.forEach((id, k) => { const r = recs[k]; if (r) rows.set(id, { dHash: r.dHash, sha256: r.sha256, clipEmbedding: analyses[k]?.clipEmbedding }); });
   }
-  const decided = await store.acceptDayPicks(unsure);
-  noteProUse({ decided });
-  return decided;
+  return planProven(photos, rows, skip);
+}
+
+let deciding = false;
+/**
+ * Pilotul Pro. Etapa A merge din prima zi, pe toată galeria: dovada e chiar pe poză. Etapa B hotărăște
+ * pozele nesigure în ambele sensuri, doar unde verificările omului arată acordul. Totul într-un singur
+ * lot, cu motiv pe fiecare poză și „Pune totul înapoi”; nimic nu ajunge în coș.
+ * `today` = etapa B doar pe ziua asta. `library` = pe toată galeria, după o confirmare cu cifrele ei.
+ */
+export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today', confirmed = false): Promise<number> {
+  const store = useStore.getState();
+  if (deciding || readAutonomy() !== 'all' || store.premiumLocked) return 0;
+  deciding = true;
+  try {
+    await harvestPilotCorrections();
+    // Fără „Poze private” și fără arhivă: ce a ascuns omul nu apare nici în raport.
+    const photos = visiblePhotos();
+    const proven = await provenPicks(photos);
+    const taken = new Set(proven.map(k => k.id));
+    const pool = scope === 'library' ? photos : groupDays([...photos]).find(d => d.start === startOfDay())?.waiting ?? [];
+    let unsure = planUnsure(unsureOf(pool).filter(p => !taken.has(p.id)), pilotRules(), readPilotSkip());
+    if (scope === 'library' && unsure.length && !confirmed) {
+      const what = planWords(pilotLibraryPlan(taken), (key, params) => t(store.locale, key, params));
+      const ok = await store.askConfirm(t(store.locale, 'v39.pro.lib.ask', { what }), { confirmLabel: t(store.locale, 'v39.pro.lib.yes') });
+      if (!ok) unsure = [];
+    }
+    return await useStore.getState().acceptDayPicks([...proven, ...unsure]);
+  } finally { deciding = false; }
 }
 
 /** Rezultatul pentru ziua de azi, după ce s-au adus `added` poze noi. */

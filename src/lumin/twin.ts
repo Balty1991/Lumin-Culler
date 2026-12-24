@@ -1,3 +1,4 @@
+import { markPilotRuleTold, resetProven } from '../core/pilot';
 import { readDailyScore, readTasteScore } from '../core/tasteScore';
 
 /**
@@ -102,7 +103,7 @@ export function readTwin(): TwinState {
  * Cât îi dai voie copiei:
  * - suggest: doar îți arată pozele noi; tu pornești sortarea;
  * - sure: le aduce și le sortează singură, te întreabă doar de cele nesigure;
- * - all: decide tot, inclusiv cele nesigure (Pro).
+ * - all: Pilotul Pro (core/pilot.ts): scoate singur dublurile, iar la nesigure hotărăște unde s-a dovedit.
  */
 export type Autonomy = 'suggest' | 'sure' | 'all';
 
@@ -118,6 +119,8 @@ export function readAutonomy(): Autonomy {
 
 export function writeAutonomy(a: Autonomy): void {
   try { localStorage.setItem(AUTONOMY_KEY, a); } catch { /* fără stocare */ }
+  // Pornit de om acum: textul de lângă comutator i-a spus deja regula; frâna etapei A pornește de la zero.
+  if (a === 'all') { markPilotRuleTold(); resetProven(); }
 }
 
 export { recordFreed, freedSummary, formatBytes } from '../core/freedSpace';

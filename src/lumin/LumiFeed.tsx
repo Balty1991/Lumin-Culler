@@ -2,6 +2,7 @@ import { personInFrame } from '../core/qualityJudge';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { appCaption } from './shareCards';
 import { countLessons } from './trainingGate';
+import { libraryUnsureIds } from './autoSort';
 import { useLxPhotos } from './useLxPhotos';
 import { formatBytes } from '../core/freedSpace';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
@@ -270,10 +271,8 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
         text: tr('lx.feed.series', { sets: series.sets, count: series.extras.length }),
         sub: bytes(series.extras) ? tr('lx.feed.frees', { size: formatBytes(bytes(series.extras), locale) }) : undefined,
         action: tr('lx.feed.seriesGo'),
-        run: () => {
-          if (gatePremium('cleanup')) return;
-          void trashPhotos(series.extras.map(p => p.id), { previewAlways: true }).then(r => settleFreeCleanup(r.cancelled ? 0 : r.deleted), () => settleFreeCleanup(0));
-        },
+        // Gratuit și fără socoteala lunii, ca în Curățenie (cleanCategories.ts): aceleași poze, aceeași regulă.
+        run: () => trashPhotos(series.extras.map(p => p.id), { previewAlways: true }),
         second: { label: tr('lx.feed.see'), run: () => openViewer(series.extras.map(p => p.id)) }
       });
     }
@@ -325,8 +324,9 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
     }
 
     // 6. Ce așteaptă, cu Pro: Lumi decide singură (arătat pe galeria omului, nu ca listă de funcții).
-    const waiting = photos.filter(isWaiting).length;
-    if (premiumLocked && waiting >= 30) {
+    // Doar pozele pe care le poate hotărî Pilotul: fără oameni și fără animale.
+    const waiting = premiumLocked ? libraryUnsureIds(photos).length : 0;
+    if (waiting >= 30) {
       out.push({
         id: `pro-${Math.round(waiting / 50)}`,
         text: tr('lx.feed.pro', { count: waiting }),

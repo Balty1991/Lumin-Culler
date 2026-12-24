@@ -1,3 +1,4 @@
+import { decideRestIfAllowed } from '../lumin/autoSort';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { dayStats, startOfDay } from '../core/todayDigest';
@@ -40,7 +41,6 @@ export function TodayCard() {
   const locale = useStore(s => s.locale);
   const importToday = useStore(s => s.importToday);
   const openTiktokSortForIds = useStore(s => s.openTiktokSortForIds);
-  const acceptDayPicks = useStore(s => s.acceptDayPicks);
   const premiumLocked = useStore(s => s.premiumLocked);
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   const dateLocale = intlTag(locale);
@@ -135,7 +135,7 @@ export function TodayCard() {
                 <span>{tr(plural(stats.reviewIds.length, 'today.v3.check.one', 'today.v3.check'), { count: stats.reviewIds.length })}</span>
                 <span className="v3-mono">~{Math.max(10, stats.reviewIds.length * 6)} s →</span>
               </button>
-              <button className="v3-outline-btn today-accept-all" onClick={() => void acceptDayPicks(stats.reviewIds)}>
+              <button className="v3-outline-btn today-accept-all" onClick={() => { if (!useStore.getState().gatePremium('acceptAll')) void decideRestIfAllowed(); }}>
                 {tr('today.acceptAll')}{premiumLocked && <b className="v3-mono today-pro">{tr('today.pro')}</b>}
               </button>
             </>

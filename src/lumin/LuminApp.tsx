@@ -34,6 +34,8 @@ import { PaneActive, usePacedPhotos, visiblePhotos } from './useLxPhotos';
 import { autoBackupIfDue, markRestoreAsked, restorableBackup, setAutoBackup } from './autoBackup';
 import { superviseUnsure } from './cloud';
 import { autoSortToday, decideRestIfAllowed, summarizeToday } from './autoSort';
+import { PilotLayers } from './PilotLayers';
+import { pilotToday } from '../core/pilot';
 import { markReaderStartedIfLegacy, readWholeGallery, readerRunning, readerStarted, readerStopped } from './galleryReader';
 import { ENGINES_READY_EVENT } from './engines';
 import { syncPeopleAlbums } from './phoneAlbums';
@@ -455,7 +457,7 @@ export function LuminApp() {
       // Ziua liniștită nu mai e tăcere totală (Muse val 18, C2): fără nimic nou azi, dar cu poze vechi
       // nehotărâte, seara spune asta, o dată, pe același canal. Fără vinovăție, fără serie inventată.
       const backlog = minuteBatch(all).left;
-      const message = composeDailyAssistant(counts, (key, params) => t(locale, key, params))
+      const message = composeDailyAssistant({ ...counts, pilot: pilotToday() }, (key, params) => t(locale, key, params))
         ?? (backlog >= 10 ? { title: t(locale, 'lx.notify.backlog.title', { count: backlog }), body: t(locale, 'lx.notify.backlog.body'), action: 'today' } : null);
       void setDailyAssistant({ day: localDayKey(), title: message?.title ?? '', body: message?.body ?? '', action: message?.action ?? 'today', known: counts.known });
       void scheduleMorningMemory({
@@ -492,6 +494,8 @@ export function LuminApp() {
     };
     const autoRun = () => void autoSortToday().then(async r => {
       if (r) useLx.getState().setAutoResult(r);
+      // Pilotul Pro se uită la fiecare deschidere, nu doar când au venit poze noi: dublurile apar și după ce alegi tu.
+      await decideRestIfAllowed().catch(() => 0);
       // Albumele pe oameni din galeria telefonului, la zi (dacă omul le-a pornit).
       void syncPeopleAlbums().catch(() => 0);
       // Apoi restul galeriei, în fundal, de la cele mai noi spre cele vechi.
@@ -696,6 +700,7 @@ export function LuminApp() {
         {booted && <FirstRun onPickManually={actions.pick} />}
         <TasteQuiz />
         {premiumOpen && <Suspense fallback={null}><PremiumPanel /></Suspense>}
+        <PilotLayers />
         <UndoBar />
         <TrashPreviewHost />
         {shared && <Suspense fallback={null}><SharedCompare ids={shared} /></Suspense>}

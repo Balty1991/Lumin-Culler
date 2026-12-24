@@ -1,0 +1,68 @@
+/* 3.9 · Pilotul Pro: „Verifică 15” și „Am hotărât 12, te întreb de 4”. Doar culori --rc-*. */
+.rc.v39p-layer {
+  position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: var(--rc-bg); color: var(--rc-ink);
+  padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 0 calc(10px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+}
+.rc.v39p-layer:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+.rc .v39p-top { flex: none; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 10px; padding: 0 14px 10px; text-align: center; }
+.rc .v39p-top b { font: 600 15px/1.25 var(--rc-font); }
+.rc .v39p-top button:disabled { opacity: .35; }
+.rc .v39p-seg { flex: none; display: flex; gap: 4px; padding: 0 16px 10px; }
+.rc .v39p-seg i { flex: 1; height: 3px; border-radius: 2px; background: var(--rc-raised); }
+.rc .v39p-seg i.on { background: var(--rc-ink); }
+
+/* `.lx` cere 100dvh, care cu scris mare (zoom pe <html>) iese din ecran cu tot cu butoane. */
+html:root .lx.rc.v39p-layer { min-height: 0; height: auto; }
+
+/* Poza se vede întreagă: despre ea se întreabă. */
+.rc .v39p-photo { position: relative; flex: 1; min-height: 0; margin: 0 14px; border-radius: 18px; overflow: hidden; background: var(--rc-raised); }
+.rc .v39p-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.rc .v39p-say { flex: none; padding: 16px 22px 4px; display: grid; gap: 8px; }
+.rc .v39p-say h2, .rc .v39p-end h2, .rc .v39p-list h2 { margin: 0; font: 560 30px/1.12 var(--rc-font-display); letter-spacing: -.02em; text-wrap: balance; }
+.rc .v39p-say p { margin: 0; min-height: 2.8em; font-size: 15px; line-height: 1.4; color: var(--rc-dim); text-wrap: pretty; }
+.rc .v39p-say small { font-size: 13px; line-height: 1.4; color: var(--rc-dim); text-align: center; }
+.rc .v39p-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 10px; }
+.rc .v39p-pair .v38p-second { min-height: 58px; border-radius: 29px; font-size: 17px; }
+
+.rc .v39p-end { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+.rc .v39p-end > :first-child { margin-top: auto; }
+.rc .v39p-end > :last-child { margin-bottom: auto; }
+.rc .v39p-end p, .rc .v39p-list > p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--rc-dim); text-wrap: pretty; }
+.rc .v39p-end ul { list-style: none; margin: 4px 0; padding: 0; border-top: 1px solid var(--rc-hair); }
+.rc .v39p-end li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid var(--rc-hair); }
+.rc .v39p-end li b { font-size: 16px; line-height: 1.3; }
+.rc .v39p-end li span { grid-column: 1; font-size: 14px; line-height: 1.4; color: var(--rc-dim); }
+.rc .v39p-end li em { grid-area: 1 / 2 / 3; align-self: center; font: 600 14px/1.3 var(--rc-font); color: var(--rc-dim); }
+.rc .v39p-end li.ok em { color: var(--rc-ink); }
+.rc .v39p-foot { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 10px 22px 0; }
+
+.rc .v39p-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 22px 16px; display: flex; flex-direction: column; gap: 10px; }
+.rc .v39p-list > * { flex: none; }
+.rc .v39p-list h3 { margin: 14px 0 0; font: 600 15px/1.3 var(--rc-font); color: var(--rc-ink); }
+.rc .v39p-list section > small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.4; color: var(--rc-dim); }
+.rc .v39p-list ul { list-style: none; margin: 0; padding: 0; }
+.rc .v39p-list li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rc-hair); }
+.rc .v39p-list li p { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--rc-ink); }
+.rc .v39p-list li.back { color: var(--rc-dim); }
+.rc .v39p-list li.back :is(p, .v39p-pic) { opacity: .6; }
+.rc .v39p-pic { position: relative; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 14px; background: var(--rc-raised); overflow: visible; }
+.rc .v39p-pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.rc .v39p-pic > span { position: absolute; right: -8px; bottom: -8px; width: 38px; height: 38px; border-radius: 11px; border: 3px solid var(--rc-bg); overflow: hidden; background: var(--rc-raised); }
+.rc .v39p-pic:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
+
+/* Scris mare: butonul „Înapoi” coboară sub motiv. */
+:root[data-text-scale] .rc .v39p-list li { grid-template-columns: 84px minmax(0, 1fr); }
+:root[data-text-scale] .rc .v39p-list li .v38p-mini-btn { grid-column: 2; justify-self: start; }
+:root[data-text-scale] .rc :is(.v39p-say, .v39p-end, .v39p-list) h2 { font-size: 25px; }
+
+/* ── Coperta albumului, în ofertă și la abonat ── */
+.rc .v39p-cover { position: relative; aspect-ratio: 3 / 2; border-radius: 6px 18px 18px 6px; overflow: hidden; background: var(--rc-raised); border-left: 8px solid var(--rc-pill-bg); }
+.rc .v39p-cover .v38p-face, .rc .v39p-cover .v38p-shade { border-radius: 0; background-color: transparent; }
+.rc .v39p-cover .v38p-shade { background: linear-gradient(transparent 45%, rgb(12 9 7 / .78)); }
+.rc .v39p-cover b { position: absolute; left: 18px; right: 18px; bottom: 14px; font: 560 30px/1.1 var(--rc-font-display); letter-spacing: -.02em; color: #fff; }
+.rc .v39p-pages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.rc .v39p-pages span { height: 64px; border-radius: 8px; overflow: hidden; background: var(--rc-raised); }
+.rc .v39p-pages img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.rc .v38p-vis h4 { text-wrap: balance; }
+.rc .v38p-row .v38p-link.left { display: flex; width: 100%; }

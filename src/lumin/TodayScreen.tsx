@@ -464,7 +464,7 @@ function ReaderResultCard() {
     const before = visible.length;
     const after = Math.max(0, before - leaving.size);
     const sample = extras.slice(0, 5);
-    return { text, before, after, sample, size };
+    return { text, before, after, sample, size, free: extras.length >= 5 };
   }, [readerResult, premiumLocked, photos, tr, locale]);
   if (!readerResult) return null;
   return (
@@ -488,7 +488,10 @@ function ReaderResultCard() {
       )}
       <div className="lx-decide-actions">
         <button className="lx-btn ghost" onClick={() => { setReaderResult(null); setTab('days'); }}>{tr('lx.reader.see')}</button>
-        {readOffer && <button className="lx-btn ghost" onClick={() => { setPaywallContext(readOffer.text); gatePremium('acceptAll'); }}>{tr('lx.feed.proGo')}</button>}
+        {/* Seriile sunt gratuite: butonul lor duce la Curățenie, nu la ofertă. */}
+        {readOffer && (readOffer.free
+          ? <button className="lx-btn ghost" onClick={() => { setReaderResult(null); setTab('clean'); }}>{tr('lx.clean.title')}</button>
+          : <button className="lx-btn ghost" onClick={() => { setPaywallContext(readOffer.text); gatePremium('acceptAll'); }}>{tr('lx.feed.proGo')}</button>)}
       </div>
     </section>
   );

@@ -1537,31 +1537,31 @@ describe('setCullingStrictness', () => {
   });
 });
 
-describe('acceptDayPicks („Acceptă tot”)', () => {
+describe('acceptDayPicks (Pilotul Pro)', () => {
   beforeEach(() => {
     localStorage.clear();
     useStore.setState({ notice: null, locale: 'ro', premiumOpen: false });
     useStore.getState().syncEntitlement();
   });
 
-  it('turns the day\'s review photos into "not today" and leaves the AI picks alone', async () => {
+  it('aplică lotul în ambele sensuri și nu atinge restul', async () => {
     const photos = [
       { ...makePhoto(1), id: 'keep', status: 'selected' },
-      { ...makePhoto(2), id: 'r1', status: 'review', faceCount: 0 },
-      { ...makePhoto(3), id: 'r2', status: 'review', faceCount: 0 }
+      { ...makePhoto(2), id: 'r1', status: 'review', faceCount: 0, rating: 0 },
+      { ...makePhoto(3), id: 'r2', status: 'review', faceCount: 0, rating: 0 }
     ] as PhotoView[];
     useStore.setState({ photos });
-    const changed = await useStore.getState().acceptDayPicks(['r1', 'r2']);
+    const changed = await useStore.getState().acceptDayPicks([{ id: 'r1', to: 'rejected', why: 'drop' }, { id: 'r2', to: 'selected', why: 'keep' }]);
     expect(changed).toBe(2);
     const byId = new Map(useStore.getState().photos.map(p => [p.id, p.status]));
     expect(byId.get('keep')).toBe('selected');
     expect(byId.get('r1')).toBe('rejected');
-    expect(byId.get('r2')).toBe('rejected');
+    expect(byId.get('r2')).toBe('selected');
   });
 
   it('nu scoate singur pozele cu oameni: rămân de ales', async () => {
     useStore.setState({ photos: [{ ...makePhoto(1), id: 'p', status: 'review', faceCount: 2 }] as PhotoView[] });
-    expect(await useStore.getState().acceptDayPicks(['p'])).toBe(0);
+    expect(await useStore.getState().acceptDayPicks([{ id: 'p', to: 'rejected', why: 'drop' }])).toBe(0);
     expect(useStore.getState().photos[0].status).toBe('review');
   });
 
@@ -1569,7 +1569,7 @@ describe('acceptDayPicks („Acceptă tot”)', () => {
     localStorage.setItem('lumin-billing-ready', '1');
     useStore.getState().syncEntitlement();
     useStore.setState({ photos: [{ ...makePhoto(1), id: 'r1', status: 'review' }] as PhotoView[] });
-    expect(await useStore.getState().acceptDayPicks(['r1'])).toBe(0);
+    expect(await useStore.getState().acceptDayPicks([{ id: 'r1', to: 'rejected', why: 'drop' }])).toBe(0);
     expect(useStore.getState().premiumOpen).toBe(true);
     expect(useStore.getState().photos[0].status).toBe('review');
   });

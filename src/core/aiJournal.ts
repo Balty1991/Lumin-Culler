@@ -12,6 +12,8 @@
  * Scrierea nu are voie să rupă nimic: orice eșec e înghițit, jurnalul e o
  * oglindă, nu o roată a mașinii.
  */
+import { addPilotToday, noteProven, recordPilotVerdicts, skipForPilot, type PilotWhy } from './pilot';
+import { noteProUse } from './proUse';
 import { db, type AiJournalRecord, type PhotoRecord } from './db';
 
 /** Câte fapte ținem; dincolo de atât, cele mai vechi se șterg. */
@@ -25,6 +27,15 @@ let sinceTrim = 0;
 export interface AiAutoUndoItem {
   id: string;
   prev: string;
+  /** Doar la „Decid tot” (category 'pilot'): ce a pus, de ce și cu ce dovadă; `back` = pusă înapoi de om. */
+  to?: 'selected' | 'rejected';
+  prevAi?: boolean;
+  why?: PilotWhy;
+  keptId?: string;
+  score?: number;
+  hits?: number;
+  of?: number;
+  back?: boolean;
 }
 
 /**
@@ -50,9 +61,11 @@ export type AiJournalEntry = Omit<AiJournalRecord, 'kind'> & {
 
 export type AiActivityInput = Omit<AiJournalEntry, 'id' | 'at'>;
 
-export async function recordAiActivity(input: AiActivityInput): Promise<void> {
+/** Întoarce id-ul rândului, sau `null` dacă nu s-a putut scrie. */
+export async function recordAiActivity(input: AiActivityInput): Promise<number | null> {
+  let id: number | null = null;
   try {
-    await db.aiJournal.add({ at: Date.now(), ...input } as AiJournalRecord);
+    id = await db.aiJournal.add({ at: Date.now(), ...input } as AiJournalRecord);
     if (++sinceTrim >= 50) {
       sinceTrim = 0;
       const count = await db.aiJournal.count();
@@ -62,6 +75,7 @@ export async function recordAiActivity(input: AiActivityInput): Promise<void> {
       }
     }
   } catch { /* jurnalul nu oprește niciodată aplicația */ }
+  return id;
 }
 
 /** Cele mai noi fapte întâi. */
@@ -85,6 +99,7 @@ export async function undoAiAutoEntry(entryId: number): Promise<boolean> {
   try {
     const entry = (await db.aiJournal.get(entryId)) as AiJournalEntry | undefined;
     if (!entry || entry.kind !== 'auto' || entry.undoneAt || !entry.autoUndo?.length) return false;
+    if (entry.category === PILOT) return (await undoPilotEntry(entryId)).length > 0;
     for (const item of entry.autoUndo) {
       await db.photos.update(item.id, { status: item.prev as PhotoRecord['status'] });
     }
@@ -98,6 +113,56 @@ export async function undoAiAutoEntry(entryId: number): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// ── „Decid tot” (Pro) ────────────────────────────────────────────────────────
+
+/** Categoria rândurilor scrise de „Decid tot”, ca să nu se amestece cu Pilotul gratuit (core/autonomy.ts). */
+export const PILOT = 'pilot';
+
+/** Ce a refuzat omul: nu mai atingem pozele, iar la cele nesigure părerea lui intră la praguri. */
+function countAgainst(items: readonly AiAutoUndoItem[]): void {
+  skipForPilot(items.map(i => i.id));
+  recordPilotVerdicts(items.flatMap(i => (i.score !== undefined && (i.why === 'keep' || i.why === 'drop') ? [{ id: i.id, score: i.score, keep: i.why === 'drop', via: 'undo' as const }] : [])));
+  noteProven(0, items.filter(i => i.why === 'dup' || i.why === 'copy').length);
+}
+
+/**
+ * Pune înapoi un lot întreg sau doar pozele cerute. Ce a hotărât omul între timp rămâne cum a hotărât el.
+ * Fiecare poză pusă înapoi e un dezacord.
+ */
+export async function undoPilotEntry(entryId: number, only?: readonly string[]): Promise<string[]> {
+  try {
+    const entry = (await db.aiJournal.get(entryId)) as AiJournalEntry | undefined;
+    if (!entry || entry.category !== PILOT || entry.undoneAt || !entry.autoUndo) return [];
+    const want = entry.autoUndo.filter(i => !i.back && (!only || only.includes(i.id)));
+    const rows = await db.photos.bulkGet(want.map(i => i.id));
+    const back = want.filter((it, k) => rows[k]?.status === it.to && rows[k]?.aiDecided === true);
+    for (const it of back) await db.photos.update(it.id, { status: it.prev as PhotoRecord['status'], aiDecided: it.prevAi });
+    const ids = new Set(back.map(i => i.id));
+    const autoUndo = entry.autoUndo.map(i => (ids.has(i.id) ? { ...i, back: true } : i));
+    await db.aiJournal.put({ ...entry, autoUndo, ...(!only || autoUndo.every(i => i.back) ? { undoneAt: Date.now() } : {}) } as AiJournalRecord);
+    countAgainst(back);
+    if (new Date(entry.at).toDateString() === new Date().toDateString()) addPilotToday(-back.length);
+    noteProUse({ decided: -back.length }, entry.at);
+    return [...ids];
+  } catch { return []; }
+}
+
+/** Corecturile făcute de om în altă parte (vizualizator, sortare) pe pozele hotărâte singur: tot dezacord. */
+export async function harvestPilotCorrections(): Promise<void> {
+  try {
+    const entries = (await recentAiActivity(40)).filter(e => e.category === PILOT && !e.undoneAt && e.autoUndo?.length);
+    for (const e of entries) {
+      const open = e.autoUndo!.filter(i => !i.back);
+      const rows = await db.photos.bulkGet(open.map(i => i.id));
+      const changed = open.filter((it, k) => rows[k]?.aiDecided === false && (rows[k]?.status === 'selected' || rows[k]?.status === 'rejected') && rows[k]?.status !== it.to);
+      if (!changed.length) continue;
+      const ids = new Set(changed.map(i => i.id));
+      await db.aiJournal.put({ ...e, autoUndo: e.autoUndo!.map(i => (ids.has(i.id) ? { ...i, back: true } : i)) } as AiJournalRecord);
+      countAgainst(changed);
+    }
+  } catch { /* jurnalul nu oprește niciodată aplicația */ }
 }
 
 export interface JournalUndoResult { undone: boolean; restoredIds: string[]; skipped: number }

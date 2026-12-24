@@ -98,6 +98,9 @@ import { keepScreenAwake } from '../core/wakeLock';
 import { repairSeriesOnce } from '../core/seriesRepair';
 import { redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
+import { userMarked } from '../core/autonomy';
+import { PILOT, recordAiActivity } from '../core/aiJournal';
+import { addPilotToday, noteProven, pilotMayTouch, readPilotSkip, samePeople, type PilotPick } from '../core/pilot';
 import { facesNotMeasured } from '../core/lightAnalysis';
 import { hasLife } from '../core/life';
 import { noteProUse } from '../core/proUse';
@@ -983,11 +986,10 @@ interface AppState {
   /** Aplica un status TUTUROR pozelor din selectia curenta (antreneaza AI-ul per poza, ca setStatus). */
   bulkSetStatusForSelection: (status: PhotoRecord['status']) => Promise<void>;
   /**
-   * „Acceptă tot” (Pro): alegerile AI-ului pentru zi rămân, restul pozelor care
-   * așteptau un da/nu devin „nu azi”. Întoarce câte s-au schimbat; 0 și
-   * deschide abonamentul când e blocat.
+   * Aplică un lot hotărât de Pilotul Pro (core/pilot.ts), cu motiv și anulare în jurnalul AI. Întoarce
+   * câte s-au schimbat; 0 și deschide abonamentul când e blocat.
    */
-  acceptDayPicks: (reviewIds: string[]) => Promise<number>;
+  acceptDayPicks: (picks: readonly PilotPick[]) => Promise<number>;
   /**
    * Din fiecare moment (poze la câteva minute una de alta) rămân cele mai bune
    * 1–3, după strictețe; restul deciziilor AI-ului devin „nu azi”. Și din
@@ -5055,28 +5057,46 @@ export const useStore = create<AppState>((set, get) => ({
     return changes.size + asides.size;
   },
 
-  acceptDayPicks: async reviewIds => {
-    if (!reviewIds.length) return 0;
+  acceptDayPicks: async picks => {
+    if (!picks.length) return 0;
     if (get().gatePremium('acceptAll')) return 0;
     const byId = new Map(get().photos.map(p => [p.id, p]));
-    const ids = reviewIds.filter(id => {
-      const p = byId.get(id);
-      // „Decide tot” nu scoate poze cu oameni: rămân la „De ales” (o copie a ta nu aruncă singură
-      // pozele cu cei dragi — raportat: o lună întreagă cu fetița la „Nu păstrez”).
-      return p?.status === 'review' && !p.facesPending && autopilotKeeps(p) !== 'family' && !hasLife(p);
+    const skip = readPilotSkip();
+    // Ultima plasă, pe starea de acum: planul (core/pilot.ts) poate fi vechi de câteva secunde.
+    const safe = picks.filter(k => {
+      const p = byId.get(k.id);
+      if (!p || !pilotMayTouch(p, skip)) return false;
+      const kept = k.keptId ? byId.get(k.keptId) : undefined;
+      if (k.why === 'dup') return kept?.status === 'selected' && samePeople(p, kept);
+      if (k.why === 'copy') return !!kept && kept.status !== 'rejected';
+      // Fără o dovadă pe poză, oamenii și animalele rămân la om (raportat: o lună cu fetița la „Nu păstrez”).
+      return autopilotKeeps(p) !== 'family' && !hasLife(p);
     });
-    if (!ids.length) return 0;
-    const changes = ids.map(id => ({ photoId: id, previousStatus: byId.get(id)?.status ?? 'pending' as PhotoRecord['status'] }));
+    const marked = await userMarked(safe.map(k => k.id));
+    const list = safe.filter(k => !marked.has(k.id));
+    if (!list.length) return 0;
+    // Întâi rândul din jurnal: fără el lotul nu s-ar mai putea pune înapoi, deci nu se aplică nimic.
+    const entry = await recordAiActivity({
+      kind: 'auto', category: PILOT, photoId: list[0].id, count: list.length, changed: list.length,
+      autoUndo: list.map(k => { const p = byId.get(k.id)!; return { ...k, prev: p.status, prevAi: p.aiDecided, score: p.aiScore }; })
+    });
+    if (entry === null) return 0;
+    let quotaError = false;
     // Fără antrenare: omul n-a privit pozele, doar a avut încredere în AI.
-    const { quotaError } = await applyBulkStatusChanges(ids.map(id => ({ id, status: 'rejected' as const })), () => null);
-    const idSet = new Set(ids);
-    const locale = get().locale;
-    set(state => ({
-      photos: state.photos.map(p => (idSet.has(p.id) ? { ...p, status: 'rejected' as const } : p)),
-      batchHistory: pushBatchHistory(state.batchHistory, makeBatchEvent(t(locale, 'today.acceptAll.event'), changes)),
-      notice: quotaError ? quotaNotice(locale) : t(locale, 'today.acceptAll.done', { count: ids.length })
-    }));
-    return ids.length;
+    for (const part of slices(list, MOMENT_SLICE)) {
+      await Promise.all(part.map(async k => {
+        await db.photos.update(k.id, { status: k.to, aiDecided: true });
+        if ((await syncOriginal(k.id, k.to)).quotaError) quotaError = true;
+      }));
+      const done = new Map(part.map(k => [k.id, k.to]));
+      set(state => ({ photos: state.photos.map(p => { const to = done.get(p.id); return to ? { ...p, status: to, aiDecided: true } : p; }) }));
+      if (list.length > MOMENT_SLICE) await yieldToUi();
+    }
+    addPilotToday(list.length);
+    noteProven(list.filter(k => k.why === 'dup' || k.why === 'copy').length, 0);
+    noteProUse({ decided: list.length });
+    if (quotaError) set({ notice: quotaNotice(get().locale) });
+    return list.length;
   },
 
   bulkSetStatusForSelection: async status => {

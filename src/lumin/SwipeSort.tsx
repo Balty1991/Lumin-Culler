@@ -9,6 +9,8 @@ import { RitualDone } from '../ui/RitualDone';
 import { recordDailyGuess } from '../core/tasteScore';
 import { recordPersonDecision } from '../core/personTaste';
 import { readTwin, recordTwinDecision } from './twin';
+import { notePilotCheck } from './autoSort';
+import { forgetPilotVerdict } from '../core/pilot';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/importPipeline';
 import { personalWhy, useWhyContext } from './why';
 import { CloudLine } from './CloudParts';
@@ -376,6 +378,7 @@ export function SwipeSort() {
     const counted = !(peek && peek !== current?.id);
     const aiKeepEarly = ai === 'unsure' ? shown.aiScore >= MIDPOINT : ai === 'keep';
     remember(index, [shown.id], { counted, hit: counted && aiKeepEarly === keep });
+    notePilotCheck(shown, keep);
     passed.current.add(shown.id);
     void setStatus(shown.id, keep ? 'selected' : 'rejected');
     recordPersonDecision(shown.personNames, keep);
@@ -482,7 +485,7 @@ export function SwipeSort() {
     if (step.hit) setGuessed(n => Math.max(0, n - 1));
     setAsk(null);
     setPending(null);
-    for (const b of step.before) { doneIds.current.delete(b.id); passed.current.delete(b.id); unmarkPostponed(b.id); }
+    for (const b of step.before) { forgetPilotVerdict(b.id); doneIds.current.delete(b.id); passed.current.delete(b.id); unmarkPostponed(b.id); }
     void restoreDecisions(step.before);
     setPeek(null);
     resetCard();

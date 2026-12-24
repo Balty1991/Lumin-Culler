@@ -395,7 +395,7 @@ describe('PremiumPanel — bun-venitul de după plată', () => {
     await waitFor(() => expect(trialEndAt()).not.toBeNull());
   });
 
-  it('„Decid tot” pornește doar apăsat, iar condiția lui e scrisă; bun-venitul apare o singură dată', async () => {
+  it('Pilotul pornește doar apăsat și spune ce face acum și ce lipsește; bun-venitul apare o singură dată', async () => {
     localStorage.setItem('v38.pro.welcome', '1');
     useStore.setState({ premium: true });
     const { unmount } = render(<PremiumPanel />);
@@ -405,9 +405,34 @@ describe('PremiumPanel — bun-venitul de după plată', () => {
     fireEvent.click(auto);
     expect(auto).toHaveAttribute('aria-checked', 'true');
     expect(localStorage.getItem('lumin-autonomy')).toBe('all');
-    expect(screen.getByText(/pornește după ce mai verifici 15 poze/)).toBeInTheDocument();
+    // Fără poze nesigure de verificat nu cere 15 verificări, iar primul buton duce la album.
+    expect(screen.getByText(/Nu ai destule poze nesigure/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deschide albumul lunii' })).toBeInTheDocument();
     unmount();
     render(<PremiumPanel />);
     expect(screen.queryByText('Bun venit în Pro.')).not.toBeInTheDocument();
+  });
+
+  it('după plată, cu poze nesigure: primul buton duce la verificare', async () => {
+    const { usePilotUi } = await import('../lumin/pilotUi');
+    const unsure = Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, status: 'review', aiDecided: true, aiScore: 36 + i, faceCount: 0, sceneTags: [], personNames: [], importedAt: i, fileName: `${i}.jpg` }));
+    useStore.setState({ premium: true, premiumReason: 'acceptAll', photos: unsure } as never);
+    render(<PremiumPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Verifică 15 și pornește Pilotul' }));
+    expect(usePilotUi.getState().open).toBe('check');
+    usePilotUi.getState().close();
+    useStore.setState({ photos: [], premiumReason: null } as never);
+  });
+
+  it('oferta numără la curățenie doar ce cere poarta: seriile și „Nu păstrez” nu intră', async () => {
+    mockPlay([LUNAR]);
+    const shot = (id: string, o = {}) => ({ id, status: 'review', aiScore: 40, faceCount: 0, sceneTags: [], personNames: [], capturedAt: 1, importedAt: 1, mediaUri: `content://${id}`, sizeBytes: 1_000_000, sharpness: 80, fileName: id, ...o });
+    useStore.setState({ premium: false, premiumReason: 'cleanup', photos: [
+      shot('K', { groupId: 'g', status: 'selected' }), shot('s1', { groupId: 'g' }), shot('s2', { groupId: 'g', status: 'rejected' }), shot('r', { status: 'rejected' }),
+      ...[1, 2, 3].map(i => shot(`c${i}`, { aside: 'screenshot' }))
+    ] } as never);
+    render(<PremiumPanel />);
+    expect(await screen.findByText(/^3 poze de curățat/)).toBeInTheDocument();
+    useStore.setState({ photos: [], premiumReason: null } as never);
   });
 });
