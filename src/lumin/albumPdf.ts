@@ -5,7 +5,7 @@ import type { PhotoView } from '../state/store';
 
 /**
  * lumin/albumPdf.ts
- * Albumul în PDF, pagină cu pagină: 300 dpi, sau 200 pe un telefon cu puțină memorie. O singură
+ * Albumul în PDF, pagină cu pagină: 300 dpi, sau 200 pe un telefon cu puțină memorie și la albumele lungi. O singură
  * pânză și doar pozele paginii curente sunt ținute deodată. Omul poate opri oricând.
  */
 export interface PdfPagePlan { spec: PageSpec; photos: readonly PhotoView[] }
@@ -17,6 +17,8 @@ export interface AlbumPdf {
   small: number;
 }
 const SMALL_DPI = 150;
+/** Peste atâtea pagini, 200 dpi: la 300, un album de ani de zile n-ar mai putea fi trimis nimănui. */
+const LONG = 24;
 
 /** Latura mare cerută pozei: cât ocupă pe foaie, cu loc pentru decupaj. */
 export function photoPx(onPage: number, dpi: Dpi): number {
@@ -53,7 +55,7 @@ async function render(plan: readonly PdfPagePlan[], dpi: Dpi, onProgress?: (done
 
 export async function makeAlbumPdf(plan: readonly PdfPagePlan[], onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<AlbumPdf | null> {
   await loadPageFonts(plan.map(p => `${p.spec.title ?? ''}${p.spec.sub ?? ''}${p.spec.line ?? ''}`).join(''));
-  for (const dpi of (await weakDevice()) ? [200, 150] as const : [300, 200] as const) {
+  for (const dpi of (await weakDevice()) || plan.length > LONG ? [200, 150] as const : [300, 200] as const) {
     const out = await render(plan, dpi, onProgress, signal).catch(() => null);
     if (out || signal?.aborted) return signal?.aborted ? null : out;
   }

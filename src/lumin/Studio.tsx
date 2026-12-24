@@ -42,6 +42,7 @@ import { db, type AlbumRecord } from '../core/db';
 import { drawAlbumPage, loadPageFonts, loadPagePhoto, PAGE_H, PAGE_W } from './albumPage';
 import { albumView, albumWeek, defaultMonth, viewIds, type ViewPage } from './monthAlbum';
 import { monthTitle } from './monthAlbumStore';
+import { openKid } from './KidRow';
 
 /**
  * lumin/Studio.tsx
@@ -51,7 +52,7 @@ import { monthTitle } from './monthAlbumStore';
  * „Mai multe”, rămâne doar o bandă cu dalele; „Vezi tot” duce aici.
  * „AI-ul tău” nu mai stă aici: are pagina lui (AiPage.tsx).
  */
-type ToolId = 'month' | 'card' | 'week' | 'collage' | 'family' | 'recaps' | 'yearMin' | 'growth' | 'reel' | 'film' | 'look' | 'firsts' | 'links' | 'together' | 'capsule' | 'joy' | 'profile' | 'cover' | 'duel';
+type ToolId = 'month' | 'kid' | 'card' | 'week' | 'collage' | 'family' | 'recaps' | 'yearMin' | 'growth' | 'reel' | 'film' | 'look' | 'firsts' | 'links' | 'together' | 'capsule' | 'joy' | 'profile' | 'cover' | 'duel';
 type Cat = 'send' | 'post' | 'keep' | 'play';
 interface Tool { id: ToolId; cat: Cat; glyph: ReactNode; person?: boolean; films?: boolean }
 
@@ -68,6 +69,7 @@ const TOOLS: Tool[] = [
   { id: 'film', cat: 'post', glyph: <Icon name="film" size={26} />, films: true },
   { id: 'profile', cat: 'post', glyph: <Icon name="user" size={26} /> },
   { id: 'month', cat: 'keep', glyph: <Icon name="book" size={26} /> },
+  { id: 'kid', cat: 'keep', glyph: <Icon name="sprout" size={26} />, person: true },
   { id: 'recaps', cat: 'keep', glyph: <Icon name="square" size={26} /> },
   { id: 'capsule', cat: 'keep', glyph: <Icon name="lock" size={26} /> },
   { id: 'firsts', cat: 'keep', glyph: <Icon name="flag" size={26} />, person: true },
@@ -79,9 +81,9 @@ const TOOLS: Tool[] = [
 ];
 const CATS: Cat[] = ['send', 'post', 'keep', 'play'];
 /** Uneltele despre oameni își arată previzualizarea cu oameni, nu cu peisaje. */
-const FACES = new Set<ToolId>(['month', 'family', 'growth', 'firsts', 'links', 'look', 'together', 'profile', 'cover', 'capsule', 'joy']);
+const FACES = new Set<ToolId>(['month', 'kid', 'family', 'growth', 'firsts', 'links', 'look', 'together', 'profile', 'cover', 'capsule', 'joy']);
 const own = (id: ToolId) => id === 'card' || id === 'week';
-const toolText = (id: ToolId, part: 't' | 'd' | 'info') => (id === 'month' ? `v39.album.tool.${part}` : own(id) ? `v38.cre.${part}.${id}` : `lx.studio.${part}.${id}`);
+const toolText = (id: ToolId, part: 't' | 'd' | 'info') => (id === 'month' ? `v39.album.tool.${part}` : id === 'kid' ? `v39.kid.tool.${part}` : own(id) ? `v38.cre.${part}.${id}` : `lx.studio.${part}.${id}`);
 const capital = (s: string) => s.replace(/^./, c => c.toUpperCase());
 const monthName = (locale: string, year = false) => capital(new Intl.DateTimeFormat(intlTag(locale as never), { month: 'long', ...(year ? { year: 'numeric' } : {}) }).format(new Date()));
 
@@ -105,10 +107,10 @@ function ToolSheet({ tool, onClose }: { tool: Tool; onClose: () => void }) {
   const [need] = useState(() => needOf(tool.id, photos));
   const [ids] = useState(() => (tool.id === 'week' ? weekPicks(photos) : tool.id === 'family' ? familyMonth(photos) : []));
   if (need) return <NeedScreen need={need} title={tr(toolTitle(tool.id))} onClose={onClose} />;
-  if (tool.person && !person) return <PersonPick toolId={tool.id} onPick={setPerson} onClose={onClose} />;
+  if (tool.person && !person) return <PersonPick toolId={tool.id} onPick={name => { if (tool.id === 'kid') { onClose(); void openKid(name); } else setPerson(name); }} onClose={onClose} />;
   switch (tool.id) {
     // Are ecranul lui, deschis din LuminApp (openTool).
-    case 'month': return null;
+    case 'month': case 'kid': return null;
     case 'collage': return <CollageCreator onClose={onClose} />;
     case 'card': return <CardCreator onClose={onClose} />;
     case 'week': return <CollageCreator onClose={onClose} initialIds={ids} initialTitle={tr('lx.studio.week.collageTitle')} sendAllLabel />;
@@ -152,14 +154,14 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   // Fără oameni numiți: duce direct acolo unde îi numești, nu doar spune unde e.
   if (!persons.length) return <NeedScreen need={{ what: 'names', have: 0, need: 1, ids: [], pending: 0, go: 'people' }} title={tr(toolTitle(toolId))} onClose={onClose} />;
   return createPortal(
-    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${toolId}`)}>
+    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr(toolText(toolId, 't'))}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <span className="lx-viewer-date">{tr(`lx.studio.t.${toolId}`)}</span>
+        <span className="lx-viewer-date">{tr(toolText(toolId, 't'))}</span>
         <span />
       </header>
       <div className="lx-fm-body">
-        <p className="lx-hint center">{sorted.length ? tr('lx.studio.pickPerson') : tr('lx.studio.noPeople')}</p>
+        <p className="lx-hint center">{sorted.length ? tr(toolId === 'kid' ? 'v39.kid.pick' : 'lx.studio.pickPerson') : tr('lx.studio.noPeople')}</p>
         {!sorted.length && (
           <button className="lx-btn primary small lx-studio-goPeople" onClick={() => { onClose(); useLx.getState().setTab('days'); useLx.getState().setGalleryView('people'); }}>
             {tr('lx.studio.openPeople')}
@@ -198,6 +200,7 @@ function ToolPreview({ id, shots, card }: { id: ToolId; shots: PhotoView[]; card
     <MiniCanvas photos={shots.slice(0, n)} w={400} h={520} draw={(ctx, W, H, imgs) => renderCollage(ctx, W, H, imgs, { ...MINI, ...o }, /* branded: la 200 px semnătura ar fi o pată */ false)} />;
   switch (id) {
     case 'month': return <span className="v38-pv v39-pv"><span className="v39-pv-page back">{sh(1)}{sh(2)}</span><span className="v39-pv-page front">{sh(0)}<b>{monthTitle(albumMonth, locale, false)}</b></span></span>;
+    case 'kid': return <span className="v38-pv v39-pv kid"><span className="v39-pv-page back">{sh(1)}</span><span className="v39-pv-page front">{sh(0)}<b>1, 2, 3…</b></span></span>;
     case 'card': return <MiniCanvas photos={shots.slice(0, 1)} w={400} h={520} draw={async (ctx, W, H, [img]) => {
       const t = cardTexts(tr, card);
       await loadCardFonts(t.title);

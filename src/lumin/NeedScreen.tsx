@@ -49,4 +49,4 @@ export function NeedScreen({ need, title, onClose, extra }: { need: Need; title:
 }
 
 /** Titlul vorbit al unei creații, pentru ecranele de mai sus. */
-export const toolTitle = (id: string) => (id === 'card' || id === 'week' ? `v38.cre.t.${id}` : `lx.studio.t.${id}`);
+export const toolTitle = (id: string) => (id === 'kid' ? 'v39.kid.tool.t' : id === 'card' || id === 'week' ? `v38.cre.t.${id}` : `lx.studio.t.${id}`);

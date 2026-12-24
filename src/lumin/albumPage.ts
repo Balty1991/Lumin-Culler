@@ -154,8 +154,9 @@ export function photoDpi(img: Img, [, , w, h]: Rect): number {
 
 export interface PageSpec {
   kind: 'cover' | 'page';
+  /** Titlul copertei; pe o pagină, legenda de sub poză („Martie 2026”). */
   title?: string;
-  /** Rândul de sub titlu, pe copertă (perioada). */
+  /** Rândul de sub titlu (perioada, data, vârsta). */
   sub?: string;
   /** Rândul scris de om. */
   line?: string;
@@ -188,11 +189,20 @@ export function drawAlbumPage(ctx: CanvasRenderingContext2D, imgs: readonly Img[
   }
   ctx.font = `420 42px ${DISPLAY}`;
   const rows = spec.line ? wrapText(s => ctx.measureText(s).width, spec.line, PAGE_W - 180, 2) : [];
-  const bottom = 120 + (rows.length ? 40 + rows.length * 54 : 0);
+  const head = spec.title ? 104 + (spec.sub ? 52 : 0) : 0;
+  const bottom = 120 + head + (rows.length ? (head ? 16 : 40) + rows.length * 54 : 0);
   const placed = arrange(imgs.map(sizeOf), [90, 90, PAGE_W - 180, PAGE_H - 90 - bottom]);
   for (const p of placed) photo(ctx, imgs[p.index], p.rect, 10);
+  if (spec.title) {
+    let size = 66;
+    do { ctx.font = `560 ${size}px ${DISPLAY}`; size -= 4; } while (size > 40 && ctx.measureText(spec.title).width > PAGE_W - 180);
+    ctx.fillStyle = INK;
+    ctx.fillText(spec.title, 90, PAGE_H - bottom + 80, PAGE_W - 180);
+    if (spec.sub) { ctx.font = `420 36px ${DISPLAY}`; ctx.fillStyle = SOFT; ctx.fillText(spec.sub, 90, PAGE_H - bottom + 134, PAGE_W - 180); }
+    ctx.font = `420 42px ${DISPLAY}`;
+  }
   ctx.fillStyle = INK;
-  rows.forEach((row, i) => ctx.fillText(row, 90, PAGE_H - bottom + 62 + i * 54));
+  rows.forEach((row, i) => ctx.fillText(row, 90, PAGE_H - bottom + (head ? head + 48 : 62) + i * 54));
   if (spec.number) {
     ctx.fillStyle = FAINT;
     ctx.font = `420 26px ${DISPLAY}`;

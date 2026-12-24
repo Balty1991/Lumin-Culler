@@ -74,6 +74,9 @@ interface LxState {
   /** „Albumul lunii” deschis („2026-12”); null = închis. */
   monthAlbum: string | null;
   openMonthAlbum: (id: string | null) => void;
+  /** „Povestea copilului” deschisă, pe id-ul omului (lumin/KidStory.tsx); null = închisă. */
+  kidStory: string | null;
+  openKidStory: (personId: string | null) => void;
   /** Albumul lunii trecute, gata, în primele 7 zile ale lunii (lumin/monthAlbumStore.ts). */
   readyAlbum: AlbumRecord | null;
   setReadyAlbum: (a: AlbumRecord | null) => void;
@@ -123,6 +126,8 @@ export const useLx = create<LxState>((set, get) => ({
   setGalleryView: view => set({ galleryView: view }),
   monthAlbum: null,
   openMonthAlbum: id => set({ monthAlbum: id }),
+  kidStory: null,
+  openKidStory: id => set({ kidStory: id }),
   readyAlbum: null,
   setReadyAlbum: a => set({ readyAlbum: a })
 }));

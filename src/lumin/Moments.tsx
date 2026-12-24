@@ -71,7 +71,7 @@ export function BeenHereCard() {
 /* ───────────── „Premierele” ───────────── */
 
 const WRONG_KEY = 'lx.firsts.wrong';
-function readWrong(): Record<string, Record<string, string[]>> {
+export function readWrong(): Record<string, Record<string, string[]>> {
   try { return JSON.parse(localStorage.getItem(WRONG_KEY) ?? '{}') as Record<string, Record<string, string[]>>; } catch { return {}; }
 }
 

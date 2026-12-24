@@ -61,3 +61,18 @@
 .rc .v39-pv-page.front { width: 124px; height: 172px; left: 18px; top: 18px; transform: rotate(-3deg); }
 .rc .v39-pv-page.front .v38-shot { height: 74%; }
 .rc .v39-pv-page.front b { display: block; padding: 8px 10px 0; font: 560 15px/1.1 var(--rc-font-display); color: #2b2620; }
+.rc .v39-pv.kid > .v39-pv-page.back { padding: 0; display: block; }
+.rc .v39-pv.kid > .back .v38-shot { height: 100%; }
+
+/* ── Povestea copilului ── */
+.rc .v39-ask { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 12px; border-radius: 18px; background: var(--rc-surface); box-shadow: inset 0 0 0 1px var(--rc-hair); }
+.rc .v39-ask > .v38-shot { flex: none; width: 92px; height: 112px; border-radius: 12px; }
+.rc .v39-ask > div { flex: 1; min-width: 0; }
+.rc .v39-ask b { display: block; font: 560 19px/1.2 var(--rc-font-display); letter-spacing: -.01em; }
+.rc .v39-ask small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--rc-dim); }
+.rc .v39-ask-go { display: flex; gap: 8px; margin-top: 8px; }
+.rc .v39-ask-go button { appearance: none; flex: 1 1 0; max-width: 120px; min-width: 48px; min-height: 48px; padding: 0 8px; border-radius: 24px; border: 1px solid var(--rc-line); background: var(--rc-raised); color: var(--rc-ink); font: 650 15px/1.2 var(--rc-font); }
+.rc .v39-ask-go button:focus-visible { outline: 3px solid var(--rc-accent); outline-offset: 2px; }
+.rc .v39-years.v38-row { margin-bottom: 14px; }
+.rc .v39-years [aria-pressed="true"] { background: var(--rc-ink); color: var(--rc-bg); }
+.rc .v39-kid-row { margin-bottom: 14px; }

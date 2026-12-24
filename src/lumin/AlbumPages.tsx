@@ -9,6 +9,7 @@ import { useTr } from './context';
  * doar pagina văzută și vecinele ei.
  */
 export interface AlbumSheet { key: string | number; photos: PhotoView[]; spec: PageSpec }
+const KEEP = 24;
 type Load = (p: PhotoView) => Promise<HTMLImageElement | null>;
 
 function PageArt({ sheet, near, load, label, onPhoto }: { sheet: AlbumSheet; near: boolean; load: Load; label: string; onPhoto?: (p: PhotoView) => void }) {
@@ -18,7 +19,7 @@ function PageArt({ sheet, near, load, label, onPhoto }: { sheet: AlbumSheet; nea
   const { photos, spec } = sheet;
   const key = photos.map(p => `${p.id}:${p.faceCount}`).join() + JSON.stringify(spec);
   useEffect(() => {
-    if (!near) return;
+    if (!near) { setPlaced([]); return; }
     let alive = true;
     void (async () => {
       const got = await Promise.all(photos.map(async p => ({ p, img: await load(p) })));
@@ -35,9 +36,10 @@ function PageArt({ sheet, near, load, label, onPhoto }: { sheet: AlbumSheet; nea
   }, [key, near, load]);
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
-    <div className={`v39-page${placed.length ? ' on' : ''}`} role="group" aria-label={label}>
-      <canvas ref={canvas} width={840} height={1188} role="img" aria-label={[spec.title, spec.sub, spec.line].filter(Boolean).join('. ') || label} />
-      {onPhoto && placed.map(({ photo, at: { rect: [x, y, w, h] } }, i) => (
+    <div className={`v39-page${near && placed.length ? ' on' : ''}`} role="group" aria-label={label}>
+      {/* Fiecare pânză are 4 MB: povestea unui copil are zeci de pagini, deci doar cele de lângă deget. */}
+      {near && <canvas ref={canvas} width={840} height={1188} role="img" aria-label={[spec.title, spec.sub, spec.line].filter(Boolean).join('. ') || label} />}
+      {onPhoto && near && placed.map(({ photo, at: { rect: [x, y, w, h] } }, i) => (
         <button key={photo.id} className="v39-page-photo" style={{ left: pct(x, PAGE_W), top: pct(y, PAGE_H), width: pct(w, PAGE_W), height: pct(h, PAGE_H) }}
           onClick={() => onPhoto(photo)} aria-label={tr('v39.album.photo.edit', { index: i + 1, page: label })} />
       ))}
@@ -45,16 +47,25 @@ function PageArt({ sheet, near, load, label, onPhoto }: { sheet: AlbumSheet; nea
   );
 }
 
-export function AlbumPages({ sheets, at, onAt, label, onPhoto }: { sheets: readonly AlbumSheet[]; at: number; onAt: (i: number) => void; label: (i: number) => string; onPhoto?: (p: PhotoView) => void }) {
+export function AlbumPages({ sheets, at, onAt, label, onPhoto, jump }: { /** Sari la pagina asta (anii poveștii); un obiect nou = un salt nou. */ jump?: { to: number } | null; sheets: readonly AlbumSheet[]; at: number; onAt: (i: number) => void; label: (i: number) => string; onPhoto?: (p: PhotoView) => void }) {
   const row = useRef<HTMLDivElement>(null);
   const cache = useRef(new Map<string, Promise<HTMLImageElement | null>>());
   const [load] = useState<Load>(() => (p: PhotoView) => {
     let img = cache.current.get(p.id);
-    if (!img) { img = loadPagePhoto(p.id, 1152, p.edits); cache.current.set(p.id, img); }
+    if (!img) {
+      img = loadPagePhoto(p.id, 1152, p.edits);
+      cache.current.set(p.id, img);
+      // Cele mai vechi pleacă: rămân cât pentru paginile din jur.
+      if (cache.current.size > KEEP) cache.current.delete(cache.current.keys().next().value!);
+    }
     return img;
   });
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => {
+    const el = row.current, page = jump && el?.children[jump.to] as HTMLElement | undefined;
+    if (el && page) el.scrollTo({ left: page.offsetLeft - (el.clientWidth - page.offsetWidth) / 2, behavior: 'instant' });
+  }, [jump]);
   const onScroll = () => {
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {

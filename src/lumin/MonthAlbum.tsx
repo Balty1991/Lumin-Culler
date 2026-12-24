@@ -199,11 +199,8 @@ function AlbumScreen({ first, albums, photos, onClose }: { first: AlbumRecord; a
       </div>
       <div className="v39-alb-foot">
         {work ? (
-          <div className="v39-work" role="status">
-            <span>{work.kind === 'pdf' ? tr('v39.album.working', { index: Math.min(work.value + 1, work.total), total: work.total }) : tr('v39.album.film.working', { percent: Math.round(work.value * 100) })}</span>
-            <div className="v39-bar"><i style={{ width: `${Math.round((work.value / work.total) * 100)}%` }} /></div>
-            <button className="v38-link" onClick={() => stop.current?.abort()}>{tr('v39.album.stop')}</button>
-          </div>
+          <WorkBar label={work.kind === 'pdf' ? tr('v39.album.working', { index: Math.min(work.value + 1, work.total), total: work.total }) : tr('v39.album.film.working', { percent: Math.round(work.value * 100) })}
+            part={work.value / work.total} onStop={() => stop.current?.abort()} />
         ) : done ? (
           <>
             <p className="v39-foot-note"><b>{tr(plural(done.pages, 'v39.album.done.one', 'v39.album.done'), { dpi: done.dpi, pages: done.pages, size: formatBytes(done.blob.size, locale) })}</b>{done.small > 0 && ` ${tr(done.small === 1 ? 'v39.album.small.one' : 'v39.album.small', { count: done.small })}`}</p>
@@ -227,8 +224,20 @@ function AlbumScreen({ first, albums, photos, onClose }: { first: AlbumRecord; a
   );
 }
 
+/** Progresul, cu „Oprește”, în locul butonului de jos. */
+export function WorkBar({ label, part, onStop }: { label: string; part: number; onStop: () => void }) {
+  const tr = useTr();
+  return (
+    <div className="v39-work" role="status">
+      <span>{label}</span>
+      <div className="v39-bar"><i style={{ width: `${Math.round(part * 100)}%` }} /></div>
+      <button className="v38-link" onClick={onStop}>{tr('v39.album.stop')}</button>
+    </div>
+  );
+}
+
 /** Ce poți face cu poza atinsă. „Scoate” o ia doar din album: poza rămâne în galerie. */
-function PhotoActions({ photo, isCover, canReplace, last, onReplace, onCover, onRemove, onClose }: { photo: PhotoView; isCover: boolean; canReplace: boolean; last: boolean; onReplace: () => void; onCover: () => void; onRemove: () => void; onClose: () => void }) {
+export function PhotoActions({ photo, isCover, canReplace, last, removeLabel, onReplace, onCover, onRemove, onClose }: { photo: PhotoView; isCover: boolean; canReplace: boolean; last: boolean; removeLabel?: string; onReplace: () => void; onCover: () => void; onRemove: () => void; onClose: () => void }) {
   const tr = useTr();
   const layer = useLayerA11y<HTMLDivElement>();
   return (
@@ -237,7 +246,7 @@ function PhotoActions({ photo, isCover, canReplace, last, onReplace, onCover, on
         <div className="v39-sheet-pic"><Shot photo={photo} full /><button className="v38-glass" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button></div>
         {canReplace && <button className="v39-line-btn" onClick={onReplace}><Icon name="similar" size={20} /><span><b>{tr('v39.album.photo.replace')}</b></span></button>}
         {!isCover && <button className="v39-line-btn" onClick={onCover}><Icon name="book" size={20} /><span><b>{tr('v39.album.photo.cover')}</b></span></button>}
-        {!last && <button className="v39-line-btn" onClick={onRemove}><Icon name="x" size={20} /><span><b>{tr('v39.album.photo.remove')}</b><small>{tr('v39.album.photo.remove.sub')}</small></span></button>}
+        {!last && <button className="v39-line-btn" onClick={onRemove}><Icon name="x" size={20} /><span><b>{removeLabel ?? tr('v39.album.photo.remove')}</b><small>{tr('v39.album.photo.remove.sub')}</small></span></button>}
       </div>
     </div>
   );

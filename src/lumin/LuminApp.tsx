@@ -76,6 +76,7 @@ const Assistant = lazy(() => import('./Assistant').then(m => ({ default: m.Assis
 const Viewer = lazy(() => import('./GalleryWall').then(m => ({ default: m.Viewer })));
 const AppTour = lazy(() => import('./AppTour').then(m => ({ default: m.AppTour })));
 const MonthAlbum = lazy(() => import('./MonthAlbum').then(m => ({ default: m.MonthAlbum })));
+const KidStory = lazy(() => import('./KidStory').then(m => ({ default: m.KidStory })));
 const PremiumPanel = lazy(() => import('../ui/PremiumPanel').then(m => ({ default: m.PremiumPanel })));
 
 const NOTICE_MS = 4500;
@@ -242,8 +243,9 @@ export function LuminApp() {
   const setTab = useLx(s => s.setTab);
   const sortOpen = useLx(s => s.sortIds !== null);
   // Sub sortare sau sub poza mare, fila din spate nu se vede: stă pe loc (vezi PaneActive).
-  const overlayOpen = useLx(s => s.sortIds !== null || s.viewer !== null || s.monthAlbum !== null);
+  const overlayOpen = useLx(s => s.sortIds !== null || s.viewer !== null || s.monthAlbum !== null || s.kidStory !== null);
   const monthAlbum = useLx(s => s.monthAlbum);
+  const kidStory = useLx(s => s.kidStory);
   const tourOpen = useLx(s => s.tourOpen);
   const fileRef = useRef<HTMLInputElement>(null);
   const [booted, setBooted] = useState(false);
@@ -566,6 +568,7 @@ export function LuminApp() {
       if (closeTopLayer([t(s.locale, 'lx.close'), t(s.locale, 'detail.close')])) return;
       if (lx.viewer) { lx.closeViewer(); return; }
       if (lx.sortIds) { lx.closeSort(); return; }
+      if (lx.kidStory) { lx.openKidStory(null); return; }
       if (lx.monthAlbum) { lx.openMonthAlbum(null); return; }
       if (lx.openDay !== null) { lx.setOpenDay(null); return; }
       // Din AI-ul tău și din Setări: înapoi de unde ai venit (Azi, Galerie, Setări…).
@@ -688,6 +691,7 @@ export function LuminApp() {
           <Suspense fallback={null}><AppTour onClose={() => useLx.getState().setTourOpen(false)} /></Suspense>
         )}
         {monthAlbum && <Suspense fallback={null}><MonthAlbum id={monthAlbum} onClose={() => useLx.getState().openMonthAlbum(null)} /></Suspense>}
+        {kidStory && <Suspense fallback={null}><KidStory personId={kidStory} onClose={() => useLx.getState().openKidStory(null)} /></Suspense>}
         <GlobalViewer />
 
         {/* Peste ecranul de lucru doar erorile: „38 de poze importate” stătea peste bara de sus (video 3 dec.). */}
