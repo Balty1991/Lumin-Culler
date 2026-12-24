@@ -178,7 +178,7 @@ function ToolPreview({ id, shots, card }: { id: ToolId; shots: PhotoView[]; card
   const locale = useStore(st => st.locale);
   const sh = (i: number, cls = '') => <Shot key={i} photo={shots[i % shots.length]} className={cls} />;
   const mini = (n: number, o: Partial<CollageOptions> & Pick<CollageOptions, 'model'>) =>
-    <MiniCanvas photos={shots.slice(0, n)} w={400} h={520} draw={(ctx, W, H, imgs) => renderCollage(ctx, W, H, imgs, { ...MINI, ...o }, true)} />;
+    <MiniCanvas photos={shots.slice(0, n)} w={400} h={520} draw={(ctx, W, H, imgs) => renderCollage(ctx, W, H, imgs, { ...MINI, ...o }, /* branded: la 200 px semnătura ar fi o pată */ false)} />;
   switch (id) {
     case 'card': return <MiniCanvas photos={shots.slice(0, 1)} w={400} h={520} draw={async (ctx, W, H, [img]) => {
       const t = cardTexts(tr, card);

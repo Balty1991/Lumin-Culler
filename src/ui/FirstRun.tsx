@@ -5,11 +5,18 @@ import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { useModalFocusTrap } from './useModalFocusTrap';
 import { LocaleToggle } from './LocaleToggle';
 import { t } from '../i18n';
+import '../lumin/v38-pro.css';
+import exampleA from '../assets/v38/exemplu-a.webp';
+import exampleB from '../assets/v38/exemplu-b.webp';
+import exampleC from '../assets/v38/exemplu-c.webp';
+import exampleD from '../assets/v38/exemplu-d.webp';
+import { isClipPlatform } from '../core/clip/clipEngine';
+import { dataMode, setDataMode, type DataMode } from '../lumin/dataMode';
+import { Icon } from '../lumin/icons';
+import { useLx } from '../lumin/lxStore';
 import { galleryReadEstimate, readWholeGallery, stopGalleryReader } from '../lumin/galleryReader';
-import { SORT_MODES, readSortMode, writeSortMode, type SortMode } from '../core/sortMode';
 import { allowGalleryPrompt } from '../core/nativeMediaLibrary';
-import { ENGINES, ESSENTIAL_ENGINES, engineReady, refreshEngines, useEngines } from '../lumin/engines';
-
+import { ENGINES, ESSENTIAL_ENGINES, engineReady, essentialMb, refreshEngines, useEngines } from '../lumin/engines';
 
 
 /**
@@ -17,8 +24,9 @@ import { ENGINES, ESSENTIAL_ENGINES, engineReady, refreshEngines, useEngines } f
  * Prima deschidere, într-un singur loc (înlocuiește bun-venitul în 6 pași și
  * ecranul de configurare): două ecrane, apoi antrenamentul din ui/TasteQuiz.tsx.
  *
- * 1. Ce e Lumin: un AI care alege pozele ca tine, pe telefon.
- * 2. Pozele cu care pornim: citirea galeriei; alegerea manuală e a doua.
+ * 1. Ce face, arătat: patru cadre aproape la fel, unul rămâne.
+ * 2. Accesul la poze, explicat înaintea dialogului Android, și rețeaua pentru AI-ul descărcat o dată.
+ * Apoi direct „Prima privire” (lumin/SampleFlow.tsx), cu pozele lui.
  * Strictețea nu se mai cere la pornire (un ecran în plus înaintea valorii, Muse val 12, L1-9):
  * se alege din Setări.
  *
@@ -42,7 +50,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   const [step, setStep] = useState(welcomeSeen ? 2 : 0);
   const [later, setLater] = useState(false);
   const [demo, setDemo] = useState(false);
-  const [mode, setMode] = useState<SortMode>(readSortMode);
+  const [network, setNetwork] = useState<DataMode>('any');
   const ref = useRef<HTMLDivElement>(null);
   const open = !later && (!welcomeSeen || (libraryEmpty && !progress));
   useModalFocusTrap(ref, open);
@@ -53,6 +61,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   if (!open) return null;
 
   const native = isNativeMediaLibraryAvailable();
+  const askNetwork = native && isClipPlatform() && !essentialReady && dataMode() === null;
   const pick = () => {
     // A ales să aleagă singur: galeria întreagă nu se mai citește de la sine (o pornește
     // oricând cu „Continuă citirea” pe Azi).
@@ -64,25 +73,22 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
     onPickManually();
   };
   const auto = async () => {
-    // Nimic nu pornește singur cât omul încă răspunde la întrebarea de mai jos.
+    // Nimic nu pornește singur cât omul încă răspunde la dialogul Android.
     stopGalleryReader();
     allowGalleryPrompt();
-    dismissWelcome();
-    // Notificările se cer DUPĂ estimare, chiar înainte de citire (Muse val 2, S6-1): omul
-    // a citit pe ecran de ce (fr.photos.notify) și a acceptat citirea; ordinea devine
-    // explicație → estimare → notificări → poze.
-    // Nu mai așteaptă o săptămână întreagă (raportat: 297 de poze, „simt
-    // așteptarea”): Lumi citește galeria de la cele mai noi poze, câte puțin,
-    // iar primele apar pe Azi după câteva secunde. Restul vine în fundal.
-    setLater(true);
-    // Cât e de citit și cât durează, spus — fără încă o întrebare: atingerea „Citește toată
-    // galeria” e deja acordul (Muse val 12, L1-1: șase decizii înainte de prima poză). Citirea se
-    // oprește oricând; dialogul rămâne pe drumurile de mai târziu (Setări, „Continuă citirea”).
-    const est = await galleryReadEstimate();
-    if (est && est.count > 40) {
-      const time = est.minutes < 60 ? tr('fr.estimate.minutes', { minutes: est.minutes }) : tr('fr.estimate.hours', { hours: Math.round(est.minutes / 6) / 10 });
-      useStore.getState().setNotice(tr('fr.estimate.note', { count: est.count, time }));
+    // Rețeaua se alege pe ecranul ăsta: fereastra separată (EnginesIntro) era al treilea ecran până
+    // la prima poză. Prima privire nu așteaptă descărcarea.
+    if (askNetwork) {
+      setDataMode(network);
+      void import('../lumin/clipBackfill').then(m => m.startClipBackfill(network === 'any')).catch(() => undefined);
     }
+    dismissWelcome();
+    setLater(true);
+    // Ecranul „Prima privire” se deschide abia după răspunsul la dialogul Android (cererea listei de
+    // aici îl arată): dialogul cădea altfel peste progres. Estimarea pentru restul galeriei stă pe
+    // cardul rezultatului, unde omul chiar hotărăște dacă o pornește.
+    await galleryReadEstimate();
+    useLx.getState().setWorkMode(true);
     // Notificările NU se mai cer aici (Muse val 17, D7): trei cereri înainte de orice valoare, iar
     // un refuz timpuriu e definitiv. Se cer la „Analizează toată galeria”, când motivul e concret
     // (lumin/fullReadStart.ts).
@@ -94,77 +100,69 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
 
   return (
     <div className="v3-screen fr rc" role="dialog" aria-modal="true" aria-label={tr('fr.title')} ref={ref} tabIndex={-1}>
-      <div className="v3-screen-inner fr-inner">
-        <div className="fr-top">
-          <div className="fr-dots" aria-hidden="true">
-            {[0, 2].map(i => <i key={i} className={i === step ? 'on' : i < step ? 'done' : ''} />)}
-          </div>
-          {step === 0 ? <LocaleToggle /> : <button className="fr-skip" onClick={skip}>{tr('fr.later')}</button>}
-        </div>
+      <div className={step === 0 ? 'v38p-fr is-hero' : 'v38p-fr'}>
         <span className="sr-only" role="status" aria-live="polite">{tr('welcome.progress', { current: step === 0 ? 1 : 2, total: 2 })}</span>
 
         {step === 0 && (
-          <section className="fr-step fr-hero" key="intro">
-            {/* Scena: trei „poze”, cea din mijloc e aleasă (bifa), celelalte se retrag;
-                deasupra, sigla. Arată ce face aplicația înainte de orice cuvânt. */}
-            <div className="fr-stage" aria-hidden="true">
-              <div className="fr-card left"><i className="sun" /><i className="hill" /><b>✕</b></div>
-              <div className="fr-card right"><i className="sun" /><i className="hill" /><b>✕</b></div>
-              <div className="fr-card mid"><i className="sun" /><i className="hill" /><b className="ok">✓</b></div>
-              <img className="fr-logo" src="icon-192.png" alt="" />
-              <span className="fr-spark s1">✦</span><span className="fr-spark s2">✦</span>
+          <section className="v38p-fr-intro" key="intro">
+            {/* Aceeași scenă ca „Prima privire”: patru cadre aproape la fel, una rămâne. Pozele sunt un
+                exemplu generat, spus pe ecran; ale omului apar după ce dă accesul. */}
+            <img className="v38p-full" src={exampleA} alt="" />
+            <span className="v38p-shade" aria-hidden="true" />
+            <div className="v38p-top">
+              <span className="v38p-brand"><img src="icon-192.png" alt="" />Cherrypic</span>
+              <LocaleToggle />
             </div>
-            <span className="fr-brand">Cherrypic</span>
-            <h1 className="fr-title">{tr('fr.hero.title')} <em>{tr('fr.hero.accent')}</em></h1>
-            <p className="fr-sub">{tr('fr.hero.sub')}</p>
-            <div className="fr-feats">
-              <span><i aria-hidden="true">✦</i>{tr('fr.hero.f1')}</span>
-              <span><i aria-hidden="true">⚡</i>{tr('fr.hero.f2')}</span>
-              <span><i aria-hidden="true">🔒</i>{tr('fr.hero.f3')}</span>
+            <div className="v38p-over">
+              <span className="v38p-tag">{tr('v38.pro.fr.example')}</span>
+              <h1 className="v38p-h1">{tr('v38.pro.fr.title')}</h1>
+              <div className="v38p-frames" aria-hidden="true">
+                <span className="is-best"><img src={exampleA} alt="" /><i><Icon name="check" size={16} /></i></span>
+                {[exampleB, exampleC, exampleD].map(src => <span key={src} className="is-out"><img src={src} alt="" /></span>)}
+              </div>
+              <p className="v38p-sub">{tr('v38.pro.fr.sub')}</p>
+              <button className="v38p-cta" onClick={() => setStep(2)}>{tr('v38.pro.fr.start')}</button>
+              <button className="v38p-link" onClick={() => setDemo(true)}>{tr('fr.demo.open')}</button>
             </div>
-            {/* Doi pași, nu trei: cât de strict să fie se schimbă oricând din Setări,
-                iar la început omul vrea să vadă ce face aplicația, nu să configureze. */}
-            <button className="v3-cta fr-cta" onClick={() => setStep(2)}>
-              <span>{tr('fr.start')}</span><span className="v3-mono" aria-hidden="true">→</span>
-            </button>
-            <button className="fr-demo-link" onClick={() => setDemo(true)}>▶ {tr('fr.demo.open')}</button>
-            <p className="fr-trust">{tr('fr.hero.trust')}</p>
             {demo && <HowItWorks tr={tr} onClose={() => setDemo(false)} />}
           </section>
         )}
 
         {step === 2 && (
-          <section className="fr-step" key="photos">
-            <span className="v3-kicker">{tr('fr.photos.kicker')}</span>
-            <h2 className="fr-title small">{tr('fr.photos.title')}</h2>
-            {/* În browser nu există citirea automată, iar butonul e „Aleg eu fotografiile”: textul
-                spune ce urmează de fapt, nu „citesc galeria”. */}
-            <p className="fr-lead">{tr(native ? (essentialReady ? 'fr.photos.lead' : 'fr.photos.leadFirst') : 'fr.photos.leadPick')}</p>
+          <section className="v38p-fr-photos" key="photos">
+            <div className="v38p-top plain">
+              <button className="v38p-round plain" onClick={() => setStep(0)} aria-label={tr('v38.pro.fr.back')}><span aria-hidden="true">‹</span></button>
+              <button className="v38p-textbtn" onClick={skip}>{tr('fr.later')}</button>
+            </div>
+            <h2 className="v38p-h1 dark">{tr(native ? 'v38.pro.fr.photosTitle' : 'v38.pro.fr.pickTitle')}</h2>
             {/* Prima frică a unui om nou (testul cu un om de 64 de ani): „îmi șterge pozele?”.
                 Spus și pe ecranul unde dă acces la galerie, nu doar pe primul. */}
-            <p className="fr-safe"><span aria-hidden="true">🔒</span><span>{tr('fr.photos.safe')}</span></p>
-            {native && (
-              <div className="fr-permission" aria-hidden="true">
-                <span>{tr('welcome.permission.limited')}</span>
-                <span>{tr('welcome.permission.all')}</span>
-                <span>{tr('welcome.permission.deny')}</span>
-              </div>
+            <ul className="v38p-points">
+              <li><Icon name="faces" size={24} /><span><b>{tr(native ? 'v38.pro.fr.p1' : 'v38.pro.fr.p1pick')}</b>{tr(native ? 'v38.pro.fr.p1sub' : 'fr.photos.leadPick')}</span></li>
+              <li><Icon name="lock" size={24} /><span><b>{tr('v38.pro.fr.p2')}</b>{tr('v38.pro.fr.p2sub')}</span></li>
+              <li><Icon name="heart" size={24} /><span><b>{tr('v38.pro.fr.p3')}</b>{tr('v38.pro.fr.p3sub')}</span></li>
+            </ul>
+            {native && <p className="v38p-note">{tr('v38.pro.fr.android')}</p>}
+            {askNetwork && (
+              <fieldset className="v38p-net">
+                <legend>{tr('v38.pro.fr.net', { mb: Math.round(essentialMb() / 10) * 10 })}</legend>
+                {(['any', 'wifi'] as const).map(m => (
+                  <label key={m} className={network === m ? 'on' : ''}>
+                    <input type="radio" name="fr-net" checked={network === m} onChange={() => setNetwork(m)} />
+                    {tr(m === 'any' ? 'v38.pro.fr.netAny' : 'lx.intro.wifi')}
+                  </label>
+                ))}
+              </fieldset>
             )}
-            {native && <p className="fr-lead fr-permission-text">{tr('fr.photos.permission')}</p>}
-            {/* Pe telefon, principalul e citirea galeriei (de la cele noi, în fundal); alegerea manuală rămâne a doua. */}
-            {native ? (
-              <>
-                <button className="v3-cta" onClick={() => void auto()}>
-                  <span>{tr('fr.photos.readAll')}</span><span className="v3-mono" aria-hidden="true">→</span>
-                </button>
-                <button className="v3-outline-btn" onClick={pick}>{tr('setup.pick')}</button>
-              </>
-            ) : (
-              <button className="v3-cta" onClick={pick}>
-                <span>{tr('setup.pick')}</span><span className="v3-mono" aria-hidden="true">→</span>
-              </button>
-            )}
-            <p className="fr-trust v3-center">{tr('aiProfile.private')}</p>
+            <div className="v38p-foot">
+              {/* Pe telefon, principalul e citirea galeriei (de la cele noi); alegerea manuală rămâne a doua. */}
+              {native ? (
+                <>
+                  <button className="v38p-cta" onClick={() => void auto()}>{tr('v38.pro.fr.go')}</button>
+                  <button className="v38p-link dark" onClick={pick}>{tr('setup.pick')}</button>
+                </>
+              ) : <button className="v38p-cta" onClick={pick}>{tr('setup.pick')}</button>}
+            </div>
           </section>
         )}
       </div>

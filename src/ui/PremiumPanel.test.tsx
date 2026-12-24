@@ -76,8 +76,11 @@ describe('PremiumPanel — alegerea planului', () => {
     const anual = await screen.findByRole('radio', { name: /Anual/ });
     expect(anual).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /Lunar/ })).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Alege un plan de mai sus' })).toBeDisabled();
+    // Fără buton stins: părea stricat (filmarea din 24 dec.). Butonul de plată apare după alegere.
+    expect(screen.queryByRole('button', { name: /Abonează-te/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nu acum, continui gratuit' })).toBeEnabled();
     fireEvent.click(anual);
+    expect(screen.getByRole('button', { name: 'Abonează-te — 199,99 lei' })).toBeEnabled();
     expect(screen.getByText('199,99 lei pe an · anulezi oricând din Google Play')).toBeInTheDocument();
   });
 
@@ -358,7 +361,53 @@ describe('PremiumPanel — trecerea de pe lunar pe anual', () => {
     useStore.setState({ premium: false });
     render(<PremiumPanel />);
 
-    expect(await screen.findByRole('button', { name: 'Alege un plan de mai sus' })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /Anual/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SWITCH_NAME })).not.toBeInTheDocument();
+  });
+});
+
+describe('PremiumPanel — bun-venitul de după plată', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    useStore.setState({ locale: 'ro', premiumOpen: true, premium: false, premiumReason: null, persons: [], photos: [] } as never);
+  });
+
+  it('o probă pornită se notează ca probă, nu și ca vânzare', async () => {
+    mockPlay([LUNAR, { ...ANUAL, trialDays: 7 }]).mockResolvedValue('purchased');
+    vi.spyOn(entitlement, 'refreshEntitlement').mockResolvedValue(true);
+    render(<PremiumPanel />);
+    fireEvent.click(await screen.findByRole('radio', { name: /Anual/ }));
+    fireEvent.click(screen.getByRole('button', { name: /7 zile gratuit/ }));
+    const { readPaywallLog } = await import('../lumin/paywallMoment');
+    await waitFor(() => expect(readPaywallLog().map(e => e.event)).toContain('trial_started'));
+    expect(readPaywallLog().map(e => e.event)).not.toContain('purchase_yearly');
+  });
+
+  it('plata confirmată abia la reverificare notează și ea proba', async () => {
+    mockPlay([LUNAR, { ...ANUAL, trialDays: 7 }]).mockResolvedValue('unavailable');
+    vi.spyOn(entitlement, 'refreshEntitlement').mockResolvedValue(true);
+    vi.spyOn(billing, 'queryActiveProductAnswer').mockResolvedValue({ answered: true, productId: ANUAL.id });
+    render(<PremiumPanel />);
+    fireEvent.click(await screen.findByRole('radio', { name: /Anual/ }));
+    fireEvent.click(screen.getByRole('button', { name: /7 zile gratuit/ }));
+    const { trialEndAt } = await import('../lumin/paywallMoment');
+    await waitFor(() => expect(trialEndAt()).not.toBeNull());
+  });
+
+  it('„Decid tot” pornește doar apăsat, iar condiția lui e scrisă; bun-venitul apare o singură dată', async () => {
+    localStorage.setItem('v38.pro.welcome', '1');
+    useStore.setState({ premium: true });
+    const { unmount } = render(<PremiumPanel />);
+    expect(screen.getByText('Bun venit în Pro.')).toBeInTheDocument();
+    const auto = screen.getByRole('switch');
+    expect(auto).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(auto);
+    expect(auto).toHaveAttribute('aria-checked', 'true');
+    expect(localStorage.getItem('lumin-autonomy')).toBe('all');
+    expect(screen.getByText(/pornește după ce mai verifici 15 poze/)).toBeInTheDocument();
+    unmount();
+    render(<PremiumPanel />);
+    expect(screen.queryByText('Bun venit în Pro.')).not.toBeInTheDocument();
   });
 });

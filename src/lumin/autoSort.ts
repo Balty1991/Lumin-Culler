@@ -1,3 +1,4 @@
+import { noteProUse } from '../core/proUse';
 import { countGalleryPhotosSince, getPhotosAccess, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { startOfDay } from '../core/todayDigest';
 import { t } from '../i18n';
@@ -66,7 +67,9 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today'):
     const ok = await store.askConfirm(t(store.locale, 'lx.sortAll.confirm', { count: unsure.length }), { confirmLabel: t(store.locale, 'lx.today.acceptAll') });
     if (!ok) return 0;
   }
-  return store.acceptDayPicks(unsure);
+  const decided = await store.acceptDayPicks(unsure);
+  noteProUse({ decided });
+  return decided;
 }
 
 /** Rezultatul pentru ziua de azi, după ce s-au adus `added` poze noi. */

@@ -226,7 +226,7 @@ function heartPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: num
 /** Deterministic: același colaj la fiecare previzualizare (polaroidurile nu „tremură”). */
 function rnd(i: number): number { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
 
-export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: number, all: Img[], o: CollageOptions, /** Previzualizare mică: fără semnătură, ar fi doar o pată. */ mini = false): void {
+export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: number, all: Img[], o: CollageOptions, branded = !isPremium()): void {
   const k = W / 1080;
   const imgs = all.slice(0, MODEL_MAX[o.model]);
   background(ctx, W, H, imgs, o, k);
@@ -363,7 +363,7 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
     }
   }
   // Abonații primesc colajul fără semnătură, cum promite panoul Pro (Muse val 3, T4-2; R16-4).
-  if (!mini && !isPremium()) brand(ctx, W, H, o, k);
+  if (branded) brand(ctx, W, H, o, k);
 }
 
 export async function collageBlob(imgs: Img[], o: CollageOptions): Promise<Blob | null> {

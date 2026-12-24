@@ -239,7 +239,8 @@ class BillingPlugin : Plugin() {
                     // productId: ecranul distinge lunar de anual (trecerea de plan din aplicație).
                     // autoRenewing: o probă/abonament anulat de om rămâne activ până la capăt, dar nu se mai
                     // reînnoiește — mementoul „începe plata” ar minți (Muse val 5, V2-2).
-                    call.resolve(JSObject().put("active", true).put("productId", active.first().products.first { it in productIds }).put("autoRenewing", active.first().isAutoRenewing))
+                    // purchaseTime: începutul probei, când plata se confirmă abia la reverificare.
+                    call.resolve(JSObject().put("active", true).put("productId", active.first().products.first { it in productIds }).put("autoRenewing", active.first().isAutoRenewing).put("purchaseTime", active.first().purchaseTime))
                     return@queryPurchasesAsync
                 }
                 // Fara abonament activ: poate are Pro pe viata (produs unic).

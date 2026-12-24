@@ -99,6 +99,7 @@ import { repairSeriesOnce } from '../core/seriesRepair';
 import { redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { facesNotMeasured } from '../core/lightAnalysis';
+import { noteProUse } from '../core/proUse';
 import { claimPaywall, markActivation, setPaywallContext } from '../lumin/paywallMoment';
 
 /** Etichetele de scenă care spun „animal” (ca la decidePhotoStatus, PET_TAG). */
@@ -2038,6 +2039,8 @@ export function sampleOnlyLibrary(): boolean {
 export const BIG_CLEANUP_MIN = 20;
 /** `deleted` = câte poze au plecat chiar; 0 = anulată sau eșuată. */
 export function settleFreeCleanup(deleted: number): void {
+  // Aceeași curățenie mare, la abonat: intră în rezumatul lunar Pro (core/proUse.ts).
+  if (deleted >= BIG_CLEANUP_MIN) noteProUse({ cleanups: 1, cleanedPhotos: deleted });
   if (!freeCleanupArmed) return;
   freeCleanupArmed = false;
   // Curățenia de probă pe eșantion nu consumă luna gratuită (Muse val 17, D1): valoarea gratuită

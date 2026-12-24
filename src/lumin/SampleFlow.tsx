@@ -13,19 +13,25 @@ import { Thumb } from './Thumb';
 import { sharpUrl, TILE_SIZE } from './sharp';
 import { getCachedThumbUrl } from '../core/thumbUrlCache';
 import { seriesExtras } from './LumiFeed';
-import { continueWithoutTraining, lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
+import { continueWithoutTraining, galleryReadEstimate, lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
 import { formatBytes } from '../core/freedSpace';
 import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { photoTime } from './days';
-import { intlTag, t } from '../i18n';
+import { intlTag, plural, t } from '../i18n';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
-import { WhoIsThis } from './WhoIsThis';
+import { FirstLook, ProHintLink, SeriesStrip, useLook, useLookReason } from './FirstLook';
+import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
+import { FacePhoto } from './FacePhoto';
+import { GalleryGlimpse } from './GalleryGlimpse';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
+
+/** Lista goală, cu identitate stabilă: altfel memourile s-ar recalcula la fiecare randare. */
+const NO_PHOTOS: PhotoView[] = [];
 
 /**
  * lumin/SampleFlow.tsx
@@ -42,20 +48,10 @@ export function SampleResultCard() {
   const setSampleResult = useLx(s => s.setSampleResult);
   const setWorkMode = useLx(s => s.setWorkMode);
   const reader = useLx(s => s.reader);
-  const setTab = useLx(s => s.setTab);
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
   const premiumLocked = useStore(s => s.premiumLocked);
   const result = live ?? storedSampleResult();
-  // Pentru toată galeria: Android să nu oprească citirea când omul iese din aplicație.
-  const [battery, setBattery] = useState<BatteryRestriction>('unknown');
-  useEffect(() => {
-    let alive = true;
-    const read = () => { void readBatteryRestriction().then(b => { if (alive) setBattery(b); }); };
-    read();
-    document.addEventListener('visibilitychange', read);
-    return () => { alive = false; document.removeEventListener('visibilitychange', read); };
-  }, []);
   const sum = useMemo(() => {
     if (!result) return null;
     const ids = new Set(result.ids);
@@ -66,9 +62,6 @@ export function SampleResultCard() {
     const decidedGroups = new Set(real.filter(p => p.aiDecided === false && p.groupId).map(p => p.groupId));
     const open = (p: PhotoView) => p.aiDecided !== false && !(p.groupId && decidedGroups.has(p.groupId));
     const kept = real.filter(p => p.status === 'selected');
-    // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
-    const withPeople = kept.filter(p => (p.faceCount ?? 0) > 0);
-    const best = [...(withPeople.length >= 2 ? withPeople : kept)].sort((a, b) => b.aiScore - a.aiScore);
     // Ce a fost verificat, spus pe față: perioada și din ce e făcut numărul (raportat: „acasă spune
     // 72, în galerie 76, și nu spune ce sunt cele 72, de când, de unde”).
     const times = mine.map(photoTime).filter(t => t > 0).sort((a, b) => a - b);
@@ -78,109 +71,97 @@ export function SampleResultCard() {
       real: real.length,
       total: mine.length,
       kept: kept.length,
-      series: seriesExtras(real).extras.length,
-      blurry: selectBlurry(real).length,
-      blinks: selectBlinks(real).length,
+      photos: real,
       // Ce ai rezolvat tu (aiDecided === false) nu mai apare: situația e rezolvată (cerut).
       seriesIds: seriesExtras(real).extras.filter(open).map(p => p.id),
       blurryIds: selectBlurry(real).filter(open).map(p => p.id),
       blinksIds: selectBlinks(real).filter(open).map(p => p.id),
       aside: mine.length - real.length,
       // Coada reală a eșantionului: pozele la care AI-ul nu s-a hotărât (Muse val 17, D3).
-      waitingIds: real.filter(p => p.status === 'review' && open(p)).map(p => p.id),
-      best: best.slice(0, 4)
+      waitingIds: real.filter(p => p.status === 'review' && open(p)).map(p => p.id)
     };
   }, [result, photos]);
-  if (!result || !sum || reader) return null;
   const fmtDay = (t: number) => new Date(t).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' });
+  const look = useLook(sum?.photos ?? NO_PHOTOS);
+  const { keep, verdict, reason } = useLookReason(look.shown, look.series);
+  const guessIds = useMemo(() => pickGuessIds(sum?.photos ?? NO_PHOTOS), [sum]);
+  const outcome = useMemo(() => (sum ? guessOutcome(sum.photos) : null), [sum]);
+  // Cât ar dura restul galeriei: spus aici, unde omul hotărăște, nu într-un mesaj trecător.
+  const [eta, setEta] = useState('');
+  const left = result?.left ?? 0;
+  useEffect(() => {
+    if (!left) return;
+    let alive = true;
+    void galleryReadEstimate().then(e => {
+      if (alive && e) setEta(e.minutes < 60 ? tr('fr.estimate.minutes', { minutes: e.minutes }) : tr('fr.estimate.hours', { hours: Math.round(e.minutes / 6) / 10 }));
+    });
+    return () => { alive = false; };
+  }, [left, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!result || !sum || !look.shown || reader) return null;
   const full = async () => {
     if (!(await batteryOkForFullRead())) return;
     setSampleResult(null);
     setWorkMode(true);
     void startFullRead();
   };
+  const checkGuesses = () => {
+    rememberGuess(sum.photos, guessIds);
+    markGuessDone();
+    useLx.getState().openSort(guessIds, tr('lx.work.guessTitle'), true, false);
+  };
+  // Cele câteva alegeri vin întâi; după ele, singurul pas mare e restul galeriei.
+  const guessFirst = !outcome && guessIds.length >= GUESS_MIN;
   // Fiecare cifră deschide pozele ei (cerut: „ar trebui să fie ca link, să le poți vedea”).
-  const facts = ([
-    [sum.series, 'lx.sample.series', sum.seriesIds],
-    [sum.blurry, 'lx.sample.blurry', sum.blurryIds],
-    [sum.blinks, 'lx.sample.blinks', sum.blinksIds]
-  ] as const).filter(([n]) => n > 0).map(([n, key, ids]) => ({ text: tr(key, { count: n }), ids, compare: key === 'lx.sample.series' }));
+  const facts: { text: string; run: () => void }[] = [
+    // Dublurile se deschid la alegere, cu seria dedesubt și „Compară”, nu ca poze simple (raportat).
+    ...(sum.seriesIds.length ? [{ text: tr('lx.sample.series', { count: sum.seriesIds.length }), run: () => useLx.getState().openSort([...sum.seriesIds], tr('lx.sample.series', { count: sum.seriesIds.length })) }] : []),
+    ...(sum.blurryIds.length ? [{ text: tr('lx.sample.blurry', { count: sum.blurryIds.length }), run: () => useLx.getState().openViewer([...sum.blurryIds], 0) }] : []),
+    ...(sum.blinksIds.length ? [{ text: tr('lx.sample.blinks', { count: sum.blinksIds.length }), run: () => useLx.getState().openViewer([...sum.blinksIds], 0) }] : []),
+    // Coada eșantionului, cu „Decide tu” (gratuit), întâlnită în primele minute (Muse val 17, D3).
+    ...(sum.waitingIds.length >= 5 ? [{ text: tr('v38.pro.card.waiting', { count: sum.waitingIds.length }), run: () => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today')) }] : []),
+    { text: tr('lx.sample.seeThese', { total: sum.total }), run: () => useLx.getState().openViewer(sum.ids, 0) }
+  ];
   return (
-    <section className="lx-card lx-sample" role="status">
-      <span className="lx-eyebrow">{tr('lx.sample.eyebrow')}</span>
-      <b className="lx-sample-title">{tr('lx.sample.title2', { total: sum.total })}</b>
-      <span className="lx-sample-partial">
-        {sum.from && sum.to ? tr('lx.sample.range', { from: fmtDay(sum.from), to: fmtDay(sum.to) }) + ' ' : ''}
-        {tr('lx.sample.made', { real: sum.real, aside: sum.aside })}
-      </span>
-      <span className="lx-sample-kept">{tr('lx.sample.keptLine', { kept: sum.kept, real: sum.real })}</span>
-      {/* Câte s-au citit dar n-au intrat (copii identice, fișiere stricate): altfel „150” la început și „56” la final nu se leagă. */}
-      {(result.read ?? 0) > sum.total && <span className="lx-sample-partial">{tr('lx.sample.skippedRead', { read: result.read ?? 0, skipped: (result.read ?? 0) - sum.total })}</span>}
-      {result.left > 0 && <span className="lx-sample-partial">{tr('lx.sample.partial2', { left: result.left })}</span>}
-      <button className="lx-link" onClick={() => useLx.getState().openViewer(sum.ids, 0)}>{tr('lx.sample.seeThese', { total: sum.total })} ›</button>
-      {facts.length > 0 && <div className="lx-sample-facts">{facts.map(f => (
-        <button key={f.text} className="lx-sample-fact" onClick={() => f.compare
-          // Dublurile se deschid la alegere, cu seria dedesubt și „Compară” (una lângă alta), nu ca poze simple (raportat).
-          ? useLx.getState().openSort([...f.ids], f.text)
-          : useLx.getState().openViewer([...f.ids], 0)}>{f.text} <b aria-hidden="true">›</b></button>
-      ))}</div>}
-      {sum.best.length > 0 && (
-        <div className="lx-sample-best" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-          {sum.best.map((p, i) => (
-            <button key={p.id} style={{ aspectRatio: '1', overflow: 'hidden', position: 'relative', padding: 0, border: 0, borderRadius: 14 }} onClick={() => useLx.getState().openViewer(sum.best.map(x => x.id), i)}>
-              <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
-            </button>
-          ))}
-        </div>
-      )}
-      {/* Ce te așteaptă, cu aceleași două drumuri ca pe Azi: „Decide tu” (gratuit) și mutarea în
-          bloc (Pro) — beneficiul întâlnit în primele minute, pe poze reale, nu abia a doua zi
-          (Muse val 17, D3). Fără cifre proiectate: doar coada eșantionului. */}
-      {sum.waitingIds.length >= 5 && (
-        <div className="lx-sample-waiting">
-          <b>{tr('lx.sample.waiting', { count: sum.waitingIds.length })}</b>
-          <div className="lx-decide-actions">
-            <button className="lx-btn ghost" onClick={() => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today'))}>{tr('lx.today.check')}</button>
+    <section className="v38p-card" role="status">
+      <div className="v38p-card-hero">
+        <FacePhoto key={look.shown.id} photo={look.shown} usable={.8} className="v38p-fade" />
+        <span className="v38p-shade" aria-hidden="true" />
+        <div className="v38p-over">
+          <div className="v38p-verdict-row">
+            <span className={keep ? 'v38p-verdict' : 'v38p-verdict out'}>{verdict}</span>
+            {look.data.series.length > 1 && (
+              <button className="v38p-glass" onClick={look.next}>{tr('v38.pro.look.next', { index: look.index + 1, total: look.data.series.length })} <span aria-hidden="true">›</span></button>
+            )}
           </div>
+          <h2 className="v38p-h1 small">{outcome
+            ? tr('v38.pro.card.guessed', { hits: outcome.hits, count: outcome.total })
+            : tr('v38.pro.card.title', { kept: sum.kept, count: sum.real })}</h2>
+          <p className="v38p-sub">{outcome
+            ? tr(outcome.hits === outcome.total ? 'v38.pro.card.guessedAll' : 'v38.pro.card.guessedSome')
+            : reason}</p>
+          {look.series && <SeriesStrip series={look.series} shownId={look.shown.id} onShow={look.show} />}
         </div>
-      )}
-      <div className="lx-sample-steps">
-        {!readTasteQuizDone() && !trainingInvitedThisSession() && (
-          <button className="lx-sample-step" onClick={openTasteQuiz}>
-            <i aria-hidden="true">🎯</i><span><b>{tr('lx.sample.train')}</b><small>{tr('lx.sample.trainSub')}</small></span>
-          </button>
-        )}
-        <button className="lx-sample-step" onClick={() => setTab('days')}>
-          <i aria-hidden="true">🖼️</i><span><b>{tr('lx.sample.see')}</b><small>{tr('lx.sample.seeSub')}</small></span>
+      </div>
+      <div className="v38p-card-body">
+        <div className="v38p-chips">{facts.map(f => <button key={f.text} onClick={f.run}>{f.text}<span aria-hidden="true"> ›</span></button>)}</div>
+        {/* Ce a fost verificat, spus pe față: perioada, din ce e făcut numărul și ce n-a intrat (raportat:
+            „acasă spune 72, în galerie 76”; „a scris 150, a terminat 56”). */}
+        <details className="v38p-details"><summary>{tr('v38.pro.card.read')}</summary><p className="v38p-small">
+          {sum.from && sum.to ? tr('lx.sample.range', { from: fmtDay(sum.from), to: fmtDay(sum.to) }) + ' ' : ''}
+          {tr('lx.sample.made', { real: sum.real, aside: sum.aside })}
+          {(result.read ?? 0) > sum.total ? ' ' + tr('lx.sample.skippedRead', { read: result.read ?? 0, skipped: (result.read ?? 0) - sum.total }) : ''}
+        </p></details>
+        {guessFirst && <button className="v38p-cta" onClick={checkGuesses}>{tr('v38.pro.look.guess', { count: guessIds.length })}</button>}
+        <button className={guessFirst ? 'v38p-second' : 'v38p-cta'} onClick={() => void full()}>
+          {left > 0 ? tr('lx.sample.full', { count: left }) : tr('lx.sample.fullPlain')}
         </button>
+        {!guessFirst && <p className="v38p-small center">{eta ? `${tr('v38.pro.card.eta', { time: eta })} ` : ''}{tr('v38.pro.card.charge')}</p>}
+        {outcome && !readTasteQuizDone() && !trainingInvitedThisSession() && <button className="v38p-link dark" onClick={openTasteQuiz}>{tr('v38.pro.card.train')}</button>}
+        {premiumLocked && <ProHintLink dark />}
       </div>
-      {/* Sortarea întregii galerii, pregătită ca lumea (cerut): în fundal permis, la încărcat,
-          fără să umble omul prin aplicație cât lucrează; te anunț când termin. */}
-      <div className="lx-sample-prep">
-        <b>{tr('lx.sample.prepTitle')}</b>
-        {battery !== 'unknown' && (
-          <div className="lx-sample-prep-row">
-            <i aria-hidden="true">🔋</i>
-            <span><b>{tr('lx.sample.bg')}</b><small>{tr('lx.sample.bgSub')}</small></span>
-            {battery === 'unrestricted'
-              ? <em className="lx-pill ok">✓ {tr('lx.sample.bgOk')}</em>
-              : <button className="lx-btn ghost small" onClick={() => void openBatterySettings()}>{tr('lx.sample.bgAllow')}</button>}
-          </div>
-        )}
-        <div className="lx-sample-prep-row">
-          <i aria-hidden="true">🔌</i>
-          <span><b>{tr('lx.sample.charge')}</b><small>{tr('lx.sample.chargeSub')}</small></span>
-        </div>
-      </div>
-      <button className="lx-btn primary wide" onClick={() => void full()}>
-        {result.left > 0 ? tr('lx.sample.full', { count: result.left }) : tr('lx.sample.fullPlain')}
-      </button>
     </section>
   );
 }
-
-/** Lista goală, cu identitate stabilă: statisticile ecranului de lucru când e închis. */
-const NO_PHOTOS: PhotoView[] = [];
 
 /** Ecranul „Lucrez la galeria ta”: opțional, cu viteză maximă cât e deschis. */
 export function WorkModeOverlay() {
@@ -268,43 +249,36 @@ export function WorkModeOverlay() {
   const live = useMemo(() => {
     // Închis, ecranul nu calculează nimic: memoul rula filtre peste toată biblioteca la
     // fiecare schimbare a pozelor, toată sesiunea, pentru un ecran aproape mereu închis.
-    if (!open) return { real: NO_PHOTOS, latest: undefined, faces: 0, series: 0, blurry: 0, blinks: 0, best: NO_PHOTOS };
+    if (!open) return { real: NO_PHOTOS, latest: undefined, faces: 0, series: 0, blurry: 0, blinks: 0 };
     const fresh = base.current ? photos.filter(p => !base.current!.has(p.id)) : [];
     const real = fresh.filter(p => !p.aside);
-    const kept = real.filter(p => p.status === 'selected');
-    const withPeople = kept.filter(p => p.faceCount > 0);
     return {
       real,
       latest: real[real.length - 1] ?? fresh[fresh.length - 1],
       faces: real.reduce((a, p) => a + (p.faceCount || 0), 0),
       series: seriesExtras(real).extras.length,
       blurry: selectBlurry(real).length,
-      blinks: selectBlinks(real).length,
-      best: [...(withPeople.length >= 2 ? withPeople : kept)].sort((a, b) => b.aiScore - a.aiScore).slice(0, 4)
+      blinks: selectBlinks(real).length
     };
   }, [photos, open]); // eslint-disable-line react-hooks/exhaustive-deps -- base se schimbă odată cu open
-  // „Te-am ghicit?”: la final, 12 alegeri ale AI-ului din prima citire, jumătate păstrate,
+  // „Te-am ghicit?”: la final, 6 alegeri ale AI-ului din prima citire, jumătate păstrate,
   // jumătate scoase, puse pe rând. Omul confirmă sau corectează cu un deget; fiecare răspuns
   // intră în „copia ta” (twin.ts), deci procentul „aleg ca tine” apare din prima zi. Scopul
   // aplicației e un AI care alege ca omul, nu un raport: asta e dovada, chiar de la început.
   const guessIds = useMemo(() => pickGuessIds(live.real), [live.real]);
-  // Ultimele poze citite, ca „orbită” în jurul inelului.
-  // Pozele adevărate (nu capturile și documentele), cele mai noi citite.
-  const orbit = useMemo(() => {
-    const real = photos.filter(p => !p.aside);
-    return (real.length >= 8 ? real : photos).slice(-8).reverse();
-  }, [photos.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Poza de pe fundal stă destul cât să fie privită, nu clipește la fiecare poză citită.
+  // Întâi una pe care AI-ul n-o scoate: un buzunar fotografiat din greșeală nu e o primă impresie.
+  const showable = useMemo(() => [...live.real].reverse().find(p => p.status !== 'rejected') ?? live.latest, [live]);
+  const shown = useHeld(showable, HOLD_PHOTO_MS);
   const [pairsFinished, setPairsFinished] = useState(false);
-  // La o nouă deschidere perechile pornesc de la 1/3, deci și inelul revine la forma lor
-  // (rămânea mare, iar perechea împingea butoanele sub ecran).
+  // La o nouă deschidere perechile pornesc de la 1/3.
   useEffect(() => { if (!open) setPairsFinished(false); }, [open]);
   if (!open) return null;
   // Cât întreabă „care îți place mai mult?”, totul încape pe ecran fără derulare (raportat).
   // Perechile încep devreme (de la 6 poze, nu 12: apăreau abia la 69%) și rămân și după ce citirea
   // s-a terminat, până la cele 3 alegeri (raportat: „doar 2 selecții”, citirea se terminase).
   const pairsOn = !preparing && live.real.length >= 6 && !(finished && pairsFinished);
-  // După cele 3 alegeri, inelul și orbita revin la mărimea lor (rămâneau mici, video 3 dec.).
-  const pairsCompact = pairsOn && !pairsFinished;
+  const choosing = pairsOn && !pairsFinished;
   const done = reader?.done ?? 0;
   const total = reader?.total ?? 0;
   const pct = finished ? 100 : preparing ? prepPct : total ? Math.round((done / total) * 100) : 0;
@@ -324,101 +298,114 @@ export function WorkModeOverlay() {
   } else if (reader && !finished) {
     eta = tr('lx.work.etaWait');
   }
+  const guess = () => {
+    rememberGuess(live.real, guessIds);
+    markGuessDone();
+    close();
+    useLx.getState().openSort(guessIds, tr('lx.work.guessTitle'), true, false);
+  };
+  // Gata: direct pe pozele lui, cu ce s-a găsit. La fel pentru o galerie mică, citită toată dintr-o dată.
+  if (finished && !choosing && live.real.length > 0) {
+    return createPortal(
+      <div className="lx rc v38p-screen" role="dialog" aria-modal="true" aria-label={tr('lx.sample.eyebrow')}>
+        <FirstLook photos={live.real} sampling={forSample} guessCount={guessIds.length >= GUESS_MIN ? guessIds.length : 0} onGuess={guess} onClose={close} />
+      </div>,
+      document.body
+    );
+  }
+  const found: [number, string][] = [
+    [live.faces, 'lx.work.found.faces'], [live.series, 'lx.work.found.series'],
+    [live.blurry, 'lx.work.found.blurry'], [live.blinks, 'lx.work.found.blinks']
+  ];
   return createPortal(
-    <div className={`lx lx-work rc${live.latest && !finished ? ' scanning' : ''}${pairsCompact ? ' pairs' : ''}`} role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
-      <div className="lx-work-aurora" aria-hidden="true" />
-      <div className="lx-work-core">
-        <div className="lx-work-ring" style={{ ['--p' as string]: `${pct}` }}>
-          <div className="lx-work-orbit" aria-hidden="true">
-            {orbit.map((p, i) => (
-              <span key={p.id} style={{ ['--i' as string]: `${i}` }}><i><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></i></span>
-            ))}
+    <div className="lx rc v38p-screen" role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
+      {shown
+        ? <FacePhoto key={shown.id} photo={shown} usable={.6} className="v38p-fade" />
+        : !finished && !block && <GalleryGlimpse />}
+      <span className={choosing ? 'v38p-shade deep' : 'v38p-shade'} aria-hidden="true" />
+      <div className="v38p-work">
+        <div className="v38p-work-top">
+          <div className="v38p-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={tr('lx.work.title')}><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
+          <div className="v38p-work-count">
+            <span>{preparing && prepMb
+              // Cât s-a descărcat, în MB: un minut la 20% părea blocat (raportat; pe date mobile, 89 MB).
+              ? tr('v38.pro.work.mb', { done: Math.round(prepMb * prepPct / 100), total: prepMb })
+              : total && !preparing ? tr('lx.work.count', { done, total }) : ''}</span>
+            <b>{pct}%</b>
           </div>
-          {live.latest && !finished && (
-            <div className="lx-work-eye" key={live.latest.id} aria-hidden="true">
-              <Thumb id={live.latest.id} lqip={live.latest.lqip} edits={live.latest.edits} />
-              <i className="lx-work-scan" />
+        </div>
+        <div className="v38p-over">
+          {!choosing && shown && !finished && (
+            <div className="v38p-seen" key={shown.id} aria-live="polite">
+              {shown.faceCount > 0 && <span>{tr(plural(shown.faceCount, 'v38.pro.work.faces.one', 'v38.pro.work.faces.other'), { count: shown.faceCount })}</span>}
+              {shown.bestSmile >= 0.5 && <span>{tr('lx.work.chip.smile')}</span>}
+              {shown.faceCount > 0 && !shown.allEyesOpen && <span>{tr('lx.work.chip.eyes')}</span>}
+              {(shown.sceneTags ?? []).filter(t => !/^(fun|leisure|event|skin|flesh)$/i.test(t)).slice(0, 2).map(t => <span key={t}>{translateSceneTag(t, locale)}</span>)}
             </div>
           )}
-          <b className={live.latest && !finished ? 'lx-work-pct over' : 'lx-work-pct'}>{pct}%</b>
-        </div>
-        <h2>{finished ? tr('lx.work.done') : preparing ? tr('lx.work.prep') : tr(forSample ? 'lx.sample.eyebrow' : 'lx.work.title')}</h2>
-        {/* Cât s-a descărcat, în MB: un minut la 20% părea blocat (raportat; pe date mobile, 89 MB). */}
-        {preparing && prepMb && <p className="lx-work-eta">{tr('lx.work.prepMb', { done: Math.round(prepMb * prepPct / 100), total: prepMb })}</p>}
-        <p>{finished ? tr(forSample ? 'lx.sample.doneSub' : 'lx.work.doneSub') : preparing ? tr('lx.work.prepSub') : total ? tr('lx.work.count', { done, total }) : block ? tr(`lx.work.block.${block}`) : tr('lx.work.starting')}</p>
-        {devUnlimitedAvailable && !reader && !finished && stage && <small className="lx-hint">🔧 {stage}</small>}
-        {block && !finished && (block === 'limited' || block === 'denied'
-          ? <button className="lx-btn primary wide" onClick={() => void openAppSettings()}>{tr('lx.work.block.openSettings')}</button>
-          : block === 'engines'
-            // Alegerea de rețea pe loc, nu doar drumul spre Setări (Muse val 18, A-B2): pe date mobile,
-            // cu „Doar pe Wi-Fi”, așteptarea era fără termen.
-            ? <div className="lx-decide-actions">
-                <button className="lx-btn primary" onClick={() => {
-                  // Descărcarea anunță singură ENGINES_READY_EVENT la final, iar citirea repornește atunci.
-                  void import('./dataMode').then(m => { m.setDataMode('any'); return import('./clipBackfill'); }).then(x => { void x.startClipBackfill(true); }).catch(() => undefined);
-                  setBlock(null);
-                }}>{tr('lx.work.block.engines.now', { mb: Math.round(essentialMb() / 10) * 10 })}</button>
-                <button className="lx-btn ghost" onClick={() => { close(); useLx.getState().setTab('settings'); }}>{tr('lx.work.block.engines.cta')}</button>
-              </div>
-            : block === 'stopped' || block === 'slow' || block === 'failed'
-              ? <button className="lx-btn primary wide" onClick={() => { setBlock(null); void readWholeGallery(true); }}>{tr('lx.work.block.start')}</button>
-              : null)}
-        {live.latest && !finished && (
-          <div className="lx-work-chips" key={live.latest.id} aria-live="polite">
-            {live.latest.faceCount > 0 && <span>👤 {tr('lx.work.chip.faces', { count: live.latest.faceCount })}</span>}
-            {live.latest.bestSmile >= 0.5 && <span>😊 {tr('lx.work.chip.smile')}</span>}
-            {live.latest.faceCount > 0 && !live.latest.allEyesOpen && <span>😑 {tr('lx.work.chip.eyes')}</span>}
-            {(live.latest.sceneTags ?? []).filter(t => !/^(fun|leisure|event|skin|flesh)$/i.test(t)).slice(0, 2).map(t => <span key={t}>{translateSceneTag(t, locale)}</span>)}
-            {/* Spus în cuvinte: „★ 92” nu se înțelegea (raportat). */}
-            {live.latest.aiScore > 0 && <span>{tr('lx.work.chip.score', { score: Math.round(live.latest.aiScore) })}</span>}
-          </div>
-        )}
-        {(live.faces + live.series + live.blurry + live.blinks > 0 || finished) && (
-          <div className="lx-work-found">
-            <span><b>{live.faces}</b>{tr('lx.work.found.faces')}</span>
-            <span><b>{live.series}</b>{tr('lx.work.found.series')}</span>
-            <span><b>{live.blurry}</b>{tr('lx.work.found.blurry')}</span>
-            <span><b>{live.blinks}</b>{tr('lx.work.found.blinks')}</span>
-            {wow && wow.duplicates > 0 && (
-              <span className="lx-work-found-dups"><b>{wow.duplicates}</b>{tr('lx.work.found.dups', { size: formatBytes(wow.wastedBytes, locale) })}</span>
-            )}
-          </div>
-        )}
-        {/* Pauza de antrenament spusă aici, unde se uită omul, nu doar pe Azi (L1-5). */}
-        {reader?.paused === 'training' && !finished && (
-          <div className="lx-work-train" role="status">
-            <b>{tr('lx.trainPause.title', { count: reader.done })}</b>
-            <span>{tr('lx.trainPause.sub', { left: reader.total - reader.done })}</span>
-            <div className="lx-decide-actions">
-              <button className="lx-btn primary" onClick={() => { close(); openTasteQuiz(); }}>{tr('lx.brain.train')}</button>
-              <button className="lx-btn ghost" onClick={continueWithoutTraining}>{tr('lx.trainPause.skip')}</button>
+          <h2 className={choosing ? 'v38p-h1 small' : 'v38p-h1'}>{choosing ? tr('v38.pro.work.pick')
+            : finished ? tr('lx.work.done') : preparing ? tr('v38.pro.work.prep') : tr(forSample ? 'v38.pro.work.sample' : 'lx.work.title')}</h2>
+          {!choosing && <p className="v38p-sub">{finished ? tr('lx.work.doneSub')
+            : preparing ? tr('lx.work.prepSub')
+              : block ? tr(`lx.work.block.${block}`)
+                : !total ? tr('lx.work.starting')
+                  : forSample ? tr('v38.pro.work.sampleSub') : `${eta ? `${eta}. ` : ''}${tr('lx.work.tip')}`}</p>}
+          {devUnlimitedAvailable && !reader && !finished && stage && <small className="v38p-small light">{stage}</small>}
+          {block && !finished && (block === 'limited' || block === 'denied'
+            ? <button className="v38p-cta" onClick={() => void openAppSettings()}>{tr('lx.work.block.openSettings')}</button>
+            : block === 'engines'
+              // Alegerea de rețea pe loc, nu doar drumul spre Setări (Muse val 18, A-B2): pe date mobile,
+              // cu „Doar pe Wi-Fi”, așteptarea era fără termen.
+              ? <>
+                  <button className="v38p-cta" onClick={() => {
+                    // Descărcarea anunță singură ENGINES_READY_EVENT la final, iar citirea repornește atunci.
+                    void import('./dataMode').then(m => { m.setDataMode('any'); return import('./clipBackfill'); }).then(x => { void x.startClipBackfill(true); }).catch(() => undefined);
+                    setBlock(null);
+                  }}>{tr('lx.work.block.engines.now', { mb: Math.round(essentialMb() / 10) * 10 })}</button>
+                  <button className="v38p-link" onClick={() => { close(); useLx.getState().setTab('settings'); }}>{tr('lx.work.block.engines.cta')}</button>
+                </>
+              : block === 'stopped' || block === 'slow' || block === 'failed'
+                ? <button className="v38p-cta" onClick={() => { setBlock(null); void readWholeGallery(true); }}>{tr('lx.work.block.start')}</button>
+                : null)}
+          {!choosing && live.faces + live.series + live.blurry + live.blinks > 0 && (
+            <div className="v38p-found">
+              {found.filter(([n]) => n > 0).map(([n, key]) => <span key={key}><b>{n.toLocaleString(intlTag(locale))}</b>{tr(key)}</span>)}
             </div>
-          </div>
-        )}
-        {finished && live.best.length > 0 && (
-          <div className="lx-work-best">
-            <small>{tr('lx.work.best')}</small>
-            <div>{live.best.map((p, i) => <i key={p.id} style={{ ['--i' as string]: `${i}` }}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></i>)}</div>
-          </div>
-        )}
-        {pairsOn && <TastePairs pool={live.real} onDone={() => setPairsFinished(true)} />}
-        {/* „Cine e ea?”: fața văzută cel mai des, numită dintr-un cuvânt. De aici totul devine
-            personal: „Am păstrat-o: e Angi…”, căutarea „Angi la mare”. Pe Azi era jos, nevăzut. */}
-        {finished && <div className="lx-work-who"><WhoIsThis /></div>}
-        {!finished && !forSample && eta && <p className="lx-work-eta">{eta}</p>}
-        {!finished && !pairsOn && <p className="lx-work-tip">{tr(forSample ? 'lx.sample.readingSub' : 'lx.work.tip')}</p>}
-        {finished && guessIds.length >= 6 && (
-          <button className="lx-btn primary wide lx-work-guess" onClick={() => { close(); markGuessDone(); useLx.getState().openSort(guessIds, tr('lx.work.guessTitle'), true, false); }}>
-            {tr('lx.work.guess', { count: guessIds.length })}
-          </button>
-        )}
-        <button className={finished && guessIds.length < 6 ? 'lx-btn primary wide' : 'lx-btn ghost wide'} onClick={close}>
-          {finished ? tr('lx.work.see') : tr('lx.work.useApp')}
-        </button>
+          )}
+          {!choosing && wow && wow.duplicates > 0 && (
+            <p className="v38p-fact">{wow.duplicates.toLocaleString(intlTag(locale))} {tr('lx.work.found.dups', { size: formatBytes(wow.wastedBytes, locale) })}</p>
+          )}
+          {/* Pauza de antrenament spusă aici, unde se uită omul, nu doar pe Azi (L1-5). */}
+          {reader?.paused === 'training' && !finished && (
+            <div className="v38p-pause" role="status">
+              <b>{tr('lx.trainPause.title', { count: reader.done })}</b>
+              <span>{tr('lx.trainPause.sub', { left: reader.total - reader.done })}</span>
+              <button className="v38p-cta" onClick={() => { close(); openTasteQuiz(); }}>{tr('lx.brain.train')}</button>
+              <button className="v38p-link" onClick={continueWithoutTraining}>{tr('lx.trainPause.skip')}</button>
+            </div>
+          )}
+          {pairsOn && <TastePairs pool={live.real} onDone={() => setPairsFinished(true)} />}
+          <button className={finished && !choosing ? 'v38p-cta' : 'v38p-link'} onClick={() => (finished && choosing ? setPairsFinished(true) : close())}>{finished ? tr('lx.work.see') : tr('lx.work.useApp')}</button>
+        </div>
       </div>
     </div>,
     document.body
   );
+}
+
+/** Cât stă o poză pe fundal în timpul citirii. */
+const HOLD_PHOTO_MS = 2600;
+/** Ultima valoare, schimbată cel mult o dată la `ms`: citirea aduce câteva poze pe secundă. */
+function useHeld<T extends { id: string }>(value: T | undefined, ms: number): T | undefined {
+  const [held, setHeld] = useState(value);
+  const at = useRef(0);
+  useEffect(() => {
+    if (value?.id === held?.id) return;
+    const wait = !held || !value ? 0 : Math.max(0, at.current + ms - Date.now());
+    const id = window.setTimeout(() => { at.current = Date.now(); setHeld(value); }, wait);
+    return () => window.clearTimeout(id);
+  }, [value, held, ms]);
+  return held;
 }
 
 /**
@@ -465,7 +452,7 @@ export function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDon
     const next = pickPair(pool, new Set([...used, pair[0].id, pair[1].id]));
     if (next) for (const p of next) { void getCachedThumbUrl(p.id).catch(() => null); void sharpUrl(p.id, TILE_SIZE, true); }
   }, [pair]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (done >= PAIRS_WANTED) return <p className="lx-work-pick-done">✓ {picks > 0 ? tr('lx.work.pickDone', { count: picks }) : tr('lx.work.pickSkipped')}</p>;
+  if (done >= PAIRS_WANTED) return <p className="v38p-sub" role="status">{picks > 0 ? tr('lx.work.pickDone', { count: picks }) : tr('lx.work.pickSkipped')}</p>;
   if (!pair || ready !== pair[0].id + pair[1].id) return null;
   const skip = () => {
     setUsed(u => new Set([...u, pair[0].id, pair[1].id]));
@@ -480,14 +467,14 @@ export function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDon
     setPair(null);
   };
   return (
-    <div className="lx-work-pick" key={pair[0].id + pair[1].id}>
-      <small>{tr('lx.work.pick')} <span>{done + 1}/{PAIRS_WANTED}</span></small>
-      <div>
+    <div className="v38p-pairs" key={pair[0].id + pair[1].id}>
+      <small>{done + 1}/{PAIRS_WANTED}</small>
+      <div className="v38p-pair">
         <button onClick={() => choose(pair[0], pair[1])} aria-label={tr('lx.work.pickLeft')}><Thumb id={pair[0].id} lqip={pair[0].lqip} edits={pair[0].edits} urgent /></button>
         <button onClick={() => choose(pair[1], pair[0])} aria-label={tr('lx.work.pickRight')}><Thumb id={pair[1].id} lqip={pair[1].lqip} edits={pair[1].edits} urgent /></button>
       </div>
       {/* Uneori îți plac amândouă sau niciuna (cerut): fără pereche forțată, doar trecem mai departe. */}
-      <div className="lx-work-pick-alt">
+      <div className="v38p-pair-alt">
         <button onClick={skip}>{tr('lx.work.pickBoth')}</button>
         <button onClick={skip}>{tr('lx.work.pickNone')}</button>
       </div>
@@ -495,15 +482,6 @@ export function TastePairs({ pool, onDone }: { pool: readonly PhotoView[]; onDon
   );
 }
 
-/** 12 alegeri ale AI-ului: jumătate păstrate (cele mai sigure), jumătate scoase, alternate. */
-export function pickGuessIds(photos: readonly PhotoView[]): string[] {
-  const real = photos.filter(p => !p.aside);
-  const keep = real.filter(p => p.status === 'selected').sort((a, b) => b.aiScore - a.aiScore).slice(0, 6);
-  const drop = real.filter(p => p.status === 'rejected').sort((a, b) => a.aiScore - b.aiScore).slice(0, 6);
-  const out: string[] = [];
-  for (let i = 0; i < 6; i++) { if (keep[i]) out.push(keep[i].id); if (drop[i]) out.push(drop[i].id); }
-  return out;
-}
 const GUESS_KEY = 'cp.guess.done';
 function guessDone(): boolean { try { return localStorage.getItem(GUESS_KEY) === '1'; } catch { return true; } }
 const guessListeners = new Set<() => void>();
@@ -528,7 +506,7 @@ export function useGuessIds(): string[] {
     if (hidden) return [];
     const mine = photos.filter(p => p.aiDecided && !p.aside).sort((a, b) => b.importedAt - a.importedAt).slice(0, 300);
     const ids = pickGuessIds(mine);
-    return ids.length >= 6 ? ids : [];
+    return ids.length >= GUESS_MIN ? ids : [];
   }, [photos, hidden]);
 }
 
@@ -540,7 +518,10 @@ export function useGuessIds(): string[] {
 export function GuessCard() {
   const tr = useTr();
   const ids = useGuessIds();
-  if (ids.length === 0) return null;
+  const photos = useLxPhotos();
+  const sample = useLx(s => s.sampleResult);
+  // Cardul „Prima privire” cere deja aceleași alegeri: un singur loc odată.
+  if (ids.length === 0 || sample || storedSampleResult()) return null;
   const close = markGuessDone;
   return (
     <section className="lx-card lx-guess" role="status">
@@ -548,7 +529,7 @@ export function GuessCard() {
       <span className="lx-eyebrow">{tr('lx.guess.eyebrow')}</span>
       <b>{tr('lx.work.guessTitle')}</b>
       <span>{tr('lx.guess.sub', { count: ids.length })}</span>
-      <button className="lx-btn primary wide" onClick={() => { close(); useLx.getState().openSort(ids, tr('lx.work.guessTitle'), true, false); }}>
+      <button className="lx-btn primary wide" onClick={() => { rememberGuess(photos, ids); close(); useLx.getState().openSort(ids, tr('lx.work.guessTitle'), true, false); }}>
         {tr('lx.guess.go')}
       </button>
     </section>

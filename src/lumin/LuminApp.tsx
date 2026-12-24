@@ -40,7 +40,7 @@ import { autoNameFaces, canEmbedFaces, embedMissingFaces } from './faceIdentity'
 import { TodayScreen } from './TodayScreen';
 import { applyPalette } from '../state/palette';
 import { autoArchiveIfDue } from './archive';
-import { scheduleTrialReminder, trialEndSub } from './trialReminder';
+import { scheduleTrialReminder, settleTrialFromPlay, trialEndSub } from './trialReminder';
 import { holdRejectsUntilTrained } from './trainingGate';
 import { useModernPhone } from './modernPhone';
 import { Orb } from './Orb';
@@ -234,6 +234,7 @@ export function LuminApp() {
   const runImport = useStore(s => s.runImport);
   const progress = useStore(s => s.progress);
   const premiumOpen = useStore(s => s.premiumOpen);
+  const premiumOn = useStore(s => s.premium);
   const tab = useLx(s => s.tab);
   const setTab = useLx(s => s.setTab);
   const sortOpen = useLx(s => s.sortIds !== null);
@@ -320,9 +321,11 @@ export function LuminApp() {
   // Memento-ul de sfârșit de probă se reface la fiecare pornire (Android pierde alarmele la repornire).
   useEffect(() => {
     if (!booted) return;
-    scheduleTrialReminder({ title: tr('lx.trialEnd.title', { count: 2 }), body: trialEndSub(tr, locale) });
+    // Și când Pro se aprinde mai târziu: o probă confirmată abia la reverificare se notează atunci.
+    void settleTrialFromPlay().catch(() => false).finally(() =>
+      scheduleTrialReminder({ title: tr('lx.trialEnd.title', { count: 2 }), body: trialEndSub(tr, locale) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booted, locale]);
+  }, [booted, locale, premiumOn]);
 
   useEffect(() => {
     startJankLog();

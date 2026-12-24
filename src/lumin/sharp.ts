@@ -185,3 +185,15 @@ export async function loadEditableBitmap(photoId: string, size: number): Promise
     return { bitmap: await createImageBitmap(c), low: r.low };
   }
 }
+
+/**
+ * O poză din galeria telefonului, înainte să fie citită în aplicație: „Prima privire” le arată cât se
+ * pregătește AI-ul, în loc de un ecran gol. Fără cache aici: sunt câteva, pentru câteva secunde.
+ */
+export async function galleryThumb(uri: string, size: number): Promise<string | null> {
+  if (!canSharpen()) return null;
+  try {
+    const { path } = await SharpImage.render({ uri, size });
+    return await preload(Capacitor.convertFileSrc(path));
+  } catch { return null; }
+}
