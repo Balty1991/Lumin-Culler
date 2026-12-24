@@ -1289,7 +1289,7 @@ export const dict: Record<string, string> = {
   "lx.day.asideNote.one": "Dazu 1 Screenshot oder Dokument, unten.",
   "lx.day.notTodayNote": "Noch nicht gelöscht. Du löschst sie, wann du willst; sie landen im Papierkorb der Galerie und lassen sich wiederherstellen.",
   "lx.clean.why.rejectedBecause": "Bei „Nicht behalten“: {why}",
-  "lx.safety.learning": "Bis du {need} von mir aussortierte Fotos geprüft hast (bisher {count}), frage ich dich bei den unsicheren.",
+  "lx.safety.learning": "Bis ich genug von deinen Entscheidungen zu Fotos gesehen habe, die ich aussortiert habe, frage ich dich bei den unsicheren.",
   "lx.today.onlyAsideSub": "Du findest sie in der Galerie unter „Screenshots & Dokumente“. Heute gibt es keine Fotos auszuwählen.",
   "fr.photos.leadPick": "Wähle ein paar Fotos vom Handy aus. Ich lese sie direkt hier auf dem Handy und zeige dir in Sekunden, welche ich behalten würde.",
   "fr.photos.safe": "Ich lösche nichts. Deine Fotos bleiben in der Galerie des Handys; am Ende entscheidest du, was mit ihnen passiert.",

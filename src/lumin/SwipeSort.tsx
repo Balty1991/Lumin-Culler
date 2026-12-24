@@ -1,3 +1,5 @@
+import { framesOf } from './seriesIndex';
+import { learningNow } from './learning';
 import { markPostponed, unmarkPostponed } from './postponed';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { usePacedPhotos } from './useLxPhotos';
@@ -69,12 +71,6 @@ const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
  * decizie, dacă nu ați fost de acord, AI-ul spune că a notat lecția.
  * Swipe-ul doar marchează: la final, un singur buton mută „Nu azi” în coș.
  */
-/** Cadrele unei serii, în ordinea în care au fost făcute. */
-function framesOf<P extends { groupId?: string; aside?: string; id: string }>(photos: readonly P[], groupId: string): P[] {
-  return photos.filter(p => p.groupId === groupId && !p.aside)
-    .sort((a, b) => photoTime(a as never) - photoTime(b as never) || (a.id < b.id ? -1 : 1));
-}
-
 export function SwipeSort() {
   useHoldAnalysis();
   const ids = useLx(s => s.sortIds);
@@ -267,7 +263,7 @@ export function SwipeSort() {
     // ghicit des (≥70%) sau lungă (≥15 decizii), și pentru omul nou.
     const percent = readTwin().percent;
     if (!sortEarnedOffer(decisions, percent) || !claimPaywall()) return;
-    setPaywallContext(percent === null
+    setPaywallContext(percent === null || (learningNow()?.left ?? 0) > 0
       ? t(st.locale, 'lx.paywall.afterSortPlain', { count: decisions })
       : t(st.locale, 'lx.paywall.afterSort', { percent }));
     useStore.setState({ premiumOpen: true, premiumReason: 'acceptAll' });
