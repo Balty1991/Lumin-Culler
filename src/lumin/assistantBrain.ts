@@ -10,6 +10,8 @@ import type { PhotoView } from '../state/store';
 import { fold, searchPhotos } from './textSearch';
 import { photoTime } from './days';
 import { beautyScore } from './beauty';
+import { selectBlurry } from '../state/batchOps';
+import { hasLife } from '../core/life';
 
 export type AssistantReply =
   | { kind: 'results'; query: string; photos: PhotoView[]; best: boolean; found?: Found; /** „Ce am făcut pe…”: în ordinea zilei, nu după frumusețe. */ story?: boolean }
@@ -18,7 +20,7 @@ export type AssistantReply =
   /** „Unde am fost vara trecută?”: localitățile scrise de cameră în poze. */
   | { kind: 'where'; query: string; places: { name: string; count: number }[]; photos: PhotoView[] }
   | { kind: 'stats'; total: number; kept: number; waiting: number; extras: number; people: number }
-  | { kind: 'cleanup'; photos: PhotoView[]; sets: number; screenshots: number }
+  | { kind: 'cleanup'; photos: PhotoView[]; sets: number; screenshots: number; bytes: number }
   | { kind: 'waiting'; photos: PhotoView[] }
   | { kind: 'train' }
   | { kind: 'studio' }
@@ -29,6 +31,10 @@ export type AssistantReply =
   | { kind: 'reel'; query: string; ids: string[] }
   /** „Șterge pozele de pe WhatsApp”: duce la curățenia pe dosare (FolderClean). */
   | { kind: 'cleanFolders' }
+  /** „Cum recuperez o poză ștearsă?”: duce la „Șterse recent”. */
+  | { kind: 'recover' }
+  /** „Șterge pozele neclare”: exact ele, nu dublurile. */
+  | { kind: 'cleanBlurry'; photos: PhotoView[] }
   /** „Fă-mi un colaj cu Sofia”: pozele găsite, gata de colaj. */
   | { kind: 'collage'; query: string; photos: PhotoView[] }
   /** „Când a fost ultima / prima dată la mare?”: data, plus pozele în ordinea timpului. */
@@ -67,6 +73,8 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   // Întrebările despre confidențialitate primesc un răspuns, nu „n-am găsit nimic” (testul cu
   // un om nou: prima lui întrebare a fost „ce faci cu pozele mele?”).
   if (has(q, /\b(ce faci cu (pozele|datele)|unde (pleaca|ajung|se duc|merg|trimiti)|trimiti (pozele|undeva|pe)|incarci|uploadezi|confidential\w*|server\w*|pe internet|online|datele mele|date personale|privacy|my data|what do you do with|where do (my )?(photos|pictures|data)|do you (upload|send|share|store|sell)|internet)\b/)) return { kind: 'privacy' };
+  // Înaintea ștergerii: „poza ștearsă” conține „șterge”, iar răspunsul era „n-am găsit nimic”.
+  if (has(q, /\b(recuper\w*|restaur\w*|undelete|recover\w*|restore\w*|sterse recent|recently deleted|inapoi (poza|pozele)|(pune|pun|aduc|adu|iau) (\w+ )?inapoi|get back)\b/) || (has(q, /\b(cum|how)\b/) && has(q, /\b(stearsa|sters|sterse|deleted)\b/))) return { kind: 'recover' };
   if (has(q, /\b(adauga|importa|incarca|add|import|upload)\b/)) return { kind: 'add' };
   if (has(q, /\b(antrene|invata|train|teach|gustul)\w*/)) return { kind: 'train' };
   // Întrebări, nu doar căutări (raportat: „Întreabă mai deștept”).
@@ -86,7 +94,10 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
     if (subject) {
       const inner = answer(subject, photos, now, ctx);
       if (inner.kind === 'results' && inner.photos.length) {
-        const byTime = [...inner.photos].sort((a, b) => first ? photoTime(a) - photoTime(b) : photoTime(b) - photoTime(a));
+        // O captură cu harta orașului nu dovedește că ai fost acolo (văzut la test: „Sibiu”).
+        const lived = inner.photos.filter(p => !p.aside);
+        if (!lived.length) return { kind: 'none', query: input.trim(), found: inner.found };
+        const byTime = lived.sort((a, b) => first ? photoTime(a) - photoTime(b) : photoTime(b) - photoTime(a));
         return { kind: 'when', query: subject, at: photoTime(byTime[0]), first, photos: byTime };
       }
       if (inner.kind === 'none') return inner;
@@ -117,9 +128,10 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   // WhatsApp și alte dosare primite au curățenia lor (doar capturi, pozele cu oameni rămân).
   if (has(q, /\b(whatsapp|whats app|primite|descarcat|download|telegram|messenger)\w*/) && has(q, /\b(curat|sterge|elibere|scap|clean|delete|remove)\w*/)) return { kind: 'cleanFolders' };
   if (has(q, /\b(curat|sterge|duplicat|dubluri|serii|spatiu|elibere|clean|delete|duplicate|bursts?|free up|space)\w*/)) {
+    if (has(q, /\b(neclar|miscat|blurat|blurry|blurred)\w*/)) return { kind: 'cleanBlurry', photos: selectBlurry(photos.filter(p => !p.aside && p.status !== 'selected')).filter(p => !hasLife(p)) };
     const s = seriesExtras(photos);
     const old = now - 30 * 86_400_000;
-    return { kind: 'cleanup', photos: s.extras, sets: s.sets, screenshots: photos.filter(p => p.aside === 'screenshot' && photoTime(p) < old).length };
+    return { kind: 'cleanup', photos: s.extras, sets: s.sets, screenshots: photos.filter(p => p.aside === 'screenshot' && photoTime(p) < old).length, bytes: s.extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0) };
   }
   if (has(q, /\b(astept|asteapt|nesortat|de vazut|sorteaz|waiting|unsorted|to review|sort)\w*/)) return { kind: 'waiting', photos: photos.filter(isWaiting) };
   // „Fă un Reel cu Ami din vacanță”: caută pozele, apoi le face Reel (nu doar deschide Studio).
@@ -137,6 +149,13 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
     return { kind: 'collage', query: subject, photos: inner.kind === 'results' ? inner.photos.slice(0, 12) : [] };
   }
   if (has(q, /\bstudio\b/)) return { kind: 'studio' };
+  // „Fă un album cu Luca”: pozele cu Luca, cu „Album în telefon” dedesubt; „album” nu e ceva de căutat în poze.
+  if (has(q, /\balbum\w*/)) {
+    const subject = q.replace(/\b(fa|faci|fami|fa mi|creeaza|creaza|vreau|un|o|mi|imi|make|me|a|an|create|album\w*|cu|with|from|of)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!subject) return { kind: 'studio' };
+    const inner = answer(subject, photos, now, ctx);
+    return inner.kind === 'results' || inner.kind === 'none' ? { ...inner, query: input.trim() } : inner;
+  }
   // „bonurile”, „facturi”, „acte mașina”: documentele puse deoparte, fără să ghicească forma cuvântului.
   if (has(q, /\b(bon|bonuri|bonurile|bonul|factur|chitant|acte|actele|document|receipt|invoice)\w*/)) {
     const docs = photos.filter(p => p.aside === 'document').sort((a, b) => photoTime(b) - photoTime(a));
@@ -147,9 +166,11 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   }
 
   // Restul e o căutare: aceeași ca în Galerie (smartSearch.ts), cu etichete, greșeli și ordine.
-  const f = find(input, photos, { ...ctx, now });
+  // „Care e cea mai frumoasă poză cu Mama?”: una, nu zece; „care” nu e un cuvânt de căutat.
+  const f = find(input.replace(/^\s*(care|which|what)\s+(e|este|sunt|is|are)\s+/i, ''), photos, { ...ctx, now });
   if (!asksSomething(f.u) || !(f.exact.length)) return { kind: 'none', query: input.trim(), found: f };
   const story = /^(ce am facut|ce s a intamplat|ce facem|what did (we|i) do|what happened)\b/.test(q);
   const list = story ? [...f.exact].sort((a, b) => Number(spoiled(a)) - Number(spoiled(b)) || photoTime(a) - photoTime(b)) : f.exact;
-  return { kind: 'results', query: input.trim(), photos: list, best: f.u.best, found: f, ...(story ? { story } : {}) };
+  const onlyOne = f.u.best && /\b(cea mai (buna|frumoasa|reusita)|(best|prettiest|nicest) (photo|picture|shot))\b/.test(q);
+  return { kind: 'results', query: input.trim(), photos: onlyOne ? list.slice(0, 1) : list, best: f.u.best, found: f, ...(story ? { story } : {}) };
 }

@@ -455,6 +455,12 @@ function hasAwkwardBodyCrop(people: NativePose[]): boolean {
   return false;
 }
 
+/**
+ * Lista ML Kit nu are „om” sau „copil”: la un copil care dansează pe scenă scrie „Dance”, „Dress”, „Event”.
+ * Pentru căutarea pe bucăți ajunge și un astfel de semn; nu se spune nicăieri omului.
+ */
+export const PEOPLE_HINT = /^(smile|hair|skin|flesh|beard|moustache|dance|performance|concert|event|party|wedding|bride|graduation|team|sitting|standing|running|dress|gown|jacket|jeans|jersey|shorts|tights)$/i;
+
 /** Omul de pe mijlocul scenei, văzut de la mâini la glezne, cu puncte văzute, nu extrapolate. */
 function seenWhole(people: NativePose[]): boolean {
   return people.length === 1 && [15, 16, 27, 28].every(i => {
@@ -661,7 +667,7 @@ export async function analyzeNative(
   // la rezoluție mai mare (raportat: doi copii cu Moș Crăciun, „nu li se văd fețele”, scor 45).
   // La prima privire (skipTiles) căutarea pe bucăți e amânată în fundal: condiția ei
   // se reține ca `tilesPending` pe rezultat, nu se pierde.
-  const tilesDue = faceEngine === 'landmarker' && !detected.faces.length && !!source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t));
+  const tilesDue = faceEngine === 'landmarker' && !detected.faces.length && !!source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t) || PEOPLE_HINT.test(t));
   const tilesSkipped = groupSkipped || (tilesDue && !!opts?.skipTiles);
   let imageAnalysis = firstImageAnalysis;
   if (tilesDue && !opts?.skipTiles) {

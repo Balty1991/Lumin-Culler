@@ -31,6 +31,23 @@ describe('asistentul galeriei', () => {
     expect(answer('Adaugă poze', photos).kind).toBe('add');
     expect(answer('Mia la mare', photos).kind).toBe('results');
   });
+  it('întrebările unui om obișnuit primesc răspunsul lor (testul 4.0)', () => {
+    expect(answer('cum recuperez o poză ștearsă?', photos).kind).toBe('recover');
+    expect(answer('how do I restore a photo', photos).kind).toBe('recover');
+    const own = [...photos, p('neclara', { sharpness: 10, status: 'review' }), p('copil', { sharpness: 10, status: 'review', faceCount: 1 })];
+    const b = answer('șterge pozele neclare', own);
+    expect(b.kind === 'cleanBlurry' && b.photos.map(x => x.id)).toContain('neclara');
+    expect(b.kind === 'cleanBlurry' && b.photos.map(x => x.id)).not.toContain('copil');
+    const one = answer('care e cea mai frumoasă poză cu Mia?', photos);
+    expect(one.kind === 'results' && one.photos.map(x => x.id)).toEqual(['mare']);
+    const album = answer('fă un album cu Mia', photos);
+    expect(album.kind === 'results' && album.photos.length).toBe(2);
+    expect(answer('fă un album', photos).kind).toBe('studio');
+  });
+  it('o captură nu dovedește că ai fost undeva', () => {
+    const own = [...photos, p('harta', { aside: 'screenshot', ocrText: 'Sibiu Piața Mare 280 km', capturedAt: Date.UTC(2026, 11, 21) })];
+    expect(answer('când am fost ultima dată la Sibiu?', own).kind).toBe('none');
+  });
   it('înțelege curățenia, statisticile, antrenamentul și adăugarea', () => {
     const c = answer('șterge duplicatele', photos);
     expect(c.kind === 'cleanup' && c.photos.map(x => x.id)).toEqual(['s2']);
