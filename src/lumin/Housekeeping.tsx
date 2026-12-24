@@ -1,8 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLxPhotos } from './useLxPhotos';
-import { db } from '../core/db';
-import { findExactDuplicates, identicalDuplicateSets } from '../core/exactDuplicates';
-import { findNearCopies } from '../core/nearCopies';
 import { formatBytes } from '../core/freedSpace';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { settleFreeCleanup, useStore, type PhotoView } from '../state/store';
@@ -13,6 +10,7 @@ import { CleanPreviewSheet } from './CleanPreviewSheet';
 import { photoTime } from './days';
 import { monthLabel } from './format';
 import { monthStart } from './coverage';
+import { useCopies } from './cleanCategories';
 
 /**
  * lumin/Housekeeping.tsx
@@ -64,10 +62,9 @@ export function Housekeeping() {
   const locale = useStore(s => s.locale);
   const deleteRejectedPhotos = useStore(s => s.deleteRejectedPhotos);
   const trashPhotos = useStore(s => s.trashPhotos);
-  const [dupes, setDupes] = useState<string[]>([]);
   // Rândul de revizuire (val 4, regula B3): copii fără dovadă SHA-256 + copii
-  // apropiate — se privesc una câte una, nu se scot dintr-o atingere.
-  const [reviewIds, setReviewIds] = useState<string[]>([]);
+  // apropiate — se privesc una câte una, nu se scot dintr-o atingere. Căutarea: cleanCategories.ts.
+  const { dupes, review: reviewIds } = useCopies(photos);
   const [busy, setBusy] = useState(false);
   // Etapa 0b: care categorie e deschisă în foaia de previzualizare (sau niciuna).
   const [preview, setPreview] = useState<'dupes' | 'shots' | null>(null);
@@ -87,32 +84,6 @@ export function Housekeeping() {
   }, [photos]);
 
   const oldShots = useMemo(() => photos.filter(p => p.aside === 'screenshot' && p.status !== 'selected' && p.mediaUri && photoTime(p) < Date.now() - 30 * DAY), [photos]);
-
-  useEffect(() => {
-    let alive = true;
-    void db.photos.toArray().then(rows => {
-      const hash = new Map(rows.map(r => [r.id, r.dHash]));
-      const sha = new Map(rows.map(r => [r.id, r.sha256]));
-      const candidates = photos.filter(p => p.mediaUri && hash.get(p.id)).map(p => ({
-        id: p.id, dHash: hash.get(p.id)!, sizeBytes: p.sizeBytes, sha256: sha.get(p.id), fileName: p.fileName,
-        capturedAt: p.capturedAt, importedAt: p.importedAt, status: p.status
-      }));
-      const sets = findExactDuplicates(candidates);
-      const byId = new Map(photos.map(p => [p.id, p]));
-      // Un grup care are o poză păstrată poate fi chiar albumul făcut de Lumi în
-      // galerie (copii identice ale pozelor păstrate) — acela nu e gunoi.
-      const noKept = (s: (typeof sets)[number]) => ![s.keepId, ...s.duplicateIds].some(id => byId.get(id)?.status === 'selected');
-      // REGULA B3: dintr-o atingere se scot DOAR grupurile dovedite identice
-      // (SHA-256 egal pe toți membrii). Restul grupurilor + copiile apropiate
-      // (aceeași poză recomprimată de WhatsApp & co.) merg la revizuire.
-      const identical = identicalDuplicateSets(sets, candidates).filter(noKept);
-      if (alive) setDupes(identical.flatMap(s => s.duplicateIds));
-      const rest = sets.filter(s => !identical.includes(s) && noKept(s)).flatMap(s => s.duplicateIds);
-      const near = findNearCopies(candidates).flatMap(s => s.copyIds);
-      if (alive) setReviewIds([...new Set([...rest, ...near])]);
-    }).catch(() => {});
-    return () => { alive = false; };
-  }, [photos]);
 
   if (!isNativeMediaLibraryAvailable()) return null;
   const dupeRow = dupes;

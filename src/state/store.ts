@@ -106,7 +106,7 @@ const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamst
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
 import { maybeAskForReview, maybeAskForReviewAfterWin, reviewWinsCleanup } from './reviewPrompt';
 import { contentNotesOf, peopleInFrame, PEOPLE_TAG } from '../core/contentNotes';
-import { passTrashGuard, setLastTrash } from './lastTrash';
+import { cleanupOfferHeld, passTrashGuard, setLastTrash } from './lastTrash';
 import { inAlbumIds } from '../lumin/trashBreakdown';
 import {
   startBackgroundAnalysis, updateBackgroundAnalysis, stopBackgroundAnalysis,
@@ -1052,7 +1052,7 @@ interface AppState {
    * ecran veche nu spune nimic despre ce poze îți plac), apoi cere ștergerea lor
    * din telefon (confirmarea Android, coșul galeriei).
    */
-  trashPhotos: (ids: string[], opts?: { previewAlways?: boolean }) => Promise<{ deleted: number; cancelled: boolean }>;
+  trashPhotos: (ids: string[], opts?: { previewAlways?: boolean; justSeen?: boolean }) => Promise<{ deleted: number; cancelled: boolean }>;
   /**
    * Verdictele Lumi Cloud pentru pozele nesigure: doar pe cele încă la „review”,
    * marcate ca decizii ale AI-ului (aiDecided) și FĂRĂ să fie lecții de gust —
@@ -4729,12 +4729,14 @@ export const useStore = create<AppState>((set, get) => ({
     const reviewFirst = bulk && reviewWinsCleanup(ids.length);
     if (reviewFirst) maybeAskForReviewAfterWin({ cleaned: ids.length });
     if (!reviewFirst && bulk && freedBytes > 0 && get().premiumLocked && !sampleOnlyLibrary()) {
-      setTimeout(() => {
+      const offer = () => {
+        if (cleanupOfferHeld()) { setTimeout(offer, 1200); return; }
         const st = get();
         if (!st.premiumLocked || st.premiumOpen || !claimPaywall()) return;
         setPaywallContext(t(st.locale, 'lx.paywall.afterClean', { size: formatBytes(freedBytes, st.locale) }));
         set({ premiumOpen: true, premiumReason: 'cleanup' });
-      }, 1200);
+      };
+      setTimeout(offer, 1200);
     }
     return { deleted: ids.length, skipped: totalSkipped, cancelled: false };
   },
@@ -5511,7 +5513,7 @@ export const useStore = create<AppState>((set, get) => ({
     // la „Nu păstrez” și plecau la următoarea curățenie generală (raport Muse val 1, R8-1).
     let r: { deleted: number; cancelled: boolean };
     try {
-      r = await get().deleteRejectedPhotos(targets, { includeAside: true, previewAlways: trashOpts?.previewAlways });
+      r = await get().deleteRejectedPhotos(targets, { includeAside: true, previewAlways: trashOpts?.previewAlways, justSeen: trashOpts?.justSeen });
     } catch (err) {
       console.error('Mutarea în coș a eșuat:', err);
       r = { deleted: 0, cancelled: true };

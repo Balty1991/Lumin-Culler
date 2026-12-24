@@ -1,0 +1,264 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   3.8.0: Galeria, Curățenia, vizualizatorul și Setările. Pozele sunt interfața.
+   Culori doar din --rc-*; ce stă peste poze e la fel pe ambele teme.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.v38-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ── Comune, peste poze ─────────────────────────────────────────────────── */
+.rc .v38-eyebrow { font-size: 14px; font-weight: 600; color: #f6efe5; }
+.rc .v38-big { font-family: var(--rc-font-display); font-weight: 600; font-size: 60px; line-height: 1; letter-spacing: -.03em; color: #f6efe5; }
+.rc .v38-big.text { font-size: 32px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.rc .v38-lead { margin: 0; font-size: 15px; line-height: 1.45; color: rgb(246 239 229 / .88); }
+.rc .v38-main { width: 100%; min-height: 58px; border-radius: 29px; font-size: 17px; margin-top: 14px; }
+.rc .v38-main:active { transform: scale(.98); }
+.rc .v38-ghost { min-height: 48px; border: 0; background: none; color: #f6efe5; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.rc .v38-round { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 26px; line-height: 1; color: #fff; background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .16); }
+
+/* ── Curățenie: drumul ──────────────────────────────────────────────────── */
+/* Pozele urcă până sub ceas; titlul stă peste ele. */
+.rc .v38-clean.over { padding-top: 0; gap: 28px; }
+.rc .v38-clean.over > .lx-head { position: absolute; z-index: 2; top: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))); min-height: 44px; }
+.rc .v38-clean.over > .lx-head .lx-title { color: #f6efe5; font-size: 22px; }
+.rc .v38-clean-hero { position: relative; margin-inline: -18px; max-width: none !important; min-height: min(68svh, 620px); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: #100d0b; }
+.rc .v38-clean-bg { position: absolute; inset: 0 0 90px; display: grid; gap: 2px; }
+.rc .v38-clean-bg.n6 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1.35fr 1fr; }
+.rc .v38-clean-bg.n3 { grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; }
+.rc .v38-clean-bg.n3 > :first-child { grid-row: span 2; }
+.rc .v38-clean-bg.n2 { grid-template-columns: 1fr 1fr; }
+.rc .v38-clean-bg > * { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; background: #27211d; }
+.rc .v38-clean-shade { position: absolute; inset: 0; background: linear-gradient(rgb(16 13 11 / .62), rgb(16 13 11 / .12) 24%, rgb(16 13 11 / .5) 46%, rgb(16 13 11 / .94) 72%, #100d0b); }
+.rc .v38-clean-ov { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 160px 22px 24px; }
+
+.rc .v38-clean-calm { display: flex; flex-direction: column; gap: 10px; padding: 32px 0 8px; }
+.rc .v38-clean-calm b { font: 600 32px/1.12 var(--rc-font-display); letter-spacing: -.02em; text-wrap: balance; }
+.rc .v38-clean-calm p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--rc-dim); }
+
+.rc .v38-cats { display: flex; flex-direction: column; }
+.rc .v38-cats header { margin-bottom: 6px; }
+.rc .v38-cats h2 { margin: 0; font: 600 21px/1.2 var(--rc-font-display); letter-spacing: -.01em; color: var(--rc-ink); }
+.rc .v38-cats header p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--rc-dim); }
+.rc .v38-cat { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 96px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--rc-hair); background: none; color: var(--rc-ink); text-align: left; }
+.rc .v38-cat:last-child { border-bottom: 0; }
+.rc .v38-cat:active { opacity: .7; }
+.rc .v38-cat-pic { position: relative; flex: none; width: 76px; height: 76px; }
+.rc .v38-cat-pic > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; background: var(--rc-raised); }
+.rc .v38-cat-pic.more > :first-child { transform: translate(6px, -5px) rotate(5deg) scale(.94); opacity: .55; }
+.rc .v38-cat-pic.more > :last-child { box-shadow: 0 0 0 2px var(--rc-bg); }
+.rc .v38-cat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rc .v38-cat-text b { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.rc .v38-cat-text small { font-size: 13.5px; line-height: 1.35; color: var(--rc-dim); }
+.rc .v38-cat-size { flex: none; font: 600 18px/1 var(--rc-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Foaia cu pozele unei categorii: grila derulează, titlul și butoanele stau pe loc. */
+.lx-sheet-wrap.rc .v38-clean-sheet { height: 92%; max-height: 92%; display: flex; flex-direction: column; overflow: hidden; }
+.lx-sheet-wrap.rc .v38-clean-sheet > * { flex: none; }
+.lx-sheet-wrap.rc .v38-clean-sheet > .lx-video-grid { flex: 1 1 0; min-height: 120px; align-content: start; grid-auto-rows: max-content; gap: 4px; margin-inline: -8px; }
+.lx-sheet-wrap.rc .v38-clean-sheet .lx-video-cell { border-radius: 14px; }
+.lx-sheet-wrap.rc .v38-clean-sheet > .lx-decide-actions .lx-btn { min-height: 54px; font-size: 15px; }
+.lx-sheet-wrap.rc .v38-clean-sheet > .lx-decide-actions .lx-btn:last-child { flex: 1.7 1 0; }
+.rc .v38-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rc .v38-sheet-head small { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.lx-sheet-wrap.rc .v38-sheet-head h2 { font-size: 26px; line-height: 1.12; }
+.rc .v38-sheet-head b { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; color: var(--rc-dim); }
+.rc .v38-sheet-head .v38-round { color: var(--rc-ink); background: var(--rc-raised); border-color: transparent; }
+
+.rc .v38-tidy-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 15px; }
+.rc .v38-tidy-title small { font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.rc .v38-tidy-pad { width: 44px; flex: none; }
+
+/* „Mută în coș” e acțiunea principală a foii: singura pastilă plină. */
+html:root .rc.rc .v38-clean-sheet .lx-btn.danger { background: var(--rc-pill-bg); color: var(--rc-pill-ink); border-color: transparent; }
+/* Alegerea din serii: cadrele mari, pe fundalul aplicației. */
+html:root .lx.rc.rc.lx-tidy.lx-enhance { background: var(--rc-bg); color: var(--rc-ink); }
+.rc.lx-tidy .lx-viewer-top { padding-inline: 16px; color: var(--rc-ink); }
+.rc.lx-tidy .lx-tidy-group { padding: 0; border: 0; background: none; }
+.rc.lx-tidy .lx-tidy-list { gap: 28px; }
+.rc.lx-tidy .lx-tidy-photo { border-radius: 14px; }
+html:root .rc.rc.lx-tidy > .lx-viewer-info { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--rc-bg); padding: 10px 16px calc(16px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+html:root .rc.rc.lx-tidy > .lx-viewer-info > .lx-decide-actions { background: none; }
+.rc.lx-tidy > .lx-viewer-info .lx-btn { min-height: 54px; }
+.rc.lx-tidy .lx-tidy-zoom { width: 48px; height: 48px; left: 0; bottom: 0; background: none; text-shadow: 0 1px 6px rgb(0 0 0 / .9); }
+body:has(.v38-finale) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 16px); bottom: auto; }
+
+/* Finalul curățeniei. */
+.rc.v38-finale { position: fixed; inset: 0; z-index: 1140; display: flex; flex-direction: column; justify-content: flex-end; background: #100d0b; animation: lx-fade .28s ease-out backwards; }
+.v38-finale-bg { position: absolute; inset: 0; }
+.v38-finale-bg > * { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v38-finale-shade { position: absolute; inset: 0; background: linear-gradient(rgb(16 13 11 / .3), transparent 20%); }
+/* Umbra crește odată cu textul (la text mare urcă peste fețe). */
+.v38-finale-ov { position: relative; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(transparent, rgb(16 13 11 / .72) 120px, rgb(16 13 11 / .96) 260px); padding: 120px 22px calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); max-width: 620px; width: 100%; box-sizing: border-box; margin: 0 auto; }
+.rc .v38-finale-ov .v38-big { font-size: 76px; }
+.v38-finale-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.v38-finale-links button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px; border: 0; background: none; color: #f6efe5; font-size: 15px; font-weight: 600; }
+
+/* ── Galerie ────────────────────────────────────────────────────────────── */
+.rc .v38-search-row { gap: 6px; }
+.rc .v38-search-row .lx-search { height: 48px; border-radius: 999px; padding: 0 6px 0 16px; border-color: transparent; }
+.rc .v38-search-row .lx-search > svg { flex: none; color: var(--rc-dim); }
+.rc .v38-search-row .lx-search button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--rc-ink); background: none; margin: 0; }
+.rc .v38-search-row .rc-icon, .rc .v38-gal-menu .rc-icon { width: 48px; height: 48px; flex: none; }
+.rc .v38-gal-menu { position: static; flex: none; }
+.rc .v38-search-row { position: relative; }
+.rc .v38-ideas { margin: 0 -18px 12px; padding: 0 18px; max-width: none; gap: 8px; }
+.rc .v38-ideas .lx-chip-btn { min-height: 48px; padding: 0 16px; border-radius: 999px; font-size: 14.5px; }
+
+/* Filele: text, nu încă un rând de pastile deasupra propunerilor. */
+:root .rc .lx-gal-tabs .lx-seg.scroll { gap: 24px; }
+:root[data-palette] .rc.rc .lx-gal-tabs .lx-seg.scroll button { min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--rc-dim); font-size: 17px; font-weight: 600; }
+:root[data-palette] .rc.rc .lx-gal-tabs .lx-seg.scroll button.on { color: var(--rc-ink); text-decoration: underline 2px var(--accent); text-underline-offset: 8px; }
+.rc .lx-gal-tabs { margin-bottom: 8px; }
+/* Fețele stau mai des în jumătatea de sus: tăierea pătrată nu le mai ia creștetul. */
+.rc :is(.lx-hero-tile.v38-cover .lx-hero-media, .v38-time-card, .v38-days .lx-mosaic, .v38-day-cover, .v38-clean-bg, .v38-cat-pic, .v38-finale-bg) img { object-position: 50% 30%; }
+
+/* Luna: o copertă de la margine la margine, cu numele pe ea; apoi mozaicul. */
+.rc .lx-wall-month { gap: 4px; }
+.rc .lx-wall-month + .lx-wall-month { margin-top: 32px; }
+.rc .lx-hero-tile.v38-cover { width: calc(100% + 36px); margin-inline: -18px; height: min(64svh, 520px); border-radius: 0; }
+.rc .v38-cover .lx-hero-media img { animation: none; }
+.rc .v38-cover .lx-hero-shade { background: linear-gradient(transparent 46%, rgb(16 13 11 / .84)); }
+.v38-cover-text { position: absolute; left: 22px; right: 22px; bottom: 20px; display: flex; flex-direction: column; gap: 4px; text-align: left; color: #f6efe5; }
+.v38-cover-text b { font: 600 42px/1 var(--rc-font-display); letter-spacing: -.03em; text-wrap: balance; }
+.v38-cover-text b::first-letter { text-transform: uppercase; }
+.v38-cover-text span { font-size: 14.5px; color: rgb(246 239 229 / .88); }
+/* Coperta iese 18px în stânga și în dreapta; content-visibility ar tăia-o la marginea secțiunii. */
+.rc .lx-wall-month.covered { margin-inline: -18px; padding-inline: 18px; }
+
+/* Ani · Luni · Zile · Toate */
+.rc .v38-scale { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); display: flex; padding: 4px; border-radius: 999px; background: rgb(18 14 12 / .66); border: 1px solid rgb(255 255 255 / .16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.rc .v38-scale button { min-width: 62px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: rgb(255 255 255 / .86); font-size: 14.5px; font-weight: 600; }
+.rc .v38-scale button.on { background: #f6efe5; color: #1d1714; }
+body.lx-viewer-open .v38-scale { visibility: hidden; }
+
+.rc .v38-time { display: flex; flex-direction: column; gap: 12px; }
+.rc .v38-time section { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+.rc .v38-time h2 { margin: 16px 0 12px; font: 600 32px/1 var(--rc-font-display); letter-spacing: -.02em; }
+.rc .v38-time section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rc .v38-time-card { position: relative; overflow: hidden; padding: 0; border: 0; border-radius: 14px; aspect-ratio: 4 / 5; background: var(--rc-raised); text-align: left; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+.rc .v38-time-card:active { transform: scale(.98); }
+.rc .v38-time.months section > div > :first-child, .rc .v38-time.years .v38-time-card { grid-column: 1 / -1; aspect-ratio: 5 / 4; }
+.rc .v38-time-card > img, .rc .v38-time-card > .lx-thumb-empty { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rc .v38-time-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgb(16 13 11 / .82)); }
+.v38-time-text { position: absolute; z-index: 1; left: 16px; right: 12px; bottom: 14px; display: flex; flex-direction: column; gap: 3px; color: #f6efe5; }
+.v38-time-text b { font: 600 24px/1.05 var(--rc-font-display); letter-spacing: -.02em; }
+.v38-time.years .v38-time-text b { font-size: 60px; letter-spacing: -.04em; }
+.v38-time-text small { font-size: 13px; color: rgb(246 239 229 / .88); }
+
+/* Zile: pozele zilei în față, textul sub ele. */
+.rc .lx-days.v38-days { gap: 28px; }
+.rc .v38-days .lx-daycard { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 0; border: 0; border-radius: 0; background: none; content-visibility: auto; contain-intrinsic-size: auto 290px; }
+.rc .v38-days .lx-mosaic { grid-column: 1 / -1; width: 100%; height: 220px; border-radius: 14px; gap: 3px; }
+.rc .v38-days .lx-mosaic.n3 { grid-template-columns: 1.9fr 1fr; }
+.rc .v38-days .lx-daycard-text b { font: 600 20px/1.2 var(--rc-font-display); letter-spacing: -.01em; }
+.rc .v38-days .lx-daycard-text b::first-letter { text-transform: uppercase; }
+.rc .v38-days .lx-daycard-text span { font-size: 14px; }
+
+.rc .v38-day-cover { position: relative; margin: calc(-18px - var(--safe-top, env(safe-area-inset-top, 0px))) -18px 0; max-width: none !important; height: min(56svh, 460px); overflow: hidden; background: #100d0b; }
+.rc .v38-day-cover > img, .rc .v38-day-cover > .lx-thumb-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc .v38-day-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(16 13 11 / .4), transparent 26%, transparent 48%, rgb(16 13 11 / .84)); }
+.rc .v38-day-cover .v38-round { position: absolute; z-index: 1; left: 16px; top: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))); }
+.rc .v38-day-cover h1 { position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 20px; margin: 0; font: 600 34px/1.08 var(--rc-font-display); letter-spacing: -.02em; color: #f6efe5; text-wrap: balance; }
+
+/* ── Vizualizatorul: doar poza; comenzile vin și pleacă ─────────────────── */
+/* La fel pe ambele teme: aici nu există fundalul aplicației, doar poza. */
+.lx.rc.lx-viewer.v38-viewer, :root[data-theme="light"] .lx.rc.lx-viewer.v38-viewer { padding: 0; background: #000; color: #f6efe5; overflow: hidden; }
+.v38-viewer > .lx-viewer-bg, :root[data-theme="light"] .v38-viewer > .lx-viewer-bg { opacity: var(--fade, 1); background-color: #000; }
+.v38-viewer.rc > .lx-viewer-stage { position: absolute; inset: 0; margin: 0; z-index: 1; }
+.v38-viewer.rc .lx-viewer-photo { justify-content: center; align-items: center; width: 100%; height: 100%; max-width: none; max-height: none; flex: none; }
+.v38-viewer.rc .lx-viewer-photo img, .v38-viewer.rc .lx-viewer-photo canvas, .v38-viewer.rc .lx-viewer-photo:not(.zoomed) img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; border-radius: 0; box-shadow: none; }
+
+.v38-viewer.rc > .v38-vtop { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 40px; background: linear-gradient(rgb(16 13 11 / .6), transparent); pointer-events: none; }
+.v38-viewer.rc > .v38-vbottom { position: absolute; z-index: 3; bottom: 0; left: 0; right: 0; display: flex; flex-direction: column; gap: 16px; padding: 72px 22px calc(18px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); background: linear-gradient(transparent, rgb(16 13 11 / .74) 38%, rgb(16 13 11 / .92)); pointer-events: none; }
+.v38-vtop > button, .v38-vbottom button { pointer-events: auto; }
+.v38-vtop, .v38-vbottom { transition: opacity .24s cubic-bezier(.2,.8,.2,1); }
+.v38-viewer.bare > .v38-vtop, .v38-viewer.bare > .v38-vbottom { opacity: 0; }
+.v38-viewer.bare > .v38-vtop button, .v38-viewer.bare > .v38-vbottom button { pointer-events: none; }
+.v38-vdate { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 600; color: #fff; text-align: center; }
+.v38-vdate small { font-size: 13px; font-weight: 500; color: rgb(255 255 255 / .82); font-variant-numeric: tabular-nums; }
+
+.v38-vlinks { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -22px; padding-inline: 22px; }
+.v38-vlinks button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 8px; border-radius: 999px; background: rgb(18 14 12 / .6); border: 1px solid rgb(255 255 255 / .16); color: #fff; font-size: 14px; font-weight: 600; }
+.v38-vlinks button > svg { margin-left: 8px; }
+.v38-vwhy { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; text-align: left; color: #f6efe5; }
+.v38-vstate { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: rgb(246 239 229 / .88); }
+.v38-vstate::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #e9b872; }
+.v38-vstate.kept { color: #6fe3a1; } .v38-vstate.kept::before { background: #6fe3a1; }
+.v38-vstate.notToday { color: #ffb0ad; } .v38-vstate.notToday::before { background: #ffb0ad; }
+.v38-vreason { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 20px/1.3 var(--rc-font-display); letter-spacing: -.01em; }
+.v38-vacts { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; max-width: 300px; margin: 0 auto; }
+.v38-vacts button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 72px; padding: 0; border: 0; background: none; color: #f6efe5; font-size: 13px; font-weight: 600; }
+.v38-vacts span { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: rgb(18 14 12 / .6); border: 1px solid rgb(255 255 255 / .16); transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+.v38-vacts button:active span { transform: scale(.94); }
+.v38-vacts .send span { width: 56px; height: 56px; margin: 6px 0; }
+.v38-vacts .drop span { color: #ffb0ad; }
+.v38-vacts .keep span { background: #f6efe5; color: #c92f47; }
+.v38-vacts .drop[aria-pressed="true"] span { box-shadow: 0 0 0 3px #ffb0ad; }
+.v38-vacts .keep[aria-pressed="true"] span { box-shadow: 0 0 0 3px #6fe3a1; }
+
+/* Săgețile: doar la tastatură sau când e mouse. Cititorul de ecran le găsește mereu. */
+.v38-viewer.rc > .lx-viewer-arrow { position: absolute; z-index: 3; width: 48px; height: 64px; opacity: 0; pointer-events: none; animation: none; color: #fff; background: rgb(18 14 12 / .5); border-color: rgb(255 255 255 / .16); }
+.v38-viewer.rc > .lx-viewer-arrow:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: hover) and (pointer: fine) {
+  .v38-viewer.rc:not(.bare) > .lx-viewer-arrow { opacity: .8; pointer-events: auto; }
+}
+
+.v38-viewer.rc > .v38-vsheet { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 68%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 0 18px calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); border-radius: 22px 22px 0 0; background: var(--rc-surface); color: var(--rc-ink); animation: v38-up .26s cubic-bezier(.2,.8,.2,1) backwards; }
+.v38-viewer.rc > .v38-vsheet > * { flex: none; }
+@keyframes v38-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.v38-vhandle { position: sticky; top: 0; z-index: 1; display: grid; place-items: center; height: 48px; margin-bottom: -14px; border: 0; background: var(--rc-surface); }
+.v38-vhandle i { width: 38px; height: 4px; border-radius: 4px; background: var(--rc-dim); opacity: .5; }
+.v38-vfull { margin: 0; font: 600 20px/1.35 var(--rc-font-display); letter-spacing: -.01em; }
+.v38-viewer.rc .lx-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.v38-viewer.rc .lx-more-grid button { min-height: 104px; padding: 14px; align-items: flex-start; text-align: left; justify-content: flex-start; border: 0; border-radius: 22px; background: var(--rc-raised); color: var(--rc-ink); font-size: 14.5px; font-weight: 600; }
+.v38-viewer.rc .lx-more-grid button small { font-size: 12.5px; line-height: 1.35; opacity: 1; color: var(--rc-dim); }
+.v38-viewer.rc .lx-more-grid button.danger { min-height: 56px; align-items: center; color: #ffb0ad; }
+:root[data-theme="light"] .v38-viewer.rc .lx-more-grid button.danger { color: #a3122a; }
+
+/* ── Setări: grupuri cu rânduri de cel puțin 56px ───────────────────────── */
+.rc .lx-settings.lx-settings { gap: 32px; }
+.rc .lx-settings .lx-group > h2 { margin: 0 0 2px; font: 600 21px/1.2 var(--rc-font-display); letter-spacing: -.01em; }
+.rc .lx-settings .v38-rows { border-radius: 22px; overflow: hidden; background: var(--rc-surface); }
+.rc .lx-settings .v38-rows .lx-row { min-height: 56px; padding: 12px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.rc .lx-settings.lx-settings .v38-rows > * + * { border-top: 1px solid var(--rc-hair); }
+.rc .lx-settings .v38-rows .lx-row > span:first-child { min-width: 0; font-size: 16px; }
+.rc .lx-settings .v38-rows .lx-row b { font-weight: 600; }
+.rc .lx-settings .v38-rows .lx-row small { font-size: 13.5px; }
+.rc .lx-settings .v38-rows .lx-row:active { background: var(--rc-raised); }
+.rc .v38-fold .lx-chev { transition: transform .2s; }
+.rc .v38-fold.open .lx-chev { transform: rotate(90deg); }
+.rc .v38-fold-body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; }
+.rc .lx-settings .v38-fold-body .lx-auto-opt { background: var(--rc-raised); }
+.rc .lx-settings .v38-fold-body .lx-seg { width: 100%; box-sizing: border-box; background: var(--rc-raised); }
+.rc .lx-settings .lx-safe-note { padding: 0 4px; border: 0; background: none; font-size: 13.5px; color: var(--rc-dim); }
+.rc .lx-settings .lx-fold-card { min-height: 64px; }
+.rc .lx-settings .lx-fold-head.lx-fold-card h2 { font: 600 17px/1.2 var(--rc-font); }
+
+@media (prefers-reduced-motion: reduce) {
+  .v38-viewer.rc > .v38-vsheet, .rc.v38-finale { animation: none; }
+  .v38-vtop, .v38-vbottom, .rc .v38-time-card, .v38-vacts span, .rc .v38-fold .lx-chev { transition: none; }
+}
+
+.rc .lx-settings .v38-rows .lx-row b > svg { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+.rc .v38-clean > .lx-folders-box + .lx-folders-box { margin-top: -16px; }
+
+/* Textul mare lărgește tot (zoom): ce stătea pe un rând trece pe două, în loc să iasă din ecran. */
+html[data-text-scale] .rc .v38-cat { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 4px; }
+html[data-text-scale] .rc .v38-cat-pic { width: 64px; height: 64px; grid-row: 1 / span 2; }
+html[data-text-scale] .rc .v38-cat-text { grid-column: 2; grid-row: 1; align-self: end; }
+html[data-text-scale] .rc .v38-cat-size { grid-column: 2; grid-row: 2; font-size: 16px; align-self: start; }
+html[data-text-scale] .rc .v38-cat > .lx-chev { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+html[data-text-scale] .rc .v38-cat-text:nth-last-child(2) { grid-row: 1 / span 2; align-self: center; }
+html[data-text-scale] .rc .v38-scale button { min-width: 0; padding: 0 11px; }
+html[data-text-scale] .rc .v38-search-row .lx-search > svg { display: none; }
+html[data-text-scale] .v38-vdate { font-size: 13px; }
+html[data-text-scale] .rc .v38-cover-text b { font-size: 34px; }
+/* „Text mare” e zoom pe pagină: 100dvh devine mai mult decât ecranul, iar butoanele de jos ale
+   straturilor (fixe, inset 0) ajungeau sub margine. Înălțimea lor vine din inset, nu din dvh. */
+.lx.rc:is(.lx-sheet-wrap, .lx-enhance, .v38-finale, .v38-viewer) { min-height: 0; }
+html[data-text-scale] .lx-sheet-wrap.rc > .lx-sheet { max-height: 92%; }
+html[data-text-scale] .rc.lx-tidy .lx-tidy-hint, html[data-text-scale] .rc.lx-tidy .lx-tidy-note { display: none; }
+/* Foaia lasă să se vadă ecranul de dedesubt, estompat (regula generală .lx.rc o făcea plină). */
+html:root[data-palette] .lx.rc.lx-sheet-wrap:has(> .v38-clean-sheet) { background: rgb(0 0 0 / .6); }
+html[data-text-scale] .lx-sheet-wrap.rc .v38-clean-sheet { overflow-y: auto; }
+html[data-text-scale] .lx-sheet-wrap.rc .v38-clean-sheet > .lx-video-grid { flex: none; overflow: visible; }
+html[data-text-scale] .lx-sheet-wrap.rc .v38-clean-sheet > .lx-decide-actions { position: sticky; bottom: calc(-16px - var(--safe-bottom, env(safe-area-inset-bottom, 0px))); z-index: 2; margin: 0 -16px calc(-16px - var(--safe-bottom, env(safe-area-inset-bottom, 0px))); padding: 8px 16px calc(16px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); background: var(--rc-surface); }
