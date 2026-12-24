@@ -32,11 +32,13 @@ export async function closeFlorence(): Promise<void> {
 }
 
 /** Cât de tare se bucură cea mai veselă față din poză (0..1), după FER+. */
-export async function joyOf(uri: string, boxes: number[][]): Promise<number | null> {
+export async function joyOf(uri: string, boxes: number[][]): Promise<{ joy: number; distress: (number | undefined)[] } | null> {
   if (!has('Emotion') || !boxes.length) return null;
   try {
     const { faces } = await Emotion.faces({ imageUri: uri, maxSide: 1600, boxes });
     const joys = faces.filter(f => f.length === 8).map(f => f[1]);
-    return joys.length ? Math.max(...joys) : null;
+    // FER+: neutru, bucurie, uimire, tristețe, furie, dezgust, teamă, dispreț.
+    const distress = faces.map(f => (f.length === 8 ? Math.round((f[3] + f[4] + f[6]) * 100) / 100 : undefined));
+    return joys.length ? { joy: Math.max(...joys), distress } : null;
   } catch { return null; }
 }

@@ -95,7 +95,8 @@ export function contentNotesOf(a: NoteInput, opts?: { clip?: boolean }): Content
   const laughing = (main.smile ?? a.bestSmile ?? 0) >= LAUGH_SMILE;
   // Privirea în jos: ochii lăsați, dar NU clipit (acela e „ochi închiși”, spus separat) și nu râs
   // (râsul strânge ochii). Cu înclinarea capului știută, doar când capul chiar e aplecat.
-  const tilted = main.pitch === undefined || Math.abs(main.pitch) >= TILT_DEG;
+  // Fără înclinare măsurată (ML Kit, web), „privește în jos” ar fi o presupunere: nu se spune.
+  const tilted = main.pitch !== undefined && Math.abs(main.pitch) >= TILT_DEG;
   const down = eyesLow && !hidden && main.isBlinking !== true && !laughing && tilted;
   if (down) out.push('eyesDown');
   const area = main.box[2] * main.box[3];
@@ -125,7 +126,7 @@ export function contentNotesOf(a: NoteInput, opts?: { clip?: boolean }): Content
   // bucuria măsurată pe față sau eticheta „zâmbet” a pozei îl văd, deci nu se spune „nu zâmbește”.
   const softSmile = (a.joy ?? 0) >= 0.4 || (a.sceneTags ?? []).some(t => /^(smile|smiling|happy|laugh|laughing)$/i.test(t));
   if ((a.bestSmile ?? 0) < 0.15 && !hidden && !asleep && !baby && !softSmile) out.push('noSmile');
-  if (contact.length && Math.max(...contact) >= 0.6 && !down) out.push('lookingAtCamera');
+  if (contact.length && Math.max(...contact) >= 0.6 && !down && !eyesLow && main.isBlinking !== true) out.push('lookingAtCamera');
   if (area >= CLOSE_FACE_AREA && !hidden) out.push('closeUp');
   if ((a.bestSmile ?? 0) >= 0.6) out.push('smiling');
   // „Încape tot în cadru” doar când postura chiar a fost verificată (false, nu absent) și nu e portret de aproape.

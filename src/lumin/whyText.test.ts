@@ -8,7 +8,7 @@ const trOf = (dict: Record<string, string>) => (k: string, v: Record<string, str
 const tr = trOf(ro as Record<string, string>);
 const base: WhySignals = {
   status: 'selected', aiDecided: true, aiScore: 85, personNames: [],
-  sharpness: 80, exposure: 50, faceCount: 1, allEyesOpen: true, bestSmile: 0.8
+  sharpness: 80, exposure: 50, faceCount: 1, allEyesOpen: true, bestSmile: 0.8, highlightClipping: 0.004
 };
 const none = { loved: [] };
 

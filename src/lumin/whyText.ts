@@ -1,13 +1,7 @@
-/** Un animal adevărat: numit, sau o specie văzută, fără o jucărie în cadru (raportat: renul de pluș, „animalul din poză”). */
-const SPECIES = /^(cat|kitten|dog|puppy|horse|rabbit)$/i;
-const TOY = /\b(toy|plush|stuffed|teddy|doll)\b/i;
-function realPet(p: { petNames?: readonly string[]; sceneTags?: readonly string[] }): boolean {
-  const tags = p.sceneTags ?? [];
-  return (p.petNames?.length ?? 0) > 0 || (tags.some(t => SPECIES.test(t)) && !tags.some(t => TOY.test(t)));
-}
-
 import { reasonsFor, type ReasonInput } from './reasons';
 import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
+import { cryingSeen, expressionReadable, kidsSeen, namedSubject, picturedFace, proven, provenPlace, realPet, sceneHolds, smileProven } from '../core/evidence';
+import { exposureDefect } from '../core/qualityJudge';
 import { BAD_NOTES, PEOPLE_TAG, type ContentNote } from '../core/contentNotes';
 
 /**
@@ -43,6 +37,14 @@ export interface WhySignals extends ReasonInput {
   avgEyeContact?: number;
   /** Cât din cadru e text (OCR), pentru actele lizibile. */
   textCoverage?: number;
+  /** Dovezile factorilor din notă: fără ele, factorul nu se spune (FACTOR_PROOF). */
+  shadowClipping?: number;
+  iso?: number;
+  aesthetic?: number;
+  knownFaceCount?: number;
+  strangerCount?: number;
+  leadingLinesDetected?: boolean;
+  petNames?: readonly string[];
 }
 
 export interface WhyKnowledge {
@@ -84,22 +86,40 @@ export const TASTE_UNLIKE = 0.3;
 
 /** Factorii pe care știm să-i spunem pe înțeles (lx.whyDown.* / lx.whyUp.*). */
 const SOFT_SMILE = 0.3;
-const PET_TAG = /^(cat|kitten|dog|puppy|pet)$/i;
+const EXPRESSION_NOTES = new Set<ContentNote>(['smiling', 'noSmile', 'lookingAtCamera', 'lookingAway', 'eyesDown', 'closeUp']);
 const WATER_TAG = /^(waterfall|river)$/i;
 const RECEIPT_TAG = /^receipt$/i;
-/** Locul sau prilejul din etichete, spus în cuvinte (raportat: „nu spune nimic de conținut”). */
-const PLACES: readonly [RegExp, string][] = [
-  [/^christmas tree$/i, 'tree'], [/^(cake|birthday)$/i, 'cake'], [/^beach$/i, 'beach'], [/^(park|playground)$/i, 'park'],
-  [/^snow$/i, 'snow'], [/^restaurant$/i, 'restaurant'], [/^mountain$/i, 'mountain'],
-  [/^santa$/i, 'santa'], [/^wedding$/i, 'wedding'], [/^concert$/i, 'show'], [/^party$/i, 'party'], [/^folk costume$/i, 'folk']
-];
-const WHY_FACTORS = new Set(['sharpness', 'exposureBalance', 'compositionScore', 'subjectProminence', 'bodyCroppedAtEdge', 'strangerPenalty', 'headroom', 'faceScore', 'avgEyeContact', 'bestSmile', 'aesthetic', 'clipQuality', 'highlightClipping', 'shadowClipping', 'horizonLevel', 'isoPenalty', 'joy', 'leadingLines']);
+/**
+ * Un factor spune doar că nota a urcat sau a coborât față de restul galeriei, nu că lucrul e așa. Fiecare are deci
+ * dovada lui, din ce s-a măsurat pe poza asta; ce n-a fost măsurat nu se spune (4.0).
+ */
+const FACTOR_PROOF: Record<string, { up?: (p: WhySignals) => boolean; down?: (p: WhySignals) => boolean }> = {
+  // În poza întunecată, lauda de claritate cere claritatea brută, ca în reasons.ts (Muse val 15, N5).
+  sharpness: { up: p => judgedSharpness(p) >= 60 && (!(p.exposure < 28 && !lowKeyWithLights(p)) || p.sharpness >= 70), down: p => judgedSharpness(p) < DEFECT_SHARPNESS },
+  exposureBalance: { up: p => p.exposure >= 38 && p.exposure <= 68, down: p => exposureDefect(p) !== null },
+  compositionScore: { up: p => p.faceCount > 0 && (p.ruleOfThirds ?? 0) >= 0.7, down: p => p.faceCount > 0 && (p.ruleOfThirds ?? 1) <= 0.25 },
+  subjectProminence: { up: p => (p.mainFaceArea ?? 0) >= 0.03, down: p => p.faceCount > 0 && (p.mainFaceArea ?? 1) < 0.005 },
+  bodyCroppedAtEdge: { up: p => !!p.contentNotes?.includes('wholeFrame'), down: p => !!p.contentNotes?.includes('cutOff') },
+  strangerPenalty: { up: p => p.faceCount > 0 && p.knownFaceCount === p.faceCount, down: p => !!p.contentNotes?.includes('strangers') },
+  headroom: { down: p => !!p.contentNotes?.includes('tightHead') },
+  faceScore: { up: p => (p.mainFaceArea ?? 0) >= 0.01 && judgedSharpness(p) >= 60, down: p => !!p.contentNotes?.includes('faceHidden') },
+  avgEyeContact: { up: p => (p.avgEyeContact ?? 0) >= 0.6 && p.allEyesOpen, down: p => !!p.contentNotes?.includes('lookingAway') },
+  bestSmile: { up: p => smileProven(p) === 'clear', down: p => !!p.contentNotes?.includes('noSmile') },
+  aesthetic: { up: p => (p.aesthetic ?? 0) >= 6, down: p => (p.aesthetic ?? 9) < 5 },
+  clipQuality: { up: p => (p.aesthetic ?? 0) >= 6, down: p => (p.aesthetic ?? 9) < 4.5 },
+  highlightClipping: { up: p => (p.highlightClipping ?? 1) < 0.01, down: p => (p.highlightClipping ?? 0) > 0.06 },
+  shadowClipping: { up: p => (p.shadowClipping ?? 1) < 0.01, down: p => (p.shadowClipping ?? 0) > 0.06 && !lowKeyWithLights(p) },
+  horizonLevel: { up: p => p.horizonTiltDeg !== undefined && Math.abs(p.horizonTiltDeg) <= 1.5, down: p => Math.abs(p.horizonTiltDeg ?? 0) >= 3 },
+  isoPenalty: { up: p => (p.iso ?? 9999) <= 400, down: p => (p.iso ?? 0) >= 1600 },
+  joy: { up: p => (p.joy ?? 0) >= 0.6 && smileProven(p) !== null, down: p => !!p.contentNotes?.includes('noSmile') && (p.joy ?? 0) > 0 && (p.joy ?? 1) < 0.1 },
+  leadingLines: { up: p => p.leadingLinesDetected === true }
+};
 
 export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Documentele și capturile nu sunt amintiri: asta e tot motivul, spus scurt.
   if (p.aside) {
     // Actele, în două trepte (Muse val 19, V13–V14): bonul se ține cât e nevoie de el; actul clar „se citește bine”.
-    const receipt = p.aside === 'document' && (p.sceneTags ?? []).some(t => RECEIPT_TAG.test(t));
+    const receipt = p.aside === 'document' && proven(p, RECEIPT_TAG, /^(paper|document|invoice|text)$/i);
     const readable = p.aside === 'document' && p.sharpness >= 60 && (p.textCoverage ?? 0) >= 0.4;
     const what = tr(receipt ? 'lx.why2.aside.receipt' : `lx.why2.aside.${p.aside}`);
     return {
@@ -118,7 +138,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Când ecranul arată cadrul mai reușit, verdictul nu poate spune „ai păstra-o”.
   // Un om care zâmbește (și blând, cu gura închisă) sau privește spre aparat nu primește „n-ai păstra-o”
   // doar pentru un scor sub 50 cât poza e nehotărâtă (raportat: fetița cu pisica, „niciun zâmbet”).
-  const softPositive = p.faceCount > 0 && (p.bestSmile >= SOFT_SMILE || ((p as { avgEyeContact?: number }).avgEyeContact ?? 0) >= 0.5);
+  const softPositive = p.faceCount > 0 && (p.bestSmile >= SOFT_SMILE || (p.avgEyeContact ?? 0) >= 0.5);
+  const crying = cryingSeen(p);
+  const smile = smileProven(p);
   const keep = p.status === 'selected' || (!decided && !k.betterTwin && (p.aiScore >= 50 || softPositive));
   const byAi = p.aiDecided === true;
   const lead = tr(decided
@@ -138,7 +160,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // 2. Oamenii: cei la care ții, cu cifra ta; altfel doar numele, dacă îl știm.
   // Doar ca motiv de păstrare: „Am pus-o la Nu păstrez: e Ami” spunea pe dos (raportat).
   const loved = keep ? k.loved.find(l => p.personNames.includes(l.name)) : undefined;
-  if (loved) add(tr('lx.why.person', { name: loved.name, ofTen: Math.round(loved.rate * 10) }), loved.name, 'good');
+  if (loved) add(tr('lx.why.person', { name: loved.name, ofTen: loved.rate >= 1 ? 10 : Math.min(9, Math.round(loved.rate * 10)) }), loved.name, 'good');
   else if (keep && p.personNames.length) {
     const names = p.personNames.slice(0, 2).join(tr('lx.why.and'));
     add(tr('lx.why.isPerson', { name: names }), names, 'info');
@@ -156,19 +178,24 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
 
   // 4b. Unde / la ce prilej, din etichete: „lângă bradul de Crăciun”, „la restaurant”.
   if (keep) {
-    const place = PLACES.find(([re]) => (p.sceneTags ?? []).some(t => re.test(t)));
-    if (place) add(tr(`lx.why.place.${place[1]}`), '', 'info');
+    const place = provenPlace(p);
+    if (place) add(tr(place === 'folk' && p.faceCount === 1 ? 'v40.alege.folkOne' : `lx.why.place.${place}`), '', 'info');
     // Copiii, mai mulți în cadru: spus ce se vede, nu doar „e clară” (raportat: copiii cu Moș Crăciun).
-    if (p.faceCount >= 2 && (p.sceneTags ?? []).some(t => /^child$/i.test(t))) add(tr('lx.why.kids'), '', 'good');
+    // „Copiii” doar când descrierea îi spune la plural: eticheta „child” e la fel la o mamă cu un copil.
+    const kids = kidsSeen(p);
+    if (kids) add(tr(kids === 'many' ? 'lx.why.kids' : 'v40.alege.kid'), '', 'good');
   }
 
   // 5a. Conținutul (înaintea cusururilor tehnice: orizontul nu e motivul principal, raportat), spus concret: „fața e acoperită”, „nu privește spre aparat”, „e departe în cadru”
   // (raportat: „vreau detalii reale de conținut”, nu „nu iese în evidență”).
-  const allNotes = p.contentNotes ?? [];
+  // Expresia și privirea doar pe o față adevărată, destul de mare și fără semne pe dos.
+  const readable = expressionReadable(p);
+  const allNotes = (p.contentNotes ?? []).filter(n => !(n === 'smiling' && smile !== 'clear')
+    && !(!readable && p.faceCount > 0 && EXPRESSION_NOTES.has(n)) && !(crying && (n === 'noSmile' || n === 'eyesDown' || n === 'lookingAway')));
   // 5. Ce se vede în poză. Fundalul topit cu subiectul clar nu e „mișcată”.
   const focusOnly = judgedSharpness(p) < 40 && p.subjectInFocus === true;
   // Apa mișcată ca la expunerea lungă e efectul, nu un cusur (V11) — doar fără tremurat de aparat.
-  const water = (p.sceneTags ?? []).some(t => WATER_TAG.test(t)) && Math.min(p.sharpness, judgedSharpness(p)) < 40 && !cameraShake(p);
+  const water = proven(p, WATER_TAG, /^(water|lake|stream|rock|nature)$/i) && Math.min(p.sharpness, judgedSharpness(p)) < 40 && !cameraShake(p);
   const seen = reasonsFor({ ...p, sharpness: focusOnly || water ? 60 : p.sharpness })
     .filter(r => r.key !== 'lx.reason.series' && !r.key.startsWith('lx.reason.aside'))
     // Același lucru nu se spune de două ori: „zâmbește” (din conținut) și „are un zâmbet frumos”;
@@ -190,7 +217,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
 
   // Ce se vede concret la un om păstrat: zâmbetul blând (sub pragul „zâmbet frumos”) și animalul de lângă el.
   if (water) add(tr('lx.why.waterMotion'), '', keep ? 'good' : 'info');
-  if (keep && !severe && p.faceCount > 0 && p.bestSmile >= SOFT_SMILE && p.bestSmile < 0.6 && !allNotes.includes('smiling')) add(tr('lx.why.softSmile'), '', 'good');
+  if (keep && !severe && p.faceCount > 0 && smile === 'soft' && !allNotes.includes('smiling')) add(tr('lx.why.softSmile'), '', 'good');
   if (keep && p.faceCount > 0 && realPet(p)) add(tr('lx.why.withPet'), '', 'good');
   if (keep && focusOnly) add(tr('lx.why2.focus'), tr('lx.why2.chip.focus'), 'good');
   const reasonText = (key: string): string =>
@@ -204,12 +231,12 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Noaptea reușită are și un motiv al ei, nu doar gărzi (V9).
   if (keep && lowKeyWithLights(p) && (p.brightLevel ?? 0) >= NIGHT_BRIGHT_LEVEL) add(tr('lx.why.nightLights'), '', 'good');
   // Încadrarea și lumina, doar când chiar au fost măsurate și sunt bune (fără laude inventate).
-  if (keep && !severe && p.faceCount > 0 && (p.avgEyeContact ?? 0) >= 0.6 && !allNotes.includes('lookingAtCamera')) add(tr('lx.why.eyeContact'), '', 'good');
-  if (keep && (p.ruleOfThirds ?? 0) >= 0.75) add(tr('lx.why.framed'), '', 'good');
+  if (keep && !severe && p.faceCount > 0 && readable && p.allEyesOpen && (p.avgEyeContact ?? 0) >= 0.6 && !allNotes.includes('lookingAtCamera')) add(tr('lx.why.eyeContact'), '', 'good');
+  if (keep && p.faceCount > 0 && !picturedFace(p) && (p.ruleOfThirds ?? 0) >= 0.75) add(tr('lx.why.framed'), '', 'good');
   // Lumina echilibrată e adevărată aproape oriunde ziua: niciodată unicul motiv bun (Z2).
   // „Lumina caldă” și „lumina echilibrată” în aceeași frază: o singură dată despre lumină.
   const warmSaid = seen.some(r => r.key === 'lx.reason.goldenHour' && r.tone === 'good');
-  if (keep && !warmSaid && parts.length > 0 && p.exposure >= 40 && p.exposure <= 68 && (p.highlightClipping ?? 0) < 0.02) add(tr('lx.why.lightBalanced'), '', 'good');
+  if (keep && !warmSaid && parts.length > 0 && p.exposure >= 40 && p.exposure <= 68 && p.highlightClipping !== undefined && p.highlightClipping < 0.02) add(tr('lx.why.lightBalanced'), '', 'good');
   // Orizontul strâmb măsurat se spune oricâte laude ar fi (V5).
   const tilted = Math.abs(p.horizonTiltDeg ?? 0) >= 3;
   if (!keep && tilted) add(tr('lx.whyDown.horizonLevel'), '', 'bad');
@@ -238,18 +265,10 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   const peopleSeen = p.faceCount > 0 || allNotes.includes('peopleFar') || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
   if (!top.length) {
     const factors = (p.aiFactors ?? [])
-      .filter(f => (keep ? f.contribution > 0.03 : f.contribution < -0.03) && WHY_FACTORS.has(f.feature))
-      // Un cusur se spune doar dacă semnalele judecate îl țin (Muse val 15, P1-2): „nu e destul de clară”
-      // doar sub pragul de cusur, „orizontul e strâmb” doar cu înclinarea chiar măsurată.
-      .filter(f => !(f.feature === 'leadingLines' && !keep))
+      .filter(f => (keep ? f.contribution > 0.03 : f.contribution < -0.03) && FACTOR_PROOF[f.feature]?.[keep ? 'up' : 'down']?.(p) === true)
       // Cu oameni în poză, o părere vagă a modelului („calitate slabă”, „neinteresantă”) nu e un motiv
       // de aruncat: omul vede copiii, nu o notă. Rămâne rezerva cinstită (raportat cu video, 23 dec.).
       .filter(f => keep || !(peopleSeen && (f.feature === 'aesthetic' || f.feature === 'clipQuality')))
-      .filter(f => keep || ((f.feature !== 'sharpness' || judgedSharpness(p) < DEFECT_SHARPNESS)
-        && (f.feature !== 'horizonLevel' || Math.abs(p.horizonTiltDeg ?? 0) >= 3)))
-      // „Clară” nu stă lângă „prea întunecată” nici pe drumul factorilor (Muse val 15, N5): în poza
-      // întunecată, lauda de claritate cere claritatea brută, ca în reasons.ts.
-      .filter(f => !keep || f.feature !== 'sharpness' || !(p.exposure < 28 && !lowKeyWithLights(p)) || p.sharpness >= 70)
       .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
       .slice(0, 2);
     for (const f of factors) top.push({ text: tr(`lx.why${keep ? 'Up' : 'Down'}.${f.feature}`), chip: { label: '', tone: keep ? 'good' : 'bad' } });
@@ -259,14 +278,22 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     // Și când fața e prea mică pentru detector, dar etichetele văd un copil/om (raportat cu video:
     // fetița lângă brad, în picioare, „nu are un subiect clar”).
     const people = p.faceCount > 0 || allNotes.includes('peopleFar') || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
-    top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : people ? 'lx.why.peopleFallbackDrop' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
+    top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : people || namedSubject(p) ? 'lx.why.peopleFallbackDrop' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
+  }
+  const seenLine = (): string => {
+    const scene = sceneHolds(p) ? sceneLine(k.scene) : '';
+    if (scene) return `${tr('lx.why.iSee', { scene })} `;
+    if (!crying) return '';
+    return `${tr(p.faceCount === 1 ? 'v40.alege.cryLead' : (p.reading?.smiling ?? 0) > 0 ? 'v40.alege.mixedLead' : 'v40.alege.cryOneLead')} `;
+  };
+  // Cineva plânge și omul n-a hotărât: nici „ai păstra-o”, nici „n-ai păstra-o”. Poze ca asta le alege el.
+  if (!decided && crying && !k.betterTwin) {
+    return { sentence: `${seenLine()}${tr('lx.why.unsureLead')}: ${tr('v40.alege.cryYours')}.`, chips: [], keep };
   }
   // Nehotărâtă, cu oameni, fără niciun cusur: „Cred că n-ai păstra-o: nu văd un cusur anume” se contrazice
   // (raportat cu video, 23 dec.). Spus cinstit: nu e sigur, hotărăște omul.
   if (!decided && !keep && top.length === 1 && top[0].text === tr('lx.why.peopleFallbackDrop')) {
-    const scene = sceneLine(k.scene);
-    const unsure = `${tr('lx.why.unsureLead')}: ${tr('lx.why.unsurePeople')}.`;
-    return { sentence: scene ? `${tr('lx.why.iSee', { scene })} ${unsure}` : unsure, chips: [], keep };
+    return { sentence: `${seenLine()}${tr('lx.why.unsureLead')}: ${tr(peopleSeen ? 'lx.why.unsurePeople' : 'v40.alege.unsurePlain')}.`, chips: [], keep };
   }
   // „Sunt copiii, privește spre aparat, zâmbește”: la mai mulți oameni, verbul la singular nu se potrivea,
   // iar „privesc” ar fi fost mai mult decât s-a măsurat (doar fața principală).
@@ -281,8 +308,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     ? (texts.length ? `${lead}: ${list}, ${tr('lx.why.though')} ${flaw.text}.` : `${lead}, ${tr('lx.why.though')} ${flaw.text}.`)
     : `${lead}: ${list}.`;
   // Întâi ce vede, ca un om care se uită la poză cu tine; apoi de ce.
-  const scene = sceneLine(k.scene);
-  const sentence = scene ? `${tr('lx.why.iSee', { scene })} ${core}` : core;
+  const sentence = `${seenLine()}${core}`;
   const chips = top.map(x => x.chip).filter(c => c.label);
   if (flaw?.label && chips.length < 3) chips.push({ label: flaw.label, tone: 'bad' });
   return { sentence, chips: chips.slice(0, 3), keep };

@@ -7,6 +7,7 @@
 import type { PhotoView } from './store';
 import { compareBySignificance } from '../core/subjectSignificance';
 import { uncertainty } from '../core/uncertainty';
+import { closedEyesFlaw } from '../core/evidence';
 import { isProtected } from './protectedPersons';
 
 /**
@@ -176,7 +177,7 @@ export function selectBlinks(photos: PhotoView[]): PhotoView[] {
     cleanGroupFaceCounts.set(p.groupId, set);
   }
   return photos.filter(p => {
-    if (p.faceCount === 0 || p.allEyesOpen) return false;
+    if (!closedEyesFlaw(p)) return false;
     if (p.groupId && cleanGroupFaceCounts.get(p.groupId)?.has(p.faceCount)) return false;
     return true;
   });

@@ -14,6 +14,7 @@ import { forgetPilotVerdict } from '../core/pilot';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/importPipeline';
 import { personalWhy, useWhyContext } from './why';
 import { reasonOnly } from './whyText';
+import { sortCount } from './sortCount';
 import { CloudLine } from './CloudParts';
 import { useLx } from './lxStore';
 import { useTr } from './context';
@@ -235,7 +236,7 @@ export function SwipeSort() {
       setDecisions(found.decisions);
       setGuessed(found.guessed);
       setResumed(found);
-      setResumeRow(remainingOf(found).length);
+      setResumeRow(sortCount(ids, remainingOf(found), 0).total);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, baseKey]);
@@ -600,7 +601,7 @@ export function SwipeSort() {
   const tryClose = () => { if (decisions > 0 && current && passed.current.size > 0) setExitSheet(true); else close(); };
   if (exitSheet) {
     const seen = queue.filter(id => passed.current.has(id));
-    const left = queue.length - seen.length;
+    const left = queue.filter(id => ids.includes(id) && !passed.current.has(id)).length;
     return (
       <div ref={layerRef} className="lx-sort v38s done" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
         <header className="v38s-head">
@@ -643,8 +644,9 @@ export function SwipeSort() {
     </button>
   );
   // Pe segmente se numără tot lotul: ce e în urmă plin, poza de acum la fel (ca în schița aprobată).
-  const progress = queue.length <= MAX_SEGMENTS
-    ? <div className="v38s-seg" aria-hidden="true">{queue.map((id, k) => <i key={id} className={k <= index ? 'on' : ''} />)}</div>
+  const count = sortCount(ids, queue, index);
+  const progress = count.total <= MAX_SEGMENTS
+    ? <div className="v38s-seg" aria-hidden="true">{Array.from({ length: count.total }, (_, k) => <i key={k} className={k < count.at ? 'on' : ''} />)}</div>
     : <div className="v38s-seg bar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, (index + 1) / queue.length)})` }} /></div>;
 
   if (!current || !shown) {
@@ -699,7 +701,7 @@ export function SwipeSort() {
           {/* ✕, nu ‹: ieșirea din toată sortarea, la vedere (raportat: „nu ai un buton de închidere”). */}
           <button className="v38s-glass" onClick={tryClose} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
           <div className="v38s-where">
-            <b>{tr('v38.sort.count', { index: index + 1, total: queue.length })}</b>
+            <b>{tr('v38.sort.count', { index: count.at, total: count.total })}</b>
             {ritual && showTimer && (
               <span className={`lx-ritual-ring${elapsed >= 60 ? ' over' : ''}`} style={{ ['--p' as string]: Math.min(1, elapsed / 60) }} role="timer" aria-label={`${Math.max(0, 60 - elapsed)} s`}>
                 <b>{Math.max(0, 60 - elapsed)}</b>
@@ -719,7 +721,7 @@ export function SwipeSort() {
         {ritual && showTimer && !lesson && elapsed >= 60 && elapsed < 66 && <div className="v38s-lesson" role="status">{tr('lx.ritual60.over')}</div>}
       </div>
       {/* Pentru TalkBack: după fiecare decizie se aude unde ești și ce crede AI-ul (Muse val 11, K4-2). */}
-      <p className="sr-only" aria-live="polite">{tr('lx.sort.a11yNow', { index: index + 1, total: queue.length, verdict: tr(`lx.ai.${ai}`) })}</p>
+      <p className="sr-only" aria-live="polite">{tr('lx.sort.a11yNow', { index: count.at, total: count.total, verdict: tr(`lx.ai.${ai}`) })}</p>
 
       <div className="v38s-panel">
         {series.length > 1 && (

@@ -1,0 +1,111 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { explainWhy, type WhySignals } from '../lumin/whyText';
+import { reasonsFor } from '../lumin/reasons';
+import { tagsFromCaption } from './captionTags';
+import { cryingIn, kidsSeen, lookalike, readFaces, realPet, spokenTags } from './evidence';
+import { decidePhotoStatus } from './photoVerdict';
+import { contextEngine, CRYING_SCORE_CAP } from './learning/ContextEngine';
+import { ro } from '../i18n/ro';
+import type { AnalysisRecord, FaceInsight } from './db';
+
+/** Fiecare rând e o poză pe care AI-ul ar putea minți, cu ce NU are voie să spună despre ea. */
+const tr = (k: string, v: Record<string, string | number> = {}) =>
+  String((ro as Record<string, string>)[k] ?? `!${k}!`).replace(/\{(\w+)\}/g, (_, n) => String(v[n] ?? ''));
+const face = (f: Partial<FaceInsight> = {}): FaceInsight => ({ box: [.3, .2, .3, .3], faceScore: 1, smile: 0, eyesOpen: { left: .9, right: .9 }, isBlinking: false, mouthOpen: false, personId: null, personName: null, similarity: 0, ...f });
+const crier = (f: Partial<FaceInsight> = {}) => face({ isBlinking: true, mouthOpen: true, distress: .8, ...f });
+const say = (faces: FaceInsight[], p: Partial<WhySignals> = {}) => explainWhy({
+  status: 'review', aiDecided: true, aiScore: 80, personNames: [], sharpness: 80, exposure: 50, faceCount: faces.length,
+  allEyesOpen: !faces.some(f => f.isBlinking), bestSmile: Math.max(0, ...faces.map(f => f.smile)), reading: readFaces(faces), mainFaceArea: .09, ...p
+}, { loved: [], scene: p.aiDescription }, tr).sentence;
+
+const NEVER: [string, string, RegExp][] = [
+  ['bebeluș care plânge', say([crier()], { sceneTags: ['baby', 'Bed'] }), /doarme|zâmbe|râde|frumos|ai păstra-o/],
+  ['bebeluș care plânge, descriere greșită', say([crier()], { sceneTags: ['baby', 'sleeping'], aiDescription: 'a baby is sleeping in a bed' }), /doarme|sleeping/],
+  ['bebeluș care cască', say([face({ isBlinking: true, mouthOpen: true })], { sceneTags: ['baby', 'Bed', 'Sleep'] }), /doarme|plânge|zâmbe/],
+  ['bebeluș care clipește', say([face({ isBlinking: true, mouthOpen: false })], { sceneTags: ['baby'] }), /doarme/],
+  ['mama clipește, bebelușul e treaz', say([face({ isBlinking: true }), face()], { sceneTags: ['baby', 'Bed'] }), /doarme/],
+  ['strâmbătură (zâmbet 0,4)', say([face({ smile: .4, mouthOpen: true })]), /zâmbe/],
+  ['grup, unul clipește în spate', say([face(), face(), face({ isBlinking: true })], { allEyesOpen: true }), /toți au ochii deschiși/],
+  ['grup, ochii nenumărați', say([face(), face()], { reading: undefined }), /toți au ochii deschiși/],
+  ['ochi închiși, cap drept', say([face({ isBlinking: true })], { avgEyeContact: .9 }), /spre aparat/],
+  ['ochelari de soare', say([face()], { sceneTags: ['Sunglasses'] }), /ochii deschiși/],
+  ['fețe minuscule', say([face({ smile: .7 })], { mainFaceArea: .0008, contentNotes: ['smiling', 'lookingAtCamera'], avgEyeContact: .9 }), /zâmbe|spre aparat|ochii/],
+  ['ren de pluș lângă copil', say([face()], { sceneTags: ['Dog', 'Toy'], aesthetic: 5 }), /animal/],
+  ['ML Kit crede că vede un câine', say([face()], { sceneTags: ['Dog'] }), /animal/],
+  ['pisici pictate pe un ceas', say([], { sceneTags: ['Cat', 'Clock', 'Cake'] }), /tort|animal/],
+  ['tort ghicit de ML Kit', say([face()], { sceneTags: ['Cake'] }), /tort/],
+  ['poză a unui ecran cu o nuntă', say([face({ smile: .9 })], { sceneTags: ['wedding', 'screenshot'] }), /nuntă|zâmbe/],
+  ['desen cu un om care zâmbește', say([face({ smile: .9 })], { aiDescription: 'a drawing of a smiling girl' }), /ai păstra-o: .*zâmbe/],
+  ['mamă cu un copil', say([face(), face()], { sceneTags: ['child'] }), /sunt copiii/],
+  ['jucărie, nimeni nu zâmbește', say([face(), face()], { sceneTags: ['toy'] }), /se bucură/],
+  ['bec cald, iarna, în casă', say([face()], { goldenHourDetected: true, capturedAt: new Date(2026, 11, 20, 16, 0).getTime() }), /apus/],
+  ['mâncare fără oameni, notă mică', say([], { aiScore: 20, sceneTags: ['Food', 'Dish'] }), /nu are un subiect clar/],
+  ['factor fără măsurătoare', say([face()], { aiScore: 20, aiFactors: [{ feature: 'bestSmile', contribution: -1 }, { feature: 'avgEyeContact', contribution: -1 }, { feature: 'headroom', contribution: -1 }] }), /nimeni nu|capul/],
+  ['zone arse nemăsurate', say([face()], {}), /zone arse/]
+];
+
+describe('ce nu e dovedit nu se spune', () => {
+  it.each(NEVER)('%s', (_, sentence, never) => {
+    expect(sentence).not.toMatch(never);
+    expect(sentence).not.toContain('!');
+    expect(sentence).toMatch(/\.$/);
+  });
+});
+
+describe('ce e dovedit se spune', () => {
+  it('doarme: descrierea, sau pat și gura închisă', () => {
+    expect(say([face({ isBlinking: true })], { sceneTags: ['baby', 'Bed'] })).toContain('doarme');
+    expect(say([face({ isBlinking: true })], { sceneTags: ['sleeping'] })).toContain('doarme');
+  });
+  it('plânge și râde: cinstit, fără verdict', () => {
+    expect(say([crier()])).toBe('Plânge. Nu sunt sigur: poze ca asta doar tu știi dacă le păstrezi.');
+    expect(say([crier(), face({ smile: .9 })])).toMatch(/^Unul râde, altul plânge\. Nu sunt sigur/);
+    // Un singur martor (FER+ fără geometrie, sau invers) nu ajunge.
+    expect(say([face({ distress: .9 })])).not.toContain('plânge');
+    expect(say([face({ isBlinking: true, mouthOpen: true })])).not.toContain('plânge');
+  });
+  it('tortul, animalul și copiii, cu doi martori', () => {
+    expect(say([face()], { sceneTags: ['Cake', 'Candle'] })).toContain('se vede tortul');
+    expect(realPet({ sceneTags: ['Dog'], aesthetic: 5 })).toBe(true);
+    expect(realPet({ sceneTags: ['cat', 'teddy bear'], petNames: ['Mitzi'] })).toBe(true);
+    expect(kidsSeen({ faceCount: 3, aiDescription: 'two boys and a girl playing' })).toBe('many');
+  });
+});
+
+describe('descrierea nu preface o jucărie într-un animal', () => {
+  it.each([
+    ['a stuffed dog on a couch', 'dog'], ['a clock with two cats painted on it', 'cat'], ['a hot dog on a plate', 'dog'],
+    ['a baby doll in a box', 'baby'], ['a drawing of a cat', 'cat'], ['a statue of a horse and a boy', 'boy'],
+    ['a sleeping bag in a tent', 'sleeping'], ['a snow globe', 'snow'], ['a man in a santa hat', 'santa']
+  ])('%s → fără „%s”', (text, tag) => { expect(tagsFromCaption(text)).not.toContain(tag); });
+  it('ce e adevărat rămâne', () => {
+    expect(tagsFromCaption('A picture of a cat and a child')).toEqual(['child', 'cat']);
+    expect(tagsFromCaption('a baby crying in a crib')).toEqual(['baby', 'crying']);
+    expect(lookalike({ sceneTags: ['Dog', 'Grass'] })).toBe(false);
+  });
+  it('etichetele arătate la citire trec prin aceeași sită', () => {
+    expect(spokenTags({ sceneTags: ['Clock', 'Cat', 'Cake', 'Room'] })).toEqual(['Clock', 'Room']);
+    expect(spokenTags({ sceneTags: ['Cake', 'Candle'] })).toEqual(['Cake', 'Candle']);
+  });
+});
+
+describe('plânsul: nici cusur, nici „93”', () => {
+  const rec = (faces: FaceInsight[]) => ({
+    photoId: 'x', faces, faceCount: faces.length, knownFaceCount: 0, strangerCount: faces.length, bestSmile: Math.max(...faces.map(f => f.smile)),
+    allEyesOpen: false, sceneType: 'portrait', sharpness: 90, exposure: 50, sceneTags: ['child'], aiScore: 0, analyzedAt: 0
+  }) as unknown as AnalysisRecord;
+  it('rămâne la om, la orice notă, și nu e scos', () => {
+    const a = rec([crier(), face({ smile: .9 })]);
+    expect(cryingIn(a)).toBe(true);
+    for (const s of [5, 50, 93]) expect(decidePhotoStatus(s, a)).toBe('review');
+  });
+  it('nota e plafonată sub „sigur”', async () => {
+    expect((await contextEngine.predict(rec([crier()]))).score).toBeLessThanOrEqual(CRYING_SCORE_CAP);
+  });
+  it('motivul scurt', () => {
+    const k = reasonsFor({ sharpness: 80, exposure: 50, faceCount: 2, allEyesOpen: false, bestSmile: .9, reading: readFaces([crier(), face({ smile: .9 })]) }).map(r => r.key);
+    expect(k).toContain('v40.alege.mixed');
+    expect(k).not.toContain('lx.reason.eyesClosed');
+  });
+});

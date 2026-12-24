@@ -7,7 +7,7 @@
 import { isMoment } from '../core/momentKind';
 import { PEOPLE_TAG } from '../core/contentNotes';
 import { cameraShake, judgedSharpness, lowKeyWithLights, softEdges } from '../core/qualityJudge';
-import { sleepingSubject } from '../core/sleeping';
+import { asleepProven, closedCount, cryingSeen, expressionReadable, namedSubject, proven, smileProven, type FaceReading } from '../core/evidence';
 
 export interface ReasonInput {
   sharpness: number;
@@ -32,11 +32,19 @@ export interface ReasonInput {
   frameEdge?: number;
   /** Cât din grup are ochii deschiși (0..1), când s-a măsurat. */
   groupEyesOpenRatio?: number;
+  /** Numărate pe fețe (core/evidence.ts), mărimea celei mai mari fețe și descrierea scenei: dovezile. */
+  reading?: FaceReading;
+  mainFaceArea?: number;
+  aiDescription?: string;
+  groupAwkwardRatio?: number;
+  /** `false` = ora e a fișierului, nu a pozei. */
+  capturedAtExact?: boolean;
 }
 
 /** Râsul cu ochii strânși (la nivel de motiv, fără fața cu `isBlinking`, pragul sigur e 0,85). */
 const LAUGH_SMILE = 0.85;
 const INDOOR_TAG = /^(room|party|christmas|christmas tree|restaurant|concert|indoor|indoors|event|curtain|ceiling|shelf|furniture|couch|sofa|bed|toy|stage|nativity|santa|folk costume|costume)$/i;
+const OUTDOOR_TAG = /^(sky|cloud|sunset|sunrise|beach|sea|ocean|lake|river|mountain|landscape|forest|field|garden|city|street|park|nature|tree|grass|hill|horizon|snow)$/i;
 /** Sub claritatea asta (judecată), expresia unui om nu se mai citește. */
 export const BLUR_SEVERE = 20;
 
@@ -50,11 +58,17 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   if (p.aside) out.push({ key: `lx.reason.aside.${p.aside}`, tone: 'info' });
   // Ochii închiși, spus ca un fotograf (Muse val 19, V1–V3): somnul și râsul nu sunt cusururi,
   // iar la un grup aproape reușit e „unul singur clipește”, nu „ochi închiși”.
-  if (p.faceCount > 0 && !p.allEyesOpen) {
-    if (sleepingSubject(p)) out.push({ key: 'lx.reason.sleeping', tone: 'good' });
+  const crying = cryingSeen(p);
+  const readable = expressionReadable(p);
+  const closed = closedCount(p);
+  // Cine plânge: spus, dar nici laudă, nici cusur. Hotărăște omul.
+  if (crying) out.push({ key: p.faceCount > 1 && (p.reading?.smiling ?? 0) > 0 ? 'v40.alege.mixed' : p.faceCount > 1 ? 'v40.alege.cryOne' : 'v40.alege.cry', tone: 'info' });
+  if (p.faceCount > 0 && !p.allEyesOpen && !crying && readable) {
+    if (asleepProven(p)) out.push({ key: 'lx.reason.sleeping', tone: 'good' });
     else if (p.faceCount === 1 && p.bestSmile >= LAUGH_SMILE) out.push({ key: 'lx.reason.laughEyes', tone: 'good' });
-    else if (p.faceCount >= 3 && (p.groupEyesOpenRatio ?? 0) >= 0.7 && (p.groupEyesOpenRatio ?? 0) < 1) out.push({ key: 'lx.reason.eyesMinor', tone: 'bad' });
-    else out.push({ key: 'lx.reason.eyesClosed', tone: 'bad' });
+    else if (p.faceCount >= 3 && closed === 1) out.push({ key: 'lx.reason.eyesMinor', tone: 'bad' });
+    // La un bebeluș, ochii închiși pot fi somn sau plâns: se spune ce se vede, fără să i se socotească un cusur.
+    else out.push({ key: 'lx.reason.eyesClosed', tone: p.faceCount === 1 && (p.sceneTags ?? []).some(t => /^(baby|newborn|infant)$/i.test(t)) ? 'info' : 'bad' });
   }
   // Claritatea judecată ca la decizie: un peisaj neted, noaptea și fundalul topit nu sunt „mișcate”.
   const sharp = judgedSharpness(p);
@@ -69,16 +83,23 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   }
   else if (p.exposure > 78) out.push({ key: 'lx.reason.bright', tone: 'bad' });
   // Momentul întâi: e motivul pentru care omul ține la poză (tortul, joaca, râsul).
-  if (isMoment(p)) out.push({ key: 'lx.reason.moment', tone: 'good' });
-  if (!severe && p.faceCount > 0 && p.bestSmile >= 0.6) out.push({ key: 'lx.reason.smile', tone: 'good' });
-  if (!severe && p.faceCount > 1 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesAll', tone: 'good' });
-  else if (!severe && p.faceCount > 0 && p.allEyesOpen) out.push({ key: 'lx.reason.eyesOpen', tone: 'good' });
+  // „Un moment cu oameni care se bucură” cere bucurie văzută, nu doar o jucărie sau un tort în etichete.
+  const smile = smileProven(p);
+  const joyful = smile === 'clear' && p.faceCount >= 2 && (p.reading ? p.reading.smiling >= 2 : true);
+  if (isMoment(p) && joyful && !crying) out.push({ key: 'lx.reason.moment', tone: 'good' });
+  if (!severe && smile === 'clear') out.push({ key: 'lx.reason.smile', tone: 'good' });
+  // „Toți” doar numărați: pe telefon, `allEyesOpen` trece și când unul din spate clipește.
+  if (!severe && readable && p.faceCount > 1 && p.allEyesOpen && closed === 1) out.push({ key: 'lx.reason.eyesMinor', tone: 'info' });
+  else if (!severe && readable && p.faceCount > 1 && p.allEyesOpen && closed === 0) out.push({ key: 'lx.reason.eyesAll', tone: 'good' });
+  else if (!severe && readable && p.faceCount === 1 && p.allEyesOpen && !(p.sceneTags ?? []).some(t => /^(sunglasses|goggles)$/i.test(t))) out.push({ key: 'lx.reason.eyesOpen', tone: 'good' });
   // „Clară” lângă „prea întunecată” (Muse val 15, P1-3): în poza întunecată, lauda vine din claritatea brută,
   // nu din curba de peisaj — întunericul e chiar motivul pentru care nu se vede.
   const dark = p.exposure < 28 && !lowKeyWithLights(p);
   if ((dark ? p.sharpness : sharp) >= 70 && !softEdges(p)) out.push({ key: 'lx.reason.sharp', tone: 'good' });
   // Lumina caldă din casă (bradul, sala de serbare) nu e „apus” (raportat cu video, 22 dec.).
-  if (p.goldenHourDetected && nearSunriseOrSunset(p.capturedAt) && !(p.sceneTags ?? []).some(t => INDOOR_TAG.test(t))) out.push({ key: 'lx.reason.goldenHour', tone: 'good' });
+  // Trei dovezi: culoarea caldă, ora știută și ceva care arată că e afară (iarna, la 4 după-amiaza, becul din casă e la fel de cald).
+  if (p.goldenHourDetected && p.capturedAt !== undefined && p.capturedAtExact !== false && nearSunriseOrSunset(p.capturedAt)
+    && proven(p, OUTDOOR_TAG, OUTDOOR_TAG) && !(p.sceneTags ?? []).some(t => INDOOR_TAG.test(t))) out.push({ key: 'lx.reason.goldenHour', tone: 'good' });
   if (p.groupId) out.push({ key: 'lx.reason.series', tone: 'info' });
   return out.slice(0, 3);
 }
@@ -94,7 +115,7 @@ export function rejectWhyKey(p: ReasonInput): string {
   // Cu oameni, zâmbet sau un moment, „nici subiect, nici moment” ar fi fals (Muse val 16, C-2:
   // copilul zâmbind lângă brad). Spus cinstit: niciun cusur, doar un scor mai mic.
   const people = p.faceCount > 0 || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
-  if (people || isMoment(p) || p.bestSmile >= 0.3) return 'lx.day.why.noDefect';
+  if (people || isMoment(p) || p.bestSmile >= 0.3 || namedSubject(p)) return 'lx.day.why.noDefect';
   return 'lx.day.why.plain';
 }
 

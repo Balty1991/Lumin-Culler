@@ -15,6 +15,7 @@ import { hasManufacturedTag, looksManufactured } from './smartInbox';
 import { blurDefect, clippingDefect, exposureDefect, softEdges } from './qualityJudge';
 import { qualityOf } from './clip/clipEngine';
 import { sleepingSubject } from './sleeping';
+import { cryingIn } from './evidence';
 import { peopleInFrame } from './contentNotes';
 import { isMoment, MOMENT_MARGIN } from './momentKind';
 import { FIXED_THRESHOLDS, type Thresholds } from './scoreThresholds';
@@ -169,7 +170,8 @@ export function hasNamedDefect(
   if (clippingDefect(a)) return true;
   if (a.subjectInFocus === false) return true;
   // Ochii închiși ai somnului nu sunt un cusur (Muse val 19, D-3).
-  if (a.faceCount > 0 && !sleepingSubject(a as Parameters<typeof sleepingSubject>[0])) {
+  // Nici ai cuiva care plânge: părinții țin la pozele acelea (4.0). Hotărăște omul, nu cusurul.
+  if (a.faceCount > 0 && !sleepingSubject(a as Parameters<typeof sleepingSubject>[0]) && !cryingIn(a)) {
     const eyesOpen = a.groupEyesOpenRatio ?? (a.allEyesOpen ? 1 : 0);
     if (eyesOpen < DEFECT_EYES_OPEN_RATIO) return true;
   }
@@ -287,6 +289,8 @@ export function decidePhotoStatus(
     // Tot cu un cusur numit (W1-1): fără el, rămâne „de decis”.
     if (score < (thresholds.select + thresholds.reject) / 2 && named && !moment) return 'rejected';
   }
+  // Cineva plânge: poate fi poza cea mai dragă din an sau una de uitat. Doar omul știe care.
+  if (cryingIn(analysis)) return 'review';
   // Momentele (tortul, joaca, râsul): păstrate cu o marjă mai largă, cât poza nu e chiar ratată.
   if (
     moment
