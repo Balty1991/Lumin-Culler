@@ -40,13 +40,16 @@ import type { PhotoView } from '../state/store';
 import { intlTag, plural } from '../i18n';
 import { reasonsFor, rejectWhyKey } from './reasons';
 import { beautyScore } from './beauty';
-import { SettingsGear } from './PageHead';
 import { hiddenPeople, setPersonHidden } from './hiddenPeople';
 import { usePaged } from './usePaged';
+import { ScaleBar, type Scale } from './TimeOverview';
+import { useSelection } from './selection';
+import './v38-galerie.css';
 
 // Ordinea filelor urmează folosirea: toate pozele, apoi pe zile (ce a ales AI-ul în fiecare),
 // oamenii, momentele. Sub „⋯”, cele rare, fiecare cu un rând care spune ce arată.
-const MAIN_VIEWS: GalleryView[] = ['wall', 'days', 'people', 'moments'];
+// „Zile” stă în comutatorul Ani · Luni · Zile · Toate: tot pozele, văzute de la altă distanță.
+const MAIN_VIEWS: GalleryView[] = ['wall', 'people', 'moments'];
 const MORE_VIEWS: GalleryView[] = ['aside', 'months', 'map'];
 // Harta (MapLibre) e mare: se încarcă doar când o deschizi.
 const PhotoMap = lazy(() => import('./PhotoMap').then(m => ({ default: m.PhotoMap })));
@@ -79,6 +82,9 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
   }, [view]);
   const tr = useTr();
   const { pick } = useLxActions();
+  const setView = useLx(s => s.setGalleryView);
+  const [scale, setScale] = useState<Scale>('all');
+  const selecting = useSelection(s => s.active);
   const [person, setPerson] = useState<string | null>(null);
   const days = useMemo(() => groupDays(photos), [photos]);
   const faceVersion = useLx(s => s.faceVersion);
@@ -105,8 +111,16 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
       {/* Redesign C (etapa 1): un singur rând sus, pe toate filele — titlul, căutarea,
           filtrele (doar pe „Poze”) și „⋯” (adaugă poze, sortează tot, Galeria 3D, setări).
           Tot ce stătea înainte la vedere în 5 rânduri e în foaia „Filtre” sau în „⋯”. */}
-      <GalleryHead pick={pick} />
-      {view === 'wall' && <GalleryWall toolbar={<GalleryFilters when={when} setWhen={setWhen} />} periodControl={<WhenPill when={when} setWhen={setWhen} />} />}
+      {view !== 'wall' && <GalleryHead pick={pick} />}
+      {view === 'wall' && <GalleryWall scale={scale} onScale={setScale} menu={<GalleryMenu pick={pick} />}
+        toolbar={<GalleryFilters when={when} setWhen={setWhen} />} periodControl={<WhenPill when={when} setWhen={setWhen} />} />}
+      {(view === 'wall' || view === 'days') && photos.length > 0 && !selecting && (
+        <ScaleBar scale={view === 'days' ? 'days' : scale} onScale={s => {
+          if (s === 'days') { setView('days'); return; }
+          setScale(s);
+          if (view !== 'wall') setView('wall');
+        }} />
+      )}
       {view !== 'wall' && <GalleryFilters when={when} setWhen={setWhen} />}
       {view === 'moments' && <MomentsView />}
 
@@ -142,6 +156,7 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
   const setView = useLx(s => s.setGalleryView);
   // Patru file la vedere; vederile rare (Capturi, Cât e sortat, Hartă) sunt în „⋯” din antet
   // (redesign C: un singur meniu — două meniuri „⋯” se deschideau unul peste altul, filmarea lui Alin).
+  // „Zile” ține de „Poze” (vezi ScaleBar).
   const inMore = MORE_VIEWS.includes(view);
   return (
     <div className="lx-gal-tabs">
@@ -150,7 +165,7 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
         el?.querySelector<HTMLElement>('button.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       }}>
         {MAIN_VIEWS.map(v => (
-          <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''}
+          <button key={v} role="tab" aria-selected={view === v || (v === 'wall' && view === 'days')} className={view === v || (v === 'wall' && view === 'days') ? 'on' : ''}
             onClick={() => setView(v)}>
             {tr(`lx.days.view.${v}`)}
           </button>
@@ -178,8 +193,27 @@ function WhenPill({ when, setWhen }: { when: When; setWhen: (w: When) => void })
 }
 
 
-/** Antetul Galeriei (redesign C): titlu + căutare + filtre + „⋯”, pe un singur rând. */
+/** Pe celelalte file: titlu, căutare (duce la „Poze”) și „⋯”, pe un singur rând. */
 function GalleryHead({ pick }: { pick: () => void }) {
+  const tr = useTr();
+  const goSearch = () => {
+    // Căutarea trăiește pe perete: întâi trecem pe „Poze”.
+    useLx.getState().setGalleryView('wall');
+    window.setTimeout(() => window.dispatchEvent(new Event('cherrypic-gal-search')), 120);
+  };
+  return (
+    <div className="rc-gal-head">
+      <h1 className="rc-gal-title">{tr('lx.nav.days')}</h1>
+      <div className="rc-gal-icons">
+        <button className="rc-icon" onClick={goSearch} aria-label={tr('lx.search.placeholder')}><Icon name="search" size={20} /></button>
+        <GalleryMenu pick={pick} />
+      </div>
+    </div>
+  );
+}
+
+/** „⋯”: vederile rare și uneltele galeriei (redesign C: un singur meniu). */
+function GalleryMenu({ pick }: { pick: () => void }) {
   const tr = useTr();
   const view = useLx(s => s.galleryView);
   const setView = useLx(s => s.setGalleryView);
@@ -196,19 +230,14 @@ function GalleryHead({ pick }: { pick: () => void }) {
     }
     if (wasOpen.current) { wasOpen.current = false; moreRef.current?.focus(); }
   }, [menu]);
-  // Căutarea și Galeria 3D trăiesc pe perete: de pe altă filă, întâi trecem pe „Poze”.
+  // Galeria 3D trăiește pe perete: de pe altă filă, întâi trecem pe „Poze”.
   const onWall = (event: string) => {
     if (view !== 'wall') setView('wall');
     window.setTimeout(() => window.dispatchEvent(new Event(event)), view === 'wall' ? 0 : 120);
   };
   return (
-    <div className="rc-gal-head">
-      <h1 className="rc-gal-title">{tr('lx.nav.days')}</h1>
-      <div className="rc-gal-icons">
-        <button className="rc-icon" onClick={() => onWall('cherrypic-gal-search')} aria-label={tr('lx.search.placeholder')}><Icon name="search" size={20} /></button>
-        {view === 'wall' && <button className="rc-icon" onClick={() => window.dispatchEvent(new Event('cherrypic-gal-filters'))} aria-label={tr('lx.gallery.filters')}><Icon name="filter" size={20} /></button>}
-        <button ref={moreRef} className="rc-icon" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(m => !m)} aria-label={tr('lx.wall.more')}><Icon name="more" size={22} /></button>
-      </div>
+    <div className="v38-gal-menu">
+      <button ref={moreRef} className="rc-icon" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(m => !m)} aria-label={tr('lx.wall.more')}><Icon name="more" size={22} /></button>
       {menu && <button className="rc-menu-backdrop" tabIndex={-1} aria-label={tr('lx.close')} onClick={() => setMenu(false)} />}
       {menu && (
         <div className="lx-gal-more rc-gal-menu" role="menu">
@@ -651,14 +680,25 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
   const openSort = useLx(s => s.openSort);
   const tr = useTr();
   const label = dayLabel(day.start, locale);
+  // Coperta zilei: cea mai bună dintre păstrate, cu oamenii înaintea obiectelor.
+  const cover = day.kept.reduce<PhotoView | null>((a, p) => (!a || Number(p.faceCount > 0) - Number(a.faceCount > 0) > 0
+    || (p.faceCount > 0) === (a.faceCount > 0) && p.aiScore > a.aiScore ? p : a), null);
 
   return (
     <div className="lx-screen">
-      <header className="lx-head">
-        <button className="lx-icon-btn" onClick={onBack} aria-label={tr('lx.back')}>‹</button>
-        <h1 className="lx-title small">{label}</h1>
-        <span />
-      </header>
+      {cover ? (
+        <header className="v38-day-cover">
+          <Thumb id={cover.id} lqip={cover.lqip} edits={cover.edits} full />
+          <button className="v38-round" onClick={onBack} aria-label={tr('lx.back')}>‹</button>
+          <h1>{capitalizeFirst(label)}</h1>
+        </header>
+      ) : (
+        <header className="lx-head">
+          <button className="lx-icon-btn" onClick={onBack} aria-label={tr('lx.back')}>‹</button>
+          <h1 className="lx-title small">{label}</h1>
+          <span />
+        </header>
+      )}
 
       {/* Aceleași trei cifre ca pe Azi, care se adună la total; capturile, separat. */}
       <section className="lx-stats">
@@ -740,6 +780,17 @@ function DayView({ day, onBack }: { day: Day<PhotoView>; onBack: () => void }) {
   );
 }
 
+/** Pozele zilei: întâi păstratele, completate cu cele care așteaptă; cele scoase, doar dacă nu e altceva. */
+function DayMosaic({ day }: { day: Day<PhotoView> }) {
+  const pics = [...day.kept, ...day.waiting].slice(0, 3);
+  const list = pics.length ? pics : day.photos.slice(0, 3);
+  return (
+    <div className={`lx-mosaic n${Math.max(1, list.length)}`} aria-hidden="true">
+      {list.map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
+    </div>
+  );
+}
+
 export function DayCards({ days }: { days: Day<PhotoView>[] }) {
   const locale = useStore(s => s.locale);
   const setOpenDay = useLx(s => s.setOpenDay);
@@ -750,12 +801,10 @@ export function DayCards({ days }: { days: Day<PhotoView>[] }) {
   // 300 de cărți / 900 de miniaturi montate instant la doar 3.000 de poze).
   const { shown, sentinelRef } = usePaged(40);
   return (
-    <div className="lx-days">
+    <div className="lx-days v38-days">
       {days.slice(0, shown).map((d, i) => (
         <button key={d.start} className="lx-daycard" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} onClick={() => setOpenDay(d.start)}>
-          <div className={`lx-mosaic n${Math.min(3, Math.max(1, (d.kept.length || d.photos.length)))}`} aria-hidden="true">
-            {(d.kept.length ? d.kept : d.photos).slice(0, 3).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
-          </div>
+          <DayMosaic day={d} />
           <div className="lx-daycard-text">
             <b>{dayLabel(d.start, locale)}</b>
             <span>{daySummary(d, tr)}</span>

@@ -11,9 +11,9 @@ import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
 import { useStore, type PhotoView } from '../state/store';
 import { photoTime } from './days';
-import { monthLabel } from './format';
+import { capitalizeFirst, monthLabel } from './format';
 import { monthStart } from './coverage';
-import { reasonsFor } from './reasons';
+import { TimeOverview, type Scale } from './TimeOverview';
 import { personalWhyFull, useWhyContext } from './why';
 import { TwinCompare, betterTwin } from './TwinCompare';
 import { NotPerson } from './NotPerson';
@@ -32,7 +32,8 @@ import { catOverDog, zeroShot } from '../core/clip/clipEngine';
 import { clipSearch } from '../core/clip/clipSearch';
 import { db } from '../core/db';
 import { findSimilarPhotos } from '../core/similarPhotos';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
+import './v38-galerie.css';
 import { planBestTake, renderBestTake, type BestTakeFix } from './bestTake';
 import { burstFilmAvailable } from './burstFilm';
 import { FilmCreator } from './FilmCreator';
@@ -248,8 +249,13 @@ function WallEmpty({ query, filter, hasPhotos, searching }: { query: string; fil
   return <p className="lx-empty">{tr(key)}</p>;
 }
 
-export function GalleryWall({ toolbar, periodControl }: {
+export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onScale }: {
   toolbar?: ReactNode;
+  /** „⋯” al Galeriei, pe același rând cu căutarea. */
+  menu?: ReactNode;
+  /** De cât de departe se vede galeria: ani, luni sau toate pozele. */
+  scale?: Scale;
+  onScale?: (s: Scale) => void;
   /** Filtrul pe dată („Oricând”, „Luna asta”…): pe perete stă în foaia „Filtre”, nu la vedere. */
   periodControl?: ReactNode;
 }) {
@@ -288,13 +294,11 @@ export function GalleryWall({ toolbar, periodControl }: {
     return () => { alive = false; window.clearTimeout(timer); };
   }, [query]);
   const [density, setDensityState] = useState<Density>(readDensity);
-  // Redesign C (etapa 1): căutarea și filtrele nu mai stau la vedere deasupra pozelor
-  // (5 rânduri de comenzi înainte de prima poză). Antetul Galeriei (DaysScreen) le
-  // deschide prin evenimente; tot ce era la vedere e acum în foaia „Filtre”.
-  const [searchOpen, setSearchOpen] = useState(false);
+  // Căutarea stă la vedere, pe același rând cu „Filtre” și „⋯”; sub ea, un singur rând de propuneri.
+  // Restul filtrelor rămân în foaia „Filtre” (înainte erau 5 rânduri de comenzi deasupra primei poze).
   const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
-    const onSearch = () => { setSearchOpen(true); window.setTimeout(() => searchInput.current?.focus(), 60); };
+    const onSearch = () => { window.setTimeout(() => searchInput.current?.focus(), 60); };
     const onFilters = () => setFiltersOpen(true);
     window.addEventListener('cherrypic-gal-search', onSearch);
     window.addEventListener('cherrypic-gal-filters', onFilters);
@@ -364,6 +368,7 @@ export function GalleryWall({ toolbar, periodControl }: {
     const base = photos.filter(p => !p.aside);
     return { blinks: selectBlinks(base).length, blurry: selectBlurry(base).length };
   }, [photos]);
+  const folderIdeas = useMemo(() => SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).slice(0, 6), [folders]);
   const reveal = useReveal();
   // Nimic găsit pe telefon: întreabă AI-ul online ce înseamnă căutarea, în etichetele pe care le avem.
   const nothingFound = !!query.trim() && !similar && list.length === 0;
@@ -469,25 +474,64 @@ export function GalleryWall({ toolbar, periodControl }: {
     return () => io.disconnect();
   }, [list.length]);
 
-  // Gruparea pe luni a părții arătate: memorată pe (listă, shown) — înainte se
-  // refăcea la orice randare (și randări sunt și la o simplă deschidere de meniu),
-  // peste tot ce fusese adus de derulare, mii de poze spre coada galeriei.
-  const months = useMemo(() => {
-    const out: { start: number; items: { p: PhotoView; i: number }[] }[] = [];
-    list.slice(0, shown).forEach((p, i) => {
+  // Toate lunile din listă, o dată pe listă (nu la fiecare pagină adusă de derulare).
+  const groups = useMemo(() => {
+    const out: MonthGroup[] = [];
+    list.forEach((p, i) => {
       const m = monthStart(photoTime(p));
       const last = out[out.length - 1];
       if (last && last.start === m) last.items.push({ p, i });
-      else out.push({ start: m, items: [{ p, i }] });
+      else out.push({ start: m, items: [{ p, i }], from: i });
     });
     return out;
-  }, [list, shown]);
-  // Toate lunile din listă, nu doar cele încărcate — pentru bara de timp.
-  const allMonths = useMemo(() => {
-    const out: number[] = [];
-    for (const p of list) { const m = monthStart(photoTime(p)); if (out[out.length - 1] !== m) out.push(m); }
-    return out;
   }, [list]);
+  // Partea arătată: lunile întregi își păstrează obiectul, deci (memo) nu se redesenează când derularea
+  // mai aduce o pagină; doar luna de la capăt e tăiată. Înainte, fiecare pagină reclădea toate lunile.
+  const months = useMemo(() => {
+    const out: MonthGroup[] = [];
+    for (const g of groups) {
+      if (g.from >= shown) break;
+      out.push(g.from + g.items.length <= shown ? g : { ...g, items: g.items.slice(0, shown - g.from) });
+    }
+    return out;
+  }, [groups, shown]);
+  // Pentru bara de timp: toate lunile, nu doar cele încărcate.
+  const allMonths = useMemo(() => groups.map(g => g.start), [groups]);
+
+  // Sare la o lună, și dacă nu e încă încărcată. Înălțimile lunilor de deasupra sunt estimate până
+  // se desenează (content-visibility), așa că poziția se mai așază o dată, după desenare.
+  const jumpTo = (start: number) => {
+    const g = groups.find(x => x.start === start);
+    if (!g) return;
+    if (g.from >= shown) setShown(Math.min(list.length, g.from + PAGE));
+    const land = () => document.querySelector(`[data-month="${start}"]`)?.scrollIntoView({ block: 'start' });
+    requestAnimationFrame(() => { land(); requestAnimationFrame(land); });
+  };
+  const seenMonth = useRef<number | null>(null);
+  /** Luna de pe ecran acum: de acolo se deschid lunile și anii. */
+  const [focus, setFocus] = useState<number | null>(null);
+  useEffect(() => {
+    if (scale !== 'all') return;
+    // Se ține minte la derulare, rar (o dată la 200 ms): la schimbarea scării, pozele nu mai sunt pe ecran.
+    let t = 0;
+    const read = () => {
+      t = 0;
+      let cur: number | null = null;
+      for (const el of document.querySelectorAll<HTMLElement>('[data-month]')) {
+        if (el.getBoundingClientRect().top > window.innerHeight / 3) break;
+        cur = Number(el.dataset.month);
+      }
+      if (cur !== null) seenMonth.current = cur;
+    };
+    const off = onAnyScroll(() => { if (!t) t = window.setTimeout(read, 200); });
+    return () => { off(); window.clearTimeout(t); };
+  }, [scale]);
+  const pickCard = (start: number) => {
+    if (scale === 'years') { setFocus(start); onScale?.('months'); return; }
+    seenMonth.current = start;
+    onScale?.('all');
+    window.setTimeout(() => jumpTo(start), 0);
+  };
 
   // Butonul „Galerie 3D” stă lângă filtrul de dată (DaysScreen): îl deschide de acolo.
   useEffect(() => { const open = () => setTunnel(true); window.addEventListener('cherrypic-open-3d', open); return () => window.removeEventListener('cherrypic-open-3d', open); }, []);
@@ -512,7 +556,6 @@ export function GalleryWall({ toolbar, periodControl }: {
   const openRef = useRef(open);
   openRef.current = open;
   const plain = !query.trim() && !similar;
-  const [focused, setFocused] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const searchFocus = useLx(s => s.searchFocus);
   useEffect(() => { if (searchFocus) searchInput.current?.focus(); }, [searchFocus]);
@@ -543,28 +586,32 @@ export function GalleryWall({ toolbar, periodControl }: {
   return (
     <div className="lx-wall-wrap" ref={wrap} onTouchStart={e => onTouchStart(e.nativeEvent)} onTouchMove={e => onTouchMove(e.nativeEvent)} onTouchEnd={onTouchEnd}
       style={{ ['--cols' as string]: density, ['--cell' as string]: `${cell}px`, ['--gap' as string]: `${GAP}px` }}>
-      {(searchOpen || query) && <div className="lx-search-row">
-      <label className="lx-search">
-        <span aria-hidden="true">⌕</span>
-        <input ref={searchInput} type="search" value={query} onFocus={() => setFocused(true)} onBlur={() => window.setTimeout(() => setFocused(false), 150)} onChange={e => { setSimilar(null); setQuery(e.target.value); }} placeholder={tr('lx.search.placeholder')} aria-label={tr('lx.search.placeholder')} />
-        {query && <button onClick={() => setQuery('')} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>}
-        {!query && canVoiceSearch() && (
-          <button className="lx-mic" onClick={e => { e.preventDefault(); void dictate(); }} aria-label={tr('lx.search.voice')}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-          </button>
-        )}
-      </label>
-      <button className="lx-btn ghost small rc-search-cancel" onClick={() => { setQuery(''); setSimilar(null); setSearchOpen(false); }}>{tr('lx.gallery.cancel')}</button>
-      </div>}
+      <h1 className="v38-sr">{tr('lx.nav.days')}</h1>
+      <div className="lx-search-row v38-search-row">
+        <label className="lx-search">
+          <Icon name="search" size={20} />
+          <input ref={searchInput} type="search" enterKeyHint="search" value={query} onChange={e => { setSimilar(null); setQuery(e.target.value); if (scale !== 'all') onScale?.('all'); }} placeholder={tr('lx.search.placeholder')} aria-label={tr('lx.search.placeholder')} />
+          {query && <button onClick={e => { e.preventDefault(); setQuery(''); }} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>}
+          {!query && canVoiceSearch() && (
+            <button className="lx-mic" onClick={e => { e.preventDefault(); void dictate(); }} aria-label={tr('lx.search.voice')}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+            </button>
+          )}
+        </label>
+        <button className="rc-icon" onClick={() => setFiltersOpen(true)} aria-label={tr('lx.gallery.filters')}><Icon name="filter" size={20} /></button>
+        {menu}
+      </div>
       {toolbar}
-      {!query.trim() && !similar && folder && (
+      {plain && folder && (
         <div className="lx-chips">
-          <button className="lx-chip-btn on" onClick={() => setFolder(null)}>✕ {folder.emoji} {tr(`lx.folder.${folder.id}`)} <b>{list.length}</b></button>
+          <button className="lx-chip-btn on" onClick={() => setFolder(null)}>✕ {tr(`lx.folder.${folder.id}`)} <b>{list.length}</b></button>
         </div>
       )}
-      {focused && !query.trim() && peopleIdeas.length > 0 && (
-        <div className="lx-chips lx-search-ideas">
-          {peopleIdeas.map(n => <button key={n} className="lx-chip-btn" onMouseDown={e => e.preventDefault()} onClick={() => { setSimilar(null); setQuery(n); }}>{n}</button>)}
+      {/* Propuneri din ce există în galerie: oamenii tăi (și perechile), apoi dosarele cu destule poze. */}
+      {plain && !folder && filter === 'all' && (peopleIdeas.length > 0 || folderIdeas.length > 0) && (
+        <div className="lx-chips lx-search-ideas v38-ideas" role="group" aria-label={tr('v38.gal.ideas')}>
+          {peopleIdeas.map(n => <button key={n} className="lx-chip-btn" onClick={() => { setSimilar(null); setQuery(n); onScale?.('all'); }}>{n}</button>)}
+          {folderIdeas.map(f => <button key={f.id} className="lx-chip-btn" onClick={() => { setFolder(f); onScale?.('all'); }}>{tr(`lx.folder.${f.id}`)} <b>{folders.get(f.id)}</b></button>)}
         </div>
       )}
       {query.trim() && list.length > 0 && (
@@ -666,49 +713,14 @@ export function GalleryWall({ toolbar, periodControl }: {
         }}>{tr('lx.wall.waitingGo', { count: list.length })}</button>
       )}
       {list.length === 0 && <WallEmpty query={plain ? '' : query.trim()} filter={filter} hasPhotos={photos.length > 0} searching={visualBusy} />}
-      {months.map(m => {
-        // Coperta lunii: doar dintre pozele păstrate, cu oamenii înaintea obiectelor
-        // (raportat: „cea mai bună din lună” era un fierbător, într-o lună cu 0 păstrate).
-        const hero = m.items.filter(x => x.p.status === 'selected' && !x.p.aside).sort((a, b) =>
-          Number((b.p.faceCount ?? 0) > 0) - Number((a.p.faceCount ?? 0) > 0) || b.p.aiScore - a.p.aiScore)[0];
-        const rest = plain && density <= 3 ? m.items.filter(x => x !== hero) : m.items;
-        const spans = computeSpans(rest.map(x => x.p), density);
-        const kept = m.items.filter(x => x.p.status === 'selected').length;
-        return (
-          <section key={m.start} className="lx-wall-month" data-month={m.start}>
-            <h3 className="lx-wall-head">
-              <span>{monthLabel(m.start, locale)}</span>
-              <small>{tr('lx.wall.monthMeta', { count: m.items.length, kept })}</small>
-            </h3>
-            {plain && density <= 3 && hero && (
-              <button className={`lx-hero-tile${revealed.has(`h${m.start}`) ? ' in' : ''}`} data-reveal-id={`h${m.start}`} ref={reveal} onClick={e => open(hero.i, e.currentTarget)}>
-                <span className="lx-hero-media"><Thumb id={hero.p.id} lqip={hero.p.lqip} edits={hero.p.edits} full /></span>
-                <span className="lx-hero-shade" />
-                <span className="lx-hero-caption">
-                  <span className="lx-hero-badge">✦ {tr('lx.wall.best')}</span>
-                  {/* Luna e deja în titlul secțiunii; aici ziua pozei (nu același titlu de două ori). */}
-                  <b>{new Date(photoTime(hero.p)).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long' })}</b>
-                  <span>{reasonsFor(hero.p).filter(r => r.tone === 'good').map(r => tr(r.key)).join(' · ') || tr('lx.reason.best')}</span>
-                </span>
-              </button>
-            )}
-            <div className={`lx-bento d${density}`}>
-              {rest.map(({ p, i }, k) => (
-                <Tile key={p.id} p={p} index={i} span={spans[k]} delay={(k % 8) * 45}
-                  sharp={sizeFor(cell * (spans[k] === 'big' ? 2 : 1))} reveal={reveal} onOpen={openRef} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {scale !== 'all' && scale !== 'days' && list.length > 0
+        ? <TimeOverview key={scale} list={list} scale={scale} focus={focus ?? seenMonth.current} onPick={pickCard} />
+        : months.map(m => (
+          <MonthSection key={m.start} month={m} covers={plain && density <= 3} density={density} cell={cell} reveal={reveal} onOpen={openRef} />
+        ))}
       <SelectionBar />
       <div ref={sentinel} aria-hidden="true" style={{ height: 1 }} />
-      {allMonths.length > 2 && <TimeRail months={allMonths} locale={locale} onPick={start => {
-        // Lunile încă neîncărcate: încarcă până la ea, apoi sari.
-        const need = list.findIndex(p => monthStart(photoTime(p)) === start);
-        if (need >= shown) setShown(Math.min(list.length, need + PAGE));
-        requestAnimationFrame(() => document.querySelector(`[data-month="${start}"]`)?.scrollIntoView({ block: 'start' }));
-      }} />}
+      {scale === 'all' && allMonths.length > 2 && <TimeRail months={allMonths} locale={locale} onPick={jumpTo} />}
       {tunnel && <Tunnel3D list={list} onOpen={i => setViewer({ index: i, origin: null })} onClose={() => setTunnel(false)} />}
       {viewer !== null && list[viewer.index] && (
         <Viewer list={list} index={viewer.index} origin={viewer.origin}
@@ -717,6 +729,54 @@ export function GalleryWall({ toolbar, periodControl }: {
     </div>
   );
 }
+
+interface MonthGroup { start: number; items: { p: PhotoView; i: number }[]; /** Poziția primei poze în listă. */ from: number }
+
+/**
+ * O lună din perete: coperta mare, cu numele lunii pe ea, apoi mozaicul. Memo: la derulare se
+ * redesenează doar luna care crește, iar coperta și mărimile dalelor nu se mai recalculează.
+ */
+const MonthSection = memo(function MonthSection({ month: m, covers, density, cell, reveal, onOpen }: {
+  month: MonthGroup; covers: boolean; density: Density; cell: number;
+  reveal: (el: HTMLElement | null) => void;
+  onOpen: { current: (i: number, el: HTMLElement) => void };
+}) {
+  const tr = useTr();
+  const locale = useStore(s => s.locale);
+  const { hero, rest, spans, kept } = useMemo(() => {
+    // Coperta lunii: doar dintre pozele păstrate, cu oamenii înaintea obiectelor
+    // (raportat: „cea mai bună din lună” era un fierbător, într-o lună cu 0 păstrate).
+    const hero = covers ? m.items.filter(x => x.p.status === 'selected' && !x.p.aside).sort((a, b) =>
+      Number((b.p.faceCount ?? 0) > 0) - Number((a.p.faceCount ?? 0) > 0) || b.p.aiScore - a.p.aiScore)[0] : undefined;
+    const rest = hero ? m.items.filter(x => x !== hero) : m.items;
+    return { hero, rest, spans: computeSpans(rest.map(x => x.p), density), kept: m.items.filter(x => x.p.status === 'selected').length };
+  }, [m, covers, density]);
+  const name = monthLabel(m.start, locale);
+  const meta = tr('lx.wall.monthMeta', { count: m.items.length, kept });
+  return (
+    <section className={hero ? 'lx-wall-month covered' : 'lx-wall-month'} data-month={m.start}>
+      {hero ? (
+        <>
+          <h3 className="v38-sr">{name}</h3>
+          <button className={`lx-hero-tile v38-cover${revealed.has(`h${m.start}`) ? ' in' : ''}`} data-reveal-id={`h${m.start}`} ref={reveal} onClick={e => onOpen.current(hero.i, e.currentTarget)}
+            aria-label={`${tr('lx.wall.best')} · ${new Date(photoTime(hero.p)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' })}`}>
+            <span className="lx-hero-media"><Thumb id={hero.p.id} lqip={hero.p.lqip} edits={hero.p.edits} full /></span>
+            <span className="lx-hero-shade" />
+            <span className="v38-cover-text"><b>{name}</b><span>{meta}</span></span>
+          </button>
+        </>
+      ) : (
+        <h3 className="lx-wall-head"><span>{name}</span><small>{meta}</small></h3>
+      )}
+      <div className={`lx-bento d${density}`}>
+        {rest.map(({ p, i }, k) => (
+          <Tile key={p.id} p={p} index={i} span={spans[k]} delay={(k % 8) * 45}
+            sharp={sizeFor(cell * (spans[k] === 'big' ? 2 : 1))} reveal={reveal} onOpen={onOpen} />
+        ))}
+      </div>
+    </section>
+  );
+});
 
 /** O dală din mozaic. Memo: la „Păstrez” se redesenează doar dala schimbată, nu toată galeria. */
 const Tile = memo(function Tile({ p, index, span, delay, sharp, reveal, onOpen }: {
@@ -812,8 +872,16 @@ function TimeRail({ months, locale, onPick }: { months: number[]; locale: string
  * „fixă” se calcula față de toată lista, iar poza ajungea sub bara de jos sau
  * în afara ecranului (raportat: „se vede ciudat”, „respinsa se vede negru”).
  */
-/** Panoul de sub poză: rămâne cum l-a lăsat omul, de la o poză la alta. */
-let viewerDetailsOpen = false;
+/** Cât rămân comenzile pe ecran după ultima atingere. */
+export const CHROME_MS = 2000;
+/** Pauza în care o a doua atingere încă înseamnă „mărește”, nu „ascunde comenzile”. */
+const DOUBLE_TAP_MS = 280;
+
+/** Lățime/înălțime din dala deja încărcată: poza are mărimea bună din primul cadru, și în zborul din grilă. */
+function peekRatio(id: string): number | null {
+  const img = document.querySelector<HTMLImageElement>(`img[data-photo-id="${CSS.escape(id)}"]`);
+  return img && img.naturalWidth > 0 ? img.naturalWidth / img.naturalHeight : null;
+}
 
 export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   list: PhotoView[];
@@ -829,7 +897,6 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   // (văzut într-o înregistrare: ecran gol câteva secunde la deschidere, în timpul citirii).
   useHoldAnalysis();
   const [writing, setWriting] = useState(false);
-  const [more, setMore] = useState(false);
   // „Vinde”: poza produsului pe fundal alb, gata pentru Vinted/OLX (doar unde decupajul rulează pe telefon).
   const [comparing, setComparing] = useState(false);
   const tr = useTr();
@@ -842,7 +909,6 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   // Doar poza asta din magazin: viewerul nu se redesenează la orice altă schimbare.
   const id = list[index].id;
   const p = useStore(s => s.photos.find(x => x.id === id)) ?? list[index];
-  useEffect(() => { setMore(false); }, [id]);
   // „Poza perfectă din serie”: fețe cu ochii închiși înlocuite din alt cadru al seriei.
   const [bestFix, setBestFix] = useState<BestTakeFix[]>([]);
   const [bestBusy, setBestBusy] = useState(false);
@@ -855,9 +921,9 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     return () => { alive = false; };
   }, [id, groupIds]);
   const burstIds = useStore(s => (p.groupId ? s.photos.filter(x => x.groupId === p.groupId).sort((a, b) => (a.capturedAt ?? 0) - (b.capturedAt ?? 0)).map(x => x.id).slice(0, 6).join(',') : ''));
-  const [details, setDetails] = useState(viewerDetailsOpen);
+  /** Foaia cu detalii și unelte: rămâne deschisă de la o poză la alta, cât stai în vizualizator. */
+  const [details, setDetails] = useState(false);
   const sheetY = useRef<number | null>(null);
-  const toggleDetails = (v: boolean) => { viewerDetailsOpen = v; setDetails(v); };
   // Mini-film: se deschide creatorul, cu seria pozei deja pusă (omul adaugă, ordonează, alege stilul).
   const [filmOpen, setFilmOpen] = useState(false);
   const [capsuleOpen, setCapsuleOpen] = useState(false);
@@ -885,7 +951,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   });
   // „De ce?”: propoziția și etichetele, din aceleași semnale (whyText.ts).
   const whyNow = useMemo(() => personalWhyFull(p, why, tr, twin), [p, why, tr, twin]);
-  const start = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  const start = useRef<{ x: number; y: number; dx: number; dy: number; at: number; axis?: 'x' | 'y' } | null>(null);
   const [dir, setDir] = useState<'next' | 'prev' | null>(null);
 
   // Ultra HDR: pe telefoanele care o permit, ecranul trece în modul HDR cât
@@ -908,10 +974,43 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // Comenzile: apar la deschidere, pleacă după 2 secunde, revin la atingere. Nu pleacă cât e
+  // deschisă o foaie sau cât omul umblă cu tastatura (sau cu cititorul de ecran) prin ele.
+  const [chrome, setChrome] = useState(true);
+  const chromeTimer = useRef(0);
+  const byKeys = useRef(false);
+  const held = details || comparing || writing || filmOpen || capsuleOpen || tool !== null || !!shield.sheet;
+  const heldRef = useRef(held);
+  heldRef.current = held;
+  const wake = useCallback(() => {
+    setChrome(true);
+    window.clearTimeout(chromeTimer.current);
+    chromeTimer.current = window.setTimeout(() => { if (!heldRef.current && !byKeys.current) setChrome(false); }, CHROME_MS);
+  }, []);
+  useEffect(() => { wake(); return () => window.clearTimeout(chromeTimer.current); }, [held, wake]);
+  const tapTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(tapTimer.current), []);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  // Poza ocupă cât încape din ecran, la proporția ei (și cele mici cresc până la margine).
+  // Măsurată din scenă, nu din fereastră: „Text mare” mărește pagina (zoom), iar poza ieșea din ecran.
+  const [screen, setScreen] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const onSize = () => { const el = stageRef.current; if (el) setScreen({ w: el.clientWidth, h: el.clientHeight }); };
+    onSize();
+    window.addEventListener('resize', onSize);
+    return () => window.removeEventListener('resize', onSize);
+  }, []);
+  /** Câți pixeli de ecran are un pixel de pagină (1, sau 1,15 / 1,3 la text mare). */
+  const pageZoom = () => { const el = stageRef.current; return el?.clientWidth ? el.getBoundingClientRect().width / el.clientWidth || 1 : 1; };
+  const [loaded, setLoaded] = useState<{ id: string; ratio: number } | null>(null);
+  const known = useMemo(() => peekRatio(id), [id]);
+  const ratio = loaded?.id === id ? loaded.ratio : known;
+  const fit = ratio && screen.w > 0 ? (ratio > screen.w / screen.h ? { w: screen.w, h: screen.w / ratio } : { w: screen.h * ratio, h: screen.h }) : null;
+
   const photoRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoomRaw] = useState<{ s: number; x: number; y: number }>({ s: 1, x: 0, y: 0 });
-  const stageRef = useRef<HTMLDivElement>(null);
   /** Mărimea pozei pe ecran, nemărită — de la ea se calculează mărirea. */
   const baseRef = useRef({ w: 0, h: 0 });
   /**
@@ -925,11 +1024,11 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
       if (z.s <= 1) return { s: 1, x: 0, y: 0 };
       if (prev.s <= 1) {
         const r = photoRef.current?.getBoundingClientRect();
-        if (r) baseRef.current = { w: r.width, h: r.height };
+        if (fit) baseRef.current = fit;
+        else if (r) baseRef.current = { w: r.width, h: r.height };
       }
-      const st = stageRef.current?.getBoundingClientRect();
-      const mx = Math.max(0, (baseRef.current.w * z.s - (st?.width ?? 0)) / 2);
-      const my = Math.max(0, (baseRef.current.h * z.s - (st?.height ?? 0)) / 2);
+      const mx = Math.max(0, (baseRef.current.w * z.s - screen.w) / 2);
+      const my = Math.max(0, (baseRef.current.h * z.s - screen.h) / 2);
       return { s: z.s, x: Math.max(-mx, Math.min(mx, z.x)), y: Math.max(-my, Math.min(my, z.y)) };
     });
   };
@@ -943,9 +1042,9 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     const root = rootRef.current;
     if (!root || typeof root.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     root.querySelector('.lx-viewer-bg')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
-    root.querySelector('.lx-viewer-info')?.animate(
-      [{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-      { duration: 480, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    root.querySelector('.v38-vbottom')?.animate(
+      [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 300, delay: 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
     // Poza apare (opacitate + o mică ridicare), FĂRĂ scalare: o animație de
     // mărire îl lăsa pe telefon desenat la mărimea mică de la început — poza
     // ieșea neclară sau pe bucăți (raportat).
@@ -998,16 +1097,18 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     }
     // Dublă atingere: mărește de 2,5× acolo unde ai atins (sau revine).
     const now = Date.now();
-    if (now - lastTap.current < 280) {
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
       lastTap.current = 0;
+      window.clearTimeout(tapTimer.current);
+      setChrome(false);
       const r = photoRef.current?.getBoundingClientRect();
       if (zoom.s > 1 || !r) setZoom({ s: 1, x: 0, y: 0 });
-      else setZoom({ s: 2.5, x: (r.left + r.width / 2 - e.clientX) * 1.5, y: (r.top + r.height / 2 - e.clientY) * 1.5 });
+      else { const k = 1.5 / pageZoom(); setZoom({ s: 2.5, x: (r.left + r.width / 2 - e.clientX) * k, y: (r.top + r.height / 2 - e.clientY) * k }); }
       start.current = null;
       return;
     }
     lastTap.current = now;
-    start.current = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+    start.current = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, at: now };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -1021,8 +1122,8 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     if (!start.current) return;
     if (zoom.s > 1) {
       // Mărită: tragi de poză, nu treci la alta.
-      const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
-      start.current = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+      const k = pageZoom(), dx = (e.clientX - start.current.x) / k, dy = (e.clientY - start.current.y) / k;
+      start.current = { ...start.current, x: e.clientX, y: e.clientY, axis: 'x' };
       if (photoRef.current) photoRef.current.style.transition = 'none'; // poza urmează degetul, fără întârziere
       setZoom(z => ({ ...z, x: z.x + dx, y: z.y + dy }));
       return;
@@ -1030,7 +1131,9 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     const g = start.current;
     g.dx = e.clientX - g.x;
     g.dy = e.clientY - g.y;
-    place(g.dx, g.dy);
+    // O singură direcție pe gest: ori treci la altă poză, ori o tragi în jos ca s-o închizi.
+    if (!g.axis && Math.hypot(g.dx, g.dy) > 8) g.axis = Math.abs(g.dy) > Math.abs(g.dx) ? 'y' : 'x';
+    if (g.axis === 'x') place(g.dx, 0); else if (g.axis === 'y') place(0, g.dy);
   };
   const onUp = (e?: PointerEvent<HTMLDivElement>) => {
     if (e) pointers.current.delete(e.pointerId);
@@ -1044,141 +1147,152 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     const g = start.current;
     if (!g) return;
     start.current = null;
+    if (!g.axis) {
+      // Atingere simplă: cu foaia deschisă o închide; altfel arată sau ascunde comenzile.
+      if (details) setDetails(false);
+      else if (!chrome) wake();
+      else tapTimer.current = window.setTimeout(() => { if (!heldRef.current) setChrome(false); }, DOUBLE_TAP_MS);
+      return;
+    }
     if (zoom.s > 1) return;
-    if (g.dy > 120 && Math.abs(g.dy) > Math.abs(g.dx)) { onClose(); return; }
+    if (g.axis === 'y') {
+      const quick = g.dy > 60 && g.dy / Math.max(1, Date.now() - g.at) > 0.6;
+      if (g.dy > 120 || quick) { onClose(); return; }
+      if (g.dy < -60) setDetails(true);
+      place(0, 0, true);
+      return;
+    }
     const step = g.dx < -60 ? 1 : g.dx > 60 ? -1 : 0;
     if (step && list[index + step]) { place(0, 0); go(step); return; }
     place(0, 0, true);
   };
   const date = new Date(photoTime(p)).toLocaleString(intlTag(locale), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
+  const state = p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting';
+  // „Cred că ai păstra-o: e clară…” → verdictul pe rândul mic, motivul pe rândul lui, întreg cât încape.
+  const cut = whyNow.sentence.indexOf(': ');
+  const lead = cut > 0 && cut < 40 ? whyNow.sentence.slice(0, cut) : null;
+  const reason = lead ? capitalizeFirst(whyNow.sentence.slice(cut + 2)) : whyNow.sentence;
+  const decide = (keep: boolean) => { haptic('tick'); noteTwin(p, keep); void setStatus(p.id, keep ? 'selected' : 'rejected'); wake(); };
+  /** O unealtă din foaie, cu un rând despre ce face (raportat: „nu știu ce face fiecare funcție”). */
+  const toolBtn = (icon: IconName, title: string, sub: string, run: () => void, extra?: { danger?: boolean; disabled?: boolean }) => (
+    <button key={title} className={extra?.danger ? 'danger' : undefined} disabled={extra?.disabled} onClick={run}><span><Icon name={icon} /></span>{title}<small>{sub}</small></button>
+  );
+
   return createPortal(
-    <div className="lx lx-viewer rc" ref={el => { (rootRef as { current: HTMLDivElement | null }).current = el; layerRef(el); }} role="dialog" aria-modal="true" aria-label={tr('lx.viewer.a11yName', { date })}>
+    <div className={`lx lx-viewer rc v38-viewer${chrome ? '' : ' bare'}`} ref={el => { (rootRef as { current: HTMLDivElement | null }).current = el; layerRef(el); }} role="dialog" aria-modal="true" aria-label={tr('lx.viewer.a11yName', { date })}
+      onKeyDownCapture={() => { byKeys.current = true; wake(); }} onPointerDownCapture={() => { byKeys.current = false; }}
+      onFocusCapture={e => { if (e.target !== e.currentTarget && !chrome) wake(); }}>
       {/* Fundal „ambient”: culorile pozei, din miniatura ei mică (deja în memorie, fără filtru). */}
-      <div className="lx-viewer-bg" aria-hidden="true" style={p.lqip ? { backgroundImage: `linear-gradient(rgb(4 5 10 / .28), rgb(4 5 10 / .78)), url("${p.lqip}")` } : undefined} />
-      <header className="lx-viewer-top">
-        <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <span className="lx-viewer-date">{date}</span>
-        <span className="lx-viewer-count" aria-live="polite">{index + 1}/{list.length}</span>
-      </header>
+      <div className="lx-viewer-bg" aria-hidden="true" style={p.lqip ? { backgroundImage: `linear-gradient(rgb(4 5 10 / .62), rgb(4 5 10 / .8)), url("${p.lqip}")` } : undefined} />
       <div className="lx-viewer-stage" ref={stageRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-        <div key={p.id} ref={photoRef} className={`lx-viewer-photo ${dir ?? ''}${zoom.s > 1 ? ' zoomed' : ''}`}
+        <div key={p.id} ref={photoRef} className={`lx-viewer-photo ${dir ?? ''}${zoom.s > 1 ? ' zoomed' : ''}${fit ? ' fit' : ''}`}
+          onLoadCapture={e => {
+            const img = e.target as HTMLImageElement;
+            if (img.naturalWidth > 0) { const r = img.naturalWidth / img.naturalHeight; setLoaded(v => (v?.id === id && Math.abs(v.ratio - r) < 0.004 ? v : { id, ratio: r })); }
+          }}
           style={zoom.s > 1 ? {
             position: 'absolute', left: '50%', top: '50%', maxWidth: 'none', maxHeight: 'none',
             width: baseRef.current.w * zoom.s, height: baseRef.current.h * zoom.s,
             transform: `translate(calc(-50% + ${zoom.x}px), calc(-50% + ${zoom.y}px))`
-          } as CSSProperties : undefined}>
+          } as CSSProperties : fit ? { width: fit.w, height: fit.h } : undefined}>
           <Thumb id={p.id} lqip={p.lqip} edits={p.edits} full sharp={zoom.s >= 2 ? ZOOM_SIZE : true} />
         </div>
-        {/* Săgețile: se vede că poți trece la poza următoare (sau glisezi). */}
-        {index > 0 && zoom.s === 1 && (
-          <button className="lx-viewer-arrow prev" onPointerDown={e => e.stopPropagation()} onClick={() => go(-1)} aria-label={tr('lx.viewer.prev')}>‹</button>
-        )}
-        {index < list.length - 1 && zoom.s === 1 && (
-          <button className="lx-viewer-arrow next" onPointerDown={e => e.stopPropagation()} onClick={() => go(1)} aria-label={tr('lx.viewer.next')}>›</button>
-        )}
       </div>
-      <div className={details ? 'lx-viewer-info open' : 'lx-viewer-info'}
-        onPointerDown={e => { sheetY.current = e.clientY; }}
-        onPointerUp={e => {
-          const dy = sheetY.current === null ? 0 : e.clientY - sheetY.current;
-          sheetY.current = null;
-          if (dy < -36) toggleDetails(true); else if (dy > 36) toggleDetails(false);
-        }}>
-        {/* Panoul pliabil: strâns arată doar verdictul și acțiunile (poza rămâne mare);
-            tras în sus sau atins mânerul, arată și detaliile. */}
-        <button className="lx-sheet-handle" onClick={() => toggleDetails(!details)} aria-expanded={details} aria-label={tr(details ? 'lx.viewer.lessInfo' : 'lx.viewer.moreInfo')}>
-          <i aria-hidden="true" />
-        </button>
-        <p className="lx-why">{whyNow.sentence}</p>
-        {/* Cine e în poză, cu „Nu e X” la îndemână: o greșeală de persoană se repară pe loc. */}
-        {p.personNames.length > 0 && (
-          <div className="lx-viewer-people">
-            {[...new Set(p.personNames)].map(n => <NotPerson key={n} name={n} photoId={p.id} />)}
-          </div>
-        )}
-        {bestFix.length > 0 && (
-          <button className="lx-twin-link" disabled={bestBusy} onClick={() => void makeBestTake()}>
-            <Icon name="sparkle" size={16} /> {tr('lx.bestTake.hint', { count: bestFix.length })}
-          </button>
-        )}
-        {twin && (
-          <button className="lx-twin-link" onClick={() => setComparing(true)}>
-            <span className="lx-twin-mini"><Thumb id={twin.id} lqip={twin.lqip} edits={twin.edits} /></span>
-            {tr('lx.twin.see')} ›
-          </button>
-        )}
-        {details && <>
-        <CloudLine id={p.id} />
-        {/* Ce vede AI-ul în poză (Florence-2, pe telefon). Modelul scrie în engleză. */}
-        {p.aiDescription && p.aiDescription.trim().length > 8 && (() => {
-          // Tradusă în limba aplicației, când motorul de traducere a apucat s-o facă.
-          const local = p.aiDescriptionTr && p.aiDescriptionLang === locale.slice(0, 2) ? p.aiDescriptionTr.trim() : '';
-          return (
-            <p className="lx-ai-caption"><Icon name="sparkle" size={14} /> <span><small>{tr(local ? 'lx.viewer.aiSeesLocal' : 'lx.viewer.aiSees')}</small> {local || p.aiDescription.trim()}</span></p>
-          );
-        })()}
-        <div className="lx-chips">
-          <span className={`lx-chip ${p.status === 'selected' ? 'good' : p.status === 'rejected' ? 'bad' : 'info'}`}>
-            {tr(p.status === 'selected' ? 'lx.wall.state.kept' : p.status === 'rejected' ? 'lx.wall.state.notToday' : 'lx.wall.state.waiting')}
-          </span>
-          {/* Scorul brut („AI 57”) nu-i spune nimic unui om nou: doar în build-urile de test. */}
-          {devUnlimitedAvailable && <span className="lx-chip info">AI {p.aiScore}</span>}
-          {whyNow.chips.map(c => <span key={c.label} className={`lx-chip ${c.tone}`}>{c.label}</span>)}
-        </div>
-        </>}
-        {/* Patru acțiuni egale, mereu încăpute (raportat: butoanele ieșeau din ecran);
-            restul uneltelor stau sub „Mai mult”, grupate într-o grilă. */}
-        <div className="lx-viewer-tools2">
-          <button className="lx-tbtn" onClick={shield.share}><span><Icon name="share" /></span>{tr('lx.wall.share')}</button>
-          {onSimilar && <button className="lx-tbtn" onClick={() => onSimilar(p.id)}><span><Icon name="similar" /></span>{tr('lx.viewer.similarShort')}</button>}
-          <button className={more ? 'lx-tbtn on' : 'lx-tbtn'} aria-expanded={more} onClick={() => setMore(v => !v)}><span><Icon name="more" /></span>{tr('lx.viewer.more')}</button>
-        </div>
-        {more && (
-          <div className="lx-more-grid">
-            {/* Sub fiecare unealtă, un rând cu ce face (raportat: „nu știu ce face fiecare funcție”). */}
-            {bestFix.length > 0 && <button disabled={bestBusy} onClick={() => void makeBestTake()}><span><Icon name="sparkle" /></span>{tr('lx.bestTake.button')}<small>{tr('lx.more.d.bestTake')}</small></button>}
-            {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="live" /></span>{tr('lx.live.title')}<small>{tr('lx.more.d.live')}</small></button>}
-            {canRephoto() && p.capturedAt !== undefined && Date.now() - p.capturedAt > 90 * 86_400_000 && <button onClick={() => setTool('rephoto')}><span><Icon name="target" /></span>{tr('lx.rephoto.title')}<small>{tr('lx.more.d.rephoto')}</small></button>}
-            {burstIds.split(',').length >= 2 && <button onClick={() => setTool('vote')}><span><Icon name="check" /></span>{tr('lx.vote.title')}<small>{tr('lx.more.d.vote')}</small></button>}
-            {/* Trei unelte diferite aveau același lacăt (trimite protejat, capsulă, privată):
-                lacătul rămâne doar la „Privată”, care chiar încuie poza. */}
-            <button onClick={shield.open}><span><Icon name="faces" /></span>{tr('lx.shield.title')}<small>{tr('lx.more.d.shield')}</small></button>
-            <button onClick={() => setCapsuleOpen(true)}><span><Icon name="clock" /></span>{tr('lx.capsule.button')}<small>{tr('lx.more.d.capsule')}</small></button>
-            {burstFilmAvailable() && <button onClick={() => setFilmOpen(true)}><span><Icon name="film" /></span>{tr('lx.burstFilm.button')}<small>{tr('lx.more.d.burstFilm')}</small></button>}
-            {p.ocrText && p.ocrText.trim().length > 8 && (
-              <button onClick={() => { void navigator.clipboard?.writeText(p.ocrText!.trim()).then(() => useStore.getState().setNotice(tr('lx.viewer.textCopied')), () => {}); }}>
-                <span><Icon name="copy" /></span>{tr('lx.viewer.copyText')}<small>{tr('lx.more.d.copyText')}</small>
+      {/* Săgețile nu mai stau pe poză (glisezi). Rămân pentru tastatură, mouse și cititorul de ecran. */}
+      {index > 0 && zoom.s === 1 && <button className="lx-viewer-arrow prev" onClick={() => go(-1)} aria-label={tr('lx.viewer.prev')}>‹</button>}
+      {index < list.length - 1 && zoom.s === 1 && <button className="lx-viewer-arrow next" onClick={() => go(1)} aria-label={tr('lx.viewer.next')}>›</button>}
+
+      <header className="v38-vtop">
+        <button className="v38-round" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
+        <span className="v38-vdate">{date}<small aria-live="polite">{index + 1} / {list.length}</small></span>
+        <button className="v38-round" aria-expanded={details} onClick={() => setDetails(v => !v)} aria-label={tr(details ? 'lx.viewer.lessInfo' : 'lx.viewer.moreInfo')}><Icon name="more" size={22} /></button>
+      </header>
+
+      <div className="v38-vbottom">
+        {(bestFix.length > 0 || twin) && (
+          <div className="v38-vlinks">
+            {bestFix.length > 0 && (
+              <button disabled={bestBusy} onClick={() => void makeBestTake()}><Icon name="sparkle" size={16} /> {tr('lx.bestTake.hint', { count: bestFix.length })}</button>
+            )}
+            {/* „Mai e una mai reușită”: și o poți vedea (raportat: textul spunea că există, dar n-o arăta). */}
+            {twin && (
+              <button onClick={() => setComparing(true)}>
+                <span className="lx-twin-mini"><Thumb id={twin.id} lqip={twin.lqip} edits={twin.edits} /></span>{tr('lx.twin.see')}
               </button>
             )}
-            {cloudAvailable() && <button onClick={() => setWriting(true)}><span><Icon name="pen" /></span>{tr('lx.caption.button')}<small>{tr('lx.more.d.caption')}</small></button>}
-            <button onClick={() => void hidePhotos([p.id], tr).then(done => { if (done) { if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2)); } })}><span><Icon name="lock" /></span>{tr('lx.private.hide')}<small>{tr('lx.more.d.private')}</small></button>
+          </div>
+        )}
+        <button className="v38-vwhy" onClick={() => setDetails(true)}>
+          <span className={`v38-vstate ${state}`}>{state === 'waiting' && lead ? lead : tr(`lx.wall.state.${state}`)}</span>
+          <span className="v38-vreason">{reason}</span>
+        </button>
+        <div className="v38-vacts">
+          <button aria-pressed={p.status === 'rejected'} className="drop" onClick={() => decide(false)}><span><Icon name="x" size={28} /></span>{tr('lx.notToday')}</button>
+          <button className="send" onClick={shield.share}><span><Icon name="share" size={22} /></span>{tr('lx.wall.share')}</button>
+          <button aria-pressed={p.status === 'selected'} className="keep" onClick={() => decide(true)}><span><Icon name="heart" size={30} /></span>{tr('lx.keep')}</button>
+        </div>
+      </div>
+
+      {details && (
+        <section className="v38-vsheet" aria-label={tr('lx.viewer.moreInfo')}
+          onPointerDown={e => { sheetY.current = e.currentTarget.scrollTop <= 0 ? e.clientY : null; }}
+          onPointerUp={e => { if (sheetY.current !== null && e.clientY - sheetY.current > 48) setDetails(false); sheetY.current = null; }}>
+          <button className="v38-vhandle" onClick={() => setDetails(false)} aria-expanded aria-label={tr('lx.viewer.lessInfo')}><i aria-hidden="true" /></button>
+          <p className="v38-vfull">{whyNow.sentence}</p>
+          <div className="lx-chips">
+            <span className={`lx-chip ${p.status === 'selected' ? 'good' : p.status === 'rejected' ? 'bad' : 'info'}`}>{tr(`lx.wall.state.${state}`)}</span>
+            {/* Scorul brut („AI 57”) nu-i spune nimic unui om nou: doar în build-urile de test. */}
+            {devUnlimitedAvailable && <span className="lx-chip info">AI {p.aiScore}</span>}
+            {whyNow.chips.map(c => <span key={c.label} className={`lx-chip ${c.tone}`}>{c.label}</span>)}
+          </div>
+          {/* Cine e în poză, cu „Nu e X” la îndemână: o greșeală de persoană se repară pe loc. */}
+          {p.personNames.length > 0 && (
+            <div className="lx-viewer-people">
+              {[...new Set(p.personNames)].map(n => <NotPerson key={n} name={n} photoId={p.id} />)}
+            </div>
+          )}
+          <CloudLine id={p.id} />
+          {/* Ce vede AI-ul în poză (Florence-2, pe telefon). Modelul scrie în engleză. */}
+          {p.aiDescription && p.aiDescription.trim().length > 8 && (() => {
+            // Tradusă în limba aplicației, când motorul de traducere a apucat s-o facă.
+            const local = p.aiDescriptionTr && p.aiDescriptionLang === locale.slice(0, 2) ? p.aiDescriptionTr.trim() : '';
+            return (
+              <p className="lx-ai-caption"><Icon name="sparkle" size={14} /> <span><small>{tr(local ? 'lx.viewer.aiSeesLocal' : 'lx.viewer.aiSees')}</small> {local || p.aiDescription.trim()}</span></p>
+            );
+          })()}
+          <div className="lx-more-grid">
+            {onSimilar && toolBtn('similar', tr('lx.viewer.similarShort'), tr('v38.gal.viewer.similar'), () => onSimilar(p.id))}
+            {bestFix.length > 0 && toolBtn('sparkle', tr('lx.bestTake.button'), tr('lx.more.d.bestTake'), () => void makeBestTake(), { disabled: bestBusy })}
+            {livePhotoAvailable() && !!p.mediaUri && <button onClick={() => setTool('live')}><span><Icon name="live" /></span>{tr('lx.live.title')}<small>{tr('lx.more.d.live')}</small></button>}
+            {canRephoto() && p.capturedAt !== undefined && Date.now() - p.capturedAt > 90 * 86_400_000 && toolBtn('target', tr('lx.rephoto.title'), tr('lx.more.d.rephoto'), () => setTool('rephoto'))}
+            {burstIds.split(',').length >= 2 && toolBtn('check', tr('lx.vote.title'), tr('lx.more.d.vote'), () => setTool('vote'))}
+            {/* Trei unelte diferite aveau același lacăt (trimite protejat, capsulă, privată):
+                lacătul rămâne doar la „Privată”, care chiar încuie poza. */}
+            {toolBtn('faces', tr('lx.shield.title'), tr('lx.more.d.shield'), shield.open)}
+            {toolBtn('clock', tr('lx.capsule.button'), tr('lx.more.d.capsule'), () => setCapsuleOpen(true))}
+            {burstFilmAvailable() && toolBtn('film', tr('lx.burstFilm.button'), tr('lx.more.d.burstFilm'), () => setFilmOpen(true))}
+            {p.ocrText && p.ocrText.trim().length > 8 && toolBtn('copy', tr('lx.viewer.copyText'), tr('lx.more.d.copyText'),
+              () => { void navigator.clipboard?.writeText(p.ocrText!.trim()).then(() => useStore.getState().setNotice(tr('lx.viewer.textCopied')), () => {}); })}
+            {cloudAvailable() && toolBtn('pen', tr('lx.caption.button'), tr('lx.more.d.caption'), () => setWriting(true))}
+            {toolBtn('lock', tr('lx.private.hide'), tr('lx.more.d.private'),
+              () => void hidePhotos([p.id], tr).then(done => { if (done) { if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2)); } }))}
             {/* Ștergerea unei singure poze, oricare ar fi (cerut: „să poți șterge și individual”).
                 Trece prin confirmarea Android și ajunge în coș; renunțat, poza rămâne neatinsă.
                 Statusul nu se mai schimbă înainte: „Nu păstrez” pus doar ca să treacă la ștergere
                 învăța motorul că poza nu-ți place, chiar dacă renunțai (și pierdea „hotărâtă de AI”). */}
-            {p.mediaUri && (
-              <button className="danger" onClick={() => void deleteRejectedPhotos([p.id], { includeAside: true, anyStatus: true }).then(r => {
-                if (!r.deleted) return;
-                if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2));
-                // Ai șters o captură: mai sunt altele la fel? Spus o dată, cu unde le găsești (ca Google, după ștergeri manuale).
-                if (p.aside) {
-                  const more = useStore.getState().photos.filter(x => x.aside === p.aside && x.id !== p.id && x.mediaUri).length;
-                  if (more >= 3) useStore.getState().setNotice(tr('lx.viewer.moreLikeThis', { count: more }));
-                }
-              })}><span><Icon name="trash" /></span>{tr('lx.viewer.deleteShort')}<small>{tr('lx.more.d.delete')}</small></button>
-            )}
+            {p.mediaUri && toolBtn('trash', tr('lx.viewer.deleteShort'), tr('lx.more.d.delete'), () => void deleteRejectedPhotos([p.id], { includeAside: true, anyStatus: true }).then(r => {
+              if (!r.deleted) return;
+              if (list.length <= 1) onClose(); else onIndex(Math.min(index, list.length - 2));
+              // Ai șters o captură: mai sunt altele la fel? Spus o dată, cu unde le găsești (ca Google, după ștergeri manuale).
+              if (p.aside) {
+                const more = useStore.getState().photos.filter(x => x.aside === p.aside && x.id !== p.id && x.mediaUri).length;
+                if (more >= 3) useStore.getState().setNotice(tr('lx.viewer.moreLikeThis', { count: more }));
+              }
+            }), { danger: true })}
           </div>
-        )}
-        <div className="lx-viewer-decide">
-          <button aria-pressed={p.status === 'rejected'} className={p.status === 'rejected' ? 'lx-dbtn drop on' : 'lx-dbtn drop'} onClick={() => { noteTwin(p, false); void setStatus(p.id, 'rejected'); }}>
-            <span><Icon name="x" /></span>{tr('lx.notToday')}
-          </button>
-          <button aria-pressed={p.status === 'selected'} className={p.status === 'selected' ? 'lx-dbtn keep on' : 'lx-dbtn keep'} onClick={() => { noteTwin(p, true); void setStatus(p.id, 'selected'); }}>
-            <span><Icon name="check" /></span>{tr('lx.keep')}
-          </button>
-        </div>
-      </div>
+        </section>
+      )}
       {comparing && twin && <TwinCompare photo={p} twin={twin} onClose={() => setComparing(false)} />}
       {writing && <CaptionSheet photo={p} onClose={() => setWriting(false)} />}
       {tool === 'live' && <LivePhotoSheet photoId={id} onClose={() => setTool(null)} />}

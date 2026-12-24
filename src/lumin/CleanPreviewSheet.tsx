@@ -1,13 +1,15 @@
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { usePersistentKeep } from './persistentKeep';
 import { Icon } from './icons';
-import { useEffect, useId, useState } from 'react';
+import { useId, useMemo } from 'react';
+import { inAlbumIds } from './trashBreakdown';
 import { createPortal } from 'react-dom';
 import { formatBytes } from '../core/freedSpace';
 import { useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
 import { TrashReasonGrid } from './TrashReasonGrid';
 import { useLx } from './lxStore';
+import './v38-galerie.css';
 
 /**
  * lumin/CleanPreviewSheet.tsx
@@ -23,11 +25,17 @@ import { useLx } from './lxStore';
  * portal + .lx-sheet-wrap (clic pe fundal = închide) + .lx-sheet,
  * cu acțiunile în .lx-decide-actions.
  */
-export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash }: {
+export function CleanPreviewSheet({ title, eyebrow, note, list, busy = false, onClose, onSkip, onTrash }: {
   title: string;
+  /** „Pasul 2 din 4”, când foaia face parte din drumul de curățenie. */
+  eyebrow?: string;
+  /** Un rând despre ce se întâmplă aici (de unde se scade curățenia). */
+  note?: string;
   list: readonly PhotoView[];
   busy?: boolean;
   onClose: () => void;
+  /** În drum: „Sari peste” trece la pasul următor, fără să șteargă; ✕ oprește drumul. */
+  onSkip?: () => void;
   /**
    * Pozele care pleacă (fără cele păstrate). Foaia NU se închide singură: o închide apelantul
    * după ce fluxul s-a așezat, ca după poarta Pro omul să revină în aceeași foaie (val 9, Y1-6).
@@ -45,6 +53,9 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
   const { keep, toggle, forget } = usePersistentKeep(list.map(p => p.id));
   const going = list.filter(p => !keep.has(p.id));
   const size = going.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
+  const collections = useStore(s => s.collections);
+  const albums = useMemo(() => inAlbumIds(collections), [collections]);
+  const inAlbums = going.filter(p => albums.has(p.id)).length;
   const close = () => { forget(); onClose(); };
   const act = () => {
     forget();
@@ -55,14 +66,24 @@ export function CleanPreviewSheet({ title, list, busy = false, onClose, onTrash 
   };
   return createPortal(
     <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={close}>
-      <div className="lx-sheet" onClick={e => e.stopPropagation()}>
-        <h2 id={titleId}>{title}</h2>
-        <b>{tr('lx.bulk.count', { count: going.length, size: formatBytes(size, locale) })}</b>
+      <div className="lx-sheet v38-clean-sheet" onClick={e => e.stopPropagation()}>
+        <header className="v38-sheet-head">
+          <div>
+            {eyebrow && <small>{eyebrow}</small>}
+            <h2 id={titleId}>{title}</h2>
+            <b>{tr('lx.bulk.count', { count: going.length, size: formatBytes(size, locale) })}</b>
+          </div>
+          {onSkip && <button type="button" className="v38-round" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>}
+        </header>
+        {list.length > 0 && <p className="lx-hint">{tr('v38.gal.clean.tapToKeep')}</p>}
         <TrashReasonGrid list={list} keep={keep} onToggleKeep={toggle} onOpen={i => useLx.getState().openViewer(list.map(x => x.id), i)} />
         {keep.size > 0 && <p className="lx-hint">{tr('lx.trashCheck.keeping', { count: keep.size })}</p>}
+        {/* Pozele din albume ies și din albume: spus aici, fiindcă după foaia asta nu mai vine încă una. */}
+        {inAlbums > 0 && <p className="lx-hint">{tr('lx.trashCheck.albums', { count: inAlbums })}</p>}
         <p className="lx-hint">{tr('lx.clean.safe')}</p>
+        {note && <p className="lx-hint">{note}</p>}
         <div className="lx-decide-actions">
-          <button className="lx-btn ghost" onClick={close}>{tr('lx.enhance.cancel')}</button>
+          <button className="lx-btn ghost" disabled={busy} onClick={onSkip ? () => { forget(); onSkip(); } : close}>{tr(onSkip ? 'v38.gal.clean.skip' : 'lx.enhance.cancel')}</button>
           {going.length > 0 || !list.length
             ? <button className="lx-btn danger" disabled={!list.length || busy} onClick={act}><Icon name="trash" size={16} /> {tr('lx.bulk.go', { count: going.length })}</button>
             : <button className="lx-btn primary" disabled={busy} onClick={act}>{tr('lx.trashCheck.keepAll')}</button>}

@@ -27,6 +27,8 @@ export function revealCleanReport(): void {
   const seek = () => {
     const el = document.querySelector<HTMLElement>('[data-clean-report]');
     if (!el) { if (++tries < 60) requestAnimationFrame(seek); return; }
+    // Cardurile stau strânse în „Alte feluri de a curăța”: întâi se deschide sertarul.
+    el.closest('details')?.setAttribute('open', '');
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     el.classList.remove('lx-flash'); void el.offsetWidth; el.classList.add('lx-flash');
     window.setTimeout(() => el.classList.remove('lx-flash'), 1800);

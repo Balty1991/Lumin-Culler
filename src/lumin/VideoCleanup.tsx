@@ -61,7 +61,7 @@ export function VideoCleanup() {
 
   return (
     <section className="lx-section lx-housekeeping">
-      <div className="lx-section-head"><h2>🎬 {tr('lx.videos.title')}</h2></div>
+      <div className="lx-section-head"><h2>{tr('lx.videos.title')}</h2></div>
       {!videos ? (
         <div className="lx-card lx-clean-row">
           <div>
@@ -86,7 +86,7 @@ export function VideoCleanup() {
           {videos.length > 0 && (
             <div className="lx-card lx-clean-row">
               <div>
-                <b>📸 {tr('lx.videos.frame')}</b>
+                <b>{tr('lx.videos.frame')}</b>
                 <span>{tr('lx.videos.frameSub')}</span>
               </div>
               <button className="lx-btn ghost small" onClick={() => setFraming(true)}>{tr('lx.videos.frameGo')}</button>
@@ -122,7 +122,7 @@ function FrameSheet({ list, onClose }: { list: GalleryVideo[]; onClose: () => vo
   return createPortal(
     <div className="lx lx-sheet-wrap rc" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="lx-sheet lx-video-sheet" onClick={e => e.stopPropagation()}>
-        <h2>📸 {tr('lx.videos.frame')}</h2>
+        <h2>{tr('lx.videos.frame')}</h2>
         <p className="lx-hint">{tr('lx.videos.framePick')}</p>
         <div className="lx-video-grid">
           {list.map(v => (

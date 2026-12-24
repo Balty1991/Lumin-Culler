@@ -37,3 +37,11 @@ export function setTrashGuard(g: Guard | null): void { guard = g; }
 export async function passTrashGuard(ids: string[], opts?: TrashGuardOpts): Promise<TrashVerdict> {
   return guard ? guard(ids, opts) : true;
 }
+
+/**
+ * Cât omul e pe drumul curățeniei (sau se uită la rezultat), oferta de după curățenie așteaptă:
+ * altfel se deschidea între doi pași ori peste „Ai eliberat 1,2 GB”.
+ */
+let offerHeld = false;
+export function holdCleanupOffer(on: boolean): void { offerHeld = on; }
+export function cleanupOfferHeld(): boolean { return offerHeld; }

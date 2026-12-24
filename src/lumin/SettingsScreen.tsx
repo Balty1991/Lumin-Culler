@@ -26,7 +26,9 @@ import { useLx } from './lxStore';
 import { refreshModels, useModelsState } from './aiModels';
 import { downloadAllEngines, enginesFor, downloadEngine, engineReady, refreshEngines, useEngines } from './engines';
 import { useTr } from './context';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { readAutonomy } from './twin';
+import './v38-galerie.css';
 import { LicensesSheet } from './LicensesSheet';
 import { readFreeCleanupStatus } from './freeCleanupStatus';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
@@ -52,17 +54,14 @@ function languageName(code: string): string {
 
 /**
  * lumin/SettingsScreen.tsx
- * „Setări”: tot ce ține de om, pe un singur ecran, în ordinea în care se caută:
- * ușor de folosit (text, limbă, temă) → scurtături (AI-ul tău, oamenii, momentele,
- * harta, capturile — locurile căutate des, la două atingeri de oriunde) → AI-ul
- * (cât decide singur și cât de strict, într-o singură secțiune) → Pro → aspect →
- * ce face pe telefon (seara, în fundal, motoarele) → date și unelte → ajutor și
- * despre (tur, raport, licențe).
+ * „Setări”, pe înțelesul omului: Ce face AI-ul singur → Confidențialitate și copie → Aspect → Pro →
+ * Ajutor → Avansat. Rânduri de cel puțin 56 px; o alegere cu mai multe variante stă pe un rând cu
+ * valoarea de acum și se deschide la atingere. Ce se caută rar e sub „Avansat”; nimic nu a dispărut.
  */
 export function SettingsScreen() {
   const tr = useTr();
   const [licOpen, setLicOpen] = useState(false);
-  // „Date și unelte”: pliată implicit (ocupa mult loc); ținută minte.
+  // „Avansat”: pliat implicit (ocupă mult loc); ținut minte, cu cheia fostei „Date și unelte”.
   const [dataOpen, setDataOpen] = useState(() => { try { return localStorage.getItem('lx.settings.dataOpen') === '1'; } catch { return false; } });
   const toggleData = () => setDataOpen(o => { try { localStorage.setItem('lx.settings.dataOpen', o ? '0' : '1'); } catch { /* fără */ } return !o; });
   const strictness = useStore(s => s.cullingStrictness);
@@ -80,6 +79,9 @@ export function SettingsScreen() {
   const askConfirm = useStore(s => s.askConfirm);
   const photos = usePacedPhotos();
   const exportBackup = useStore(s => s.exportBackup);
+  // Câte un rând deschis: ecranul rămâne scurt și știi unde ești.
+  const [open, setOpen] = useState<string | null>(null);
+  const fold = (id: string) => ({ open: open === id, onToggle: () => setOpen(o => (o === id ? null : id)) });
   const setTab = useLx(s => s.setTab);
 
   const clear = async () => {
@@ -95,155 +97,155 @@ export function SettingsScreen() {
         <h1 className="lx-title small">{tr('lx.settings.title')}</h1>
         <span />
       </header>
-      <p className="lx-page-sub">{tr('lx.page.settings.sub')}</p>
-
-      {/* Întâi ce caută un om care citește greu sau a nimerit altă limbă: textul mare, limba,
-          tema (testul cu un om de 64 de ani: „Text mare” era la a treia derulare). Turul a trecut
-          la „Ajutor și despre”, jos, lângă raport și licențe: tot ajutorul într-un singur loc. */}
       <section className="lx-group">
-        <h2>{tr('lx.settings.easy')}</h2>
-        <TextSizeRow />
-        <div className="lx-row stack">
-          <span><b>{tr('lx.settings.language')}</b></span>
-          <div className="lx-seg small lx-seg-grid lx-seg-lang" role="radiogroup" aria-label={tr('lx.settings.language')}>
-            {OFFERED_LOCALES.map(l => (
-              <button key={l} role="radio" aria-checked={locale === l} lang={l} className={locale === l ? 'on' : ''} onClick={() => setLocale(l)}>{languageName(l)}</button>
-            ))}
-          </div>
+        <h2>{tr('v38.gal.set.ai')}</h2>
+        <div className="v38-rows">
+          <FoldRow {...fold('autonomy')} title={tr('lx.twin.autonomy')} value={tr(`lx.twin.auto.${readAutonomy()}`)}>
+            <AutonomyPicker />
+          </FoldRow>
+          <FoldRow {...fold('strict')} title={tr('lx.settings.ai')} value={tr(`fr.strict.${strictness}`)}>
+            <div className="lx-seg" role="radiogroup" aria-label={tr('fr.strict.title')}>
+              {STRICTNESS.map(v => (
+                <button key={v} role="radio" aria-checked={strictness === v} className={strictness === v ? 'on' : ''} onClick={() => void setStrictness(v)}>
+                  {tr(`fr.strict.${v}`)}
+                </button>
+              ))}
+            </div>
+            <p className="lx-hint lx-group-hint">{tr(`fr.strict.${strictness}.sub`)}</p>
+            {/* Ce înseamnă concret, pentru toate trei (cerut: „oferă mai multe detalii”). */}
+            <p className="lx-hint lx-group-hint">{tr('fr.strict.note')}</p>
+          </FoldRow>
+          {isNativeNotificationsAvailable() && (
+            <button className="lx-row button" onClick={() => void requestNotificationAccess().catch(() => {})}>
+              <span><b>{tr('lx.settings.evening')}</b><small>{tr('lx.settings.eveningSub')}</small></span>
+              <span className="lx-chev" aria-hidden="true">›</span>
+            </button>
+          )}
+          <PermissionsRow />
+          <BackgroundWork />
         </div>
-        <div className="lx-row stack">
-          <span><b>{tr('lx.settings.theme')}</b></span>
-          <div className="lx-seg small" role="radiogroup" aria-label={tr('lx.settings.theme')}>
-            {THEMES.map(v => (
-              <button key={v} role="radio" aria-checked={theme === v} className={theme === v ? 'on' : ''} onClick={() => setTheme(v)}>{tr(`lx.settings.theme.${v}`)}</button>
-            ))}
-          </div>
-        </div>
-      </section>
-      {/* Secțiunea „Scurtături" a dispărut (decizia lui Alin, 12 dec.): dubla navigarea —
-          AI-ul tău e pe Azi, iar Oameni/Momente/Hartă/Capturi sunt vederi ale Galeriei.
-          Un loc pentru fiecare destinație. Cheile lx.settings.quick/aiPage* rămân în
-          dicționare, nefolosite. */}
-      {/* AI-ul, o singură secțiune: cât decide singur, apoi cât de strict alege (înainte erau
-          două secțiuni separate, cu pagina lui plutind singură între ele). */}
-      <section className="lx-group">
-        <h2>{tr('lx.twin.autonomy')}</h2>
-        <AutonomyPicker />
-        {/* Spus o dată, pentru toate trei: „Decid tot” sună a ștergere fără întrebare. */}
+        {/* Spus o dată, pentru toate: „Decid tot” sună a ștergere fără întrebare. */}
         <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.settings.safeNote')}</span></p>
-        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.local.settings')}</span></p>
-        <div className="lx-row stack">
-          <span><b>{tr('lx.settings.ai')}</b></span>
-          <div className="lx-seg" role="radiogroup" aria-label={tr('fr.strict.title')}>
-            {STRICTNESS.map(v => (
-              <button key={v} role="radio" aria-checked={strictness === v} className={strictness === v ? 'on' : ''} onClick={() => void setStrictness(v)}>
-                {tr(`fr.strict.${v}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <p className="lx-hint lx-group-hint">{tr(`fr.strict.${strictness}.sub`)}</p>
-        {/* Ce înseamnă concret, pentru toate trei (cerut: „oferă mai multe detalii”). */}
-        <p className="lx-hint lx-group-hint">{tr('fr.strict.note')}</p>
       </section>
-      <button className={premium ? 'lx-card lx-pro-card active' : 'lx-card lx-pro-card'} onClick={() => setPremiumOpen(true)}>
-        <span className="lx-pro-badge">PRO</span>
-        <div>
-          <b>{tr(premium ? 'lx.settings.proActive' : 'lx.settings.pro')}</b>
-          <span>{tr('lx.settings.proSub')}</span>
-        </div>
-        <span className="lx-chev" aria-hidden="true">›</span>
-      </button>
-      {/* Starea gratuită, spusă pe față lângă abonament: omul vede ce mai are
-          gratuit luna asta și când se reface, fără să ajungă întâi la poartă. */}
-      {!premium && (
-        <p className="lx-hint">
-          {freeCleanup.state === 'used'
-            ? tr('lx.settings.freeCleanupUsed', { date: freeCleanup.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }) })
-            : tr('lx.settings.freeCleanupAvailable')}
-        </p>
-      )}
+
       <section className="lx-group">
-        <h2>{tr('lx.settings.look')}</h2>
-        <PaletteRow />
-        <HapticsRow />
-        <HdrRow />
-        {devUnlimitedAvailable && <DevUnlimitedRow />}
-      </section>
-      {/* Ce face aplicația pe telefon, singură: seara, în fundal, motoarele AI. */}
-      {isNativeNotificationsAvailable() && (
-        <section className="lx-group">
-          <h2>{tr('lx.settings.evening')}</h2>
-          <button className="lx-row button" onClick={() => void requestNotificationAccess().catch(() => {})}>
-            <span>{tr('lx.settings.eveningSub')}</span>
-            <span className="lx-chev" aria-hidden="true">›</span>
-          </button>
-        </section>
-      )}
-      <PermissionsRow />
-      <BackgroundWork />
-      <AiModelsSection />
-      <section className="lx-group">
-        <button className="lx-fold-head lx-fold-card" onClick={() => toggleData()} aria-expanded={dataOpen}>
-          <span><h2>{tr('lx.settings.data')}</h2>{!dataOpen && <small className="lx-fold-hint">{tr('lx.settings.dataHint')}</small>}</span>
-          <i aria-hidden="true">›</i>
-        </button>
-        {dataOpen && (
-          <>
-          {canMakePhoneAlbums() && (
-            <button className="lx-row button" onClick={() => void organizeKeptByMonth()}>
-              <span><b>{tr('lx.phone.organize')}</b><small>{tr('lx.phone.organizeSub')}</small></span>
-              <span className="lx-chev" aria-hidden="true">›</span>
-            </button>
-          )}
-          {canMakePhoneAlbums() && (
-            <button className="lx-row button" onClick={() => void organizeKeptByPeople()}>
-              <span><b>{tr('lx.phone.organizePeople')}</b><small>{tr('lx.phone.organizePeopleSub')}</small></span>
-              <span className="lx-chev" aria-hidden="true">›</span>
-            </button>
-          )}
-          {canMakePhoneAlbums() && <PeopleAlbumsAutoRow />}
+        <h2>{tr('v38.gal.set.privacy')}</h2>
+        <div className="v38-rows">
           <PrivatePhotosRow />
           <AutoBackupRow />
           <AutoBackupRestoreRow />
-          <AutoArchiveRow />
           <button className="lx-row button" onClick={() => void exportBackup()}>
             <span><b>{tr('lx.settings.backup')}</b><small>{tr('lx.settings.backupSub')}</small></span>
             <span className="lx-chev" aria-hidden="true">›</span>
           </button>
-          <button className="lx-row button danger" onClick={() => void clear()} disabled={photos.length === 0}>
-            <span><b>{tr('lx.settings.clear')}</b><small>{tr('lx.settings.clearSub')}</small></span>
+        </div>
+        <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.local.settings')}</span></p>
+      </section>
+
+      <section className="lx-group">
+        <h2>{tr('lx.settings.look')}</h2>
+        <div className="v38-rows">
+          <TextSizeRow {...fold('text')} />
+          <FoldRow {...fold('lang')} title={tr('lx.settings.language')} value={languageName(locale)}>
+            <div className="lx-seg small lx-seg-grid lx-seg-lang" role="radiogroup" aria-label={tr('lx.settings.language')}>
+              {OFFERED_LOCALES.map(l => (
+                <button key={l} role="radio" aria-checked={locale === l} lang={l} className={locale === l ? 'on' : ''} onClick={() => setLocale(l)}>{languageName(l)}</button>
+              ))}
+            </div>
+          </FoldRow>
+          <FoldRow {...fold('theme')} title={tr('lx.settings.theme')} value={tr(`lx.settings.theme.${theme}`)}>
+            <div className="lx-seg small" role="radiogroup" aria-label={tr('lx.settings.theme')}>
+              {THEMES.map(v => (
+                <button key={v} role="radio" aria-checked={theme === v} className={theme === v ? 'on' : ''} onClick={() => setTheme(v)}>{tr(`lx.settings.theme.${v}`)}</button>
+              ))}
+            </div>
+          </FoldRow>
+        </div>
+      </section>
+
+      <section className="lx-group">
+        <h2>{tr('lx.settings.pro')}</h2>
+        <div className="v38-rows">
+          <button className="lx-row button v38-pro-row" onClick={() => setPremiumOpen(true)}>
+            <span><b>{tr(premium ? 'lx.settings.proActive' : 'v38.gal.set.proSee')}</b><small>{tr('lx.settings.proSub')}</small></span>
+            <span className="lx-pro-badge">PRO</span>
           </button>
-          </>
+        </div>
+        {/* Starea gratuită, spusă pe față lângă abonament: omul vede ce mai are
+            gratuit luna asta și când se reface, fără să ajungă întâi la poartă. */}
+        {!premium && (
+          <p className="lx-hint lx-group-hint">
+            {freeCleanup.state === 'used'
+              ? tr('lx.settings.freeCleanupUsed', { date: freeCleanup.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }) })
+              : tr('lx.settings.freeCleanupAvailable')}
+          </p>
         )}
       </section>
+
       {/* Ajutorul, mereu în același loc: turul, raportul de probleme, licențele. */}
       <section className="lx-group">
         <h2>{tr('lx.settings.help')}</h2>
-        <button className="lx-row button" onClick={() => useLx.getState().setTourOpen(true)}>
-          <span><b>{tr('lx.tour.open')}</b><small>{tr('lx.tour.openSub')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-        <button className="lx-row button" onClick={() => void sendReport()}>
-          <span><b>{tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-        <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'), tr('lx.recommend.copied'))}>
-          <span><b>{tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
-        </button>
-        {/* Opțional, la alegerea omului: cifrele anonime ale ofertei (afișări, probe, cumpărări pe
-            săptămână), ca proprietarul să vadă ce merge. Nimic nu pleacă singur. */}
-        {readFunnel().length > 0 && (
-          <button className="lx-row button" onClick={() => void sendFunnel()}>
-            <span><b>{tr('lx.funnel.title')}</b><small>{tr('lx.funnel.sub')}</small></span>
+        <div className="v38-rows">
+          <button className="lx-row button" onClick={() => useLx.getState().setTourOpen(true)}>
+            <span><b>{tr('lx.tour.open')}</b><small>{tr('lx.tour.openSub')}</small></span>
             <span className="lx-chev" aria-hidden="true">›</span>
           </button>
-        )}
-        <button className="lx-row button" onClick={() => setLicOpen(true)}>
-          <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
-          <span className="lx-chev" aria-hidden="true">›</span>
+          <button className="lx-row button" onClick={() => void sendReport()}>
+            <span><b>{tr('lx.report.title')}</b><small>{tr('lx.report.sub', { count: readErrorLog().length })}</small></span>
+            <span className="lx-chev" aria-hidden="true">›</span>
+          </button>
+          <button className="lx-row button" onClick={() => void recommend(tr('lx.recommend.text'), tr('lx.recommend.copied'))}>
+            <span><b>{tr('lx.recommend.title')}</b><small>{tr('lx.recommend.sub')}</small></span>
+            <span className="lx-chev" aria-hidden="true">›</span>
+          </button>
+          <button className="lx-row button" onClick={() => setLicOpen(true)}>
+            <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
+            <span className="lx-chev" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </section>
+
+      <section className="lx-group v38-advanced">
+        <button className="lx-fold-head lx-fold-card" onClick={() => toggleData()} aria-expanded={dataOpen}>
+          <span><h2>{tr('v38.gal.set.advanced')}</h2><small className="lx-fold-hint">{tr('v38.gal.set.advancedSub')}</small></span>
+          <i aria-hidden="true">›</i>
         </button>
+        {dataOpen && (
+          <>
+            <div className="v38-rows">
+              {canMakePhoneAlbums() && (
+                <button className="lx-row button" onClick={() => void organizeKeptByMonth()}>
+                  <span><b>{tr('lx.phone.organize')}</b><small>{tr('lx.phone.organizeSub')}</small></span>
+                  <span className="lx-chev" aria-hidden="true">›</span>
+                </button>
+              )}
+              {canMakePhoneAlbums() && (
+                <button className="lx-row button" onClick={() => void organizeKeptByPeople()}>
+                  <span><b>{tr('lx.phone.organizePeople')}</b><small>{tr('lx.phone.organizePeopleSub')}</small></span>
+                  <span className="lx-chev" aria-hidden="true">›</span>
+                </button>
+              )}
+              {canMakePhoneAlbums() && <PeopleAlbumsAutoRow />}
+              <AutoArchiveRow />
+              <FoldRow {...fold('palette')} title={tr('lx.palette.title')} value={tr(`lx.palette.${readStoredPalette()}`)}><PaletteRow /></FoldRow>
+              <HapticsRow />
+              <HdrRow />
+              {/* Opțional, la alegerea omului: cifrele anonime ale ofertei (afișări, probe, cumpărări pe
+                  săptămână), ca proprietarul să vadă ce merge. Nimic nu pleacă singur. */}
+              {readFunnel().length > 0 && (
+                <button className="lx-row button" onClick={() => void sendFunnel()}>
+                  <span><b>{tr('lx.funnel.title')}</b><small>{tr('lx.funnel.sub')}</small></span>
+                  <span className="lx-chev" aria-hidden="true">›</span>
+                </button>
+              )}
+              {devUnlimitedAvailable && <DevUnlimitedRow />}
+              <button className="lx-row button danger" onClick={() => void clear()} disabled={photos.length === 0}>
+                <span><b>{tr('lx.settings.clear')}</b><small>{tr('lx.settings.clearSub')}</small></span>
+              </button>
+            </div>
+            <AiModelsSection />
+          </>
+        )}
       </section>
       {licOpen && <LicensesSheet onClose={() => setLicOpen(false)} />}
       {devUnlimitedAvailable && <PaywallDiag />}
@@ -367,13 +369,26 @@ function PaletteRow() {
   );
 }
 
-function TextSizeRow() {
+/** Un rând cu valoarea de acum; la atingere se deschid variantele, chiar sub el. */
+function FoldRow({ title, value, open, onToggle, children }: { title: string; value: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className={open ? 'v38-fold open' : 'v38-fold'}>
+      <button type="button" className="lx-row button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
+        <span><b>{title}</b>{!open && <small className="v38-value">{value}</small>}</span>
+        <span className="lx-chev" aria-hidden="true">›</span>
+      </button>
+      {open && <div id={id} className="v38-fold-body">{children}</div>}
+    </div>
+  );
+}
+
+function TextSizeRow({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const tr = useTr();
   const [scale, setScale] = useState<TextScale>(readTextScale);
   const pick = (v: TextScale) => { setTextScale(v); setScale(v); };
   return (
-    <div className="lx-row stack">
-      <span><b>{tr('lx.textSize.title')}</b><small>{tr('lx.textSize.sub')}</small></span>
+    <FoldRow open={open} onToggle={onToggle} title={tr('lx.textSize.title')} value={tr(`lx.textSize.s${TEXT_SCALES.indexOf(scale) + 1}`)}>
       {/* Trei butoane late, cu numele mărimii sub „A” (înainte: trei „A” de 30 px, fără nume). */}
       <div className="lx-seg small lx-textsize" role="radiogroup" aria-label={tr('lx.textSize.title')}>
         {TEXT_SCALES.map((v, i) => (
@@ -383,7 +398,8 @@ function TextSizeRow() {
           </button>
         ))}
       </div>
-    </div>
+      <p className="lx-hint lx-group-hint">{tr('lx.textSize.sub')}</p>
+    </FoldRow>
   );
 }
 
@@ -525,16 +541,14 @@ function PermissionsRow() {
     }
   };
   return (
-    <section className="lx-group">
-      <h2>{tr('menu.permissions')}</h2>
       <button className="lx-row button" onClick={() => { if (!ok) void fix(); }} disabled={ok}>
         <span>
-          <b>{ok ? tr('menu.permissions.allGranted') : tr('menu.permissions.some', { date, total })}</b>
+          <b>{tr('menu.permissions')}</b>
+          <small>{ok ? tr('menu.permissions.allGranted') : tr('menu.permissions.some', { date, total })}</small>
           {!ok && <small>{tr(stare.galerie === 'limited' ? 'menu.permissions.limitedSub' : 'menu.permissions.title')}</small>}
         </span>
         <span className={ok ? 'lx-pill ok' : 'lx-pill warm'}>{ok ? '✓' : '!'}</span>
       </button>
-    </section>
   );
 }
 
@@ -550,8 +564,6 @@ function BackgroundWork() {
   }, []);
   if (state === 'unknown') return null;
   return (
-    <section className="lx-group">
-      <h2>{tr('lx.settings.background')}</h2>
       <button className="lx-row button" onClick={() => void openBatterySettings()}>
         <span>
           <b>{tr(state === 'unrestricted' ? 'lx.settings.background.ok' : 'lx.settings.background.restricted')}</b>
@@ -559,7 +571,6 @@ function BackgroundWork() {
         </span>
         <span className={state === 'unrestricted' ? 'lx-pill ok' : 'lx-pill warm'}>{state === 'unrestricted' ? '✓' : '!'}</span>
       </button>
-    </section>
   );
 }
 
