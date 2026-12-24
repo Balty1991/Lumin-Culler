@@ -159,6 +159,8 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     // Analiza s-a terminat: notificarea pleacă acum, nu după pașii de mai jos (raportat: „Analizez
     // pozele: 6 din 6” rămasă pe ecran). Trecerea adâncă își ia singură notificarea, dacă are ce face.
     if (holding) { holding = false; void releaseBackgroundAnalysis(); }
+    // Întâi seriile: un cadru străin de serie nu are voie să fie judecat drept „dublură” mai jos.
+    await capped((async () => (await import('./seriesCheck')).checkSeriesByClip())());
     await capped(rescueMisrejected());
     // O dată, după regulile noi (claritatea pe întuneric, notele plafonate pentru pozele mișcate,
     // pozele fără nimeni cu notă mică): notele vechi se refac, iar deciziile AI-ului cu ele. Ce a

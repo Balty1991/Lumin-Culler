@@ -27,6 +27,7 @@ import { recordPair } from '../core/learning/pairs';
 import { FirstLook, ProHintLink, SeriesStrip, useLook, useLookReason } from './FirstLook';
 import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
 import { FacePhoto } from './FacePhoto';
+import { coverable } from './coverable';
 import { GalleryGlimpse } from './GalleryGlimpse';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
 
@@ -111,15 +112,19 @@ export function SampleResultCard() {
   };
   // Cele câteva alegeri vin întâi; după ele, singurul pas mare e restul galeriei.
   const guessFirst = !outcome && guessIds.length >= GUESS_MIN;
+  // Sortarea arată și cadrele vecine din fiecare serie: cifra de pe rând e câte poze se deschid, nu mai puține
+  // (raportat cu filmare: „28 de hotărât”, apoi „1 din 44”).
+  const waitingGroups = new Set(sum.photos.filter(p => p.groupId && sum.waitingIds.includes(p.id)).map(p => p.groupId));
+  const waitingCards = photos.filter(p => sum.waitingIds.includes(p.id) || (!!p.groupId && !p.aside && waitingGroups.has(p.groupId))).length;
   // Fiecare cifră deschide pozele ei (cerut: „ar trebui să fie ca link, să le poți vedea”).
-  const facts: { text: string; run: () => void }[] = [
+  const facts: { icon: string; text: string; count: number; run: () => void }[] = [
     // Dublurile se deschid la alegere, cu seria dedesubt și „Compară”, nu ca poze simple (raportat).
-    ...(sum.seriesIds.length ? [{ text: tr('lx.sample.series', { count: sum.seriesIds.length }), run: () => useLx.getState().openSort([...sum.seriesIds], tr('lx.sample.series', { count: sum.seriesIds.length })) }] : []),
-    ...(sum.blurryIds.length ? [{ text: tr('lx.sample.blurry', { count: sum.blurryIds.length }), run: () => useLx.getState().openViewer([...sum.blurryIds], 0) }] : []),
-    ...(sum.blinksIds.length ? [{ text: tr('lx.sample.blinks', { count: sum.blinksIds.length }), run: () => useLx.getState().openViewer([...sum.blinksIds], 0) }] : []),
+    ...(sum.seriesIds.length ? [{ icon: 'copy', text: tr('v39.fix.row.dups'), count: sum.seriesIds.length, run: () => useLx.getState().openSort([...sum.seriesIds], tr('lx.sample.series', { count: sum.seriesIds.length })) }] : []),
+    ...(sum.blurryIds.length ? [{ icon: 'zoom', text: tr('v39.fix.row.blurry'), count: sum.blurryIds.length, run: () => useLx.getState().openViewer([...sum.blurryIds], 0) }] : []),
+    ...(sum.blinksIds.length ? [{ icon: 'smile', text: tr('v39.fix.row.blinks'), count: sum.blinksIds.length, run: () => useLx.getState().openViewer([...sum.blinksIds], 0) }] : []),
     // Coada eșantionului, cu „Decide tu” (gratuit), întâlnită în primele minute (Muse val 17, D3).
-    ...(sum.waitingIds.length >= 5 ? [{ text: tr('v38.pro.card.waiting', { count: sum.waitingIds.length }), run: () => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today')) }] : []),
-    { text: tr('lx.sample.seeThese', { total: sum.total }), run: () => useLx.getState().openViewer(sum.ids, 0) }
+    ...(sum.waitingIds.length >= 5 ? [{ icon: 'heart', text: tr('v39.fix.row.waiting'), count: waitingCards, run: () => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today')) }] : []),
+    { icon: 'square', text: tr('v39.fix.row.all'), count: sum.total, run: () => useLx.getState().openViewer(sum.ids, 0) }
   ];
   return (
     <section className="v38p-card" role="status">
@@ -143,7 +148,12 @@ export function SampleResultCard() {
         </div>
       </div>
       <div className="v38p-card-body">
-        <div className="v38p-chips">{facts.map(f => <button key={f.text} onClick={f.run}>{f.text}<span aria-hidden="true"> ›</span></button>)}</div>
+        {/* O listă aliniată, nu pastile de lățimi diferite (cerut: „ar merge o ordonare mai frumoasă”). */}
+        <div className="v38p-list">{facts.map(f => (
+          <button key={f.text} onClick={f.run}>
+            <Icon name={f.icon as 'copy'} size={20} /><span>{f.text}</span><b>{f.count.toLocaleString(intlTag(locale))}</b><i aria-hidden="true">›</i>
+          </button>
+        ))}</div>
         {/* Ce a fost verificat, spus pe față: perioada, din ce e făcut numărul și ce n-a intrat (raportat:
             „acasă spune 72, în galerie 76”; „a scris 150, a terminat 56”). */}
         <details className="v38p-details"><summary>{tr('v38.pro.card.read')}</summary><p className="v38p-small">
@@ -267,8 +277,9 @@ export function WorkModeOverlay() {
   // aplicației e un AI care alege ca omul, nu un raport: asta e dovada, chiar de la început.
   const guessIds = useMemo(() => pickGuessIds(live.real), [live.real]);
   // Poza de pe fundal stă destul cât să fie privită, nu clipește la fiecare poză citită.
+  // Fără capturi, documente sau jocuri: e primul ecran pe care îl vede omul (raportat cu filmare).
   // Întâi una pe care AI-ul n-o scoate: un buzunar fotografiat din greșeală nu e o primă impresie.
-  const showable = useMemo(() => [...live.real].reverse().find(p => p.status !== 'rejected') ?? live.latest, [live]);
+  const showable = useMemo(() => [...live.real].reverse().find(p => p.status !== 'rejected' && coverable(p)), [live]);
   const shown = useHeld(showable, HOLD_PHOTO_MS);
   const [pairsFinished, setPairsFinished] = useState(false);
   // La o nouă deschidere perechile pornesc de la 1/3.
@@ -344,7 +355,7 @@ export function WorkModeOverlay() {
             </div>
           )}
           <h2 className={choosing ? 'v38p-h1 small' : 'v38p-h1'}>{choosing ? tr('v38.pro.work.pick')
-            : finished ? tr('lx.work.done') : preparing ? tr('v38.pro.work.prep') : tr(forSample ? 'v38.pro.work.sample' : 'lx.work.title')}</h2>
+            : finished ? tr('lx.work.done') : preparing ? tr('v38.pro.work.prep') : total > 0 && done >= total ? tr('v39.om.read.compare') : tr(forSample ? 'v38.pro.work.sample' : 'lx.work.title')}</h2>
           {!choosing && <p className="v38p-sub">{finished ? tr('lx.work.doneSub')
             : preparing ? tr('lx.work.prepSub')
               : block ? tr(`lx.work.block.${block}`)
@@ -373,7 +384,7 @@ export function WorkModeOverlay() {
             </div>
           )}
           {!choosing && wow && wow.duplicates > 0 && (
-            <p className="v38p-fact">{wow.duplicates.toLocaleString(intlTag(locale))} {tr('lx.work.found.dups', { size: formatBytes(wow.wastedBytes, locale) })}</p>
+            <p className="v38p-fact">{tr(plural(wow.duplicates, 'v39.fix.copies.one', 'v39.fix.copies'), { count: wow.duplicates, size: formatBytes(wow.wastedBytes, locale) })}</p>
           )}
           {/* Pauza de antrenament spusă aici, unde se uită omul, nu doar pe Azi (L1-5). */}
           {reader?.paused === 'training' && !finished && (

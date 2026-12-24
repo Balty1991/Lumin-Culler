@@ -186,6 +186,12 @@ const SIMILARITY_THRESHOLD = 14;
  * (fete, embedding de continut).
  */
 const TIME_CLOSE_SIMILARITY_THRESHOLD = 24;
+/**
+ * Aceeași rafală, dar fără nimic care să fi privit poza (nici fețe, nici CLIP, nici amprentă de conținut).
+ * La 24 de biți trec 3 din 100 de perechi fără nicio legătură; la 20, două din o mie. Raportat cu filmare:
+ * doi oameni care dansează, un afiș și o fetiță care aleargă, „aproape la fel”, la prima citire.
+ */
+const TIME_CLOSE_UNSEEN_THRESHOLD = 20;
 /** Cat de aproape in timp trebuie sa fie doua poze ca sa merite pragul relaxat de mai sus. */
 const BURST_WINDOW_MS = 45_000;
 
@@ -645,7 +651,8 @@ export class HashCompareService {
           //    Doar copiile aproape identice (≤4 biți) trec oricum.
           if (distance <= SIMILARITY_THRESHOLD && (distance <= 4 || (!sceneContradicts(photo, m.photo) && !farApartInTime(photo, m.photo)))) { acceptate.add(m.bucket); motive.legatVizual++; continue; }
           // 2. rafala: prag relaxat, dar doar la cateva zeci de secunde distanta
-          if (distance <= TIME_CLOSE_SIMILARITY_THRESHOLD && closeInTimeTo(photo, m.photo, BURST_WINDOW_MS) && !clipContradicts(photo, m.photo)) {
+          if (distance <= TIME_CLOSE_SIMILARITY_THRESHOLD && closeInTimeTo(photo, m.photo, BURST_WINDOW_MS) && !clipContradicts(photo, m.photo)
+            && (distance <= TIME_CLOSE_UNSEEN_THRESHOLD || subjectEvidence(photo, m.photo).sursa !== null)) {
             acceptate.add(m.bucket); motive.legatRafala++; continue;
           }
           // 3. moment: prag larg si minute intregi, DAR numai cu dovada ca e

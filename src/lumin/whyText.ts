@@ -1,3 +1,11 @@
+/** Un animal adevărat: numit, sau o specie văzută, fără o jucărie în cadru (raportat: renul de pluș, „animalul din poză”). */
+const SPECIES = /^(cat|kitten|dog|puppy|horse|rabbit)$/i;
+const TOY = /\b(toy|plush|stuffed|teddy|doll)\b/i;
+function realPet(p: { petNames?: readonly string[]; sceneTags?: readonly string[] }): boolean {
+  const tags = p.sceneTags ?? [];
+  return (p.petNames?.length ?? 0) > 0 || (tags.some(t => SPECIES.test(t)) && !tags.some(t => TOY.test(t)));
+}
+
 import { reasonsFor, type ReasonInput } from './reasons';
 import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights } from '../core/qualityJudge';
 import { BAD_NOTES, PEOPLE_TAG, type ContentNote } from '../core/contentNotes';
@@ -183,7 +191,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Ce se vede concret la un om păstrat: zâmbetul blând (sub pragul „zâmbet frumos”) și animalul de lângă el.
   if (water) add(tr('lx.why.waterMotion'), '', keep ? 'good' : 'info');
   if (keep && !severe && p.faceCount > 0 && p.bestSmile >= SOFT_SMILE && p.bestSmile < 0.6 && !allNotes.includes('smiling')) add(tr('lx.why.softSmile'), '', 'good');
-  if (keep && p.faceCount > 0 && (p.sceneTags ?? []).some(t => PET_TAG.test(t))) add(tr('lx.why.withPet'), '', 'good');
+  if (keep && p.faceCount > 0 && realPet(p)) add(tr('lx.why.withPet'), '', 'good');
   if (keep && focusOnly) add(tr('lx.why2.focus'), tr('lx.why2.chip.focus'), 'good');
   const reasonText = (key: string): string =>
     key === 'lx.reason.smile' && p.faceCount === 1 ? tr('lx.why2.smileOne')
@@ -260,7 +268,13 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     const unsure = `${tr('lx.why.unsureLead')}: ${tr('lx.why.unsurePeople')}.`;
     return { sentence: scene ? `${tr('lx.why.iSee', { scene })} ${unsure}` : unsure, chips: [], keep };
   }
-  const texts = top.map(x => x.text);
+  // „Sunt copiii, privește spre aparat, zâmbește”: la mai mulți oameni, verbul la singular nu se potrivea,
+  // iar „privesc” ar fi fost mai mult decât s-a măsurat (doar fața principală).
+  const many: Record<string, string> = p.faceCount > 1 ? {
+    [tr('lx.note.lookingAtCamera')]: tr('v39.fix.many.look'), [tr('lx.why.eyeContact')]: tr('v39.fix.many.look'),
+    [tr('lx.why.softSmile')]: tr('v39.fix.many.smile'), [tr('lx.why2.smileOne')]: tr('v39.fix.many.smile')
+  } : {};
+  const texts = top.map(x => many[x.text] ?? x.text);
   const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];
   // Fără nimic bun de spus, „arată bine, deși e prea întunecată” se contrazice (Z4): doar cusurul, cinstit.
   const core = flaw

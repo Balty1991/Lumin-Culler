@@ -8,6 +8,7 @@ import type { PhotoView } from '../state/store';
 import type { Day } from './days';
 import { photoTime } from './days';
 import { dayPhotoScore } from './dayPhoto';
+import { hasAnimal } from '../core/life';
 import { coverable } from './coverable';
 
 export type HeroMode =
@@ -104,7 +105,8 @@ export function heroMode(i: PlanInput): HeroMode {
 export function coverFrom(list: readonly PhotoView[]): PhotoView | null {
   const ok = list.filter(coverable);
   if (!ok.length) return null;
-  const people = ok.filter(p => (p.faceCount ?? 0) > 0);
+  // O pisică pictată pe un ceas are și ea „față” (raportat): fără animale când e vorba de oameni.
+  const people = ok.filter(p => (p.faceCount ?? 0) > 0 && !hasAnimal(p));
   return [...(people.length ? people : ok)].sort((a, b) => dayPhotoScore(b) - dayPhotoScore(a) || photoTime(b) - photoTime(a))[0];
 }
 

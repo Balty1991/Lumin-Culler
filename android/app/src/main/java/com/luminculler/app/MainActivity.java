@@ -247,6 +247,8 @@ public class MainActivity extends BridgeActivity {
         // aplicația în fundal (raportat), deși serviciul cu notificare ținea aplicația vie.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             WebView rw = getBridge().getWebView();
+            // Bara gri de derulare a sistemului se vedea pe marginea ecranelor pline de poze (raportat cu filmare).
+            if (rw != null) { rw.setVerticalScrollBarEnabled(false); rw.setHorizontalScrollBarEnabled(false); }
             if (rw != null) rw.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         }
 

@@ -14,6 +14,10 @@ describe('somnul nu e cusur (D-3)', () => {
     expect(sleepingSubject({ faceCount: 1, allEyesOpen: false, sceneTags: ['baby'] })).toBe(true);
     expect(sleepingSubject({ faceCount: 1, allEyesOpen: false, sceneTags: ['person'] })).toBe(false);
     expect(sleepingSubject({ faceCount: 1, allEyesOpen: true, sceneTags: ['sleeping'] })).toBe(true);
+    // Bebelușul care plânge are ochii strânși și gura deschisă: nu doarme (raportat, 24 dec.).
+    expect(sleepingSubject({ faceCount: 2, allEyesOpen: false, sceneTags: ['baby'], groupAwkwardRatio: 0.5 })).toBe(false);
+    expect(sleepingSubject({ faceCount: 2, allEyesOpen: false, sceneTags: ['baby', 'nap'], faces: [{ isBlinking: false, mouthOpen: true, smile: .9 }, { isBlinking: true, mouthOpen: true, smile: 0 }] })).toBe(false);
+    expect(sleepingSubject({ faceCount: 1, allEyesOpen: false, sceneTags: ['baby', 'crying'] })).toBe(false);
   });
   it('ochii închiși ai somnului nu sunt defect numit', () => {
     expect(hasNamedDefect({ ...base, faceCount: 1, sceneTags: ['baby'] } as never)).toBe(false);

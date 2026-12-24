@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listPhotosInRange } from '../core/nativeMediaLibrary';
+import { coverable } from './coverable';
 import { galleryThumb } from './sharp';
 
 /**
@@ -18,7 +19,8 @@ export function GalleryGlimpse() {
       const now = Date.now() + 1;
       let list = await listPhotosInRange(now - 120 * 86_400_000, now);
       if (list.granted && list.photos.length < COUNT) list = await listPhotosInRange(0, now);
-      const newest = [...list.photos].sort((a, b) => b.capturedAt - a.capturedAt).slice(0, COUNT);
+      // Capturile de ecran și ce a făcut chiar Cherrypic nu sunt o primă impresie (raportat cu filmare).
+      const newest = [...list.photos].filter(p => coverable({ fileName: p.name })).sort((a, b) => b.capturedAt - a.capturedAt).slice(0, COUNT);
       for (const p of newest) {
         const url = await galleryThumb(p.uri, 640);
         if (!alive) return;
