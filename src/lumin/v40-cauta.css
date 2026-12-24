@@ -1,0 +1,27 @@
+/* 4.0 · Căutarea, Asistentul, Oamenii, Setările. Culori doar din --rc-*; mișcare doar transform și opacity. */
+
+/* ── Ce a înțeles căutarea ─────────────────────────────────────────────── */
+.rc .v40-parts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.rc .v40-part { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px 0 16px; border: 0; border-radius: 24px; background: var(--rc-raised); color: var(--rc-ink); font: inherit; font-size: 15px; font-weight: 600; animation: v40-in .2s ease-out both; }
+.rc .v40-part svg:last-child { color: var(--rc-dim); }
+.rc .v40-part.person svg:first-child { color: var(--rc-accent); }
+.rc .v40-part.missing span { color: var(--rc-dim); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.rc .v40-part:active { transform: scale(.96); }
+.rc .v40-count { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 40px; margin: 0; color: var(--rc-dim); font-size: 14px; }
+.rc .v40-count b { font-family: var(--rc-font-display); font-size: 22px; font-weight: 600; letter-spacing: -.01em; color: var(--rc-ink); }
+.rc .v40-count .lx-link { min-height: 48px; }
+.rc .v40-none { display: flex; flex-direction: column; gap: 12px; padding: 28px 0 12px; }
+.rc .v40-none h2 { margin: 0; font-family: var(--rc-font-display); font-weight: 600; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.rc .v40-none p { margin: 0; color: var(--rc-dim); font-size: 16px; line-height: 1.45; }
+.rc .v40-none small { color: var(--rc-dim); font-size: 14px; line-height: 1.45; }
+.rc .v40-main { width: 100%; min-height: 58px; border-radius: 29px; font-size: 17px; }
+.rc .v40-hints { display: flex; flex-direction: column; margin-top: 4px; }
+.rc .v40-hints > button { display: flex; align-items: center; gap: 14px; min-height: 80px; padding: 8px 0; border: 0; border-top: 1px solid var(--rc-hair); background: none; color: var(--rc-ink); font: inherit; text-align: left; }
+.rc .v40-hint-pics { position: relative; flex: none; display: flex; }
+.rc .v40-hint-pics > * { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; box-shadow: 0 0 0 2px var(--rc-bg); }
+.rc .v40-hint-pics > * + * { margin-left: -34px; }
+.rc .v40-hint-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc .v40-hint-text b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.rc .v40-hint-text small { color: var(--rc-dim); font-size: 14px; }
+@keyframes v40-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .rc [class*="v40-"] { animation: none !important; transition: none !important; } }

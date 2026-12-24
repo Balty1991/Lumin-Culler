@@ -5,6 +5,22 @@
  * ca sa ramana usor de gasit sursa unui text la nevoie.
  */
 export const ro = {
+  // 4.0 · Căutarea, Asistentul, Oamenii, Setările
+  'v40.cauta.understood': "Ce am înțeles",
+  'v40.cauta.remove': "Scoate „{what}”",
+  'v40.cauta.without': "fără {what}",
+  'v40.cauta.photos.one': "o poză",
+  'v40.cauta.photos': "{countDe} poze",
+  'v40.cauta.maybe': "Poate și acestea",
+  'v40.cauta.looksLike': "După cum arată",
+  'v40.cauta.docs': "În documente",
+  'v40.cauta.looking': "Mă uit și la cum arată pozele…",
+  'v40.cauta.none.close': "Dar am găsit ceva apropiat:",
+  'v40.cauta.none.sub': "Caută un nume, un loc, o lună sau ce se vede în poză: „tort”, „munte”, „1 decembrie”.",
+  'v40.cauta.none.engine': "Căutarea după cum arată pozele încă nu e pe telefon. O descarci din Setări, la „Avansat”.",
+  'v40.cauta.kin.title': "Încă nu știu cine e „{name}”",
+  'v40.cauta.kin.sub': "Arată-mi o dată cine e, și de atunci găsesc singur pozele.",
+  'v40.cauta.kin.go': "Îți arăt cine e",
   // 3.9 · Drumul unui om obișnuit
   'v39.om.read.compare': "Le compar între ele.",
   'v39.om.why.but': "dar",

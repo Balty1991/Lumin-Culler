@@ -8,6 +8,22 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  // 4.0 · Search, Assistant, People, Settings
+  'v40.cauta.understood': "What I understood",
+  'v40.cauta.remove': "Remove “{what}”",
+  'v40.cauta.without': "without {what}",
+  'v40.cauta.photos.one': "1 photo",
+  'v40.cauta.photos': "{count} photos",
+  'v40.cauta.maybe': "Maybe these too",
+  'v40.cauta.looksLike': "By how they look",
+  'v40.cauta.docs': "In documents",
+  'v40.cauta.looking': "Checking how the photos look…",
+  'v40.cauta.none.close': "But I found something close:",
+  'v40.cauta.none.sub': "Search for a name, a place, a month or what's in the photo: “cake”, “mountain”, “December 1”.",
+  'v40.cauta.none.engine': "Searching by how photos look isn't on your phone yet. Download it in Settings, under “Advanced”.",
+  'v40.cauta.kin.title': "I don't know who “{name}” is yet",
+  'v40.cauta.kin.sub': "Show me once, and from then on I'll find the photos myself.",
+  'v40.cauta.kin.go': "Show me who it is",
   // 3.9 · An ordinary person's path
   'v39.om.read.compare': "I'm comparing them.",
   'v39.om.why.but': "but",
