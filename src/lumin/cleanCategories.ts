@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { db } from '../core/db';
+import { db, type PhotoRecord } from '../core/db';
+import { yieldToUi } from '../core/yieldToUi';
 import { findExactDuplicates, identicalDuplicateSets } from '../core/exactDuplicates';
 import { findNearCopies } from '../core/nearCopies';
 import { findBlurryCleanups } from '../core/blurryClean';
@@ -24,6 +25,7 @@ export const isFreeKind = (k: CleanKind): boolean => k === 'series' || k === 're
 
 export interface CleanCategory { kind: CleanKind; list: PhotoView[]; bytes: number }
 
+const COPY_PAGE = 2000;
 const OLD_SHOT_MS = 30 * 86_400_000;
 export const bytesOf = (list: readonly PhotoView[]): number => list.reduce((s, p) => s + (p.sizeBytes ?? 0), 0);
 
@@ -56,14 +58,25 @@ export function useCopies(photos: readonly PhotoView[]): { dupes: string[]; revi
   useEffect(() => {
     let alive = true;
     // Fără bază (stocare blocată), Dexie aruncă pe loc: prinsă aici, altfel ar cădea tot ecranul care cere cifrele.
-    void Promise.resolve().then(() => db.photos.toArray()).then(rows => {
-      const hash = new Map(rows.map(r => [r.id, r.dHash]));
-      const sha = new Map(rows.map(r => [r.id, r.sha256]));
+    void Promise.resolve().then(async () => {
+      // Pe pagini și cu pauze între pași: dintr-o bucată, deschiderea filei bloca ecranul la o galerie mare.
+      const hash = new Map<string, string>();
+      const sha = new Map<string, string | undefined>();
+      for (let last: string | null = null; ;) {
+        const at: string | null = last;
+        const page: PhotoRecord[] = await (at === null ? db.photos.orderBy(':id') : db.photos.where(':id').above(at)).limit(COPY_PAGE).toArray();
+        for (const r of page) { hash.set(r.id, r.dHash); sha.set(r.id, r.sha256); }
+        if (!alive) return;
+        if (page.length < COPY_PAGE) break;
+        last = page[page.length - 1].id;
+        await yieldToUi();
+      }
       const candidates = photos.filter(p => p.mediaUri && hash.get(p.id)).map(p => ({
         id: p.id, dHash: hash.get(p.id)!, sizeBytes: p.sizeBytes, sha256: sha.get(p.id), fileName: p.fileName,
         capturedAt: p.capturedAt, importedAt: p.importedAt, status: p.status
       }));
       const sets = findExactDuplicates(candidates);
+      await yieldToUi();
       const byId = new Map(photos.map(p => [p.id, p]));
       // Un grup care are o poză păstrată poate fi chiar albumul făcut de Lumi în
       // galerie (copii identice ale pozelor păstrate) — acela nu e gunoi.
@@ -74,6 +87,7 @@ export function useCopies(photos: readonly PhotoView[]): { dupes: string[]; revi
       const identical = identicalDuplicateSets(sets, candidates).filter(noKept);
       const dupes = identical.flatMap(s => s.duplicateIds);
       const rest = sets.filter(s => !identical.includes(s) && noKept(s)).flatMap(s => s.duplicateIds);
+      await yieldToUi();
       const near = findNearCopies(candidates).flatMap(s => s.copyIds);
       const isDupe = new Set(dupes);
       const review = [...new Set([...rest, ...near])].filter(id => !isDupe.has(id));

@@ -96,7 +96,7 @@ import { summariseFeedback } from '../core/aiFeedback';
 import { recordImportOutcome, summariseOutcomes } from '../core/importOutcome';
 import { keepScreenAwake } from '../core/wakeLock';
 import { repairSeriesOnce } from '../core/seriesRepair';
-import { redecideLibrary, type RedecideItem } from '../core/redecide';
+import { ownVerdict, redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { userMarked } from '../core/autonomy';
 import { PILOT, recordAiActivity } from '../core/aiJournal';
@@ -4561,7 +4561,12 @@ export const useStore = create<AppState>((set, get) => ({
         const prediction = await contextEngine.predict(analysis, photoRecord.genre);
         scored.push({ ...analysis, aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, aiPersonalDelta: prediction.personalDelta });
         // Ce a decis omul rămâne decizia lui: reclasificarea schimbă doar propunerile AI-ului.
-        items.push({ record: photoRecord, analysis, score: prediction.score, locked: lockedFromAutoDecision(photoRecord) });
+        const item: RedecideItem = { record: photoRecord, analysis, score: prediction.score, locked: lockedFromAutoDecision(photoRecord) };
+        // Verdictul pozei singure se ia aici, pe felie; analiza cu vectorii ei se ține doar pentru serii.
+        // Toate deodată, la final, blocau ecranul 3–4 s la 20.000 de poze și țineau toți vectorii în memorie.
+        item.own = ownVerdict(item, thresholds);
+        if (!photoRecord.groupId) item.analysis = { ...analysis, faces: [], clipEmbedding: undefined, imageEmbedding: undefined, petEmbedding: undefined };
+        items.push(item);
         updates.set(photoRecord.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, status: photoRecord.status });
       }
       if (scored.length) await db.analyses.bulkPut(scored);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { redecideLibrary, type RedecideItem } from './redecide';
+import { ownVerdict, redecideLibrary, type RedecideItem } from './redecide';
 import { FIXED_THRESHOLDS } from './scoreThresholds';
 import { safeSeriesExtra } from './trustGuard';
 import { buildWeeklyReport } from '../lumin/weeklyReport';
@@ -73,5 +73,19 @@ describe('propunerile de ștergere din serii (trustGuard.safeSeriesExtra)', () =
   it('nu propune cadrul cu o persoană numită care lipsește din cel păstrat', () => {
     const best = v('best', { status: 'selected', personNames: ['Ana'] });
     expect(safeSeriesExtra(v('mia', { personNames: ['Mia'] }), best)).toBe(false);
+  });
+});
+
+describe('verdictul pozei singure, calculat pe felii', () => {
+  it('dă exact aceleași schimbări ca dintr-o bucată, fără analiza întreagă la pozele fără serie', () => {
+    const list = [
+      item('x', { status: 'selected' }, { aiScore: 5, sharpness: 4 }), item('y', {}, { aiScore: 92 }), item('doc', { aside: 'document' }, { aiScore: 3 }),
+      item('om', { status: 'rejected', aiDecided: false }, { aiScore: 95 }, true), item('necitit', { status: 'selected' }, { aiScore: 5, facesPending: true }),
+      item('a', { groupId: 'g', status: 'selected' }, { aiScore: 95 }), item('b', { groupId: 'g', status: 'selected' }, { aiScore: 91 })
+    ];
+    const sliced = list.map(it => ({ ...it, own: ownVerdict(it, FIXED_THRESHOLDS), analysis: it.record.groupId ? it.analysis : a({ aiScore: 0 }) }));
+    const whole = redecideLibrary(list, FIXED_THRESHOLDS);
+    expect(whole.size).toBeGreaterThan(1);
+    expect([...redecideLibrary(sliced, FIXED_THRESHOLDS)]).toEqual([...whole]);
   });
 });

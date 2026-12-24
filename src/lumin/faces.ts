@@ -71,7 +71,7 @@ type PeopleFaces = { people: PersonFace[]; unknown: FaceCluster[]; loose: LooseF
  * Doar pozele cu fețe, citite în pagini cu cedare către UI (Muse val 15, partea 0): citirea
  * integrală a celor 30.000 de analize (cu amprente) de pe Azi bloca interfața ~13 s la CPU ×4.
  */
-const FACE_PAGE = 800;
+const FACE_PAGE = 300;
 async function readFaceAnalyses(): Promise<{ photoId: string; faces: NonNullable<AnalysisRecord['faces']> }[]> {
   const out: { photoId: string; faces: NonNullable<AnalysisRecord['faces']> }[] = [];
   let last: string | null = null;

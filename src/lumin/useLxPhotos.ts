@@ -3,6 +3,7 @@ import { useStore, type PhotoView } from '../state/store';
 import { useArchive } from './archive';
 import { useLx } from './lxStore';
 import { photoTime } from './days';
+import { analysisPool } from '../core/workerPool';
 
 /**
  * lumin/useLxPhotos.ts
@@ -41,16 +42,29 @@ function flush(): void {
   lastFlush = Date.now();
   for (const l of listeners) l();
 }
-/** Ce hotărăște dacă o schimbare trece pe loc: exportat pentru teste. */
-export function passesNow(busy: boolean, sameLength: boolean, sinceFlush: number): boolean {
+/** O galerie mare: fiecare listă nouă costă Azi sute de ms pe un telefon mediu. */
+const LARGE = 3000;
+/** Atât după ultima atingere, o schimbare e socotită răspunsul la ea și trece pe loc. */
+const OWN_TOUCH_MS = 1500;
+/** Cât așteaptă o schimbare pe care omul n-a cerut-o el acum (la o galerie mare). */
+const SETTLE_MS = 1200;
+/**
+ * Ce hotărăște dacă o schimbare trece pe loc: exportat pentru teste. `quiet` = galerie mare și omul n-a
+ * atins nimic: la pornire, completările din fundal (oameni fără față, note, momente) schimbau lista de
+ * 5–6 ori la rând, iar Azi se recalcula întreg de fiecare dată, blocând ecranul (măsurat la 20.000).
+ */
+export function passesNow(busy: boolean, sameLength: boolean, sinceFlush: number, quiet = false): boolean {
+  if (quiet) return sinceFlush >= SETTLE_MS;
   return !busy || sameLength || sinceFlush >= THROTTLE_MS;
 }
 useStore.subscribe(s => {
   if (s.photos === live) return;
   live = s.photos;
   const since = Date.now() - lastFlush;
-  if (passesNow(reading(), live.length === shown.length, since)) flush();
-  else if (!timer) timer = setTimeout(flush, THROTTLE_MS - since);
+  // Prima listă (galeria abia citită din bază) apare mereu pe loc.
+  const quiet = shown.length >= LARGE && analysisPool.msSinceTouch() > OWN_TOUCH_MS;
+  if (passesNow(reading(), live.length === shown.length, since, quiet)) flush();
+  else if (!timer) timer = setTimeout(flush, Math.max(0, (quiet ? SETTLE_MS : THROTTLE_MS) - since));
 });
 function subscribe(cb: () => void): () => void {
   listeners.add(cb);

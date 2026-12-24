@@ -27,17 +27,24 @@ export interface RedecideItem {
   score?: number;
   /** true = eticheta e a omului; nu se schimbă. */
   locked: boolean;
+  /** Verdictul pozei singure, dacă a fost deja calculat (ownVerdict); null = nu se schimbă. */
+  own?: PhotoStatus | null;
+}
+
+/** Verdictul pozei singure, fără serie. null = nu hotărăște motorul nimic nou la ea. */
+export function ownVerdict(it: Pick<RedecideItem, 'record' | 'analysis' | 'score' | 'locked'>, thresholds: Thresholds): PhotoStatus | null {
+  if (it.locked || it.record.aside) return null;
+  // Fără fețe căutate nu hotărăsc nimic nou: o poză întunecată cu oameni ajungea la „Nu păstrez” fără
+  // să se fi uitat cineva după ei. O re-hotărăște analiza completă (importPipeline, lumin/resumeFaces.ts).
+  if (facesNotMeasured(it.analysis)) return null;
+  return decidePhotoStatus(it.score ?? it.analysis.aiScore, it.analysis, thresholds);
 }
 
 export function redecideLibrary(items: readonly RedecideItem[], thresholds: Thresholds): Map<string, PhotoStatus> {
   const next = new Map<string, PhotoStatus>();
   for (const it of items) {
-    const { record } = it;
-    if (it.locked || record.aside) continue;
-    // Fără fețe căutate nu hotărăsc nimic nou: o poză întunecată cu oameni ajungea la „Nu păstrez” fără
-    // să se fi uitat cineva după ei. O re-hotărăște analiza completă (importPipeline, lumin/resumeFaces.ts).
-    if (facesNotMeasured(it.analysis)) continue;
-    next.set(record.id, decidePhotoStatus(it.score ?? it.analysis.aiScore, it.analysis, thresholds));
+    const own = it.own !== undefined ? it.own : ownVerdict(it, thresholds);
+    if (own) next.set(it.record.id, own);
   }
   const groups = new Map<string, RedecideItem[]>();
   for (const it of items) {
