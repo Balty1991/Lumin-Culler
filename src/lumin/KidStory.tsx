@@ -8,7 +8,9 @@ import { noteProUse } from '../core/proUse';
 import { intlTag, plural } from '../i18n';
 import { useStore, type PhotoView } from '../state/store';
 import { useLayerA11y } from '../ui/useLayerA11y';
+import { AlbumAll } from './AlbumAll';
 import { AlbumPages, type AlbumSheet } from './AlbumPages';
+import { WorkBar } from './AlbumSend';
 import { makeAlbumPdf, type AlbumPdf } from './albumPdf';
 import { ageAt, parseBirthday, readBirthdays, writeBirthday, type Birthday } from './birthdays';
 import { PhotoPicker } from './CollageCreator';
@@ -17,9 +19,10 @@ import { Shot } from './creationShots';
 import { withoutHidden } from './hiddenPeople';
 import { Icon } from './icons';
 import {
-  confirmFirst, kidLine, kidPhotos, kidPool, kidRecordId, kidRemove, kidReplace, kidStory, proposedFirsts, refuseFirst, type KidPage
+  confirmFirst, kidLine, kidPhotos, kidPool, kidRecordId, kidRemove, kidReplace, kidStory, monthQuestion, proposedFirsts, refuseFirst, skipQuestion, withoutBefore, type KidPage
 } from './kidStory';
-import { PhotoActions, WorkBar } from './MonthAlbum';
+import { CoverPick, PhotoActions } from './MonthAlbum';
+import { humanFile } from './monthAlbumText';
 import { readWrong } from './Moments';
 import { setPaywallContext } from './paywallMoment';
 import { useHoldAnalysis } from './useHoldAnalysis';
@@ -34,7 +37,6 @@ import { makeJournal, shareYearBook } from './yearBook';
  */
 type Work = { what: 'story' | 'journal'; value: number; total: number } | null;
 const capital = (s: string) => s.replace(/^./, c => c.toUpperCase());
-const fileName = (name: string) => name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'copil';
 
 export function KidStory({ personId, onClose }: { personId: string; onClose: () => void }) {
   useHoldAnalysis();
@@ -52,6 +54,8 @@ export function KidStory({ personId, onClose }: { personId: string; onClose: () 
   const [jump, setJump] = useState<{ to: number } | null>(null);
   const [touched, setTouched] = useState<PhotoView | null>(null);
   const [replacing, setReplacing] = useState<{ page: KidPage; photo: PhotoView } | null>(null);
+  const [answer, setAnswer] = useState('');
+  const [everything, setEverything] = useState(false);
   const [work, setWork] = useState<Work>(null);
   const [done, setDone] = useState<AlbumPdf | null>(null);
   const stop = useRef<AbortController | null>(null);
@@ -72,16 +76,17 @@ export function KidStory({ personId, onClose }: { personId: string; onClose: () 
   const sheets = useMemo<AlbumSheet[]>(() => {
     const inner = pages.slice(1);
     return pages.map((p, i): AlbumSheet => {
-      const base = { line: p.line, number: i + 1 };
+      const base = { line: p.line, number: i + 1, foot: name };
+      const then = p.before ? { title: tr('v40.album.kid.then'), sub: date(p.before.capturedAt!) } : undefined;
       const spec: AlbumSheet['spec'] = p.kind === 'cover'
-        ? { kind: 'cover', title: name, line: p.line, sub: inner.length > 1 ? `${month(inner[0].at)} – ${date(inner[inner.length - 1].at, { month: 'long', year: 'numeric' })}` : undefined }
-        : p.kind === 'birthday' ? { kind: 'page', ...base, title: p.turns ? tr('v39.kid.birthday.turns', { name, years: p.turns }) : tr('v39.kid.birthday', { name }), sub: capital(date(p.at)) }
+        ? { kind: 'cover', title: name, line: p.line, cover: rec?.cover, sub: inner.length > 1 ? `${month(inner[0].at)} – ${date(inner[inner.length - 1].at, { month: 'long', year: 'numeric' })}` : undefined }
+        : p.kind === 'birthday' ? { kind: 'page', ...base, title: p.turns ? tr('v39.kid.birthday.turns', { name, years: p.turns }) : tr('v39.kid.birthday', { name }), sub: capital(date(p.at)), then }
           : p.kind === 'first' ? { kind: 'page', ...base, title: tr(`lx.firsts.k.${p.first}`), sub: [date(p.at), ageText(p.age)].filter(Boolean).join(' · ') }
             : { kind: 'page', ...base, title: month(p.at), sub: ageText(p.age) || undefined };
-      return { key: p.key, photos: p.photos, spec };
+      return { key: p.key, photos: p.before ? [...p.photos, p.before] : p.photos, spec };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, name, locale]);
+  }, [pages, name, locale, rec?.cover]);
 
   if (!rec) return null;
   const index = Math.min(at, Math.max(0, pages.length - 1)), page = pages[index] as KidPage | undefined;
@@ -92,7 +97,9 @@ export function KidStory({ personId, onClose }: { personId: string; onClose: () 
   const years = [...new Set(pages.slice(1).map(p => new Date(p.at).getFullYear()))];
   const ask = asks[0];
   const askAge = ask && birthday ? ageText(ageAt(birthday, ask.at)) : '';
-  const pool = page && touched ? kidPool(photos, name, page, birthday) : [];
+  const question = ask ? null : monthQuestion(pages, rec, Date.now());
+  const isBefore = !!touched && page?.before?.id === touched.id;
+  const pool = page && touched && !isBefore ? kidPool(photos, name, page, birthday) : [];
 
   const editBirthday = async () => {
     const st = useStore.getState();
@@ -125,7 +132,7 @@ export function KidStory({ personId, onClose }: { personId: string; onClose: () 
       await send(out);
     });
   };
-  const send = (out: AlbumPdf) => shareYearBook(out.blob, `cherrypic-povestea-${fileName(name)}.pdf`);
+  const send = (out: AlbumPdf) => shareYearBook(out.blob, humanFile(tr('v39.kid.title', { name }), 'pdf'));
   // Exact jurnalul gratuit de pe pagina omului, la îndemână și aici.
   const journal = () => void run('journal', async (progress, signal) => {
     const blob = await makeJournal(name, all.filter(p => p.capturedAt !== undefined && !p.aside && p.personNames.includes(name)), {
@@ -133,7 +140,7 @@ export function KidStory({ personId, onClose }: { personId: string; onClose: () 
       age: start => { const a = birthday ? ageAt(birthday, start + 15 * 86_400_000) : null; return a ? tr(a.years > 0 ? (a.months > 0 ? 'lx.person.ageYm' : 'lx.person.ageY') : 'lx.person.ageM', { years: a.years, months: a.months, name }) : null; }
     }, progress);
     if (signal.aborted) return;
-    if (blob) await shareYearBook(blob, `cherrypic-jurnal-${fileName(name)}.pdf`); else useStore.getState().setNotice(tr('v39.kid.journal.few'));
+    if (blob) await shareYearBook(blob, humanFile(tr('lx.journal.title', { name }), 'pdf')); else useStore.getState().setNotice(tr('v39.kid.journal.few'));
   });
   const forget = async () => {
     if (!(await useStore.getState().askConfirm(tr('v39.kid.forget.ask', { name }), { confirmLabel: tr('v39.kid.forget') }))) return;
@@ -159,12 +166,18 @@ export function KidStory({ personId, onClose }: { personId: string; onClose: () 
             </div>
           </div>
         </section>}
+        {question && !work && <form className="v40-q" onSubmit={e => { e.preventDefault(); if (answer.trim()) { change(kidLine(rec, question.key, answer.trim(), Date.now())); setAnswer(''); setJump({ to: pages.findIndex(p => p.key === question.key) }); } }}>
+          <label><b>{tr('v40.album.kid.q', { name, month: new Date(question.at).toLocaleDateString(intlTag(locale), { month: 'long' }) })}</b>
+            <input value={answer} maxLength={90} placeholder={tr('v40.album.kid.q.hint')} onChange={e => setAnswer(e.target.value)} /></label>
+          <div><button type="submit" disabled={!answer.trim()}>{tr('v40.album.kid.q.put')}</button><button type="button" className="later" onClick={() => change(skipQuestion(rec, question, Date.now()))}>{tr('v40.album.kid.q.later')}</button></div>
+        </form>}
         {page && <>
           {years.length > 1 && <div className="v38-row v38-chips v39-years" role="group" aria-label={tr('v39.kid.years')}>
             {years.map(y => <button key={y} aria-pressed={index > 0 && new Date(page.at).getFullYear() === y} onClick={() => setJump({ to: pages.findIndex((p, i) => i > 0 && new Date(p.at).getFullYear() === y) })}>{y}</button>)}
           </div>}
-          <AlbumPages sheets={sheets} at={index} onAt={setAt} jump={jump} label={pageName} onPhoto={work ? undefined : setTouched} />
-          <p className="v39-alb-count" aria-live="polite">{index === 0 ? tr('v39.album.coverOf', { total: pages.length }) : tr('v39.album.pageOf', { name: tr('v39.album.page', { index: index + 1 }), total: pages.length })}</p>
+          <AlbumPages sheets={sheets} at={index} onAt={setAt} jump={jump} label={pageName} onPhoto={work ? undefined : setTouched} onAll={() => setEverything(true)}
+            count={index === 0 ? tr('v39.album.coverOf', { total: pages.length }) : tr('v39.album.pageOf', { name: tr('v39.album.page', { index: index + 1 }), total: pages.length })} />
+          {index === 0 && <CoverPick sheet={sheets[0]} disabled={!!work} onPick={c => change({ ...rec, cover: c, updatedAt: Date.now() })} />}
           <label className="v38-field"><span>{index === 0 ? tr('v39.album.line.cover') : tr('v39.kid.line', { page: pageName(index) })}</span>
             <textarea key={page.key} rows={3} disabled={!!work} value={page.line ?? ''} maxLength={90} placeholder={tr('v39.kid.line.hint')} onChange={e => change(kidLine(rec, page.key, e.target.value, Date.now()))} /></label>
         </>}
@@ -184,11 +197,12 @@ export function KidStory({ personId, onClose }: { personId: string; onClose: () 
             <button className="v38-cta" onClick={pdf}>{tr(premiumLocked ? 'v39.kid.make.pro' : 'v39.kid.make')}</button>
           </>}
       </div>}
-      {touched && page && <PhotoActions photo={touched} isCover={pages[0]?.photos[0]?.id === touched.id} canReplace={pool.length > 0} last={page.kind === 'cover'}
-        removeLabel={tr(page.kind === 'first' ? 'v39.kid.photo.notFirst' : 'v39.kid.photo.remove')}
+      {touched && page && <PhotoActions photo={touched} isCover={pages[0]?.photos[0]?.id === touched.id} canReplace={pool.length > 0} last={page.kind === 'cover' && !isBefore}
+        removeLabel={tr(isBefore ? 'v40.album.kid.then.no' : page.kind === 'first' ? 'v39.kid.photo.notFirst' : 'v39.kid.photo.remove')}
         onReplace={() => { setReplacing({ page, photo: touched }); setTouched(null); }}
         onCover={() => { change(kidReplace(rec, pages[0], pages[0].photos[0].id, touched.id, Date.now())); setTouched(null); }}
-        onRemove={() => { change(kidRemove(rec, page, touched.id, Date.now())); setTouched(null); }} onClose={() => setTouched(null)} />}
+        onRemove={() => { change(isBefore ? withoutBefore(rec, page, Date.now()) : kidRemove(rec, page, touched.id, Date.now())); setTouched(null); }} onClose={() => setTouched(null)} />}
+      {everything && <AlbumAll sheets={sheets} label={pageName} onOpen={i => { setEverything(false); setJump({ to: i }); }} onClose={() => setEverything(false)} />}
       {replacing && <div className="v39-pick" role="dialog" aria-modal="true" aria-label={tr('v38.cre.card.pickOne')}>
         <PhotoPicker pool={kidPool(photos, name, replacing.page, birthday)} chosen={[]} max={1} single onDone={([next]) => { const r = replacing; setReplacing(null); if (next) change(kidReplace(rec, r.page, r.photo.id, next, Date.now())); }} />
       </div>}

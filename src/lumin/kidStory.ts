@@ -30,9 +30,13 @@ export interface KidPage {
   /** Cheia premierei („snow”). */
   first?: string;
   line?: string;
+  /** La o zi de naștere: poza de acum un an, pusă alături cu data ei. */
+  before?: PhotoView;
 }
 
 const NO = 'no:';
+/** Ziua de naștere fără poza de acum un an, la cererea omului; întrebarea lunii lăsată pe altă dată. */
+const ALONE = 'alone:', ASKED = 'asked:';
 const monthKey = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 /** Păstratele întâi; o poză mișcată sau cu ochii închiși intră doar când luna n-are alta. */
 const score = (p: PhotoView) => (p.status === 'selected' ? 3 : 0) + beautyScore(p) - ((p.sharpness ?? 100) < SEVERE_BLUR ? 6 : 0) - (p.faceCount > 0 && p.allEyesOpen === false ? 2 : 0);
@@ -60,6 +64,15 @@ export function birthdayPhotos(photos: readonly PhotoView[], b: Birthday | undef
 }
 
 const pageOf = (rec: Pick<AlbumRecord, 'pages'>, key: string) => rec.pages.find(p => p.key === key);
+/** Poza de acum un an: de la ziua de naștere dinainte sau, dacă lipsește, cea mai apropiată la cel mult trei săptămâni. */
+function yearBefore(mine: readonly PhotoView[], at: number, days: readonly PhotoView[] | undefined): PhotoView | undefined {
+  const good = (p: PhotoView) => (p.sharpness ?? 100) >= SEVERE_BLUR;
+  const best = [...(days ?? [])].filter(good).sort((a, b) => score(b) - score(a))[0];
+  if (best) return best;
+  const d = new Date(at), then = new Date(d.getFullYear() - 1, d.getMonth(), d.getDate(), 12).getTime();
+  return mine.filter(p => good(p) && Math.abs(p.capturedAt! - then) <= 21 * DAY).sort((a, b) => Math.abs(a.capturedAt! - then) - Math.abs(b.capturedAt! - then))[0];
+}
+
 const refused = (rec: Pick<AlbumRecord, 'removed'>): Record<string, string[]> => {
   const out: Record<string, string[]> = {};
   for (const r of rec.removed) if (r.startsWith(NO)) { const [, key, id] = r.split(':'); (out[key] ??= []).push(id); }
@@ -95,11 +108,14 @@ export function kidStory(all: readonly PhotoView[], name: string, rec: Pick<Albu
     if (photos.length) pages.push(page(p.key!, 'first', photos.slice(0, 1), photos[0].capturedAt!, { first: p.key!.slice(2) }));
   }
   const free = (p: PhotoView) => !used.has(p.id) && !(p.groupId && series.has(p.groupId));
-  for (const [year, list] of birthdayPhotos(mine, birthday)) {
+  const birthdays = birthdayPhotos(mine, birthday);
+  for (const [year, list] of birthdays) {
     const key = `b:${year}`, seen = new Set<string>();
     const best = [...list].filter(free).sort((a, b) => score(b) - score(a)).filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId)));
-    const picks = [...new Set([...chosen(key), ...best])].slice(0, 4).sort((a, b) => a.capturedAt! - b.capturedAt!);
-    if (picks.length) pages.push(page(key, 'birthday', picks, new Date(year, birthday!.month - 1, birthday!.day, 12).getTime(), birthday!.year !== undefined && year > birthday!.year ? { turns: year - birthday!.year } : {}));
+    const day = new Date(year, birthday!.month - 1, birthday!.day, 12).getTime();
+    const before = out.has(`${ALONE}${year}`) ? undefined : yearBefore(mine, day, birthdays.get(year - 1));
+    const picks = [...new Set([...chosen(key), ...best])].slice(0, before ? 2 : 4).sort((a, b) => a.capturedAt! - b.capturedAt!);
+    if (picks.length) pages.push(page(key, 'birthday', picks, day, { ...(birthday!.year !== undefined && year > birthday!.year ? { turns: year - birthday!.year } : {}), ...(before ? { before } : {}) }));
     for (const p of list) used.add(p.id);
   }
   const months = new Map<string, PhotoView[]>();
@@ -123,6 +139,23 @@ export function kidPool(all: readonly PhotoView[], name: string, page: KidPage, 
         : mine.filter(p => Math.abs(p.capturedAt! - page.at) <= 15 * DAY);
   return list.filter(p => !here.has(p.id)).sort((a, b) => score(b) - score(a));
 }
+
+/**
+ * „Întrebarea lunii”: pagina căreia îi lipsesc cuvintele omului. Doar luna de acum și, în primele zece zile,
+ * cea abia încheiată; o dată pe lună, iar „Altă dată” o închide.
+ */
+export function monthQuestion(pages: readonly KidPage[], rec: Pick<AlbumRecord, 'removed'>, now: number): KidPage | null {
+  const d = new Date(now), months = [monthKey(now)];
+  if (d.getDate() <= 10) months.unshift(monthKey(new Date(d.getFullYear(), d.getMonth(), 0).getTime()));
+  for (const m of months) {
+    const mine = pages.filter(p => p.kind !== 'cover' && monthKey(p.at) === m);
+    if (!mine.length || mine.some(p => p.line) || rec.removed.includes(`${ASKED}${m}`)) continue;
+    return mine.find(p => p.kind === 'month') ?? mine[0];
+  }
+  return null;
+}
+export const skipQuestion = (rec: AlbumRecord, page: KidPage, now: number): AlbumRecord => ({ ...rec, removed: [...new Set([...rec.removed, `${ASKED}${monthKey(page.at)}`])], updatedAt: now });
+export const withoutBefore = (rec: AlbumRecord, page: KidPage, now: number): AlbumRecord => ({ ...rec, removed: [...new Set([...rec.removed, `${ALONE}${page.key.slice(2)}`])], updatedAt: now });
 
 /* ── Alegerile omului ── */
 type Page = AlbumRecord['pages'][number];

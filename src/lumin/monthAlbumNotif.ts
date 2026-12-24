@@ -55,13 +55,15 @@ export function planMonthAlbum(album: { id: string; count: number } | null, seen
 }
 
 /** Titlul și textul: „Decembrie e gata” / „12 poze alese din luna ta. Vezi albumul.” */
-export function monthAlbumText(locale: Parameters<typeof t>[0], id: string, count: number): { title: string; body: string } {
+export function monthAlbumText(locale: Parameters<typeof t>[0], id: string, count: number, span?: string): { title: string; body: string } {
   const month = capitalizeFirst(new Date(+id.slice(0, 4), +id.slice(5, 7) - 1, 15).toLocaleDateString(intlTag(locale), { month: 'long' }));
+  // Două luni la un loc: titlul lor, nu „{luna} e gata”.
+  if (span) return { title: t(locale, 'v40.album.notif.span', { title: span }), body: t(locale, plural(count, 'v40.album.notif.span.body.one', 'v40.album.notif.span.body'), { count }) };
   return { title: t(locale, 'v39.notif.month.title', { month }), body: t(locale, plural(count, 'v39.notif.month.body.one', 'v39.notif.month.body'), { count }) };
 }
 
 /** `album`: albumul lunii `monthAlbumDue()`; `null` = nu există niciunul de anunțat. */
-export async function syncMonthAlbumNotif(album: { id: string; count: number } | null, now = Date.now()): Promise<void> {
+export async function syncMonthAlbumNotif(album: { id: string; count: number; span?: string } | null, now = Date.now()): Promise<void> {
   if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('Notifications')) return;
   try {
     const seen = album ? !!(await db.albums.get(album.id).catch(() => undefined))?.seen : false;
@@ -70,6 +72,6 @@ export async function syncMonthAlbumNotif(album: { id: string; count: number } |
     if (plan.do !== 'schedule' || !album) return;
     if ((await checkNotificationAccess()) !== 'granted') return;
     const locale = useStore.getState().locale;
-    await Native.scheduleMonthAlbum({ at: plan.at, id: album.id, channelName: t(locale, 'v39.notif.month.channel'), ...monthAlbumText(locale, album.id, album.count) });
+    await Native.scheduleMonthAlbum({ at: plan.at, id: album.id, channelName: t(locale, 'v39.notif.month.channel'), ...monthAlbumText(locale, album.id, album.count, album.span) });
   } catch { /* o versiune nativă mai veche: fără notificarea lunară */ }
 }

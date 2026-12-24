@@ -1162,7 +1162,11 @@ export interface AlbumRecord {
   kind: 'month' | 'kid';
   title: string;
   /** `key`: doar la copii, pagina la care ține alegerea („m:2026-12”, „f:snow”; vezi lumin/kidStory.ts). */
-  pages: { photoIds: string[]; line?: string; key?: string }[];
+  pages: { photoIds: string[]; line?: string; key?: string; /** O poză lată, pe două foi. */ look?: 'spread' }[];
+  /** O lună cu puține poze: albumul începe din luna asta („2026-10”) și se termină cu `id`. */
+  from?: string;
+  /** Stilul copertei, ales de om. Absent = pe hârtie. */
+  cover?: 'paper' | 'photo' | 'cherry';
   /** Scoase de om: nu mai sunt propuse la refacere. */
   removed: string[];
   /** Omul a schimbat ceva: albumul nu se mai recalculează singur. */
