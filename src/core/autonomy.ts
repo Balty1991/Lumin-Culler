@@ -119,6 +119,41 @@ interface Protections {
   nativeFavorite: ReadonlySet<string>;
 }
 
+async function nativeFavorites(candidateIds: readonly string[]): Promise<Set<string>> {
+  // Favoritele native: doar pozele candidate cu mediaUri pot fi întrebate;
+  // pe web/fără nativ, favoriteNativePhotos întoarce [] (plasa nu blochează).
+  const nativeFavorite = new Set<string>();
+  try {
+    const photos = await db.photos.bulkGet(candidateIds as string[]);
+    const uriToId = new Map<string, string>();
+    for (const p of photos) if (p?.mediaUri) uriToId.set(p.mediaUri, p.id);
+    if (uriToId.size) {
+      const favs = await favoriteNativePhotosChecked([...uriToId.keys()]);
+      // Necunoscut = toate candidatele din galerie sunt tratate ca favorite: autonomia nu
+      // atinge nimic din galerie decât când știe sigur (raport Muse val 1, R1-1).
+      if (favs === null) { for (const id of uriToId.values()) nativeFavorite.add(id); }
+      else for (const uri of favs) { const id = uriToId.get(uri); if (id) nativeFavorite.add(id); }
+    }
+  } catch {
+    // Orice eroare aici: aceeași cădere închisă — nicio poză din galerie nu se atinge.
+    for (const id of candidateIds) nativeFavorite.add(id);
+  }
+  return nativeFavorite;
+}
+
+/**
+ * Pozele pe care omul și-a pus deja un semn: favorite în galerie sau dintr-un album al lui. „Decid tot” (Pro)
+ * nu le atinge. Cădere închisă la ambele: ce nu se poate citi se socotește marcat.
+ */
+export async function userMarked(ids: readonly string[]): Promise<Set<string>> {
+  const out = await nativeFavorites(ids);
+  try {
+    const members = new Set((await db.collections.toArray()).flatMap(c => c.memberIds));
+    for (const id of ids) if (members.has(id)) out.add(id);
+  } catch { for (const id of ids) out.add(id); }
+  return out;
+}
+
 async function gatherProtections(candidateIds: readonly string[]): Promise<Protections> {
   // Albumele omului: apartenența trăiește pe CollectionRecord.memberIds.
   const inCollection = new Set<string>();
@@ -144,26 +179,7 @@ async function gatherProtections(candidateIds: readonly string[]): Promise<Prote
     for (const set of byPerson.values()) if (set.size === 1) for (const id of set) solePersonPhoto.add(id);
   } catch { /* fără analize citibile, linia rămâne neaplicată — vezi raportul */ }
 
-  // Favoritele native: doar pozele candidate cu mediaUri pot fi întrebate;
-  // pe web/fără nativ, favoriteNativePhotos întoarce [] (plasa nu blochează).
-  const nativeFavorite = new Set<string>();
-  try {
-    const photos = await db.photos.bulkGet(candidateIds as string[]);
-    const uriToId = new Map<string, string>();
-    for (const p of photos) if (p?.mediaUri) uriToId.set(p.mediaUri, p.id);
-    if (uriToId.size) {
-      const favs = await favoriteNativePhotosChecked([...uriToId.keys()]);
-      // Necunoscut = toate candidatele din galerie sunt tratate ca favorite: autonomia nu
-      // atinge nimic din galerie decât când știe sigur (raport Muse val 1, R1-1).
-      if (favs === null) { for (const id of uriToId.values()) nativeFavorite.add(id); }
-      else for (const uri of favs) { const id = uriToId.get(uri); if (id) nativeFavorite.add(id); }
-    }
-  } catch {
-    // Orice eroare aici: aceeași cădere închisă — nicio poză din galerie nu se atinge.
-    for (const id of candidateIds) nativeFavorite.add(id);
-  }
-
-  return { inCollection, solePersonPhoto, nativeFavorite };
+  return { inCollection, solePersonPhoto, nativeFavorite: await nativeFavorites(candidateIds) };
 }
 
 /** Motivul pentru care autonomia NU are voie să atingă poza — null dacă poate. */

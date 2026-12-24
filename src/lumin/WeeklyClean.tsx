@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { settleFreeCleanup, useStore } from '../state/store';
+import { useStore } from '../state/store';
 import { useLxPhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
 import { useTr } from './context';
@@ -41,7 +41,6 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   const tr = useTr();
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
-  const premiumLocked = useStore(s => s.premiumLocked);
   const [busy, setBusy] = useState(false);
   const [freed, setFreed] = useState<{ count: number; bytes: number } | null>(null);
   // Fără aceeași poză în ambele carduri: cât e de făcut ziua, săptămâna ia zilele dinainte.
@@ -64,18 +63,17 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
   const when = (p: (typeof report.photos)[number]) => { const t = photoTime(p); return t ? new Date(t).toLocaleString(intlTag(locale), daily ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'long', day: 'numeric', month: 'long' }) : ''; };
   const run = async () => {
     const st = useStore.getState();
-    if (st.gatePremium('cleanup')) return;
+    // Doar serii și poze de la „Nu păstrez”: gratuite oricât, ca în drumul Curățeniei (cleanCategories.ts).
     setBusy(true);
     try {
       const r = await st.trashPhotos(ids);
-      settleFreeCleanup(r.cancelled ? 0 : r.deleted);
       if (!r.cancelled && r.deleted > 0) { markDone(report.week); setFreed({ count: r.deleted, bytes: report.bytes }); }
     } finally { setBusy(false); }
   };
 
   return (
     <section className="lx-card lx-weekly" data-clean-report={daily ? 'daily' : 'weekly'}>
-      <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}{premiumLocked && <b className="lx-pro">PRO</b>}</span>
+      <span className="lx-eyebrow">{tr(`${k}.eyebrow`)}</span>
       <b>{tr(!daily && reports.split ? 'lx.weekly.titleBefore' : `${k}.title`, { count: report.photos.length })}</b>
       <span>{[
         report.extras > 0 ? tr('lx.weekly.extras', { count: report.extras }) : '',
@@ -102,7 +100,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
         <button className="lx-btn primary" disabled={busy} onClick={() => void run()}>{tr(`${k}.go`, { count: report.photos.length })}</button>
         <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(ids, 0)}>{tr('lx.feed.see')}</button>
       </div>
-      <small className="lx-weekly-note">{tr(daily ? 'lx.daily.note' : premiumLocked ? 'lx.weekly.noteFree' : 'lx.weekly.note')}</small>
+      <small className="lx-weekly-note">{tr(daily ? 'lx.daily.note' : 'lx.weekly.note')}</small>
     </section>
   );
 }

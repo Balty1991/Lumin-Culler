@@ -14,6 +14,12 @@ import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { photoTime } from './days';
 import { capitalizeFirst } from './format';
 import { intlTag } from '../i18n';
+import { pilotHead } from './dailyAssistant';
+import { markPilotRuleTold, pilotRuleTold, pilotToday } from '../core/pilot';
+import { startOfDay } from '../core/todayDigest';
+import { libraryUnsureIds } from './autoSort';
+import { usePilotUi } from './pilotUi';
+import { readAutonomy } from './twin';
 import { buildMorningReport, markMorningSeen, morningSeen } from './morningReport';
 import { nextBirthday, readBirthdays } from './birthdays';
 import { hiddenPeople } from './hiddenPeople';
@@ -136,8 +142,8 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
         .sort((a, c) => Number(c.status === 'selected') - Number(a.status === 'selected') || c.aiScore - a.aiScore);
       if (pics.length >= 3) birthday = { name, days, pics: pics.slice(0, 12) };
     }
-    return { queue: photos.filter(p => p.status === 'pending' && !p.aside && !(p.faceCount > 0)).length, extras: series.extras.length, shots: shots.length, bytes, week, birthday, morning: buildMorningReport(photos), firstWeek: firstWeekSummary(photos) };
-  }, [photos]);
+    return { queue: libraryUnsureIds(photos).length, askToday: photos.filter(p => !p.aside && p.status === 'review' && startOfDay(photoTime(p)) === todayStart).length, extras: series.extras.length, shots: shots.length, bytes, week, birthday, morning: buildMorningReport(photos), firstWeek: firstWeekSummary(photos) };
+  }, [photos, todayStart]);
   const byId = useMemo(() => {
     const want = new Set([minute.ids[0], sinceLast?.[0], guess[0]].filter(Boolean));
     return new Map(photos.filter(p => want.has(p.id)).map(p => [p.id, p]));
@@ -152,6 +158,18 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
   const left = trialDaysLeft();
   if (premium && !trialHidden && left !== null && left <= 2) items.push({ kind: 'trialEnd', icon: 'clock', title: tr(left === 1 ? 'lx.trialEnd.one' : 'lx.trialEnd.title', { count: left }), sub: trialEndSub(tr, locale), href: SUBSCRIPTIONS_URL, dismiss: () => setTrialHidden(true) });
 
+  // Pilotul Pro: ce a hotărât azi, cu motiv, și (o singură dată) regula nouă, pentru cine îl avea deja pornit.
+  if (!premiumLocked && !reader) {
+    const made = pilotToday();
+    if (made > 0) items.push({
+      kind: 'pilot', icon: 'target', title: pilotHead(made, facts.askToday, tr),
+      sub: tr('v39.pro.row.sub'), go: () => usePilotUi.getState().show('report')
+    });
+    if (readAutonomy() === 'all' && !pilotRuleTold()) items.push({
+      kind: 'pilotRule', icon: 'target', title: tr('v39.pro.rule.title'), sub: tr('v39.pro.rule.sub'),
+      go: () => usePilotUi.getState().show('check'), dismiss: () => { markPilotRuleTold(); refresh(); }
+    });
+  }
   if (reader && wow && wow.duplicates > 0) items.push({ kind: 'wow', node: <FirstMinuteCard /> });
   if (isNativeMediaLibraryAvailable() && !reader && readerStopped() && readerStarted() && mode !== 'empty') items.push({ kind: 'stopped', icon: 'clock', title: tr('v38.azi.stopped.title'), sub: tr('v38.azi.stopped.sub'), go: () => { void resumeGalleryReader(); refresh(); } });
 

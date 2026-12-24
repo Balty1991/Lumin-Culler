@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
 import { autonomyOfferFor, readOfferSnooze, snoozeOffer } from './autonomyOffer';
 import { useStore } from '../state/store';
+import { plural } from '../i18n';
+import type { PilotRules } from '../core/pilot';
+import { decideRestIfAllowed, pilotCheckIds, pilotRules } from './autoSort';
+import { usePilotUi } from './pilotUi';
 import { useTr } from './context';
 import { Orb } from './Orb';
-import { formatBytes, freedSummary, readAutonomy, readSafety, readTwin, writeAutonomy, MIN_REJECTS, type Autonomy, type SafetyState } from './twin';
+import { formatBytes, freedSummary, readAutonomy, readSafety, readTwin, writeAutonomy, MIN_REJECTS, type Autonomy } from './twin';
 import { renderFreedCard, shareCard } from './shareCards';
 import { paywallSilenced } from './paywallMoment';
 
@@ -37,7 +41,7 @@ export function TwinHero({ compact = false }: { compact?: boolean }) {
 export function SafetyLine() {
   const tr = useTr();
   const s = readSafety();
-  if (s.rejectPrecision === null) return <p className="lx-hint lx-safety">{tr('lx.safety.learning', { count: s.rejects, need: 15 })}</p>;
+  if (s.rejectPrecision === null) return <p className="lx-hint lx-safety">{tr('lx.safety.learning', { count: s.rejects, need: MIN_REJECTS })}</p>;
   return (
     <p className={s.safe ? 'lx-hint lx-safety ok' : 'lx-hint lx-safety warn'}>
       {tr('lx.safety.precision', { percent: Math.round(s.rejectPrecision * 100), count: s.rejects })}
@@ -58,9 +62,12 @@ export function AutonomyPicker() {
     if (a === 'all' && premiumLocked && gatePremium('acceptAll')) return;
     writeAutonomy(a);
     setValue(a);
+    if (a === 'all') void decideRestIfAllowed().catch(() => 0);
   };
-  // AB-P5 (Muse val 10): abonatului care n-a ales încă „Decid tot” i se spune ce lipsește, măsurat.
-  const allSub = autonomyAllSub(value, premiumLocked, readSafety(), tr);
+  // Ce face acum și ce lipsește, măsurat pe verificările omului (core/pilot.ts).
+  const rules = pilotRules();
+  const allSub = autonomyAllSub(value, premiumLocked, rules, tr);
+  const canCheck = value === 'all' && !premiumLocked && !rules.ready && pilotCheckIds().length > 0;
   return (
     <div className="lx-autonomy" role="radiogroup" aria-label={tr('lx.twin.autonomy')}>
       {LEVELS.map(a => (
@@ -69,6 +76,7 @@ export function AutonomyPicker() {
           <small>{a === 'all' ? allSub : tr(`lx.twin.auto.${a}.sub`)}</small>
         </button>
       ))}
+      {canCheck && <button className="lx-btn ghost wide" onClick={() => usePilotUi.getState().show('check')}>{tr('v39.pro.set.check')}</button>}
     </div>
   );
 }
@@ -97,10 +105,11 @@ export function AutonomyOfferCard() {
   if (!offer || hidden || (offer.pro && premiumLocked && paywallSilenced())) return null;
   const accept = () => {
     const st = useStore.getState();
-    // „Decid tot” e Pro: fără abonament se deschide ecranul Pro și cardul rămâne.
+    // Pilotul Pro: fără abonament se deschide ecranul Pro și cardul rămâne.
     if (offer.pro && st.premiumLocked && st.gatePremium('acceptAll')) return;
     writeAutonomy(offer.to);
-    useStore.setState({ notice: tr(`lx.twin.auto.${offer.to}.sub`) });
+    if (offer.to === 'all') { void decideRestIfAllowed().catch(() => 0); if (pilotRules().missing > 0 && pilotCheckIds().length) usePilotUi.getState().show('check'); }
+    else useStore.setState({ notice: tr(`lx.twin.auto.${offer.to}.sub`) });
     setHidden(true);
   };
   return (
@@ -141,12 +150,10 @@ export function FreedCard() {
   );
 }
 
-/** Sub-textul opțiunii „Decid tot”: pauza (fără Pro), ce lipsește din siguranța măsurată, sau textul obișnuit. */
-export function autonomyAllSub(value: Autonomy, premiumLocked: boolean, safety: SafetyState, tr: (key: string, params?: Record<string, string | number>) => string): string {
-  if (premiumLocked) return value === 'all' ? tr('lx.twin.auto.all.paused') : tr('lx.twin.auto.all.sub');
-  if (value !== 'all' && !safety.safe) {
-    if (safety.rejects < MIN_REJECTS) return tr('lx.twin.auto.all.needsVerdicts', { count: MIN_REJECTS - safety.rejects });
-    return tr('lx.twin.auto.all.needsPrecision');
-  }
-  return tr('lx.twin.auto.all.sub');
+/** Sub-textul Pilotului Pro: pauza (fără Pro), ce face acum și ce îi mai lipsește, sau regula lui. */
+export function autonomyAllSub(value: Autonomy, premiumLocked: boolean, rules: PilotRules, tr: (key: string, params?: Record<string, string | number>) => string): string {
+  if (value !== 'all') return tr('v39.pro.set.sub');
+  if (premiumLocked) return tr('lx.twin.auto.all.paused');
+  if (rules.missing > 0) return tr(plural(rules.missing, 'v39.pro.pilot.onA.one', 'v39.pro.pilot.onA.other'), { count: rules.missing });
+  return tr(!rules.ready ? 'v39.pro.pilot.onANot' : rules.keep.at === null ? 'v39.pro.pilot.onDrop' : rules.drop.at === null ? 'v39.pro.pilot.onKeep' : 'v39.pro.pilot.onBoth');
 }

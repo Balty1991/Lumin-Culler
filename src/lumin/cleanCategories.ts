@@ -55,7 +55,8 @@ export function useCopies(photos: readonly PhotoView[]): { dupes: string[]; revi
   const [found, setFound] = useState<{ dupes: string[]; review: string[] }>({ dupes: [], review: [] });
   useEffect(() => {
     let alive = true;
-    void db.photos.toArray().then(rows => {
+    // Fără bază (stocare blocată), Dexie aruncă pe loc: prinsă aici, altfel ar cădea tot ecranul care cere cifrele.
+    void Promise.resolve().then(() => db.photos.toArray()).then(rows => {
       const hash = new Map(rows.map(r => [r.id, r.dHash]));
       const sha = new Map(rows.map(r => [r.id, r.sha256]));
       const candidates = photos.filter(p => p.mediaUri && hash.get(p.id)).map(p => ({

@@ -122,7 +122,7 @@ describe('reparații care trebuie să rămână legate', () => {
   it('valul 15 (B-1/B-2): textele Pro nu vând Pilotul gratuit și nici o terminare singură a galeriei', async () => {
     const { ro } = await import('./i18n/ro');
     const { en } = await import('./i18n/en');
-    const keys = ['premium.cp.auto.title', 'premium.cp.auto.sub', 'premium.personal', 'lx.paywall.afterSort', 'lx.paywall.afterSortPlain', 'lx.morning.offer', 'lx.morning.pro', 'premium.cp.subhead', 'lx.settings.proSub'] as const;
+    const keys = ['v39.pro.pilot.sub', 'v39.pro.set.sub', 'v39.pro.hero.pilotLine', 'lx.paywall.afterSort', 'lx.paywall.afterSortPlain', 'lx.morning.offer', 'lx.morning.pro', 'lx.feed.pro', 'v39.pro.album.sub', 'lx.settings.proSub'] as const;
     for (const k of keys) {
       expect((ro as Record<string, string>)[k], k).not.toMatch(/decide singur toată|le decide singur pe toate|termină singur|Pilotul le decide singur|Lasă Pilotul/);
       expect((en as Record<string, string>)[k], k).not.toMatch(/decides on its own the whole|finish the rest|Let the Pilot finish|Autopilot/);

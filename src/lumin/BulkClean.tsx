@@ -111,14 +111,16 @@ function BulkCleanSheet({ onClose }: { onClose: () => void }) {
     for (const id of keep) if (list.some(p => p.id === id)) void setStatus(id, 'selected');
     forget();
     if (!going.length) { if (keep.size) onClose(); return; }
-    if (useStore.getState().gatePremium('cleanup')) return;
+    // Numai poze de la „Nu păstrez”: gratuit, oricât, ca peste tot.
+    const free = going.every(p => p.status === 'rejected' && !p.aside);
+    if (!free && useStore.getState().gatePremium('cleanup')) return;
     setBusy(true);
     let used = 0;
     try {
       const r = await trashPhotos(going.map(p => p.id));
       used = r.cancelled ? 0 : r.deleted;
       onClose();
-    } finally { setBusy(false); settleFreeCleanup(used); }
+    } finally { setBusy(false); if (!free) settleFreeCleanup(used); }
   };
   return createPortal(
     <div ref={layerRef} className="lx lx-sheet-wrap rc" role="dialog" aria-labelledby={titleId} aria-modal="true" onClick={cancel}>

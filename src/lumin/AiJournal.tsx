@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useState } from 'react';
 import { db } from '../core/db';
-import { AI_WEEK_FETCH, aiWeekSummary, recentAiActivity, canUndoJournalEntry, undoAiAutoEntry, undoAiJournalEntry, type AiJournalEntry } from '../core/aiJournal';
+import { PILOT, AI_WEEK_FETCH, aiWeekSummary, recentAiActivity, canUndoJournalEntry, undoAiAutoEntry, undoAiJournalEntry, type AiJournalEntry } from '../core/aiJournal';
 import { seriesPhotoIds } from '../core/journalSeries';
 import { formatRelativeTime } from '../core/relativeTime';
-import { baseLocale } from '../i18n';
+import { baseLocale, plural } from '../i18n';
+import { usePilotUi } from './pilotUi';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { useLx } from './lxStore';
@@ -79,6 +80,7 @@ export function AiJournal() {
   // retrogradate), nu doar poza păstrată — vezi core/journalSeries.ts.
   const openRow = async (r: AiJournalEntry) => {
     if (!r.photoId) return;
+    if (r.category === PILOT && r.id != null) { usePilotUi.getState().show('report', r.id); return; }
     if (r.kind !== 'series') { useLx.getState().openViewer([r.photoId], 0); return; }
     try {
       const keeper = await db.photos.get(r.photoId);
@@ -108,6 +110,8 @@ export function AiJournal() {
                       ? tr('lx.activity.redecide', { from: statusName(r.from), to: statusName(r.to) })
                       : r.kind === 'autoOff'
                         ? tr('lx.activity.autoOff')
+                        : r.category === PILOT
+                          ? tr(plural(r.count ?? 0, 'v39.pro.journal.one', 'v39.pro.journal.other'), { count: r.count ?? 0 })
                         : r.kind === 'auto'
                           ? ((r.count ?? r.autoUndo?.length ?? 0) === 1
                             ? tr('lx.activity.auto.one')

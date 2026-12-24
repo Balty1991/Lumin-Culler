@@ -26,6 +26,8 @@ export interface AssistantCounts {
   ask: number;
   /** Toate pozele de azi cunoscute de aplicație (și cele hotărâte de om), pentru nativ. */
   known: number;
+  /** Hotărâte azi de Pilotul Pro (core/pilot.ts), cu motiv și „Pune totul înapoi”. */
+  pilot?: number;
 }
 
 /** Sub atâtea poze sortate azi, seara nu deranjăm (la fel ca pragul nativ). */
@@ -68,9 +70,19 @@ export interface AssistantMessage {
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
+/** „Am hotărât 12, te întreb de 4”: același titlu seara, pe Azi și în raport. */
+export function pilotHead(made: number, ask: number, tr: Translate): string {
+  if (ask === 0) return tr(made === 1 ? 'v39.pro.rep.headOnly.one' : 'v39.pro.rep.headOnly.other', { count: made });
+  return ask === 1 ? tr('v39.pro.rep.headOne', { count: made }) : tr('v39.pro.rep.head', { count: made, ask });
+}
+
 /** Textul notificării, sau null când azi n-a fost nimic nou de sortat. */
 export function composeDailyAssistant(counts: AssistantCounts, tr: Translate): AssistantMessage | null {
-  const { sorted, sure, ask } = counts;
+  const { sorted, sure, ask, pilot = 0 } = counts;
+  if (pilot > 0) return {
+    title: pilotHead(pilot, ask, tr),
+    body: tr('v39.pro.notify'), action: 'today'
+  };
   if (sorted < MIN_SORTED) return null;
   const title = tr('lx.assistant.title', { count: sorted });
   let body: string;

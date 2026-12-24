@@ -109,7 +109,7 @@ export function coverFrom(list: readonly PhotoView[]): PhotoView | null {
 }
 
 export type QuietKind =
-  | 'payIssue' | 'trialEnd' | 'result' | 'birthday' | 'wow' | 'memory' | 'year' | 'week' | 'morning'
+  | 'pilot' | 'pilotRule' | 'payIssue' | 'trialEnd' | 'result' | 'birthday' | 'wow' | 'memory' | 'year' | 'week' | 'morning'
   | 'firstWeek' | 'guess' | 'return' | 'auto' | 'training' | 'autonomy' | 'space' | 'minute' | 'stopped' | 'pro';
 
 /**
@@ -122,6 +122,8 @@ export function quietWeight(kind: QuietKind, now = Date.now()): number {
   switch (kind) {
     case 'payIssue': return 100;
     case 'trialEnd': return 95;
+    case 'pilotRule': return 94;
+    case 'pilot': return 93;
     case 'result': return 92;
     case 'birthday': return 88;
     case 'wow': return 86;

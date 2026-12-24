@@ -125,7 +125,7 @@ export function SettingsScreen() {
           <PermissionsRow />
           <BackgroundWork />
         </div>
-        {/* Spus o dată, pentru toate: „Decid tot” sună a ștergere fără întrebare. */}
+        {/* Spus o dată, pentru toate: „hotărăște singur” sună a ștergere fără întrebare. */}
         <p className="lx-safe-note"><span aria-hidden="true"><Icon name="lock" size={14} /></span><span>{tr('lx.settings.safeNote')}</span></p>
       </section>
 

@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useStore } from '../state/store';
 import { TrialStatusLine } from './PremiumPanel';
-import { ProThisMonthView } from './ProThisMonth';
+import { ProThisMonthView, proMonthData } from './ProThisMonth';
 import { autonomyAllSub } from '../lumin/TwinParts';
 import { trialEndSub } from '../lumin/trialReminder';
 import { t } from '../i18n';
 
-/** Muse val 10, AB-P1…P5: starea probei, pilotul care învață, luna trecută, ce lipsește lui „Decid tot”. */
+/** Muse val 10, AB-P1…P5: starea probei, luna cu Pro, ce lipsește Pilotului. */
 const DAY = 86_400_000;
 const NOW = new Date(2026, 11, 17, 12).getTime();
 const seedTrial = (startedDaysAgo: number, days = 7) =>
@@ -49,36 +49,46 @@ describe('AB-P1 / AB-P4 — rândul de probă din panou', () => {
   });
 });
 
-describe('AB-P2 / AB-P3 — „Pro luna asta”', () => {
-  beforeEach(() => useStore.setState({ locale: 'ro' } as never));
-  const base = { count: 0, days: 0, freed: 0, percent: null, seconds: null };
+describe('„Pro luna asta”: doar fapte din abonament', () => {
+  beforeEach(() => { localStorage.clear(); useStore.setState({ locale: 'ro', photos: [] } as never); });
+  const use = { cleanups: 0, cleanedPhotos: 0, decided: 40, creations: 0, albums: 0 };
+  const jan4 = new Date(2027, 0, 4).getTime();
+  const save = (m: Record<string, object>) => localStorage.setItem('v38.pro.use', JSON.stringify(m));
 
-  it('pilotul încă învață: cifrele umbrei, doar în panou', () => {
-    const data = { ...base, learning: { category: 'exactDuplicates' as const, decisions: 12, days: 3 } };
-    const a = render(<ProThisMonthView variant="panel" data={data} now={NOW} />);
-    expect(a.container.textContent).toContain('12 din 50 de decizii și ziua 3 din 14 la „Duplicate exacte”');
-    a.unmount();
-    expect(render(<ProThisMonthView variant="today" data={data} now={NOW} />).container.textContent).toBe('');
+  it('în zilele 1–7 arată luna trecută întreagă, chiar dacă luna nouă are deja ceva', () => {
+    save({ '2026-12': use, '2027-01': { ...use, decided: 2 } });
+    expect(proMonthData(jan4)).toMatchObject({ lastMonth: true, use: { decided: 40 } });
+    expect(proMonthData(new Date(2027, 0, 8).getTime())).toMatchObject({ lastMonth: false, use: { decided: 2 } });
+    render(<ProThisMonthView variant="today" data={proMonthData(jan4)} now={jan4} />);
+    expect(screen.getByText(/Pro luna trecută · decembrie 2026/)).toBeTruthy();
+    expect(screen.getByText('poze hotărâte de Pilotul Pro')).toBeTruthy();
   });
 
-  it('luna trecută e etichetată ca atare', () => {
-    const data = { ...base, count: 40, days: 6, lastMonth: true };
-    render(<ProThisMonthView variant="today" data={data} now={new Date(2027, 0, 4).getTime()} />);
-    expect(screen.getByText(/Pro luna trecută · decembrie 2026/)).toBeTruthy();
+  it('fără fapte: nimic pe Azi, iar în panou albumul lunii, nu cifre gratuite', () => {
+    const data = proMonthData(NOW);
+    expect(render(<ProThisMonthView variant="today" data={data} now={NOW} />).container.textContent).toBe('');
+    const kept = Array.from({ length: 6 }, (_, i) => ({ id: `k${i}`, status: 'selected', capturedAt: new Date(2026, 10, 3 + i).getTime(), importedAt: 1, personNames: [] }));
+    useStore.setState({ photos: kept } as never);
+    const panel = render(<ProThisMonthView variant="panel" data={data} now={NOW} />);
+    expect(panel.container.textContent).toContain('Albumul din noiembrie te așteaptă');
+    expect(panel.container.textContent).not.toMatch(/Revino|spațiu|acord/);
   });
 });
 
-describe('AB-P5 — „Decid tot” spune ce lipsește', () => {
-  const safety = (rejects: number, safe = false) => ({ rejects, rejectPrecision: rejects >= 15 ? 0.7 : null, peopleRejects: 0, peopleRescued: 0, safe });
-  it('sub 15 respingeri judecate: câte mai trebuie', () => {
-    expect(autonomyAllSub('sure', false, safety(9), tr)).toBe('Se pornește după ce mai judeci 6 poze pe care le-am scos eu.');
+describe('Pilotul Pro spune ce face acum și ce lipsește', () => {
+  const s = (at: number | null) => ({ n: 8, hits: 8, at });
+  const rules = (missing: number, keep: number | null = null, drop: number | null = null) => ({ checks: 15 - missing, missing, keep: s(keep), drop: s(drop), ready: keep !== null || drop !== null });
+  it('oprit: regula; pornit fără verificări: dublurile și câte lipsesc', () => {
+    expect(autonomyAllSub('sure', false, rules(15), tr)).toBe(tr('v39.pro.set.sub'));
+    expect(autonomyAllSub('all', false, rules(15), tr)).toBe('Acum scoate singur dublurile și copiile identice. Pentru pozele nesigure mai lipsesc 15 verificări.');
   });
-  it('destule respingeri, precizie mică: fără număr', () => {
-    expect(autonomyAllSub('sure', false, safety(20), tr)).toBe(tr('lx.twin.auto.all.needsPrecision'));
+  it('dovadă pe o parte, pe ambele sau pe niciuna', () => {
+    expect(autonomyAllSub('all', false, rules(0, 57), tr)).toBe(tr('v39.pro.pilot.onKeep'));
+    expect(autonomyAllSub('all', false, rules(0, null, 40), tr)).toBe(tr('v39.pro.pilot.onDrop'));
+    expect(autonomyAllSub('all', false, rules(0, 57, 40), tr)).toBe(tr('v39.pro.pilot.onBoth'));
+    expect(autonomyAllSub('all', false, rules(0), tr)).toBe(tr('v39.pro.pilot.onANot'));
   });
-  it('sigur sau fără Pro: textele de până acum', () => {
-    expect(autonomyAllSub('sure', false, safety(20, true), tr)).toBe(tr('lx.twin.auto.all.sub'));
-    expect(autonomyAllSub('sure', true, safety(3), tr)).toBe(tr('lx.twin.auto.all.sub'));
-    expect(autonomyAllSub('all', true, safety(3), tr)).toBe(tr('lx.twin.auto.all.paused'));
+  it('fără Pro: în pauză', () => {
+    expect(autonomyAllSub('all', true, rules(0, 57, 40), tr)).toBe(tr('lx.twin.auto.all.paused'));
   });
 });
