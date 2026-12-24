@@ -215,7 +215,7 @@ export function TodayScreen() {
             // „Ai păstrat” doar când omul a hotărât; altfel e alegerea AI-ului și o spunem așa.
             : kept.some(p => p.aiDecided !== false) ? tr(kept.length === 1 ? 'lx.today.kept.one' : 'lx.today.kept', { count: kept.length })
             : tr(kept.length === 1 ? 'v38.azi.done.one' : 'v38.azi.done', { count: kept.length }),
-          sub: tr('v38.azi.done.sub'), cta: { label: tr('v38.azi.done.cta'), go: story?.go ?? see(list) },
+          sub: tr('v38.azi.done.sub'), cta: { label: tr('v38.azi.done.cta'), go: see(list) },
           paper: kept.length >= 2 ? { title: tr('v38.azi.paper.day', { count: kept.length }) } : undefined
         };
       }
@@ -228,7 +228,7 @@ export function TodayScreen() {
         return { title: tr('v38.azi.none.title'), accent: tr('v38.azi.minute.accent', { count: minute.ids.length }), sub: minute.left > minute.ids.length ? tr('v38.azi.minute.sub', { count: minute.left }) : undefined, cta: { label: tr('v38.azi.minute.cta'), go: () => openSort(minute.ids, tr('lx.minute.title'), true) } };
       default: {
         const list = hero.cover ? [hero.cover, ...hero.strip.filter(p => p.id !== hero.cover!.id)] : hero.strip;
-        const cta = list.length ? { label: tr('lx.story.see'), go: story?.go ?? see(list) } : { label: tr(native ? 'lx.today.checkGallery' : 'lx.addPhotos'), go: () => { if (native) void sortToday(); else pick(); } };
+        const cta = list.length ? { label: tr('lx.story.see'), go: see(list) } : { label: tr(native ? 'lx.today.checkGallery' : 'lx.addPhotos'), go: () => { if (native) void sortToday(); else pick(); } };
         if (hero.years) return { title: tr(hero.years === 1 ? 'v38.azi.memory.one' : 'v38.azi.memory', { years: hero.years }), sub: tr('lx.story.count', { count: list.length }), cta };
         return { title: tr(ritual.done ? 'v38.azi.rest.done' : 'v38.azi.none.title'), sub: !hero.cover ? tr('lx.today.emptySub') : hero.week ? tr('lx.hero.weekBest') : dayLabel(photoTime(hero.cover), locale), cta };
       }
@@ -242,7 +242,7 @@ export function TodayScreen() {
       {wall
         ? <WallHero copy={copy} date={date} photos={newest} urls={glimpse?.urls} progress={mode === 'reading' && readingNow ? { done: readingNow.done, total: readingNow.total } : undefined} />
         : <PhotoHero copy={copy} date={date} cover={mode === 'sample' ? null : hero.cover} strip={mode === 'sample' ? [] : hero.strip} story={story} short={mode === 'sample'}
-            extra={mode === 'done' && today ? <DayExtras day={today} cover={hero.cover} /> : undefined} />}
+            extra={mode === 'done' && today ? <DayExtras day={today} cover={hero.cover} hasStory={!!story} /> : undefined} />}
 
       <EnginesIntro />
       <div className="v38-under">
@@ -311,18 +311,20 @@ function heroFor(mode: HeroMode, d: {
 }
 
 /** Ziua gata: filmul și „Poza vie”, ca butoane mici, sub cel principal. */
-function DayExtras({ day, cover }: { day: Day<PhotoView>; cover: PhotoView | null }) {
+function DayExtras({ day, cover, hasStory }: { day: Day<PhotoView>; cover: PhotoView | null; hasStory: boolean }) {
   const tr = useTr();
   const locale = useStore(s => s.locale);
   const [live, setLive] = useState(false);
   const canLive = livePhotoAvailable() && !!cover?.mediaUri;
   const ids = day.kept.map(p => p.id);
-  if (!canLive && ids.length < 2) return null;
+  // Povestea e deja pe poza mare: trei butoane porneau aceeași poveste.
+  const showStory = !hasStory && ids.length >= 2;
+  if (!canLive && !showStory) return null;
   return (
     <div className="v38-extras">
       {live && cover && <LivePhotoSheet photoId={cover.id} onClose={() => setLive(false)} />}
       {canLive && <button className="v38-glass" onClick={() => setLive(true)}>{tr('lx.live.title')}</button>}
-      <StoryButton className="v38-glass" ids={ids.slice(0, 12)} title={dayLabel(day.start, locale)} subtitle={tr('lx.hero.count', { count: ids.length })} />
+      {showStory && <StoryButton className="v38-glass" ids={ids.slice(0, 12)} title={dayLabel(day.start, locale)} subtitle={tr('lx.hero.count', { count: ids.length })} />}
     </div>
   );
 }
@@ -374,7 +376,7 @@ function DayInFull({ day }: { day: Day<PhotoView> }) {
             <button key={p.id} role="listitem" className="lx-pick" onClick={() => useLx.getState().openViewer(day.kept.map(k => k.id), i)}>
               <Thumb id={p.id} lqip={p.lqip} edits={p.edits} className="lx-pick-img" />
               <span className="lx-pick-why">
-                {reasonsFor(p).filter(r => r.tone === 'good').slice(0, 1).map(r => tr(r.key))[0] ?? tr('lx.reason.best')}
+                {reasonsFor(p).filter(r => r.tone === 'good').slice(0, 1).map(r => tr(r.key))[0] ?? tr('lx.day.whyKept')}
               </span>
             </button>
           ))}
@@ -567,7 +569,7 @@ function GalleryStatus({ counts }: { counts: NonNullable<ReturnType<typeof useGa
     <button className="lx-card lx-gallery-status" onClick={() => { setTab('days'); setView('months'); }}>
       <div>
         <b>{unsorted === 0 ? tr('lx.coverage.done') : tr('lx.coverage.title', { percent })}</b>
-        <span>{unsorted === 0 ? tr('lx.coverage.doneSub', { total: gallery }) : tr('lx.coverage.sub', { unsorted, total: gallery })}</span>
+        <span>{unsorted === 0 ? tr('lx.coverage.doneSub', { total: gallery }) : tr(rows.some(r => r.inGallery > r.seen) ? 'v40.test.coverage.unread' : 'lx.coverage.sub', { unsorted, total: gallery })}</span>
         <div className="lx-progress small"><i style={{ width: `${percent}%` }} /></div>
       </div>
       <span className="lx-chev" aria-hidden="true">›</span>
