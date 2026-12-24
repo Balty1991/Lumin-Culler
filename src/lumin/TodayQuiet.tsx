@@ -1,3 +1,4 @@
+import { spanTitle } from './monthAlbumText';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useStore, type PhotoView } from '../state/store';
 import { useLx } from './lxStore';
@@ -192,7 +193,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     const bday = facts.birthday;
     if (bday) items.push({ kind: 'birthday', photo: bday.pics[0], title: tr('v38.azi.bday.title', { name: bday.name, when: bday.days === 0 ? tr('v38.azi.bday.today') : bday.days === 1 ? tr('lx.birthday.tomorrow') : tr('lx.birthday.inDays', { days: bday.days }) }), sub: tr('v38.azi.bday.sub', { count: bday.pics.length }), go: () => setCollage({ ids: bday.pics.map(p => p.id), title: tr('lx.birthday.collageTitle', { name: bday.name }) }) });
     if (readyAlbum && albumPics.length && new Date().getDate() <= 7) items.push({
-      kind: 'album', photo: albumPics[0], title: tr('v39.album.ready', { month: albumMonthName(readyAlbum.id, locale) }), sub: tr('v39.album.today.sub', { count: albumPics.length }),
+      kind: 'album', photo: albumPics[0], title: readyAlbum.from ? spanTitle(readyAlbum.id, readyAlbum.from, locale) : tr('v39.album.ready', { month: albumMonthName(readyAlbum.id, locale) }), sub: tr('v39.album.today.sub', { count: albumPics.length }),
       go: () => lx.openMonthAlbum(readyAlbum.id), dismiss: () => { void import('./monthAlbumStore').then(m => m.markAlbumSeen(readyAlbum.id)); }
     });
     const memory = stories.find(s => s.kind === 'memory');
