@@ -5,6 +5,10 @@
  * ca sa ramana usor de gasit sursa unui text la nevoie.
  */
 export const ro = {
+  // 4.0 · Testul unui om obișnuit
+  'v40.test.noAccess': "Nu văd încă pozele",
+  'v40.test.noPhotos': "Nicio poză încă",
+  'lx.work.block.empty': "Nu am găsit nicio poză în telefon. Fă câteva și revino.",
   // 4.0 · Căutarea, Asistentul, Oamenii, Setările
   'v40.set.ai': "Ce fac singur",
   'v40.set.photos': "Pozele tale",

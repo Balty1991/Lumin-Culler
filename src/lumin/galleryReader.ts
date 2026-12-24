@@ -248,9 +248,15 @@ export function readerRunning(): boolean {
  * De ce n-a pornit citirea (ultima dată). Ecranul „Lucrez la galeria ta” îl arată în loc să rămână
  * la „Pornesc… 0%” la nesfârșit (raportat cu înregistrare). null = citește sau n-a încercat încă.
  */
-export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'stopped' | 'failed' | null;
+export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'empty' | 'stopped' | 'failed' | null;
 let readerBlock: ReaderBlock = null;
 export function lastReaderBlock(): ReaderBlock { return readerBlock; }
+/**
+ * Omul a apăsat, iar citirea nu poate porni (fără acces, fără nicio poză): i se spune pe ecranul de
+ * lucru, cu ce are de făcut. Android nu mai arată dialogul după două refuzuri, deci „Citește galeria”
+ * și „Sortează toată galeria” nu făceau nimic.
+ */
+function sayBlocked(byUser: boolean): void { if (byUser) useLx.getState().setWorkMode(true); }
 /** Pasul la care a ajuns pornirea citirii (doar pentru diagnoza din build-urile de test). */
 let readerStage = '';
 export function lastReaderStage(): string { return readerStage; }
@@ -313,14 +319,14 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   try {
     // Cu acces parțial nu avem ce citi singuri; fără acces încă, citirea listei cere permisiunea.
     readerStage = 'acces';
-    if ((await getPhotosAccess()) === 'limited') { readerBlock = 'limited'; return; }
+    if ((await getPhotosAccess()) === 'limited') { readerBlock = 'limited'; sayBlocked(byUser); return; }
     readerStage = 'lista galeriei';
     const list = await listPhotosInRange(0, Date.now() + 1);
-    if (!list.granted) { readerBlock = 'denied'; return; }
+    if (!list.granted) { readerBlock = 'denied'; sayBlocked(byUser); return; }
     const known = new Set(useStore.getState().photos.map(p => p.mediaUri).filter(Boolean));
     const skipped = readSkipped();
     const allMissing = list.photos.filter(p => !known.has(p.uri) && !skipped.has(p.uri)).sort((a, b) => b.capturedAt - a.capturedAt);
-    if (!allMissing.length) { readerBlock = 'nothingNew'; return; }
+    if (!allMissing.length) { readerBlock = list.photos.length ? 'nothingNew' : 'empty'; if (!list.photos.length) sayBlocked(byUser); return; }
     readerStage = `citesc ${allMissing.length}`;
     // Prima privire: doar cele mai noi poze, o singură dată. O bibliotecă veche (deja citită)
     // sau o galerie mică trece direct la citirea întreagă.

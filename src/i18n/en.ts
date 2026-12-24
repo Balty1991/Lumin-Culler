@@ -8,6 +8,10 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  // 4.0 · An ordinary person's test
+  'v40.test.noAccess': "I can't see your photos yet",
+  'v40.test.noPhotos': "No photos yet",
+  'lx.work.block.empty': "I found no photos on this phone. Take a few and come back.",
   // 4.0 · Search, Assistant, People, Settings
   'v40.set.ai': "What I do on my own",
   'v40.set.photos': "Your photos",
