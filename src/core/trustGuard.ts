@@ -10,7 +10,8 @@
  * Reguli pentru o poză dintr-o serie (alta e păstrată în locul ei):
  *  - e chiar o dublură: amprenta vizuală aproape identică (nu doar „același moment”);
  *  - pe poza păstrată se văd cel puțin la fel de mulți oameni (nu pierzi pe nimeni din cadru);
- *  - nu are o persoană numită care lipsește din cea păstrată.
+ *  - nu are o persoană numită care lipsește din cea păstrată;
+ *  - nu plânge nimeni în ea: poza aceea o alege omul.
  * Dacă una nu e îndeplinită → „de decis”, nu „Nu păstrez”.
  */
 
@@ -29,6 +30,8 @@ export interface GuardPhoto {
   persons?: readonly string[];
   /** Vectorul CLIP (512), când există. */
   clipEmbedding?: readonly number[];
+  /** Cineva plânge în ea (core/evidence.ts): alt moment decât cea în care râde, oricât ar semăna cadrul. */
+  crying?: boolean;
 }
 
 function cosine(a: readonly number[], b: readonly number[]): number {
@@ -57,6 +60,7 @@ export function safeToDropForDuplicate(loser: GuardPhoto, kept: GuardPhoto): boo
   const hashes = !!loser.hash && !!kept.hash;
   const clip = !!loser.clipEmbedding?.length && kept.clipEmbedding?.length === loser.clipEmbedding.length;
   if (!hashes && !clip) return false;
+  if (loser.crying && !kept.crying) return false;
   if ((loser.faceCount ?? 0) > (kept.faceCount ?? 0)) return false;
   const keptPersons = new Set(kept.persons ?? []);
   if ((loser.persons ?? []).some(n => !keptPersons.has(n))) return false;

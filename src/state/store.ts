@@ -111,7 +111,7 @@ const PET_SCENE_TAG = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamst
 import { createStallTracker, type StallTracker, type StallTally } from '../core/stallTally';
 import { maybeAskForReview, maybeAskForReviewAfterWin, reviewWinsCleanup } from './reviewPrompt';
 import { contentNotesOf, peopleInFrame, PEOPLE_TAG } from '../core/contentNotes';
-import { readFaces } from '../core/evidence';
+import { cryingSeen, readFaces } from '../core/evidence';
 import { cleanupOfferHeld, passTrashGuard, setLastTrash } from './lastTrash';
 import { inAlbumIds } from '../lumin/trashBreakdown';
 import {
@@ -4971,6 +4971,7 @@ export const useStore = create<AppState>((set, get) => ({
         people: (view?.faceCount ?? 0) === 0 && ((view?.contentNotes ?? []).includes('peopleFar') || (view?.sceneTags ?? []).some(tag => PEOPLE_TAG.test(tag))),
         hash: r.dHash,
         persons: view?.personNames,
+        crying: !!view && cryingSeen(view),
         priority: loved || (mode === 'parent' && (view?.faceCount ?? 0) > 0)
       };
     });

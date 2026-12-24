@@ -590,6 +590,22 @@ function refineBucket(members: HashInput[]): HashInput[][] {
   return [...componentsByRoot.values()];
 }
 
+/**
+ * O legătură slabă (peste 14 biți) cu UN cadru nu ajunge ca să intri într-o serie: trebuie să semeni cu cel puțin
+ * jumătate din ultimele trei cadre ale ei făcute în același minut. Altfel seriile se înlănțuie: la o petrecere, unde fiecare scenă
+ * e la zeci de secunde de alta, A semăna puțin cu B, B puțin cu C, iar tortul, canapeaua și fursecurile
+ * ajungeau „aproape la fel” (simulat pe pozele familiei, scene la 10–40 s: 11–16% din perechi corecte înainte, 46–49% după,
+ * iar cu CLIP 100%; core/seriesChain.test.ts). Două imagini fără legătură trec de 24 de biți în 3% din cazuri; de jumătate, aproape
+ * niciodată. O rafală care se deplasează nu suferă: cadrele depărtate ca imagine sunt depărtate și în timp.
+ */
+function fitsSeries(photo: HashInput, members: readonly HashInput[]): boolean {
+  if (members.length < 2) return true;
+  const near = members.filter(m => closeInTimeTo(photo, m, BURST_WINDOW_MS));
+  const judge = (near.length ? near : members).slice(-3);
+  const alike = judge.filter(m => hammingDistance(photo.hash, m.hash) <= MOMENT_SIMILARITY_THRESHOLD).length;
+  return alike * 2 >= judge.length;
+}
+
 export class HashCompareService {
   /**
    * Grupeaza pozele dupa similaritatea dHash (clustering greedy cu "seed" —
@@ -652,6 +668,7 @@ export class HashCompareService {
           if (distance <= SIMILARITY_THRESHOLD && (distance <= 4 || (!sceneContradicts(photo, m.photo) && !farApartInTime(photo, m.photo)))) { acceptate.add(m.bucket); motive.legatVizual++; continue; }
           // 2. rafala: prag relaxat, dar doar la cateva zeci de secunde distanta
           if (distance <= TIME_CLOSE_SIMILARITY_THRESHOLD && closeInTimeTo(photo, m.photo, BURST_WINDOW_MS) && !clipContradicts(photo, m.photo)
+            && fitsSeries(photo, buckets[m.bucket].members)
             && (distance <= TIME_CLOSE_UNSEEN_THRESHOLD || subjectEvidence(photo, m.photo).sursa !== null)) {
             acceptate.add(m.bucket); motive.legatRafala++; continue;
           }
@@ -663,7 +680,7 @@ export class HashCompareService {
           // numaratoare — inainte se chema de doua ori, iar acum masoara.
           const dovada = inMoment ? subjectEvidence(photo, m.photo) : null;
           if (dovada && motive.dovada) numaraDovada(motive.dovada, dovada);
-          if (dovada?.confirmat && !sceneContradicts(photo, m.photo)) {
+          if (dovada?.confirmat && !sceneContradicts(photo, m.photo) && fitsSeries(photo, buckets[m.bucket].members)) {
             acceptate.add(m.bucket); motive.legatMoment++; continue;
           }
           // De ce a picat — pe ramura care a decis, nu pe prima care vine la
