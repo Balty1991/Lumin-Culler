@@ -378,7 +378,8 @@ export function without(u: Understood, part: Part): string {
   return out.join(' ');
 }
 
-const spoiled = (p: PhotoView): boolean => (p.sharpness < BLURRY_SHARPNESS && !p.subjectInFocus) || (p.faceCount > 0 && p.allEyesOpen === false) || p.status === 'rejected';
+/** Mișcată, cu ochii închiși sau scoasă de om: nu stă în față. */
+export const spoiled = (p: PhotoView): boolean => (p.sharpness < BLURRY_SHARPNESS && !p.subjectInFocus) || (p.faceCount > 0 && p.allEyesOpen === false) || p.status === 'rejected';
 
 /**
  * Ordinea: întâi potrivirea, apoi frumusețea. O poză mișcată, cu ochii închiși sau scoasă nu stă

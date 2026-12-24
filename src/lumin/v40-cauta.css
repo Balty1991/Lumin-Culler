@@ -30,7 +30,7 @@
 /* Cât scrii, câmpul ia tot rândul, iar scara de timp nu mai stă peste rezultate. */
 .rc .v38-search-row:has(input:not(:placeholder-shown)) > :not(.lx-search) { display: none; }
 .rc:has(.v40-parts) .v38-scale { display: none; }
-.rc .lx-search input:focus-visible { outline: none; box-shadow: none; }
+.rc .lx-search input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
 
 /* ── Asistentul ────────────────────────────────────────────────────────── */
 /* Poza deschisă stă peste conversație; la închidere, ești tot în ea. */
@@ -82,7 +82,7 @@ body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
 .rc .v40-face, .v40-face { display: block; border-radius: 50%; border: 0; background: var(--rc-raised); object-fit: cover; }
 .rc .v40-who { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 18px 12px; border-radius: 28px; background: var(--rc-surface); text-align: center; animation: v40-in .28s ease-out both; }
 .v40-who-face { position: relative; }
-.v40-who-face > .v40-face:first-child, .v40-who > .v40-face { width: 208px; height: 208px; }
+.v40-who-face > .v40-face:first-child, .v40-who > .v40-face { width: min(208px, 23dvh); height: min(208px, 23dvh); }
 .v40-who-face .like { position: absolute; right: -18px; bottom: -4px; width: 84px; height: 84px; box-shadow: 0 0 0 5px var(--rc-surface); }
 .rc .v40-who h2 { margin: 0; font-family: var(--rc-font-display); font-weight: 600; font-size: 32px; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .rc .v40-who p { margin: 0; color: var(--rc-dim); font-size: 15px; line-height: 1.45; text-wrap: balance; }
@@ -153,7 +153,7 @@ body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
 .v40-sheet .v40-who { padding: 12px 0; background: none; }
 .v40-make, .v40-make > .lx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .v40-make > .lx-chips { display: contents; }
-.rc .v40-make .lx-btn.lx-btn { width: auto; min-height: 48px; height: auto; margin: 0; padding: 8px 16px; border: 0; border-radius: 24px; background: var(--rc-bg); color: var(--rc-ink); font-size: 15px; }
+.rc .v40-make .lx-btn.lx-btn { width: auto; min-height: 48px; height: auto; margin: 0; padding: 8px 16px; border: 0; border-radius: 24px; background: var(--rc-raised) !important; color: var(--rc-ink); font-size: 15px; }
 .rc .v40-sheet .lx-chips .lx-chip-btn, .rc .v40-groups .lx-chip-btn { min-height: 48px; padding: 0 18px; border-radius: 24px; font-size: 15px; }
 .rc .v40-sheet > .lx-btn.wide { min-height: 52px; }
 
@@ -172,3 +172,11 @@ body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
 .rc :is(.v40-chapter, .v40-fix) .lx-grid-cell { border: 0; outline: 0; box-shadow: none; }
 .rc .v40-chapter .lx-seg button { min-height: 48px; }
 .rc .v40-fix .lx-grid-cell.picked { box-shadow: 0 0 0 3px var(--rc-bg), 0 0 0 6px var(--rc-accent); }
+
+/* ── Setările ──────────────────────────────────────────────────────────── */
+.rc .lx-title.v40-set-title { font-size: 28px; }
+.rc .lx-settings .lx-row b { font-size: 16px; }
+.rc .lx-settings .lx-row small { font-size: 14px; line-height: 1.4; }
+.rc .v40-person .lx-growth-strip .lx-wall-head { position: static; box-shadow: none; background: none; }
+.rc .v40-person .lx-growth-strip .lx-wall-head > span { font-size: 24px; }
+.v40-sheet > h3:has(+ .v40-make:empty) { display: none; }

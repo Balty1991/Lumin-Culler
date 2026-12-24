@@ -5,7 +5,7 @@
  * fără server: reguli simple pentru intenții, apoi căutarea obișnuită.
  */
 import { bestForReel, reelPicks } from './reelPicks';
-import { asksSomething, find, placeOf, type Found, type SearchContext } from './smartSearch';
+import { asksSomething, find, placeOf, spoiled, type Found, type SearchContext } from './smartSearch';
 import type { PhotoView } from '../state/store';
 import { fold, searchPhotos } from './textSearch';
 import { photoTime } from './days';
@@ -150,6 +150,6 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   const f = find(input, photos, { ...ctx, now });
   if (!asksSomething(f.u) || !(f.exact.length)) return { kind: 'none', query: input.trim(), found: f };
   const story = /^(ce am facut|ce s a intamplat|ce facem|what did (we|i) do|what happened)\b/.test(q);
-  const list = story ? [...f.exact].sort((a, b) => photoTime(a) - photoTime(b)) : f.exact;
+  const list = story ? [...f.exact].sort((a, b) => Number(spoiled(a)) - Number(spoiled(b)) || photoTime(a) - photoTime(b)) : f.exact;
   return { kind: 'results', query: input.trim(), photos: list, best: f.u.best, found: f, ...(story ? { story } : {}) };
 }

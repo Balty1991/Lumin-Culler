@@ -1,5 +1,5 @@
 import './v40-cauta.css';
-import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../core/db';
 import { intlTag, plural } from '../i18n';
@@ -233,7 +233,7 @@ export function PickPerson({ title, sub, people, allowNew, onPick, onClose }: { 
         {sub && <p>{sub}</p>}
         {people.length > 0 && (
           <div className="v40-people small">
-            {people.map(p => <button key={p.name} onClick={() => onPick(p.name)}><FaceThumb photoId={p.photoId} box={p.box} size={96} className="v40-face" /><b>{p.name}</b></button>)}
+            {people.map(p => <button key={p.name} onClick={() => onPick(p.name)}><FaceThumb photoId={p.photoId} box={p.box} size={72} className="v40-face" /><b>{p.name}</b></button>)}
           </div>
         )}
         {allowNew && (
@@ -274,11 +274,13 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
   const locale = useStore(s => s.locale);
   const list = useMemo(() => [...all].sort((a, b) => photoTime(b) - photoTime(a)), [all]);
   // Pagina se deschide de la copertă; la întoarcere, lista de oameni e unde ai lăsat-o.
+  const from = useRef<{ el: Element; at: number } | null>(null);
+  const back = useRef(0);
   useLayoutEffect(() => {
+    cancelAnimationFrame(back.current);
     const el = [document.scrollingElement, document.body].find(x => (x?.scrollTop ?? 0) > 0);
-    const at = el?.scrollTop ?? 0;
-    el?.scrollTo(0, 0);
-    return () => { if (el && at) requestAnimationFrame(() => el.scrollTo(0, at)); };
+    if (el) { from.current = { el, at: el.scrollTop }; el.scrollTop = 0; }
+    return () => { back.current = requestAnimationFrame(() => { if (from.current) from.current.el.scrollTop = from.current.at; }); };
   }, []);
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -320,7 +322,7 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
         {story.cover && <Thumb id={story.cover.id} lqip={story.cover.lqip} edits={story.cover.edits} full />}
         <button className="v38-round" onClick={onBack} aria-label={tr('lx.back')}>‹</button>
         <button className="v38-round v40-person-more" onClick={() => setMore(true)} aria-label={tr('v40.om.more', { name })}><Icon name="more" size={24} /></button>
-        <div><h1>{name}</h1><p>{[count, since && story.pair ? tr('v40.om.since', { month: since }) : '', age(Date.now())].filter(Boolean).join(' · ')}</p></div>
+        <div><h1>{name}</h1><p>{[count, since && story.pair ? tr('v40.om.since', { month: since }) : '', age(Date.now())].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</p></div>
       </header>
 
       <PersonStory name={name} list={story.reel} count={count} onView={() => view(story.reel)} />

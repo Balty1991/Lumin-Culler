@@ -9,6 +9,22 @@ import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
   // 4.0 · Search, Assistant, People, Settings
+  'v40.set.ai': "What I do on my own",
+  'v40.set.photos': "Your photos",
+  'v40.set.auto.suggest': "I tell you how many new photos you have. You start the sorting",
+  'v40.set.auto.sure': "I sort new photos myself and ask when I'm not sure",
+  'v40.set.auto.all': "I decide on all of them; you check when you like",
+  'v40.set.strict.lax': "I keep a lot. Only clear misses go out",
+  'v40.set.strict.balanced': "From photos taken one after another I keep one or two",
+  'v40.set.strict.strict': "I keep a single photo from each moment",
+  'v40.set.evening': "Evening note",
+  'v40.set.evening.sub': "At 8:30 pm I show you what I picked today",
+  'v40.set.safe': "I never delete anything without you.",
+  'v40.set.private': "Photos, faces and names stay on your phone.",
+  'v40.set.backup': "Weekly, names and your taste go into your phone's Google backup. Photos don't",
+  'v40.set.report': "Sends a file with the version and errors, no photos or names",
+  'v40.set.clear': "The app forgets the photos; your phone's gallery stays as it is",
+  'v40.set.advanced': "Phone albums, colors, AI engines, backups, licenses",
   'v40.om.journal': "Journal (PDF)",
   'v40.om.film': "Watch the film",
   'v40.and': " and ",

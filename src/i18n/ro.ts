@@ -6,6 +6,22 @@
  */
 export const ro = {
   // 4.0 · Căutarea, Asistentul, Oamenii, Setările
+  'v40.set.ai': "Ce fac singur",
+  'v40.set.photos': "Pozele tale",
+  'v40.set.auto.suggest': "Îți spun câte poze noi ai. Sortarea o pornești tu",
+  'v40.set.auto.sure': "Sortez singur pozele noi și te întreb când nu sunt sigur",
+  'v40.set.auto.all': "Hotărăsc eu la toate; tu verifici când vrei",
+  'v40.set.strict.lax': "Păstrez multe. Scot doar ce e clar ratat",
+  'v40.set.strict.balanced': "Din poze făcute una după alta păstrez una sau două",
+  'v40.set.strict.strict': "Din fiecare moment păstrez o singură poză",
+  'v40.set.evening': "Anunțul de seară",
+  'v40.set.evening.sub': "La 20:30 îți arăt ce am ales azi",
+  'v40.set.safe': "Nu șterg nimic fără tine.",
+  'v40.set.private': "Pozele, fețele și numele rămân pe telefon.",
+  'v40.set.backup': "Săptămânal, numele și gustul tău intră în copia Google a telefonului. Pozele nu",
+  'v40.set.report': "Trimiți un fișier cu versiunea și erorile, fără poze sau nume",
+  'v40.set.clear': "Aplicația uită pozele; galeria telefonului rămâne cum e",
+  'v40.set.advanced': "Albume în telefon, culori, motoare AI, copii, licențe",
   'v40.om.journal': "Jurnal (PDF)",
   'v40.om.film': "Vezi filmul",
   'v40.and': " și ",
