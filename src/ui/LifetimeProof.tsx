@@ -35,7 +35,13 @@ import type { Locale } from '../i18n';
  * Baza ("la ritmul tau masurat de X s pe decizie") sta mereu langa cifra, ca in
  * ui/SessionOutcome.tsx: cine vede din ce iese numarul il poate judeca singur.
  */
-export function LifetimeProof({ locale, premium }: { locale: Locale; premium: boolean }) {
+/** Sub o oră, „≈ 3 min economisite” e un argument împotriva plății, nu pentru ea (video, 24 dec.). */
+const WORTH_SAYING_SECONDS = 3600;
+export function LifetimeProof({ locale, premium, quiet = false }: {
+  locale: Locale; premium: boolean;
+  /** În ofertă: fără al doilea procent de acord (contextul spune deja unul, din altă fereastră) și fără minute puține. */
+  quiet?: boolean;
+}) {
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   /** Citit o singura data, la montare: cifra nu se schimba cat timp panoul e deschis. */
   const [lifetime] = useState<LifetimeSavings>(() => readLifetime());
@@ -74,7 +80,7 @@ export function LifetimeProof({ locale, premium }: { locale: Locale; premium: bo
 
   return (
     <section className="lifetime-proof" aria-label={tr('premium.lifetime.aria')}>
-      {savedSeconds !== null && paceSeconds !== null ? (
+      {savedSeconds !== null && paceSeconds !== null && (!quiet || savedSeconds >= WORTH_SAYING_SECONDS) ? (
         <>
           <b className="lifetime-proof-hero">
             <ClockIcon className="inline-icon" aria-hidden="true" />
@@ -89,7 +95,7 @@ export function LifetimeProof({ locale, premium }: { locale: Locale; premium: bo
           {tr('premium.lifetime.headPhotos', { count: lifetime.imported })}
         </b>
       )}
-      {accuracy && (
+      {accuracy && !quiet && (
         <span className="lifetime-proof-agreement">
           {tr('premium.lifetime.agreement', {
             percent: Math.round(accuracy.agreement * 100),

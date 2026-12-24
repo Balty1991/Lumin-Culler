@@ -791,8 +791,16 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 /* ── ETAPA 1: Pro ────────────────────────────────────────────────────────
    O poză a omului sus; beneficiile ca listă scurtă cu bife; planurile ca trei
    carduri alăturate, cel ales cu contur alb. Textele și ordinea rămân. */
-.rc .rc-pro-hero { position: relative; height: 120px; margin: 4px 0 10px; border-radius: 20px; overflow: hidden; background: var(--rc-raised); }
-.rc .rc-pro-hero img, .rc .rc-pro-hero .lx-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc .rc-pro-hero { position: relative; height: 176px; margin: 4px 0 10px; border-radius: 20px; overflow: hidden; background: var(--rc-raised); }
+.rc .rc-pro-hero img, .rc .rc-pro-hero .lx-thumb { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+/* Nelipit: planurile acopereau jumătate din ecran cât citeai beneficiile (video, 24 dec.). */
+.rc .premium-layer .premium-buy { position: static; background: none; box-shadow: none; }
+.rc .premium-layer .premium-plan { background: var(--rc-surface); border: 1px solid rgb(var(--rc-accent-rgb) / .28); }
+.rc .premium-layer .premium-plan.is-picked { border: 2px solid var(--rc-accent); background: color-mix(in srgb, var(--rc-accent) 14%, var(--rc-surface)); }
+.rc .premium-layer .detail-inner::-webkit-scrollbar { display: none; }
+.rc .premium-free > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
+.rc .premium-free > summary::after { content: "+"; font-size: 20px; }
+.rc .premium-free[open] > summary::after { content: "−"; }
 .rc .rc-pro-shade { position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgb(0 0 0 / .55)); }
 .rc .premium-lead { font: 600 24px/1.15 var(--rc-font-display); letter-spacing: -0.02em; color: var(--rc-ink); }
 .rc .premium-group { background: var(--rc-surface); border: none; border-radius: 20px; padding: 12px 14px; }
@@ -1393,7 +1401,7 @@ html[data-sysfont-large] .rc .lx-head { flex-wrap: wrap; }
 .rc .confirm-layer .reject { background: var(--rc-pill-bg); color: var(--rc-pill-ink); border-radius: 999px; box-shadow: none; }
 
 /* Coaja panoului Pro (scopul premium-layer). */
-.rc .premium-layer .detail-inner { border-radius: 22px 22px 0 0; box-shadow: var(--elev-1); }
+.rc .premium-layer .detail-inner { border-radius: 22px 22px 0 0; box-shadow: var(--elev-1); overscroll-behavior: contain; scrollbar-width: none; padding-bottom: calc(28px + max(var(--safe-bottom, 0px), env(safe-area-inset-bottom, 0px), 48px)); }
 .rc .premium-layer .detail-head > span:first-child { font-family: var(--rc-font-display); font-weight: 560; font-size: 19px; letter-spacing: -0.015em; white-space: normal; text-wrap: pretty; }
 .rc .premium-layer .detail-head .ghost { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
 .rc .premium-personal { background: color-mix(in srgb, var(--rc-accent) 10%, transparent); border-radius: 20px; }

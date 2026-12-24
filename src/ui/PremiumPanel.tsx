@@ -410,7 +410,7 @@ export function PremiumPanel() {
             nu promite nimic, ci raporteaza ce s-a intamplat deja pe telefonul
             asta, si tocmai de-aia cantareste mai mult decat cele sapte
             beneficii de sub ea. */}
-        <LifetimeProof locale={locale} premium={premium} />
+        <LifetimeProof locale={locale} premium={premium} quiet={!premium} />
         {!premium && !(isBillingAvailable() && (picked ?? (price || plans.length > 0))) && (
           <button className="ghost premium-restore" onClick={() => { logPaywall('paywall_dismissed', 'not_now'); setOpen(false); }}>{tr('premium.notNow')}</button>
         )}
@@ -420,13 +420,9 @@ export function PremiumPanel() {
             filmul fără semnătură — tiparul care chiar se plătește în categorie. */}
         <section className="premium-group">
           <h4 className="premium-group-head">{tr('premium.cp.pillar.pilot')}</h4>
-          <div className={highlightedPerk === 'auto' ? 'premium-perk is-wanted' : 'premium-perk'}>
+          <div className={highlightedPerk === 'auto' || highlightedPerk === 'accept' ? 'premium-perk is-wanted' : 'premium-perk'}>
             <i aria-hidden="true"><Icon name="sparkle" size={18} /></i>
-            <span><b>{tr('premium.cp.auto.title')}</b><span>{tr('premium.cp.auto.sub')}</span>{autoCondition && <span>{autoCondition}</span>}</span>
-          </div>
-          <div className={highlightedPerk === 'accept' ? 'premium-perk is-wanted' : 'premium-perk'}>
-            <i aria-hidden="true"><Icon name="check" size={18} /></i>
-            <span><b>{tr('premium.cp.accept.title')}</b><span>{tr('premium.cp.accept.sub')}</span></span>
+            <span><b>{tr('premium.cp.auto.title')}</b><span>{tr('premium.cp.auto.sub')}</span>{autoCondition && <span> {autoCondition}</span>}</span>
           </div>
           <div className={highlightedPerk === 'cleanup' ? 'premium-perk is-wanted' : 'premium-perk'}>
             <i aria-hidden="true"><Icon name="trash" size={18} /></i>
@@ -463,8 +459,8 @@ export function PremiumPanel() {
 
         {/* Un abonat nu are de ce sa vada cat i-a mai ramas dintr-un plafon pe
             care nu-l mai are — vezi remainingFreePhotos(), care intoarce Infinity. */}
-        <section className="premium-group premium-free">
-          <h4 className="premium-group-head">{tr('premium.section.free')}</h4>
+        <details className="premium-group premium-free">
+          <summary className="premium-group-head">{tr('premium.section.free')}</summary>
           <div className="premium-perk">
             <i aria-hidden="true"><CheckIcon /></i>
             <span>
@@ -491,7 +487,7 @@ export function PremiumPanel() {
               <span>{tr('premium.cp.promise.sub')}</span>
             </span>
           </div>
-        </section>
+        </details>
 
         {/* Contorul de export a dispărut odată cu plafonul (isExportCapEnforced). */}
         {isExportCapEnforced() && <div className="premium-usage">

@@ -139,6 +139,8 @@ describe('redesign C+D — contrast ≥ 4,5:1', () => {
       '.rc.tq .tq-chip.accent',
       // val 13 A: tenta contextului personal din panoul Pro (umplere 10%)
       '.rc .premium-personal',
+      // planul ales din oferta Pro: contur + tentă 14%, textul rămâne --rc-ink (video, 24 dec.)
+      '.rc .premium-layer .premium-plan.is-picked',
       // „Poți elibera acum” (22 dec.): cifra în cireașă pe suprafața cardului, nu toată placa roșie
       // (raportat: „pare o eroare”). Cireașa pe --rc-surface: 5,1:1.
       '.rc .rc-tile.rc-tile-free .rc-num',

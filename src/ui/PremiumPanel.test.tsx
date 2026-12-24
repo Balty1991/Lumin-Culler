@@ -76,7 +76,7 @@ describe('PremiumPanel — alegerea planului', () => {
     const anual = await screen.findByRole('radio', { name: /Anual/ });
     expect(anual).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /Lunar/ })).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Alege un plan de mai sus' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Alege un plan' })).toBeDisabled();
     fireEvent.click(anual);
     expect(screen.getByText('199,99 lei pe an · anulezi oricând din Google Play')).toBeInTheDocument();
   });
@@ -358,7 +358,7 @@ describe('PremiumPanel — trecerea de pe lunar pe anual', () => {
     useStore.setState({ premium: false });
     render(<PremiumPanel />);
 
-    expect(await screen.findByRole('button', { name: 'Alege un plan de mai sus' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Alege un plan' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SWITCH_NAME })).not.toBeInTheDocument();
   });
 });
