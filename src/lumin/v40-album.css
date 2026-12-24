@@ -16,7 +16,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .rc .v40-item { view-timeline: --page inline; }
     /* Locul stă nemișcat sub deget (derularea e scăzută înapoi), iar foaia de deasupra se întoarce din cotor. */
-    .rc .v40-hold { perspective: 2400px; animation: v40-wait linear both, v40-stay linear forwards; animation-timeline: --page, --page; animation-range: entry 0% entry 100%, exit 0% exit 100%; }
+    .rc .v40-hold { perspective: 2400px; animation: v40-wait linear forwards, v40-stay linear forwards; animation-timeline: --page, --page; animation-range: entry -1% entry 100%, exit 0% exit 100%; }
     /* Lângă o pagină dublă, cea de dedesubt are altă formă și s-ar vedea pe margini: apare abia când e descoperită. */
     .rc :is(.v40-item:has(.wide), .v40-item:has(.wide) + .v40-item) .v40-turn { animation-name: v40-turn, v40-show; animation-timing-function: linear; animation-fill-mode: forwards, backwards; animation-timeline: --page, --page; animation-range: exit 0% exit 100%, entry 0% entry 100%; }
     .rc .v40-turn { transform-origin: 0 50%; animation: v40-turn linear forwards; animation-timeline: --page; animation-range: exit 0% exit 100%; }
