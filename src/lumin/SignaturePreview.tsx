@@ -77,7 +77,7 @@ export function SignaturePreview({ imgs, opts, onClose }: { imgs: Pics; opts: Co
         </div>
         <p className="v38p-note">{tr('v38.pro.sign.sub')}</p>
         <button className="v38p-cta" onClick={() => { setDone(true); onClose(); useStore.getState().gatePremium('film'); }}>{tr('v38.pro.sign.go')}</button>
-        <button className="v38p-second" onClick={close}>{tr('v38.pro.sign.no')}</button>
+        <button className="v38p-second" data-back onClick={close}>{tr('v38.pro.sign.no')}</button>
       </div>
     </div>
   );

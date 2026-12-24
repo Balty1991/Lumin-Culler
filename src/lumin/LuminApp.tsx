@@ -24,6 +24,7 @@ import { FirstRun } from '../ui/FirstRun';
 import { TasteQuiz } from '../ui/TasteQuiz';
 import { noticeTone } from '../ui/noticeTone';
 import { t } from '../i18n';
+import { closeTopLayer } from './backLayer';
 import { readRitualDays } from '../core/ritualStreak';
 import { useLx, type LxTab } from './lxStore';
 import { LxActionsContext } from './context';
@@ -550,6 +551,7 @@ export function LuminApp() {
       const lx = useLx.getState();
       if (s.dialogRequest) { s.resolveDialog(s.dialogRequest.kind === 'confirm' ? false : null); return; }
       if (s.premiumOpen) { s.setPremiumOpen(false); return; }
+      if (closeTopLayer([t(s.locale, 'lx.close'), t(s.locale, 'detail.close')])) return;
       if (lx.viewer) { lx.closeViewer(); return; }
       if (lx.sortIds) { lx.closeSort(); return; }
       if (lx.openDay !== null) { lx.setOpenDay(null); return; }

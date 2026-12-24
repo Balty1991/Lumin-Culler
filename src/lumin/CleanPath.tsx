@@ -281,7 +281,7 @@ export function CleanFinale({ bytes, count, photos, onClose, onSeeTrashed }: {
         <span className="v38-eyebrow">{tr('v38.gal.clean.done')}</span>
         <span className="v38-big">{size ?? tr('lx.clean.heroCount', { count })}</span>
         <p className="v38-lead">{tr('v38.gal.clean.doneSub', { count })}</p>
-        <button type="button" className="rc-pill v38-main" onClick={onClose}>{tr('lx.gallery.done')}</button>
+        <button type="button" className="rc-pill v38-main" data-back onClick={onClose}>{tr('lx.gallery.done')}</button>
         <div className="v38-finale-links">
           <button type="button" onClick={onSeeTrashed}>{tr('v38.gal.clean.seeTrashed')}</button>
           {size && <button type="button" onClick={share}><Icon name="share" size={16} /> {tr('lx.freed.share')}</button>}

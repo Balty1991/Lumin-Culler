@@ -71,6 +71,8 @@ export const ro = {
   'v38.azi.return.sub': "Aduse de la ultima vizită.",
   'v38.azi.guess.sub': "Verifică {count} alegeri de-ale mele.",
   'v38.azi.firstWeek.ai': "AI-ul a hotărât deja {count} poze pentru tine.",
+  'v38.azi.pro.title': "{count} poze fără oameni așteaptă",
+  'v38.azi.pro.sub': "Cu Pro, „Decid tot” trece prin ele în locul tău.",
   'v38.azi.year.sub': "Un card gata de trimis.",
   // v3.8 Creații
   'v38.cre.pickedByAi': 'alese de AI-ul meu',
@@ -264,6 +266,7 @@ export const ro = {
   "v38.pro.hero.junk": "{countDe} poze în plus în galeria ta.",
   "v38.pro.hero.junkFree": "Prima curățenie mare din lună e gratuită. Cu Pro, faci câte vrei.",
   "v38.pro.hero.unsure": "{countDe} poze fără oameni își așteaptă hotărârea. „Decid tot” le poate trece la „Nu păstrez”. Nu se șterge nimic.",
+  "v38.pro.plan.showTrial": "Vezi proba gratuită",
   "v38.pro.plan.hint": "Alege un plan ca să vezi condițiile, înainte de orice plată.",
   "v38.pro.plan.hintTrial": "Atinge un plan ca să vezi condițiile. Anualul începe cu o probă gratuită.",
   "v38.pro.vis.title": "Ce adaugă Pro",

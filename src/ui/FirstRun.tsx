@@ -99,7 +99,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
   const skip = () => { stopGalleryReader(); dismissWelcome(); setLater(true); };
 
   return (
-    <div className="v3-screen fr rc" role="dialog" aria-modal="true" aria-label={tr('fr.title')} ref={ref} tabIndex={-1}>
+    <div className="v3-screen fr rc" role="dialog" aria-modal="true" aria-label={tr('fr.title')} data-back-exit={step === 0 && !demo ? '' : undefined} ref={ref} tabIndex={-1}>
       <div className={step === 0 ? 'v38p-fr is-hero' : 'v38p-fr'}>
         <span className="sr-only" role="status" aria-live="polite">{tr('welcome.progress', { current: step === 0 ? 1 : 2, total: 2 })}</span>
 
@@ -131,7 +131,7 @@ export function FirstRun({ onPickManually }: { onPickManually: () => void }) {
         {step === 2 && (
           <section className="v38p-fr-photos" key="photos">
             <div className="v38p-top plain">
-              <button className="v38p-round plain" onClick={() => setStep(0)} aria-label={tr('v38.pro.fr.back')}><span aria-hidden="true">‹</span></button>
+              <button className="v38p-round plain" data-back onClick={() => setStep(0)} aria-label={tr('v38.pro.fr.back')}><span aria-hidden="true">‹</span></button>
               <button className="v38p-textbtn" onClick={skip}>{tr('fr.later')}</button>
             </div>
             <h2 className="v38p-h1 dark">{tr(native ? 'v38.pro.fr.photosTitle' : 'v38.pro.fr.pickTitle')}</h2>

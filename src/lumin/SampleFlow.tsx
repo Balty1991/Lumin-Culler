@@ -385,7 +385,7 @@ export function WorkModeOverlay() {
             </div>
           )}
           {pairsOn && <TastePairs pool={live.real} onDone={() => setPairsFinished(true)} />}
-          <button className={finished && !choosing ? 'v38p-cta' : 'v38p-link'} onClick={() => (finished && choosing ? setPairsFinished(true) : close())}>{finished ? tr('lx.work.see') : tr('lx.work.useApp')}</button>
+          <button data-back className={finished && !choosing ? 'v38p-cta' : 'v38p-link'} onClick={() => (finished && choosing ? setPairsFinished(true) : close())}>{finished ? tr('lx.work.see') : tr('lx.work.useApp')}</button>
         </div>
       </div>
     </div>,

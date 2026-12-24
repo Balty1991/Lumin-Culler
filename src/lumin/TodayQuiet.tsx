@@ -8,7 +8,7 @@ import { Thumb } from './Thumb';
 import { formatBytes } from '../core/freedSpace';
 import { dismissPremiumLost, premiumLostAt } from '../core/entitlement';
 import { SUBSCRIPTIONS_URL } from '../core/storeListing';
-import { trialDaysLeft } from './paywallMoment';
+import { paywallSilenced, setPaywallContext, trialDaysLeft } from './paywallMoment';
 import { trialEndSub } from './trialReminder';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { photoTime } from './days';
@@ -136,7 +136,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
         .sort((a, c) => Number(c.status === 'selected') - Number(a.status === 'selected') || c.aiScore - a.aiScore);
       if (pics.length >= 3) birthday = { name, days, pics: pics.slice(0, 12) };
     }
-    return { extras: series.extras.length, shots: shots.length, bytes, week, birthday, morning: buildMorningReport(photos), firstWeek: firstWeekSummary(photos) };
+    return { queue: photos.filter(p => p.status === 'pending' && !p.aside && !(p.faceCount > 0)).length, extras: series.extras.length, shots: shots.length, bytes, week, birthday, morning: buildMorningReport(photos), firstWeek: firstWeekSummary(photos) };
   }, [photos]);
   const byId = useMemo(() => {
     const want = new Set([minute.ids[0], sinceLast?.[0], guess[0]].filter(Boolean));
@@ -194,6 +194,12 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       // Același lucru cerut o singură dată: antrenamentul sau minutul, nu amândouă (Muse val 5).
       if (training && mode !== 'train') items.push({ kind: 'training', icon: 'target', title: tr('v38.azi.train.row', { count: training.left }), sub: tr('v38.azi.train.rowSub'), go: training.start });
       else if (!training && mode !== 'minute' && mode !== 'choose' && minute.ids.length >= 5) items.push({ kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('lx.minute.title'), sub: tr('lx.minute.sub', { count: minute.ids.length, left: minute.left }), go: () => lx.openSort(minute.ids, tr('lx.minute.title'), true) });
+      // Un singur rând despre Pro, doar cu o coadă adevărată și cât omul n-a refuzat de curând. Nu lângă
+      // oferta de autonomie și nu în primele zile.
+      if (!training && premiumLocked && !beginner && facts.queue >= 30 && !paywallSilenced() && !autonomyOfferNow(premiumLocked)) items.push({
+        kind: 'pro', icon: 'sparkle', title: tr('v38.azi.pro.title', { count: facts.queue }), sub: tr('v38.azi.pro.sub'),
+        go: () => { setPaywallContext(tr('v38.azi.pro.title', { count: facts.queue })); useStore.getState().gatePremium('acceptAll'); }
+      });
       if (autonomyOfferNow(premiumLocked)) items.push({ kind: 'autonomy', node: <AutonomyOfferCard /> });
       // „Am sortat N poze noi” repeta titlul zilei: doar când azi nu are pozele ei sus.
       if (autoResult && autoResult.day === todayStart && mode !== 'choose' && mode !== 'done') items.push({

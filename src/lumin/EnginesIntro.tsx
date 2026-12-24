@@ -44,7 +44,7 @@ export function EnginesIntro() {
         {/* „Acum” rămâne prima alegere: nu toată lumea are Wi-Fi (cerut de om). */}
         <button className="v38p-cta" onClick={() => pick('any')}>{tr('lx.intro.any')}</button>
         <button className="v38p-second" onClick={() => pick('wifi')}>{tr('lx.intro.wifi')}</button>
-        <button className="v38p-link dark" onClick={() => { laterThisRun = true; deferEnginesPrompt(); setLater(true); window.dispatchEvent(new Event(ENGINES_READY_EVENT)); }}>{tr('lx.intro.later')}</button>
+        <button className="v38p-link dark" data-back onClick={() => { laterThisRun = true; deferEnginesPrompt(); setLater(true); window.dispatchEvent(new Event(ENGINES_READY_EVENT)); }}>{tr('lx.intro.later')}</button>
       </div>
     </div>,
     document.body

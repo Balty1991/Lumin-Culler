@@ -48,12 +48,13 @@ describe('butoanele doar cu poză au nume accesibil (zi + stare)', () => {
 });
 
 describe('pictogramele decorative sunt ascunse cititorului de ecran', () => {
-  it('prima rulare: glifele din rândul de beneficii și săgețile butoanelor au aria-hidden', () => {
+  // 3.8: rândul de beneficii și săgeata butonului au dispărut; pe primul ecran rămân cadrele-exemplu.
+  it('prima rulare: cadrele-exemplu și bifa lor nu ajung la cititorul de ecran', () => {
     useStore.setState({ welcomeSeen: false, photos: [], progress: null, locale: 'ro' } as never);
     const { container } = render(<FirstRun onPickManually={vi.fn()} />);
-    const feats = container.querySelectorAll('.fr-feats i[aria-hidden="true"]');
-    expect(feats.length).toBe(3);
-    const arrow = container.querySelector('.fr-cta .v3-mono');
-    expect(arrow?.getAttribute('aria-hidden')).toBe('true');
+    const frames = container.querySelector('.v38p-frames');
+    expect(frames?.querySelectorAll('img').length).toBe(4);
+    expect(frames?.getAttribute('aria-hidden')).toBe('true');
+    for (const img of container.querySelectorAll('img')) expect(img.getAttribute('alt')).toBe('');
   });
 });

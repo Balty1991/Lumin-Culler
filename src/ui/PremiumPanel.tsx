@@ -454,7 +454,14 @@ export function PremiumPanel() {
         {/* Bara ingusta: „Nu acum” mereu, iar butonul de plata abia dupa ce omul a ales un plan. Un buton
             stins aici parea stricat (aceeasi filmare). */}
         <div className="v38p-pro-bar">
-          <button className="v38p-notnow" onClick={() => dismiss('not_now')}>{canBuy && !(mustChoose && !picked) ? tr('v38.pro.sign.no') : tr('premium.notNow')}</button>
+          <button className="v38p-notnow" onClick={() => dismiss('not_now')}>{canBuy && (!(mustChoose && !picked) || trialPlan) ? tr('v38.pro.sign.no') : tr('premium.notNow')}</button>
+          {/* Nu bifează nimic dinainte: omul apasă, vede planul ales și condițiile lui, abia apoi poate plăti. */}
+          {canBuy && mustChoose && !picked && trialPlan && (
+            <button className="v38p-cta" onClick={() => {
+              setPickedPlanId(trialPlan.id);
+              containerRef.current?.querySelector('.v38p-pro-plans')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+            }}>{tr('v38.pro.plan.showTrial')}</button>
+          )}
           {canBuy && !(mustChoose && !picked) && (
             <button className="v38p-cta" disabled={busy} onClick={() => void buy()}>
                 {busy

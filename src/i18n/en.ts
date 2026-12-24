@@ -74,6 +74,8 @@ export const en: Record<TranslationKey, string> = {
   'v38.azi.return.sub': "Added since your last visit.",
   'v38.azi.guess.sub': "Check {count} of my choices.",
   'v38.azi.firstWeek.ai': "The AI has already decided {count} photos for you.",
+  'v38.azi.pro.title': "{count} photos without people are waiting",
+  'v38.azi.pro.sub': "With Pro, “Decide everything” goes through them for you.",
   'v38.azi.year.sub': "A card, ready to send.",
   // v3.8 Creații
   'v38.cre.pickedByAi': 'picked by my AI',
@@ -267,6 +269,7 @@ export const en: Record<TranslationKey, string> = {
   "v38.pro.hero.junk": "{count} extra photos in your gallery.",
   "v38.pro.hero.junkFree": "The first big cleanup of the month is free. With Pro, do as many as you like.",
   "v38.pro.hero.unsure": "{count} photos without people are waiting for a decision. “Decide everything” can move them to “Don’t keep”. Nothing is deleted.",
+  "v38.pro.plan.showTrial": "See the free trial",
   "v38.pro.plan.hint": "Choose a plan to see its terms before paying anything.",
   "v38.pro.plan.hintTrial": "Tap a plan to see its terms. Yearly starts with a free trial.",
   "v38.pro.vis.title": "What Pro adds",
