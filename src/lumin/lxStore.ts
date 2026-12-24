@@ -24,6 +24,9 @@ interface LxState {
   sortTitle: string | null;
   /** Ritualul zilei: sortare cu cronometru de 60 s și recapitularea „Ziua ta în 3 poze”. */
   sortRitual: boolean;
+  /** 2–10 poze primite din altă aplicație, de comparat („Care e mai bună?”). */
+  shared: string[] | null;
+  setShared: (ids: string[] | null) => void;
   openSort: (ids: string[], title?: string, ritual?: boolean, timer?: boolean) => void;
   /** Ritualul fără cronometru (la „Te-am ghicit?”: un „57” fără etichetă nu spunea nimic). */
   sortTimer: boolean;
@@ -79,6 +82,8 @@ export const useLx = create<LxState>((set, get) => ({
   sortTitle: null,
   sortRitual: false,
   sortTimer: true,
+  shared: null,
+  setShared: shared => set({ shared }),
   openSort: (ids, title, ritual, timer = true) => set({ sortIds: ids, sortTitle: title ?? null, sortRitual: !!ritual, sortTimer: timer }),
   viewer: null,
   openViewer: (ids, index = 0) => openWithTransition(() => set({ viewer: ids.length ? { ids, index: Math.max(0, Math.min(ids.length - 1, index)) } : null })),

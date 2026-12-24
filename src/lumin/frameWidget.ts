@@ -34,6 +34,9 @@ interface FrameApi {
   updateFrameWidget(o: { items: { uri: string; label: string }[] }): Promise<void>;
   canPinFrameWidget(): Promise<{ supported: boolean }>;
   pinFrameWidget(): Promise<{ asked: boolean }>;
+  pinSortWidget(): Promise<{ asked: boolean }>;
+  canAddSortTile(): Promise<{ supported: boolean }>;
+  addSortTile(): Promise<{ asked: boolean }>;
 }
 const Native = registerPlugin<FrameApi>('Notifications');
 
@@ -50,4 +53,17 @@ export async function canPinFrameWidget(): Promise<boolean> {
 /** Deschide dialogul sistemului „Adaugă pe ecranul principal”. Întoarce dacă cererea a pornit. */
 export async function pinFrameWidget(): Promise<boolean> {
   try { return (await Native.pinFrameWidget()).asked; } catch { return false; }
+}
+
+/** Widgetul „te așteaptă N poze”, prin același dialog al sistemului. */
+export async function pinSortWidget(): Promise<boolean> {
+  try { return (await Native.pinSortWidget()).asked; } catch { return false; }
+}
+/** Android 13+: butonul din panoul rapid se poate cere din aplicație. */
+export async function canAddSortTile(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('Notifications')) return false;
+  try { return (await Native.canAddSortTile()).supported; } catch { return false; }
+}
+export async function addSortTile(): Promise<boolean> {
+  try { return (await Native.addSortTile()).asked; } catch { return false; }
 }

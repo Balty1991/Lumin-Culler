@@ -597,7 +597,7 @@ export function SwipeSort() {
     return (
       <div ref={layerRef} className="lx-sort v38s done" role="dialog" aria-modal="true" aria-label={title ?? tr('lx.sort.title')}>
         <header className="v38s-head">
-          <button className="v38s-glass" onClick={() => setExitSheet(false)} aria-label={tr('lx.sort.exit.continue')}><Icon name="x" size={22} /></button>
+          <button className="v38s-glass" data-back onClick={() => setExitSheet(false)} aria-label={tr('lx.sort.exit.continue')}><Icon name="x" size={22} /></button>
           <div className="v38s-where"><b>{tr('lx.sort.exit.title')}</b></div>
           <span />
         </header>
@@ -924,8 +924,11 @@ function CompareView({ a, b, aiPick, onPick, onClose }: { a: string; b: string; 
  * Toată seria într-o grilă: atingi cadrul bun, apoi „Păstrez asta”; restul trec la
  * „Nu păstrez” (nu se șterge nimic).
  */
-function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]; aiPick: string | null; onPick: (id: string) => void; onClose: () => void }) {
+export function SeriesPicker({ ids, aiPick, onPick, onClose, share = false }: { ids: readonly string[]; aiPick: string | null; onPick: (id: string) => void; onClose: () => void;
+  /** Poze primite din altă aplicație: alegi pe care o trimiți, nu se scoate nimic. */ share?: boolean }) {
   const tr = useTr();
+  const titleText = tr(share ? 'v38.which.title' : 'lx.sort.pickTitle');
+  const goText = tr(share ? 'v38.which.go' : 'lx.sort.pickGo');
   const layerRef = useLayerA11y<HTMLDivElement>();
   const photos = usePacedPhotos();
   const byId = new Map(photos.map(p => [p.id, p]));
@@ -941,7 +944,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   if (big !== null && list[big]) {
     const p = list[big];
     return createPortal(
-      <div ref={layerRef} className="lx lx-compare lx-series-big v38s-over rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}
+      <div ref={layerRef} className="lx lx-compare lx-series-big v38s-over rc" role="dialog" aria-modal="true" aria-label={titleText}
         onPointerDown={e => { startX.current = e.clientX; }}
         onPointerUp={e => { if (startX.current !== null) { const dx = e.clientX - startX.current; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); } startX.current = null; }}>
         <header className="v38s-head">
@@ -957,7 +960,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
         </div>
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={() => setBig(null)}>{tr('lx.sort.pickAll')}</button>
-          <button className="lx-btn primary" onClick={() => onPick(p.id)}>{tr('lx.sort.pickGo')}</button>
+          <button className="lx-btn primary" onClick={() => onPick(p.id)}>{goText}</button>
         </div>
       </div>,
       document.body,
@@ -969,7 +972,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
   const cur = list[at];
   const move = (d: number) => { const n = list[(at + d + list.length) % list.length]; if (n) setChosen(n.id); };
   return createPortal(
-    <div ref={layerRef} className="lx lx-compare v38s-over v38s-pick rc" role="dialog" aria-modal="true" aria-label={tr('lx.sort.pickTitle')}>
+    <div ref={layerRef} className="lx lx-compare v38s-over v38s-pick rc" role="dialog" aria-modal="true" aria-label={titleText}>
       {cur?.lqip && <span className="v38s-bg" aria-hidden="true" style={{ backgroundImage: `url("${cur.lqip}")` }} />}
       <header className="v38s-head">
         <button className="v38s-glass" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
@@ -985,9 +988,9 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
         </div>
       )}
       <div className="v38s-pick-foot">
-        <h2>{tr('lx.sort.pickTitle')}</h2>
-        <p>{tr('lx.sort.pickHint')}</p>
-        <div className="v38s-frames big" role="group" aria-label={tr('lx.sort.pickTitle')}>
+        <h2>{titleText}</h2>
+        <p>{tr(share ? 'v38.which.hint' : 'lx.sort.pickHint')}</p>
+        <div className="v38s-frames big" role="group" aria-label={titleText}>
           {list.map((p, k) => (
             <button key={p.id} type="button" className={p.id === chosen ? 'on' : ''} onClick={() => setChosen(p.id)}
               aria-pressed={p.id === chosen} aria-label={`${tr('lx.sort.frameN', { index: k + 1, count: list.length })}${p.id === aiPick ? `, ${tr('lx.duel.aiPick')}` : ''}`}>
@@ -996,7 +999,7 @@ function SeriesPicker({ ids, aiPick, onPick, onClose }: { ids: readonly string[]
             </button>
           ))}
         </div>
-        <button className="v38s-cta" disabled={!chosen} onClick={() => chosen && onPick(chosen)}><Icon name="check" size={20} /> {tr('lx.sort.pickGo')}</button>
+        <button className="v38s-cta" disabled={!chosen} onClick={() => chosen && onPick(chosen)}><Icon name={share ? 'share' : 'check'} size={20} /> {goText}</button>
       </div>
     </div>,
     document.body,

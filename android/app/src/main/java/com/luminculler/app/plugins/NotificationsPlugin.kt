@@ -115,6 +115,44 @@ class NotificationsPlugin : Plugin() {
         call.resolve(JSObject().put("asked", asked))
     }
 
+    /** Widgetul care spune câte poze așteaptă, cerut din aplicație; omul confirmă în dialogul sistemului. */
+    @PluginMethod
+    fun pinSortWidget(call: PluginCall) {
+        val asked = runCatching {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) false
+            else {
+                val manager = android.appwidget.AppWidgetManager.getInstance(context)
+                manager.isRequestPinAppWidgetSupported &&
+                    manager.requestPinAppWidget(android.content.ComponentName(context, LuminWidgetProvider::class.java), null, null)
+            }
+        }.getOrDefault(false)
+        call.resolve(JSObject().put("asked", asked))
+    }
+
+    /** Butonul din panoul rapid se poate cere doar de la Android 13. */
+    @PluginMethod
+    fun canAddSortTile(call: PluginCall) {
+        call.resolve(JSObject().put("supported", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU))
+    }
+
+    @PluginMethod
+    fun addSortTile(call: PluginCall) {
+        val asked = runCatching {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) false
+            else {
+                val bar = context.getSystemService(android.app.StatusBarManager::class.java)
+                bar.requestAddTileService(
+                    android.content.ComponentName(context, SortTileService::class.java),
+                    context.getString(com.luminculler.app.R.string.tile_label),
+                    android.graphics.drawable.Icon.createWithResource(context, com.luminculler.app.R.drawable.ic_tile_cherry),
+                    context.mainExecutor
+                ) { }
+                true
+            }
+        }.getOrDefault(false)
+        call.resolve(JSObject().put("asked", asked))
+    }
+
     @PluginMethod
     fun checkAccess(call: PluginCall) {
         call.resolve(statusResult())

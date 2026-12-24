@@ -262,3 +262,8 @@ html:root[data-palette] .lx.rc.lx-sheet-wrap:has(> .v38-clean-sheet) { backgroun
 html[data-text-scale] .lx-sheet-wrap.rc .v38-clean-sheet { overflow-y: auto; }
 html[data-text-scale] .lx-sheet-wrap.rc .v38-clean-sheet > .lx-video-grid { flex: none; overflow: visible; }
 html[data-text-scale] .lx-sheet-wrap.rc .v38-clean-sheet > .lx-decide-actions { position: sticky; bottom: calc(-16px - var(--safe-bottom, env(safe-area-inset-bottom, 0px))); z-index: 2; margin: 0 -16px calc(-16px - var(--safe-bottom, env(safe-area-inset-bottom, 0px))); padding: 8px 16px calc(16px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); background: var(--rc-surface); }
+
+/* Nota despre copia din Google Photos, înaintea primelor ștergeri. */
+.rc .v38-cloudnote { display: grid; grid-template-columns: 18px 1fr; gap: 4px 10px; align-items: start; margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: var(--rc-raised); color: var(--rc-ink); }
+.rc .v38-cloudnote p { margin: 0; font-size: 14px; line-height: 1.45; }
+.rc .v38-cloudnote button { grid-column: 2; justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--rc-ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }

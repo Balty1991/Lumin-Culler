@@ -40,7 +40,11 @@ async function importShared(runImport: RunImport): Promise<void> {
   const deadline = Date.now() + 10 * 60_000;
   while (importBusy() && Date.now() < deadline) await new Promise(r => setTimeout(r, 500));
   if (importBusy()) { useStore.getState().setNotice(t(locale, 'lx.share.later')); return; }
+  const before = new Set(useStore.getState().photos.map(p => p.id));
   await runImport(files);
+  // Câteva poze trimise deodată = „pe care o pun?”. Mai multe rămân la import, ca până acum.
+  const fresh = useStore.getState().photos.filter(p => !before.has(p.id)).map(p => p.id);
+  if (fresh.length >= 2 && fresh.length <= 10) useLx.getState().setShared(fresh);
   // Testul de pornire din CI (scripts/smoke-start.sh) caută aceste rânduri în logcat.
   if (selfTestPaths.length) await (await import('./nativeSelfTest')).runNativeSelfTest(selfTestPaths, files).catch(e => nativeMark(`selftest error crash: ${String(e)}`));
   clearSharedFiles();

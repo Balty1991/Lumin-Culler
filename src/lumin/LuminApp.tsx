@@ -53,6 +53,7 @@ import './lumin.css';
 import '../design/system.css';
 
 // Doar Azi se încarcă la pornire; restul ecranelor, la prima deschidere (pornire mai rapidă).
+const SharedCompare = lazy(() => import('./SharedCompare').then(m => ({ default: m.SharedCompare })));
 const DaysScreen = memo(lazy(() => import('./DaysScreen').then(m => ({ default: m.DaysScreen }))));
 const StudioTab = memo(lazy(() => import('./Studio').then(m => ({ default: m.StudioTab }))));
 const CleanScreen = memo(lazy(() => import('./CleanScreen').then(m => ({ default: m.CleanScreen }))));
@@ -291,6 +292,7 @@ export function LuminApp() {
     pageScroller().scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
+  const shared = useLx(s => s.shared);
   useAutoThemeWatch();
   useModernPhone(booted, runImport);
   // „Azi” desenat (două cadre după pornire): cireașa sistemului poate pleca (MainActivity).
@@ -696,6 +698,7 @@ export function LuminApp() {
         {premiumOpen && <Suspense fallback={null}><PremiumPanel /></Suspense>}
         <UndoBar />
         <TrashPreviewHost />
+        {shared && <Suspense fallback={null}><SharedCompare ids={shared} /></Suspense>}
         <ConfirmDialog />
       </div>
     </LxActionsContext.Provider>

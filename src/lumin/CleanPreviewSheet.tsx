@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { formatBytes } from '../core/freedSpace';
 import { useStore, type PhotoView } from '../state/store';
 import { useTr } from './context';
+import { CloudNote } from './CloudNote';
 import { TrashReasonGrid } from './TrashReasonGrid';
 import { useLx } from './lxStore';
 import './v38-galerie.css';
@@ -81,6 +82,7 @@ export function CleanPreviewSheet({ title, eyebrow, note, list, busy = false, on
         {/* Pozele din albume ies și din albume: spus aici, fiindcă după foaia asta nu mai vine încă una. */}
         {inAlbums > 0 && <p className="lx-hint">{tr('lx.trashCheck.albums', { count: inAlbums })}</p>}
         <p className="lx-hint">{tr('lx.clean.safe')}</p>
+        <CloudNote />
         {note && <p className="lx-hint">{note}</p>}
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" disabled={busy} onClick={onSkip ? () => { forget(); onSkip(); } : close}>{tr(onSkip ? 'v38.gal.clean.skip' : 'lx.enhance.cancel')}</button>

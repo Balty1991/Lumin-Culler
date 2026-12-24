@@ -23,7 +23,7 @@ import { makeCollage, shareCollage } from './collage';
 import { Thumb } from './Thumb';
 import { personalWhy, useWhyContext } from './why';
 import { baseLocale } from '../i18n';
-import { canPinFrameWidget, pinFrameWidget } from './frameWidget';
+import { addSortTile, canAddSortTile, canPinFrameWidget, pinFrameWidget, pinSortWidget } from './frameWidget';
 import { readRitualDays } from '../core/ritualStreak';
 import { buildWeeklyReport, weeklyDone } from './weeklyReport';
 import { revealCleanReport } from './WeeklyClean';
@@ -111,7 +111,8 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
   const [, bump] = useState(0);
   const [busy, setBusy] = useState(false);
   const [canPin, setCanPin] = useState(false);
-  useEffect(() => { void canPinFrameWidget().then(setCanPin); }, []);
+  const [canTile, setCanTile] = useState(false);
+  useEffect(() => { void canPinFrameWidget().then(setCanPin); void canAddSortTile().then(setCanTile); }, []);
 
   const ideas = useMemo<Idea[]>(() => {
     const out: Idea[] = [];
@@ -394,10 +395,26 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
       });
     }
 
+    // Din al treilea ritual: widgetul care spune câte poze așteaptă, apoi (altă dată) butonul din panoul
+    // rapid. Una singură pe rând și fiecare o singură dată.
+    const asked = readSnooze();
+    const rituals = readRitualDays().length;
+    if (canPin && rituals >= 3 && !((asked['pin-sort'] ?? 0) > Date.now())) {
+      out.push({
+        id: 'pin-sort', text: tr('v38.pin.sort'), sub: tr('v38.pin.sortSub'), action: tr('lx.feed.widgetGo'),
+        run: async () => { await pinSortWidget(); snooze('pin-sort', 3650); }
+      });
+    } else if (canTile && rituals >= 5) {
+      out.push({
+        id: 'sort-tile', text: tr('v38.pin.tile'), sub: tr('v38.pin.tileSub'), action: tr('v38.pin.tileGo'),
+        run: async () => { await addSortTile(); snooze('sort-tile', 3650); }
+      });
+    }
+
     const now = Date.now();
     const snoozed = readSnooze();
     return out.filter(i => !(snoozed[i.id] > now));
-  }, [canPin, photos, lessons, locale, premiumLocked, why, tr, exportSelection, exportBackup, trashPhotos, gatePremium, askConfirm, openSort, openViewer, setTab, setView]);
+  }, [canPin, canTile, photos, lessons, locale, premiumLocked, why, tr, exportSelection, exportBackup, trashPhotos, gatePremium, askConfirm, openSort, openViewer, setTab, setView]);
 
   const shown = ideas.slice(0, limit);
   if (!shown.length || reader) return null;

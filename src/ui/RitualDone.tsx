@@ -10,6 +10,9 @@ import { readDailyScore } from '../core/tasteScore';
 import { useLx } from '../lumin/lxStore';
 import { Icon } from '../lumin/icons';
 import { Thumb } from '../lumin/Thumb';
+import { CloudNote } from '../lumin/CloudNote';
+import { nextMonthBatch } from '../lumin/nextBatch';
+import { intlTag } from '../i18n';
 import '../lumin/v38-sort.css';
 
 /**
@@ -118,6 +121,7 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
     }
   };
 
+  const next = useMemo(() => nextMonthBatch(photos, new Set(ids), intlTag(locale)), [photos, ids, locale]);
   const native = isNativeMediaLibraryAvailable();
   const canTrash = native && session.trashIds.length > 0 && trashed === null;
   const restIds = rejectedList.filter(p => !(trashed === null && session.trashIds.includes(p.id))).map(p => p.id);
@@ -160,6 +164,15 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
             </button>
           )}
           {extra}
+          {/* Fără numărătoare inversă și fără insistență: doar luna următoare care mai are poze de ales. */}
+          {onFinish && !onContinue && next && (
+            <button className="v38r-row" onClick={() => {
+              const lx = useLx.getState(); lx.closeSort();
+              window.setTimeout(() => lx.openSort(next.ids, next.label), 0);
+            }}>
+              <Icon name="clock" size={20} /><span>{tr(plural(next.waiting, 'v38.next.row.one', 'v38.next.row'), { count: next.waiting, month: next.label })}</span>
+            </button>
+          )}
           {/* Restul pozelor de la „Nu păstrez” (alese de AI, nevăzute aici): întâi le vezi, în Curățenie. */}
           {native && rejectedOnPhone > session.trashIds.length && restIds.length > 0 && (
             <button className="v38r-link" onClick={() => {
@@ -170,6 +183,7 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
           )}
         </div>
         {/* Cu scrisul mărit, lămurirea coșului trece în pagină: jos rămânea loc doar pentru ea. */}
+        {canTrash && <CloudNote />}
         {canTrash && <p className="v38r-small body-hint">{tr('ritual.trashHint')}</p>}
         {streak > 1 && <p className="v38r-small">{tr('ritual.streakNote')}</p>}
         {notify === 'ask' && (

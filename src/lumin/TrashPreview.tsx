@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { setTrashGuard, type TrashGuardOpts, type TrashVerdict } from '../state/lastTrash';
 import { useStore } from '../state/store';
 import { useTr } from './context';
+import { CloudNote } from './CloudNote';
 import { Thumb } from './Thumb';
 import { formatBytes } from '../core/freedSpace';
 import { hasPeople, inAlbumIds, trashBreakdown } from './trashBreakdown';
@@ -85,6 +86,7 @@ export function TrashPreviewHost() {
         {view.withPeople > 0 && <p className="lx-hint lx-trash-people">👤 {tr('lx.trashCheck.people', { count: view.withPeople })}</p>}
         {inAlbums > 0 && <p className="lx-hint lx-trash-people">📁 {tr('lx.trashCheck.albums', { count: inAlbums })}</p>}
         <p className="lx-hint">{tr('lx.trashCheck.sub', { size: formatBytes(bytes, locale) })}</p>
+        <CloudNote />
         <div className="lx-video-grid">
           {view.sample.map(id => {
             const p = view.byId.get(id);
