@@ -263,7 +263,8 @@ export function WorkModeOverlay() {
     return {
       real,
       latest: real[real.length - 1] ?? fresh[fresh.length - 1],
-      faces: real.reduce((a, p) => a + (p.faceCount || 0), 0),
+      // Poze cu oameni, nu fețe adunate: „168 fețe” se citea ca 168 de oameni diferiți (raportat).
+      faces: real.filter(p => (p.faceCount || 0) > 0).length,
       series: seriesExtras(real).extras.length,
       blurry: selectBlurry(real).length,
       blinks: selectBlinks(real).length

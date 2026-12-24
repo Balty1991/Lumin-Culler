@@ -53,7 +53,7 @@ export interface NativeFaceMeshResult {
 }
 
 interface FaceMeshPluginApi {
-  analyzeFaceMesh(options: NativeImageParams & { tiles?: boolean }): Promise<NativeFaceMeshResult>;
+  analyzeFaceMesh(options: NativeImageParams & { grid?: number }): Promise<NativeFaceMeshResult>;
 }
 
 const FaceMeshNative = registerPlugin<FaceMeshPluginApi>('FaceMesh');
@@ -63,9 +63,53 @@ export function isNativeFaceMeshAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('FaceMesh');
 }
 
-export async function analyzeFaceMeshNative(source: NativeImageSource, opts?: { tiles?: boolean }): Promise<NativeFaceMeshResult> {
+export async function analyzeFaceMeshNative(source: NativeImageSource, opts?: { grid?: 2 | 3 }): Promise<NativeFaceMeshResult> {
   if (!isNativeFaceMeshAvailable()) {
     throw new Error('Analiza nativa de fata (mesh) e disponibila doar in aplicatia Android (Capacitor), nu in browser.');
   }
-  return FaceMeshNative.analyzeFaceMesh({ ...(await nativeImageParams(source)), ...(opts?.tiles ? { tiles: true } : {}) });
+  return FaceMeshNative.analyzeFaceMesh({ ...(await nativeImageParams(source)), ...(opts?.grid ? { grid: opts.grid } : {}) });
+}
+
+type Box = NonNullable<NativeFaceMeshInsight['boundingBox']>;
+const centerIn = (a: Box, b: Box) => {
+  const x = a.left + a.width / 2, y = a.top + a.height / 2;
+  return x >= b.left && x <= b.left + b.width && y >= b.top && y <= b.top + b.height;
+};
+
+/** Fețele din `more` care lipsesc din `base`, aduse în pixelii lui `base`. O față nu intră de două ori. */
+export function mergeFaceMesh(base: NativeFaceMeshResult, more: NativeFaceMeshResult): NativeFaceMeshResult {
+  if (!base.faces.length) return more;
+  const kx = base.imageWidth && more.imageWidth ? base.imageWidth / more.imageWidth : 1;
+  const ky = base.imageHeight && more.imageHeight ? base.imageHeight / more.imageHeight : 1;
+  const faces = [...base.faces];
+  for (const f of more.faces) {
+    if (!f.boundingBox) continue;
+    const b = f.boundingBox;
+    const box = { left: b.left * kx, top: b.top * ky, width: b.width * kx, height: b.height * ky };
+    if (faces.some(o => o.boundingBox && (centerIn(box, o.boundingBox) || centerIn(o.boundingBox, box)))) continue;
+    faces.push({ ...f, boundingBox: box });
+  }
+  return { ...base, faces };
+}
+
+/** Sub cât din lățimea pozei o față cere și căutarea pe bucăți: lângă ea pot fi altele nevăzute. */
+export const CLOSE_FACE = 0.3;
+
+/**
+ * Detectorul vede fețele apropiate. Când toate cele găsite sunt mici, lângă ele rămân des altele
+ * nevăzute (măsurat pe 48 de poze: familia la brad, 2 din 4 fețe; cu bucățile, 4 din 4).
+ */
+export function facesMayBeMissing(r: NativeFaceMeshResult): boolean {
+  if (!r.faces.length || !r.imageWidth) return false;
+  return r.faces.every(f => (f.boundingBox?.width ?? 0) / r.imageWidth! < CLOSE_FACE);
+}
+
+/** Toate fețele, oricât de mici: pentru „Trimite protejat”, unde o față nevăzută pleacă neacoperită. */
+export async function findAllFaces(source: NativeImageSource): Promise<[number, number, number, number][]> {
+  let all = await analyzeFaceMeshNative(source);
+  for (const grid of [2, 3] as const) all = mergeFaceMesh(all, await analyzeFaceMeshNative(source, { grid }));
+  const w = all.imageWidth ?? 0, h = all.imageHeight ?? 0;
+  if (!w || !h) return [];
+  return all.faces.flatMap(f => f.boundingBox
+    ? [[f.boundingBox.left / w, f.boundingBox.top / h, f.boundingBox.width / w, f.boundingBox.height / h] as [number, number, number, number]] : []);
 }

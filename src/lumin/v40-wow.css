@@ -141,3 +141,21 @@
 html[data-text-scale] .v40-story :is(.v40-story-title, .v40-story-end) h2 { font-size: clamp(27px, 8.4vw, 36px); }
 /* Mesajele trecătoare nu cad peste titlul poveștii; erorile și cele ale filmului rămân. */
 body:has(.v40-story):not(:has(.lx-story-preview)) .lx-toast:not(.error) { display: none; }
+
+/* ── „Trimite protejat” ──────────────────────────────────────────────────── */
+:root .lx.rc.rc.lx-shield.lx-enhance { background: #0f0c0a; }
+:root .lx-shield.rc .lx-viewer-top { padding-inline: 16px; }
+:root .lx-shield.rc .lx-viewer-top > span:last-child { width: 48px; }
+:root .lx-shield.rc .lx-icon-btn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgb(246 239 229 / .12); color: #fff; }
+:root .lx-shield.rc .lx-viewer-top .lx-viewer-date { background: none; padding: 0; color: #f6efe5; font-size: 17px; font-weight: 600; text-shadow: none; }
+:root .lx-shield.rc .lx-enhance-stage { padding: 12px 16px; }
+.rc .lx-shield-frame { overflow: hidden; border-radius: 18px; touch-action: manipulation; }
+.rc .lx-shield-frame img { max-height: calc(100dvh - 350px - var(--safe-top, 0px) - var(--safe-bottom, 0px)); border-radius: 0; }
+:root .rc .lx-shield-face { min-width: 0; min-height: 0; border: 2px solid rgb(255 255 255 / .85); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+:root .rc .lx-shield-face.on { border: 0; background: rgb(40 30 35 / .15); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 0 0 2px rgb(255 255 255 / .85); }
+:root .lx.rc.lx-shield .lx-viewer-info.lx-shield-info { margin: 0; padding: 18px 16px calc(16px + var(--safe-bottom, 0px)); border: 0; border-radius: 24px 24px 0 0; background: #1b1714; color: #f6efe5; }
+.rc .lx-shield-info p { font-size: 15px; line-height: 1.4; color: #b9ada0; }
+.rc .lx-shield-info p:empty { display: none; }
+.rc .lx-shield-info .v40-shield-count { font: 600 21px/1.25 var(--rc-serif, 'Fraunces Variable', Georgia, serif); color: #f6efe5; }
+.rc .lx-shield-info .v40-shield-count .lx-spinner { width: 18px; height: 18px; }
+:root .rc.lx-shield .lx-decide-actions { position: static; margin-top: 10px; background: none; }

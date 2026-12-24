@@ -72,7 +72,13 @@ class FaceMeshPlugin : Plugin() {
         // nu are ce decoda, deci un `return@ruleaza` gol e raspunsul complet.
         executor.ruleaza(call, "Face mesh analysis failed") {
             val bitmap: Bitmap = resolveInputBitmap(context, call) ?: return@ruleaza
-            call.resolve(if (call.getBoolean("tiles", false) == true) analyzeTiled(bitmap) else analyze(bitmap))
+            // `grid`: în câte bucăți pe latură se caută (0 = poza întreagă). `tiles` e forma veche, 3×3.
+            val grid = (call.getInt("grid", 0) ?: 0).coerceIn(0, 3)
+            call.resolve(when {
+                grid >= 2 -> analyzeTiled(bitmap, grid)
+                call.getBoolean("tiles", false) == true -> analyzeTiled(bitmap, 3)
+                else -> analyze(bitmap)
+            })
         }
     }
 
@@ -96,22 +102,30 @@ class FaceMeshPlugin : Plugin() {
     /**
      * Fețele mici (oameni în picioare, în cadru întreg): detectorul din FaceLandmarker e făcut
      * pentru fețe apropiate și nu le vede (raportat: doi copii cu Moș Crăciun, „nu li se văd
-     * fețele”). Aici poza se caută pe 9 bucăți de câte 40% (pas 30%, deci suprapuse), fiecare
-     * mărită de model la intrarea lui; o față găsită în două bucăți se păstrează o singură dată.
-     * Chemat din JS doar când etichetele văd oameni și căutarea întreagă n-a găsit nicio față.
+     * fețele”). Aici poza se caută pe bucăți suprapuse, fiecare mărită de model la intrarea lui:
+     * 2×2 de câte 60% (o familie în cadru: măsurat, întreaga vedea 2 din 4 fețe, bucățile pe toate)
+     * sau 3×3 de câte 40% (oameni departe). O față văzută în două bucăți se păstrează o singură dată.
      */
-    private fun analyzeTiled(bitmap: Bitmap): JSObject {
+    private fun analyzeTiled(bitmap: Bitmap, grid: Int): JSObject {
         val facesArray = JSArray()
         val kept = mutableListOf<DoubleArray>() // casete [stânga, sus, dreapta, jos] în pixeli
-        val tw = (bitmap.width * 0.4).toInt().coerceAtLeast(1)
-        val th = (bitmap.height * 0.4).toInt().coerceAtLeast(1)
-        for (row in 0 until 3) for (col in 0 until 3) {
-            val x = ((bitmap.width - tw) * col / 2.0).toInt()
-            val y = ((bitmap.height - th) * row / 2.0).toInt()
+        val part = if (grid == 2) 0.6 else 0.4
+        val tw = (bitmap.width * part).toInt().coerceAtLeast(1)
+        val th = (bitmap.height * part).toInt().coerceAtLeast(1)
+        for (row in 0 until grid) for (col in 0 until grid) {
+            val x = ((bitmap.width - tw) * col / (grid - 1).toDouble()).toInt()
+            val y = ((bitmap.height - th) * row / (grid - 1).toDouble()).toInt()
             val tile = Bitmap.createBitmap(bitmap, x, y, tw, th)
             try { detectInto(tile, x, y, facesArray, kept) } finally { if (tile !== bitmap) tile.recycle() }
         }
         return packed(facesArray, bitmap)
+    }
+
+    /** Centrul casetei `a` cade în `b`: aceeași față, văzută din bucata vecină. */
+    private fun centerInside(a: DoubleArray, b: DoubleArray): Boolean {
+        val cx = (a[0] + a[2]) / 2
+        val cy = (a[1] + a[3]) / 2
+        return cx >= b[0] && cx <= b[2] && cy >= b[1] && cy <= b[3]
     }
 
     /**
@@ -136,10 +150,9 @@ class FaceMeshPlugin : Plugin() {
                 FaceMeshMath.Point(offX + it.x().toDouble() * img.width, offY + it.y().toDouble() * img.height)
             }
             if (kept != null) {
-                val cx = (mesh.minOf { it.x } + mesh.maxOf { it.x }) / 2
-                val cy = (mesh.minOf { it.y } + mesh.maxOf { it.y }) / 2
-                if (kept.any { cx >= it[0] && cx <= it[2] && cy >= it[1] && cy <= it[3] }) continue
-                kept.add(doubleArrayOf(mesh.minOf { it.x }, mesh.minOf { it.y }, mesh.maxOf { it.x }, mesh.maxOf { it.y }))
+                val box = doubleArrayOf(mesh.minOf { it.x }, mesh.minOf { it.y }, mesh.maxOf { it.x }, mesh.maxOf { it.y })
+                if (kept.any { centerInside(box, it) || centerInside(it, box) }) continue
+                kept.add(box)
             }
 
             val blendshapeMap: Map<String, Double> = if (i < blendshapesPerFace.size) {
