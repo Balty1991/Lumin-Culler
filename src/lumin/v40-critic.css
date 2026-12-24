@@ -83,7 +83,7 @@ body:has(.lx-toast) .rc .v38-scale { bottom: calc(132px + var(--safe-bottom, env
 .rc .lx-studio-people { gap: 22px 12px; padding-top: 12px; }
 .rc .lx-studio-people:has(> :nth-child(4):last-child), .rc .lx-studio-people:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rc.rc .lx-studio-people button { gap: 2px; padding: 0; border: 0; background: none; color: var(--rc-ink); }
-.rc.rc .lx-studio-people :is(canvas, .lx-face-img) { width: min(104px, 27vw) !important; height: min(104px, 27vw) !important; margin-bottom: 6px; box-shadow: none; }
+.rc.rc .lx-studio-people :is(canvas, .lx-face-img) { width: min(104px, 27vw) !important; height: min(104px, 27vw) !important; margin-bottom: 6px; border: 0 !important; box-shadow: none !important; }
 .rc .lx-studio-people:has(> :nth-child(4):last-child) :is(canvas, .lx-face-img) { width: 128px !important; height: 128px !important; }
 .rc .lx-studio-people b { font-size: 16px; font-weight: 600; }
 .rc .lx-studio-people small { font-size: 14px; color: var(--rc-dim); }
@@ -106,7 +106,7 @@ body:has(.lx-toast) .rc .v38-scale { bottom: calc(132px + var(--safe-bottom, env
 
 /* ── AI-ul tău ── */
 :root .rc .v38-ai-wall { inset: 0 0 16%; }
-:root .rc .v38-ai-hero:not(.bare)::after { background: linear-gradient(transparent 22%, rgb(16 13 11 / .74) 60%, rgb(16 13 11 / .94) 84%); }
+:root .rc .v38-ai-hero:not(.bare)::after { background: linear-gradient(transparent 22%, rgb(16 13 11 / .74) 58%, #100d0b 83%); }
 .rc .lx-shadow-prop { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 0; border-color: var(--rc-hair); }
 .rc .lx-shadow-prop-text b { font-size: 16px; }
 .rc .lx-shadow-prop-text span { font-size: 14px; line-height: 1.4; color: var(--rc-dim); }
@@ -153,20 +153,27 @@ body:has(.lx-toast) .rc .v38-scale { bottom: calc(132px + var(--safe-bottom, env
 
 /* ── Detalii ── */
 /* Linia de sub fila aleasă, cât cuvântul întreg (sublinierea sărea pe sub „P”). */
-:root[data-palette] .rc.rc .lx-gal-tabs .lx-seg.scroll button.on { position: relative; text-decoration: none; }
-.rc.rc .lx-gal-tabs .lx-seg.scroll button { min-width: 48px; text-align: left; }
+:root .rc.rc .lx-gal-tabs .lx-seg.scroll { border-radius: 0; }
+html:root[data-palette] .rc.rc .lx-gal-tabs .lx-seg.scroll button { position: relative; }
+html:root[data-palette] .rc.rc .lx-gal-tabs .lx-seg.scroll button.on { text-decoration: none; }
+/* Cuvintele scurte se ating și pe lângă ele. */
+.rc.rc .lx-gal-tabs .lx-seg.scroll button::before { content: ""; position: absolute; inset: 0 -11px; }
 .rc.rc .lx-gal-tabs .lx-seg.scroll button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 5px; height: 2px; border-radius: 2px; background: var(--rc-accent); }
 .rc .lx-search input::placeholder { text-overflow: ellipsis; }
 .rc .lx-search input { text-overflow: ellipsis; }
-.rc.rc .lx-chip-btn, .rc.rc .lx-btn.small { min-height: 48px; }
+html:root .rc.rc.rc .lx-chip-btn, html:root .rc.rc.rc .lx-btn.small, html:root .rc.rc.rc:is(.lx-cc, .lx-fm) .lx-seg button { min-height: 48px; }
 .rc .lx-links-row { min-height: 52px; }
 .lx-toast { text-wrap: balance; }
 :root .rc:is([data-tab="brain"], [data-tab="ai"]) .lx-gear { top: calc(18px + var(--safe-top, env(safe-area-inset-top, 0px))); }
 /* Rândurile dintr-un pliant sunt o listă, nu carduri cu umbră sub alte carduri. */
 .rc .v38-clean .lx-folders-box :is(.lx-card, .lx-row, button) { box-shadow: none; }
 /* Ce derulează lateral într-o secțiune nu se stinge la jumătatea unui cuvânt. */
-.rc .lx-fm-section .lx-enhance-styles { -webkit-mask-image: none; mask-image: none; margin-inline: -16px; padding-inline: 16px; }
+.rc .lx-fm-section .lx-enhance-styles { -webkit-mask-image: none !important; mask-image: none !important; flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 .rc .lx-capsule-make .lx-fm-head { flex-direction: column; align-items: stretch; }
 .rc.lx-capsule-make .lx-fm-head { flex-direction: column; align-items: stretch; }
 .rc.lx-capsule-make .lx-fm-section b { font-size: 17px; }
-.rc:is(.lx-paper) .lx-decide-actions > .lx-btn { font-size: 15px; padding-inline: 10px; }
+.rc.lx.lx.lx-paper.lx-paper.lx-paper .lx-decide-actions > .lx-btn { font-size: 15px; padding-inline: 10px; }
+/* Antetele lipite ale lunilor: fundal plin și atât; umbra cădea peste rândul de poze de sub ele. */
+html:root .rc.rc .lx-wall-head { box-shadow: none; }
+.rc .lx-joy-bars { flex: none; }
+.rc:is(.lx-joy) .lx-fm-body > * { flex-shrink: 0; }

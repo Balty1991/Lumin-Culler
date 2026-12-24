@@ -172,7 +172,7 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
     if (mode === 'cover') {
       void renderCover(profile, {
         mast: 'CHERRYPIC',
-        issue: month,
+        issue: month.replace(/^./, c => c.toUpperCase()),
         big: tr(`lx.profile.arch.${profile.archetype}`),
         lines: [
           tr((profile.kept || profile.total) === 1 ? 'lx.cover.kept.one' : 'lx.cover.kept', { count: profile.kept || profile.total }),
