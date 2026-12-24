@@ -59,3 +59,4 @@
 .rc .v40v-wide { width: 100%; min-height: 52px; margin-top: 8px; padding: 8px 18px; border: 1px solid var(--rc-line); border-radius: 26px; background: none; color: var(--rc-ink); font: 600 16px/1.25 var(--rc-font); cursor: pointer; }
 .rc .v40v-wide:disabled { opacity: .5; }
 .rc .v40v-wide:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; }
+.rc .v40v-block > .lx-link { min-height: 48px; align-self: flex-start; }

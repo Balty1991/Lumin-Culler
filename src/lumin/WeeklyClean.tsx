@@ -94,7 +94,7 @@ export function WeeklyClean({ daily = false }: { daily?: boolean } = {}) {
             <i className="v40v-go" aria-hidden="true">›</i>
           </button>
         ))}
-        <CleanRow title={tr('lx.feed.see')} value={report.photos.length} onClick={() => useLx.getState().openViewer(ids, 0)} />
+        {ids.length > 1 && <CleanRow title={tr('lx.feed.see')} value={report.photos.length} onClick={() => useLx.getState().openViewer(ids, 0)} />}
       </div>
       <button type="button" className="v40v-wide" disabled={busy} onClick={() => void run()}>{tr(`${k}.go`, { count: report.photos.length })}</button>
       <small>{tr(daily ? 'lx.daily.note' : 'lx.weekly.note')}</small>
