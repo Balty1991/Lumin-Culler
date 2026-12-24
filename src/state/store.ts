@@ -3406,6 +3406,8 @@ export const useStore = create<AppState>((set, get) => ({
     let pendingPhotos: PhotoView[] = [];
     /** Id-urile pozelor din ACEST lot — rezultatul de la final se raporteaza doar despre ele, nu despre toata biblioteca. */
     const importedIds: string[] = [];
+    /** Pozele puse într-o serie de pachetul ăsta, și cele mai vechi din bibliotecă. */
+    let groupedIds: Iterable<string> = [];
     const importedSet = new Set<string>();
     let deferWhileTouching = true;
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -3467,7 +3469,7 @@ export const useStore = create<AppState>((set, get) => ({
     const knownUris = (mediaUris ?? []).filter((u): u is string => !!u);
     const mediaLocations = knownUris.length ? await readNativePhotoLocations(knownUris) : undefined;
     try {
-      await importFiles(
+      groupedIds = (await importFiles(
         files,
         progress => {
           warning = progress.warning; done = progress.done;
@@ -3549,7 +3551,7 @@ export const useStore = create<AppState>((set, get) => ({
         mediaUris,
         mediaLocations,
         opts?.firstLook ? { firstLook: true } : undefined
-      );
+      )).keys();
     } catch (err) {
       // fara asta, o promisiune respinsa (ex. retea slaba la incarcarea modelelor AI)
       // lasa bara de progres blocata la "0/N" pentru totdeauna, fara nicio eroare vizibila
@@ -3581,7 +3583,11 @@ export const useStore = create<AppState>((set, get) => ({
       try { await get().applyMoments(); } catch (err) { console.error('Momentele n-au putut fi aplicate:', err); }
     }
     // reincarca statusurile si groupId-urile persistate dupa gruparea seriilor
-    const fresh = await db.photos.toArray();
+    // Citirea galeriei merge în pachete: recitirea întregii baze după fiecare costa 7–9 s la 30.000 de poze
+    // (măsurat, procesor ×4 mai lent). Între pachete ajung pozele atinse; la final se recitește tot.
+    const fresh = opts?.deferMoments
+      ? (await db.photos.bulkGet([...new Set([...importedIds, ...groupedIds])])).filter((p): p is PhotoRecord => !!p)
+      : await db.photos.toArray();
     // Capul pâlniei: primul import încheiat cu poze în bibliotecă (o dată pe telefon).
     if (fresh.length) markActivation('first_import');
     const byId = new Map(fresh.map(p => [p.id, p]));

@@ -209,6 +209,14 @@ export function PremiumPanel() {
     : safety.rejects < MIN_REJECTS ? tr(plural(MIN_REJECTS - safety.rejects, 'premium.auto.needs.one', 'premium.auto.needs.other'), { count: MIN_REJECTS - safety.rejects })
     : tr('premium.auto.needsPrecision');
 
+  const context = premium ? '' : readPaywallContext();
+  // O singură propoziție personală înaintea planurilor; contextul momentului o înlocuiește.
+  const personal = context ? null
+    : premiumReason === 'cleanup' && cleanupStatus.state === 'used' ? 'cleanup'
+    : waitingCount >= 5 ? 'waiting' : junk.count >= 3 ? 'junk' : 'gallery';
+  /** Doar dacă Play dă proba acestui cont, la planul anual. */
+  const trialPlan = plans.find(p => p.periodDays > 31 && (p.trialDays ?? 0) > 0) ?? null;
+
   if (!open) return null;
 
   return (
@@ -267,20 +275,19 @@ export function PremiumPanel() {
         {premium && <ProThisMonth variant="panel" />}
         {!premium && <p className="premium-personal">{tr('premium.cp.subhead')}</p>}
         {/* Pe galeria omului, nu o listă de funcții: câte poze ar decide Lumi singură chiar acum. */}
-        {!premium && waitingCount >= 5 && <p className="premium-personal">{tr('premium.personal', { count: waitingCount })}</p>}
+        {!premium && personal === 'waiting' && <p className="premium-personal">{tr('premium.personal', { count: waitingCount })}</p>}
         {/* La poarta de curățenie (Muse val 15, B-3): de ce e oprită acum și când revine gratuit. */}
-        {!premium && premiumReason === 'cleanup' && cleanupStatus.state === 'used' && (
+        {!premium && personal === 'cleanup' && cleanupStatus.state === 'used' && (
           <p className="premium-personal">{tr('premium.personalCleanupUsed', { date: cleanupStatus.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' }) })}</p>
         )}
-        {!premium && junk.count >= 3 && <p className="premium-personal">{tr('premium.personalClean', { count: junk.count, size: formatBytes(junk.bytes, locale) })}</p>}
+        {!premium && personal === 'junk' && <p className="premium-personal">{tr('premium.personalClean', { count: junk.count, size: formatBytes(junk.bytes, locale) })}</p>}
         {/* Mereu un rând cu cifrele lui, și în ziua 1 (B-4): fără el, panoul putea fi complet generic. */}
-        {!premium && waitingCount < 5 && junk.count < 3 && photos.length > 0 && (
+        {!premium && personal === 'gallery' && photos.length > 0 && (
           <p className="premium-personal">{unread > 0
             ? tr('premium.personalGalleryOf', { read: photos.length.toLocaleString(intlTag(locale)), total: (photos.length + unread).toLocaleString(intlTag(locale)) })
             : tr('premium.personalGallery', { total: photos.length.toLocaleString(intlTag(locale)) })}</p>
         )}
-        {/* Liniștea lângă buton (B-5), nu după beneficii. */}
-        {!premium && <p className="premium-personal">{tr('premium.cp.trust')}</p>}
+        {!premium && trialPlan && <p className="premium-personal">{tr('premium.trialTop', { count: trialPlan.trialDays! })}</p>}
         {/* Randul de pret urmareste planul bifat, nu doar lunarul: altfel, cu
             anualul ales, scria in continuare "<pret lunar> pe luna" deasupra unui
             buton care incaseaza <pret anual> o data pe an. */}
@@ -295,7 +302,7 @@ export function PremiumPanel() {
             dea scroll prin beneficii. Condițiile rămân lipite de buton. */}
         {/* Contextul momentului (ce tocmai a primit omul), DEASUPRA cumpărării: era randat sub
             ea, deci cea mai personală propoziție venea după buton (Muse val 3, T3-4). */}
-        {readPaywallContext() && !premium && <p className="premium-personal">{readPaywallContext()}</p>}
+        {context && !premium && <p className="premium-personal">{context}</p>}
         {!premium && isBillingAvailable() && (picked ?? (price || plans.length > 0)) && (
           <div className="premium-buy">
             {plans.length > 1 && (
@@ -385,6 +392,8 @@ export function PremiumPanel() {
                       { price: picked.price })}
               </p>
             )}
+            {/* Liniștea lângă buton (B-5), sub condiții: deasupra, patru casete împingeau planurile în afara ecranului. */}
+            <p className="premium-terms">{tr('premium.cp.trust')}</p>
             {/* Starea de rezervă: Play a dat doar prețul (al lunarului, vezi
                 BillingPlugin.price), nu și planurile. Butonul cumpără lunarul,
                 deci condițiile lunarului rămân lipite de el (Muse val 1, R15-1). */}

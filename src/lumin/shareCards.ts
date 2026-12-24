@@ -16,6 +16,8 @@ export const playUrl = (source: string) => `https://play.google.com/store/apps/d
 export const PLAY_URL = playUrl('card');
 
 export function shareCaption(line: string, cta: string): string {
+  // Pro promite „fără semnătură”: nici numele, nici linkul nu pleacă în textul mesajului.
+  if (isPremium()) return line;
   return [line, cta, PLAY_URL].filter(Boolean).join('\n');
 }
 
@@ -175,6 +177,37 @@ export async function renderDayCard(srcs: readonly string[], title: string, date
   ctx.fillStyle = 'rgba(255, 246, 249, 0.62)';
   ctx.font = '500 32px system-ui, sans-serif';
   ctx.fillText(date, pad, 176);
+  paintBrand(ctx, STORY_W, STORY_H, cta);
+  return blobOf(c);
+}
+
+/**
+ * „Am făcut 4. A rămas una.”: poza aleasă, mare, iar deasupra cadrele care n-au rămas, mici și stinse.
+ * Cel mult cinci cadre mici; restul e în cifra din titlu.
+ */
+export async function renderSeriesCard(winnerSrc: string, otherSrcs: readonly string[], title: string, line: string, cta: string): Promise<Blob | null> {
+  const winner = await loadImg(winnerSrc);
+  const others = (await Promise.all(otherSrcs.slice(0, 5).map(loadImg))).filter((i): i is HTMLImageElement => !!i);
+  if (!winner || !others.length) return null;
+  const box = canvas(STORY_W, STORY_H);
+  if (!box) return null;
+  const { c, ctx } = box;
+  ctx.fillStyle = '#07060a';
+  ctx.fillRect(0, 0, STORY_W, STORY_H);
+  const pad = 56, gap = 16, w = STORY_W - pad * 2;
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#fff6f9';
+  ctx.font = '800 84px system-ui, sans-serif';
+  ctx.fillText(title, pad, 110);
+  ctx.fillStyle = '#ff7a9c';
+  ctx.fillText(line, pad, 208);
+  const tile = (img: HTMLImageElement, x: number, y: number, tw: number, th: number, r: number, alpha: number) => {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.roundRect(x, y, tw, th, r); ctx.clip(); cover(ctx, img, x, y, tw, th); ctx.restore();
+  };
+  const small = Math.min(230, (w - gap * (others.length - 1)) / others.length);
+  others.forEach((img, i) => tile(img, pad + i * (small + gap), 350, small, small, 28, 0.42));
+  const top = 350 + small + 28;
+  tile(winner, pad, top, w, STORY_H - 190 - top, 44, 1);
   paintBrand(ctx, STORY_W, STORY_H, cta);
   return blobOf(c);
 }

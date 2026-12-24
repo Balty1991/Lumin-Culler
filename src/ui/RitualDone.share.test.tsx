@@ -25,4 +25,21 @@ describe('„Trimite familiei” la finalul sortării', () => {
     render(<RitualDone ids={['c']} decided={1} />);
     expect(screen.queryByText(/Trimite familiei/)).toBeNull();
   });
+
+  it('„Am făcut 4. A rămas una.” apare doar la o serie hotărâtă de om, cu restul scoase', () => {
+    const g = (id: string, status: string, over = {}) => ({ ...photo(id, status), groupId: 'g', aiDecided: false, ...over }) as unknown as PhotoView;
+    useStore.setState({ photos: [g('a', 'selected'), g('b', 'rejected'), g('c', 'rejected'), g('d', 'rejected')], locale: 'ro' } as never);
+    const { unmount } = render(<RitualDone ids={['a']} decided={4} />);
+    expect(screen.getByText('Trimite cardul „Din 4, a rămas una”')).toBeTruthy();
+    unmount();
+    // aleasă de AI, nu de om: nu ne lăudăm cu alegerea lui
+    useStore.setState({ photos: [g('a', 'selected', { aiDecided: true }), g('b', 'rejected'), g('c', 'rejected')] } as never);
+    const again = render(<RitualDone ids={['a']} decided={3} />);
+    expect(screen.queryByText(/a rămas una/)).toBeNull();
+    again.unmount();
+    // o dublură simplă (două cadre) nu e o poveste
+    useStore.setState({ photos: [g('a', 'selected'), g('b', 'rejected')] } as never);
+    render(<RitualDone ids={['a']} decided={2} />);
+    expect(screen.queryByText(/a rămas una/)).toBeNull();
+  });
 });

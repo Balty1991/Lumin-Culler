@@ -1,6 +1,7 @@
 import { autopilotKeeps } from '../state/batchOps';
 import { useEffect, useMemo, useState } from 'react';
-import { useStore } from '../state/store';
+import { useStore, type PhotoView } from '../state/store';
+import { getDisplayUrl } from '../core/previewUrlCache';
 import { recordRitualDay, readRitualDays, streakOf } from '../core/ritualStreak';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { checkNotificationAccess, isNativeNotificationsAvailable, requestNotificationAccess } from '../core/nativeNotifications';
@@ -60,6 +61,34 @@ export function RitualDone({ ids, decided, partial }: { ids: readonly string[]; 
   const rejectedList = useMemo(() => photos.filter(p => p.status === 'rejected' && p.mediaUri && autopilotKeeps(p) === null), [photos]);
   const rejectedOnPhone = rejectedList.length;
 
+  // Seria hotărâtă acum de om, cu cel puțin două cadre scoase: „Am făcut 4. A rămas una.”
+  const series = useMemo(() => {
+    const set = new Set(ids);
+    let best: { winner: PhotoView; others: PhotoView[] } | null = null;
+    for (const p of photos) {
+      if (!set.has(p.id) || !p.groupId || p.aside || p.status !== 'selected' || p.aiDecided !== false) continue;
+      const mates = photos.filter(q => q.groupId === p.groupId && q.id !== p.id);
+      if (mates.length < 2 || mates.some(q => q.status !== 'rejected')) continue;
+      if (!best || mates.length > best.others.length) best = { winner: p, others: mates };
+    }
+    return best;
+  }, [ids, photos]);
+  const [sharing, setSharing] = useState(false);
+  const shareSeries = async () => {
+    if (!series) return;
+    setSharing(true);
+    try {
+      const url = (id: string) => getDisplayUrl(id).catch(() => null);
+      const [winner, ...others] = await Promise.all([url(series.winner.id), ...series.others.slice(0, 5).map(p => url(p.id))]);
+      if (!winner) return;
+      const title = tr('ritual.series.title', { count: series.others.length + 1 });
+      const line = tr('ritual.series.line');
+      const { renderSeriesCard, shareCard } = await import('../lumin/shareCards');
+      const blob = await renderSeriesCard(winner, others.filter((u): u is string => !!u), title, line, tr('lx.share.cta'));
+      if (blob) await shareCard(blob, `cherrypic-seria-${Date.now()}.jpg`, `${title} ${line}`, tr('lx.share.cta'));
+    } catch { /* foaia de trimitere închisă sau poza lipsă: nimic de spus */ } finally { setSharing(false); }
+  };
+
   const trash = async () => {
     setTrashing(true);
     try {
@@ -94,6 +123,11 @@ export function RitualDone({ ids, decided, partial }: { ids: readonly string[]; 
       {isNativeMediaLibraryAvailable() && session.keptIds.length > 0 && (
         <button className="v3-outline-btn rd-share" onClick={() => void useStore.getState().exportSelection('apps', session.keptIds)}>
           {tr(plural(session.keptIds.length, 'ritual.shareKept.one', 'ritual.shareKept'), { count: session.keptIds.length })}
+        </button>
+      )}
+      {series && trashed === null && (
+        <button className="v3-outline-btn rd-share" disabled={sharing} onClick={() => void shareSeries()}>
+          {tr('ritual.series.share', { count: series.others.length + 1 })}
         </button>
       )}
       {isNativeMediaLibraryAvailable() && session.trashIds.length > 0 && trashed === null && (
