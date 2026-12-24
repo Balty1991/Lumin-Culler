@@ -1,75 +1,87 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { reelPicks, weekPicks } from './reelPicks';
-import { withoutHidden } from './hiddenPeople';
+import './v38-creatii.css';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useStore } from '../state/store';
-import { useTr } from './context';
+import { maybeAskForReview } from '../state/reviewPrompt';
+import { useStore, type PhotoView } from '../state/store';
+import { intlTag } from '../i18n';
+import { bestForReel, reelPicks, weekPicks } from './reelPicks';
+import { CardCreator, todaysCard } from './CardCreator';
+import { cardBlob, cardPicks, cardTexts, loadCardFonts, renderCard, type DueCard } from './cards';
+import { loadImage, shareCollage } from './collage';
+import { collageBlob, renderCollage, type CollageOptions } from './collageStudio';
+import { useLxActions, useTr } from './context';
+import { MiniCanvas, Shot, useNear } from './creationShots';
+import { readFaces, rememberFaces } from './faceCover';
 import { useLx } from './lxStore';
-import { useLxPhotos } from './useLxPhotos';
+import { PaneActive, useLxPhotos } from './useLxPhotos';
 import { Icon } from './icons';
 import { FaceThumb } from './FaceThumb';
 import { usePeopleFaces } from './faces';
 import { burstFilmAvailable } from './burstFilm';
 import { GrowthSheet } from './GrowthButton';
+import { withoutHidden } from './hiddenPeople';
 import { LookalikeSheet } from './Lookalike';
 import { FirstsSheet, YearMinuteSheet } from './Moments';
 import { Connections } from './Connections';
 import { EmotionYear } from './EmotionYear';
 import { DuelOpen, ProfileOpen } from './Insights';
+import { duelPairs } from './insights';
 import { CapsuleCreator } from './Capsule';
 import { FamilyPickSheet } from './FamilyPick';
 import { FilmCreator } from './FilmCreator';
 import { photoTime } from './days';
+import { NeedScreen, toolTitle } from './NeedScreen';
 import { Recaps } from './Recaps';
 import { CollageCreator } from './CollageCreator';
-import { PageIntro } from './PageHead';
-import { Thumb } from './Thumb';
-import type { PhotoView } from '../state/store';
+import { appCaption } from './shareCards';
+import { loadEditable } from './sharp';
+import { learnFromShare } from './signals';
+import { familyMonth, needOf } from './studioNeeds';
 
 /**
  * lumin/Studio.tsx
- * „Creații” (fostul „Studio”, nume care nu spunea ce face): toate creațiile într-un
- * singur loc, pe categorii (Filme și colaje, Familie, Amintiri, Jocuri). Nimic de aici
- * nu schimbă galeria. Pe Azi, sub „Mai multe”, rămâne doar o bandă cu dalele; „Vezi tot”
- * duce la fila Creații (era o a doua copie a ecranului, deschisă peste Azi).
+ * „Creații”: sus, o creație gata făcută din pozele omului, de trimis dintr-o atingere; dedesubt,
+ * restul uneltelor pe rânduri, după ce vrei să faci cu ele (Trimite familiei, De postat, De păstrat,
+ * Joc), fiecare cu previzualizarea rezultatului. Nimic de aici nu schimbă galeria. Pe Azi, sub
+ * „Mai multe”, rămâne doar o bandă cu dalele; „Vezi tot” duce aici.
  * „AI-ul tău” nu mai stă aici: are pagina lui (AiPage.tsx).
  */
-type ToolId = 'collage' | 'family' | 'recaps' | 'yearMin' | 'growth' | 'reel' | 'film' | 'look' | 'firsts' | 'links' | 'together' | 'capsule' | 'joy' | 'profile' | 'cover' | 'duel';
-type Cat = 'films' | 'family' | 'memories' | 'games';
+type ToolId = 'card' | 'week' | 'collage' | 'family' | 'recaps' | 'yearMin' | 'growth' | 'reel' | 'film' | 'look' | 'firsts' | 'links' | 'together' | 'capsule' | 'joy' | 'profile' | 'cover' | 'duel';
+type Cat = 'send' | 'post' | 'keep' | 'play';
 interface Tool { id: ToolId; cat: Cat; glyph: ReactNode; person?: boolean; films?: boolean }
 
-// Ordinea de pe ecran: întâi ce se trimite des (Reel, colaj, luna pentru bunici), apoi
-// familia, amintirile și jocul. Fiecare categorie e un rând de titlu pe fila Creații.
+// Ordinea de pe ecran: în fiecare rând, întâi ce e gata făcut, apoi ce cere alegeri.
 const TOOLS: Tool[] = [
-  { id: 'reel', cat: 'films', glyph: <Icon name="sparkle" size={26} />, films: true },
-  { id: 'collage', cat: 'films', glyph: <Icon name="collage" size={26} /> },
-  { id: 'family', cat: 'films', glyph: <Icon name="heart" size={26} /> },
-  { id: 'film', cat: 'films', glyph: <Icon name="film" size={26} />, films: true },
-  { id: 'yearMin', cat: 'films', glyph: <Icon name="clock" size={26} />, films: true },
-  { id: 'growth', cat: 'family', glyph: <Icon name="sprout" size={26} />, person: true, films: true },
-  { id: 'look', cat: 'family', glyph: <Icon name="faces" size={26} />, person: true },
-  { id: 'firsts', cat: 'family', glyph: <Icon name="flag" size={26} />, person: true },
-  { id: 'links', cat: 'family', glyph: <Icon name="similar" size={26} /> },
-  { id: 'together', cat: 'family', glyph: <Icon name="heart" size={26} /> },
-  { id: 'recaps', cat: 'memories', glyph: <Icon name="square" size={26} /> },
-  { id: 'joy', cat: 'memories', glyph: <Icon name="smile" size={26} /> },
-  { id: 'capsule', cat: 'memories', glyph: <Icon name="lock" size={26} /> },
-  { id: 'cover', cat: 'memories', glyph: <Icon name="book" size={26} /> },
-  { id: 'profile', cat: 'memories', glyph: <Icon name="user" size={26} /> },
-  { id: 'duel', cat: 'games', glyph: <Icon name="duel" size={26} /> }
+  { id: 'card', cat: 'send', glyph: <Icon name="pen" size={26} /> },
+  { id: 'week', cat: 'send', glyph: <Icon name="collage" size={26} /> },
+  { id: 'family', cat: 'send', glyph: <Icon name="heart" size={26} /> },
+  { id: 'growth', cat: 'send', glyph: <Icon name="sprout" size={26} />, person: true, films: true },
+  { id: 'collage', cat: 'post', glyph: <Icon name="collage" size={26} /> },
+  { id: 'reel', cat: 'post', glyph: <Icon name="sparkle" size={26} />, films: true },
+  { id: 'cover', cat: 'post', glyph: <Icon name="book" size={26} /> },
+  { id: 'yearMin', cat: 'post', glyph: <Icon name="clock" size={26} />, films: true },
+  { id: 'film', cat: 'post', glyph: <Icon name="film" size={26} />, films: true },
+  { id: 'profile', cat: 'post', glyph: <Icon name="user" size={26} /> },
+  { id: 'recaps', cat: 'keep', glyph: <Icon name="square" size={26} /> },
+  { id: 'capsule', cat: 'keep', glyph: <Icon name="lock" size={26} /> },
+  { id: 'firsts', cat: 'keep', glyph: <Icon name="flag" size={26} />, person: true },
+  { id: 'joy', cat: 'keep', glyph: <Icon name="smile" size={26} /> },
+  { id: 'links', cat: 'keep', glyph: <Icon name="similar" size={26} /> },
+  { id: 'look', cat: 'play', glyph: <Icon name="faces" size={26} />, person: true },
+  { id: 'duel', cat: 'play', glyph: <Icon name="duel" size={26} /> },
+  { id: 'together', cat: 'play', glyph: <Icon name="heart" size={26} /> }
 ];
-const CATS: Cat[] = ['films', 'family', 'memories', 'games'];
+const CATS: Cat[] = ['send', 'post', 'keep', 'play'];
+/** Uneltele despre oameni își arată previzualizarea cu oameni, nu cu peisaje. */
+const FACES = new Set<ToolId>(['family', 'growth', 'firsts', 'links', 'look', 'together', 'profile', 'cover', 'capsule', 'joy']);
+const own = (id: ToolId) => id === 'card' || id === 'week';
+const toolText = (id: ToolId, part: 't' | 'd' | 'info') => (own(id) ? `v38.cre.${part}.${id}` : `lx.studio.${part}.${id}`);
+const capital = (s: string) => s.replace(/^./, c => c.toUpperCase());
+const monthName = (locale: string, year = false) => capital(new Intl.DateTimeFormat(intlTag(locale as never), { month: 'long', ...(year ? { year: 'numeric' } : {}) }).format(new Date()));
 
 function useTools(): Tool[] {
   const films = burstFilmAvailable();
   return TOOLS.filter(t => !t.films || films);
-}
-
-/** Fără poze păstrate: spune ce lipsește și închide (nu în timpul afișării). */
-function NoReel({ onClose, msg = 'lx.reel.needKept' }: { onClose: () => void; msg?: string }) {
-  const tr = useTr();
-  useEffect(() => { useStore.getState().setNotice(tr(msg)); onClose(); }, [onClose, tr, msg]);
-  return null;
 }
 
 /** Ce se deschide pentru o dală (cu alegerea omului înainte, unde trebuie). */
@@ -77,32 +89,24 @@ function ToolSheet({ tool, onClose }: { tool: Tool; onClose: () => void }) {
   const tr = useTr();
   const photos = useLxPhotos();
   const [person, setPerson] = useState<string | null>(null);
+  // Socotit o dată, la deschidere: citirea galeriei nu are voie să schimbe ecranul sub deget.
+  const [need] = useState(() => needOf(tool.id, photos));
+  const [ids] = useState(() => (tool.id === 'week' ? weekPicks(photos) : tool.id === 'family' ? familyMonth(photos) : []));
+  if (need) return <NeedScreen need={need} title={tr(toolTitle(tool.id))} onClose={onClose} />;
   if (tool.person && !person) return <PersonPick toolId={tool.id} onPick={setPerson} onClose={onClose} />;
   switch (tool.id) {
     case 'collage': return <CollageCreator onClose={onClose} />;
-    case 'family': {
-      // „Luna pentru bunici”: cele mai bune 20 de poze cu oameni din ultima lună, colaj + pozele.
-      const month = Date.now() - 31 * 86_400_000;
-      const recent = withoutHidden(photos).filter(p => !p.aside && p.status === 'selected' && photoTime(p) >= month);
-      const people = recent.filter(p => (p.faceCount ?? 0) > 0 || (p.personNames?.length ?? 0) > 0);
-      // Cât fețele încă se caută, „nicio poză cu oameni” ar fi fals: intră și cele necitite, după oameni.
-      const pool = people.length >= 3 ? people : [...people, ...recent.filter(p => p.facesPending && !people.includes(p))];
-      const rank = (p: PhotoView) => Number(people.includes(p)) * 1000 + p.aiScore;
-      const seen = new Set<string>();
-      const ids = pool.sort((a, b) => rank(b) - rank(a)).filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId))).slice(0, 20).map(p => p.id);
-      // Mesajul lui, nu cel de la Reel (raportat la test: „Luna pentru bunici” spunea „fac un Reel”).
-      if (ids.length < 3) return <NoReel onClose={onClose} msg="lx.grandMonth.needKept" />;
-      const name = new Intl.DateTimeFormat(useStore.getState().locale, { month: 'long' }).format(new Date());
-      return <CollageCreator onClose={onClose} initialIds={ids} initialTitle={tr('lx.grandMonth.title', { month: name.replace(/^./, c => c.toUpperCase()) })} sendAllLabel />;
-    }
+    case 'card': return <CardCreator onClose={onClose} />;
+    case 'week': return <CollageCreator onClose={onClose} initialIds={ids} initialTitle={tr('lx.studio.week.collageTitle')} sendAllLabel />;
+    // „Luna pentru bunici”: cele mai bune 20 de poze cu oameni din ultima lună, colaj + pozele.
+    case 'family': return <CollageCreator onClose={onClose} initialIds={ids} initialTitle={tr('lx.grandMonth.title', { month: monthName(useStore.getState().locale) })} sendAllLabel />;
     case 'recaps': return <RecapsSheet onClose={onClose} />;
     case 'yearMin': return <YearMinuteSheet onClose={onClose} />;
     case 'growth': return <GrowthSheet name={person!} list={photos.filter(p => p.capturedAt !== undefined && !p.aside && (p.personNames ?? []).includes(person!))} onClose={onClose} />;
     case 'reel': {
       // Reels / TikTok: cele mai bune poze ale săptămânii, gata în format vertical, cu muzică.
-      const ids = reelPicks(photos);
-      if (!ids.length) return <NoReel onClose={onClose} />;
-      return <FilmCreator startId={ids[0]} initialIds={ids} initialTransition="fade" preset="reel" onClose={onClose} />;
+      const best = reelPicks(photos);
+      return <FilmCreator startId={best[0]} initialIds={best} initialTransition="fade" preset="reel" onClose={onClose} />;
     }
     case 'film': {
       const recent = [...photos].filter(p => p.status === 'selected' && !p.aside).sort((a, b) => photoTime(b) - photoTime(a));
@@ -131,6 +135,8 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   const faceVersion = useLx(s => s.faceVersion);
   const { people } = usePeopleFaces(persons, faceVersion);
   const sorted = useMemo(() => [...people].sort((a, b) => b.photoIds.length - a.photoIds.length), [people]);
+  // Fără oameni numiți: duce direct acolo unde îi numești, nu doar spune unde e.
+  if (!persons.length) return <NeedScreen need={{ what: 'names', have: 0, need: 1, ids: [], pending: 0, go: 'people' }} title={tr(toolTitle(toolId))} onClose={onClose} />;
   return createPortal(
     <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${toolId}`)}>
       <header className="lx-viewer-top">
@@ -140,7 +146,6 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
       </header>
       <div className="lx-fm-body">
         <p className="lx-hint center">{sorted.length ? tr('lx.studio.pickPerson') : tr('lx.studio.noPeople')}</p>
-        {/* Fără oameni numiți: duce direct acolo unde îi numești, nu doar spune unde e. */}
         {!sorted.length && (
           <button className="lx-btn primary small lx-studio-goPeople" onClick={() => { onClose(); useLx.getState().setTab('days'); useLx.getState().setGalleryView('people'); }}>
             {tr('lx.studio.openPeople')}
@@ -161,78 +166,79 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   );
 }
 
+const MINI: Omit<CollageOptions, 'model'> = { format: 'portrait', bg: 'light', gap: 0.2, radius: 0.35, title: '', subtitle: '' };
+
 /**
- * Previzualizarea rezultatului fiecărei unelte, desenată din pozele omului
- * (cerut de Alin: „nu poze ca iconiță — la fiecare ceva semnificativ”): colajul
- * arată ca un colaj, filmul ca o bandă de film, reelul ca un ecran vertical,
- * anul ca 12 luni, „Cu cine semeni” ca două fețe față în față etc.
+ * Previzualizarea fiecărei unelte, desenată din pozele omului (cerut de Alin: „nu poze ca iconiță,
+ * la fiecare ceva semnificativ”): colajele și felicitarea ies chiar din motorul lor, restul arată
+ * forma rezultatului. Fără cifre inventate: „Cu cine semeni” arată un semn de întrebare, nu 87%.
  */
-function ToolPreview({ id, shots }: { id: string; shots: PhotoView[] }) {
+function ToolPreview({ id, shots, card }: { id: ToolId; shots: PhotoView[]; card: DueCard }) {
+  const tr = useTr();
   const locale = useStore(st => st.locale);
-  const month = new Date().toLocaleDateString(locale === 'en' ? 'en-GB' : 'ro-RO', { month: 'long' });
-  const ph = (i: number, cls = '') => {
-    const p = shots[i % shots.length];
-    return <span key={i} className={`rc-pv-ph ${cls}`}><Thumb id={p.id} lqip={p.lqip} edits={p.edits} /></span>;
-  };
-  const kind: Record<string, string> = {
-    reel: 'phone', collage: 'collage', family: 'prints', film: 'strip', yearMin: 'months',
-    growth: 'growth', look: 'pair', firsts: 'first', links: 'web', together: 'together',
-    recaps: 'cards', joy: 'joy', capsule: 'capsule', cover: 'magazine', profile: 'profile', duel: 'duel'
-  };
-  const k = kind[id] ?? 'collage';
-  let body: ReactNode;
-  switch (k) {
-    case 'phone': body = <span className="rc-pv-phone">{ph(0)}<i className="rc-pv-play" /><span className="rc-pv-dots"><i /><i /><i /></span></span>; break;
-    case 'collage': body = <span className="rc-pv-collage">{ph(0, 'big')}{ph(1)}{ph(2)}</span>; break;
-    case 'prints': body = <span className="rc-pv-prints">{ph(2, 'p3')}{ph(1, 'p2')}{ph(0, 'p1')}<i className="rc-pv-heart">♥</i></span>; break;
-    case 'strip': body = <span className="rc-pv-strip">{ph(0)}{ph(1)}{ph(2)}</span>; break;
-    case 'months': body = <span className="rc-pv-months">{Array.from({ length: 12 }, (_, i) => ph(i))}</span>; break;
-    case 'growth': body = <span className="rc-pv-growth">{ph(0, 's1')}{ph(1, 's2')}{ph(2, 's3')}{ph(3, 's4')}</span>; break;
-    case 'pair': body = <span className="rc-pv-pair">{ph(0, 'face')}<b className="rc-pv-pct">87%</b>{ph(1, 'face')}</span>; break;
-    case 'first': body = <span className="rc-pv-first">{ph(0)}<b className="rc-pv-badge">1</b></span>; break;
-    case 'web': body = <span className="rc-pv-web">{ph(0, 'center')}{ph(1, 'n1')}{ph(2, 'n2')}{ph(3, 'n3')}</span>; break;
-    case 'together': body = <span className="rc-pv-together">{ph(0, 'l')}{ph(1, 'r')}</span>; break;
-    case 'cards': body = <span className="rc-pv-cards">{ph(2, 'c3')}{ph(1, 'c2')}{ph(0, 'c1')}</span>; break;
-    case 'joy': body = <span className="rc-pv-joy">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ opacity: 0.18 + ((i * 37) % 10) / 12 }} />)}</span>; break;
-    case 'capsule': body = <span className="rc-pv-capsule">{ph(0)}<i className="rc-pv-seal">🔒</i></span>; break;
-    case 'magazine': body = <span className="rc-pv-mag">{ph(0)}<b className="rc-pv-mast">{month.charAt(0).toUpperCase() + month.slice(1)}</b></span>; break;
-    case 'profile': body = <span className="rc-pv-profile">{ph(0, 'face')}<span className="rc-pv-bars"><i style={{ width: '80%' }} /><i style={{ width: '55%' }} /><i style={{ width: '68%' }} /></span></span>; break;
-    case 'duel': body = <span className="rc-pv-duel">{ph(0)}<b className="rc-pv-vs">vs</b>{ph(1)}</span>; break;
+  const sh = (i: number, cls = '') => <Shot key={i} photo={shots[i % shots.length]} className={cls} />;
+  const mini = (n: number, o: Partial<CollageOptions> & Pick<CollageOptions, 'model'>) =>
+    <MiniCanvas photos={shots.slice(0, n)} w={400} h={520} draw={(ctx, W, H, imgs) => renderCollage(ctx, W, H, imgs, { ...MINI, ...o }, true)} />;
+  switch (id) {
+    case 'card': return <MiniCanvas photos={shots.slice(0, 1)} w={400} h={520} draw={async (ctx, W, H, [img]) => {
+      const t = cardTexts(tr, card);
+      await loadCardFonts(t.title);
+      renderCard(ctx, W, H, img, { style: 'cherry', occasion: card.occasion, title: t.title, message: '' }, true);
+    }} />;
+    case 'week': return mini(5, { model: 'bento' });
+    case 'collage': return mini(4, { model: 'grid', bg: 'dark' });
+    case 'family': return mini(3, { model: 'polaroid' });
+    case 'film': return mini(3, { model: 'film', bg: 'dark' });
+    case 'recaps': return mini(3, { model: 'stack' });
+    case 'reel': return <span className="v38-pv reel">{sh(0)}<span className="bars"><i /><i /><i /><i /></span><i className="play" /></span>;
+    case 'yearMin': return <span className="v38-pv months">{Array.from({ length: 12 }, (_, i) => sh(i))}</span>;
+    case 'growth': return <span className="v38-pv growth">{sh(0)}{sh(1)}{sh(2)}</span>;
+    case 'cover': return <span className="v38-pv">{sh(0)}<b className="mast">{monthName(locale)}</b></span>;
+    case 'profile': return <span className="v38-pv profile">{sh(0)}<span className="stats"><i /><i /><i /></span></span>;
+    case 'capsule': return <span className="v38-pv capsule">{sh(0)}<span className="seal"><Icon name="lock" size={26} /></span></span>;
+    case 'firsts': return <span className="v38-pv">{sh(0)}<b className="first">1</b></span>;
+    case 'joy': return <span className="v38-pv joy">{Array.from({ length: 12 }, (_, i) => ([1, 5, 6, 11].includes(i) ? <i key={i} /> : sh(i)))}</span>;
+    case 'links': return <span className="v38-pv links"><svg viewBox="0 0 208 270"><path d="M66 74L155 131M66 74L119 53" /></svg>{sh(0, 'a')}{sh(1, 'b')}{sh(2, 'c')}</span>;
+    case 'look': return <span className="v38-pv half">{sh(0)}{sh(1)}<b className="mid">?</b></span>;
+    case 'duel': return <span className="v38-pv half">{sh(0)}{sh(1)}<b className="mid">vs</b></span>;
+    case 'together': return <span className="v38-pv half tilt">{sh(0)}{sh(1)}<b className="mid"><Icon name="heart" size={20} /></b></span>;
   }
-  return <span className="rc-pv" aria-hidden="true">{body}</span>;
 }
 
-function Tile({ tool, onOpen, compact, shots }: { tool: Tool; onOpen: () => void; compact?: boolean; /** Pozele omului din care se desenează previzualizarea rezultatului. */ shots?: PhotoView[] }) {
+/** O unealtă pe rândul ei: rezultatul mare, numele peste umbră, „i” pentru explicația pe larg. */
+function ToolCard({ tool, onOpen, shots, card }: { tool: Tool; onOpen: () => void; shots: PhotoView[]; card: DueCard }) {
   const tr = useTr();
   const [info, setInfo] = useState(false);
+  const name = tr(toolText(tool.id, 't'));
   return (
-    <>
-      <div className={`lx-studio-tile-wrap${compact ? ' compact' : ''}`}>
-        <button className={`lx-studio-tile c-${tool.cat}${compact ? ' compact' : ''}${shots?.length ? ' rc-preview-tile' : ''}`} onClick={onOpen}>
-          {shots?.length ? <ToolPreview id={tool.id} shots={shots} /> : null}
-          <span className="lx-studio-glyph" aria-hidden="true">{tool.glyph}</span>
-          <b>{tr(`lx.studio.t.${tool.id}`)}</b>
-          {!compact && <small>{tr(`lx.studio.d.${tool.id}`)}</small>}
-        </button>
-        {/* „Ce face?”, spus pe larg, înainte să intri (cerut: „info la fiecare, să știi ce face”). */}
-        {!compact && <button className="lx-studio-info" onClick={() => setInfo(true)} aria-label={tr('lx.studio.info.about', { name: tr(`lx.studio.t.${tool.id}`) })}>i</button>}
+    <div className="v38-tool">
+      <button className="v38-tool-open" onClick={onOpen}>
+        <span className="v38-tool-pv" aria-hidden="true">{shots.length ? <ToolPreview id={tool.id} shots={shots} card={card} /> : <span className="v38-pv bare">{tool.glyph}</span>}</span>
+        <span className="v38-tool-text"><b>{name}</b><small>{tr(toolText(tool.id, 'd'))}</small></span>
+      </button>
+      {/* „Ce face?”, spus pe larg, înainte să intri (cerut: „info la fiecare, să știi ce face”). */}
+      <button className="v38-tool-info" onClick={() => setInfo(true)} aria-label={tr('lx.studio.info.about', { name })}>i</button>
+      {info && <InfoSheet tool={tool} onOpen={onOpen} onClose={() => setInfo(false)} />}
+    </div>
+  );
+}
+
+function InfoSheet({ tool, onOpen, onClose }: { tool: Tool; onOpen: () => void; onClose: () => void }) {
+  const tr = useTr();
+  return createPortal(
+    // `lx` pe fereastră: în afara lui, „Începe” nu-și găsea culorile și apărea ca un dreptunghi gol.
+    <div className="lx lx-sheet-wrap rc" onClick={onClose}>
+      <div className="lx-sheet lx-studio-infosheet" role="dialog" aria-modal="true" aria-label={tr(toolText(tool.id, 't'))} onClick={e => e.stopPropagation()}>
+        <span className="lx-studio-glyph" aria-hidden="true">{tool.glyph}</span>
+        <h2>{tr(toolText(tool.id, 't'))}</h2>
+        <p>{tr(toolText(tool.id, 'info'))}</p>
+        <div className="lx-decide-actions">
+          <button className="lx-btn primary" onClick={() => { onClose(); onOpen(); }}>{tr('lx.studio.info.open')}</button>
+          <button className="lx-btn ghost" onClick={onClose}>{tr('lx.close')}</button>
+        </div>
       </div>
-      {info && createPortal(
-        // `lx` pe fereastră: în afara lui, „Începe” nu-și găsea culorile și apărea ca un dreptunghi gol.
-        <div className="lx lx-sheet-wrap rc" onClick={() => setInfo(false)}>
-          <div className="lx-sheet lx-studio-infosheet" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${tool.id}`)} onClick={e => e.stopPropagation()}>
-            <span className="lx-studio-glyph" aria-hidden="true">{tool.glyph}</span>
-            <h2>{tr(`lx.studio.t.${tool.id}`)}</h2>
-            <p>{tr(`lx.studio.info.${tool.id}`)}</p>
-            <div className="lx-decide-actions">
-              <button className="lx-btn primary" onClick={() => { setInfo(false); onOpen(); }}>{tr('lx.studio.info.open')}</button>
-              <button className="lx-btn ghost" onClick={() => setInfo(false)}>{tr('lx.close')}</button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-    </>
+    </div>,
+    document.body
   );
 }
 
@@ -248,72 +254,181 @@ export function StudioStrip() {
         <button className="lx-link" onClick={() => useLx.getState().setTab('brain')}>{tr('lx.studio.all')} ›</button>
       </div>
       <div className="lx-studio-row">
-        {tools.map(t => <Tile key={t.id} tool={t} compact onOpen={() => setOpen(t)} />)}
+        {tools.map(t => (
+          <div key={t.id} className="lx-studio-tile-wrap compact">
+            <button className={`lx-studio-tile c-${t.cat} compact`} onClick={() => setOpen(t)}>
+              <span className="lx-studio-glyph" aria-hidden="true">{t.glyph}</span>
+              <b>{tr(toolText(t.id, 't'))}</b>
+            </button>
+          </div>
+        ))}
       </div>
       {open && <ToolSheet tool={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }
 
-/** Fila Creații: titlul, la ce folosește, apoi dalele pe categorii. */
+/** Creația gata făcută: felicitarea zilei, altfel săptămâna, altfel luna. */
+type Ready = { kind: 'card'; card: DueCard; ids: string[] } | { kind: 'week' | 'month'; ids: string[] };
+export function readyCreation(photos: readonly PhotoView[], card: DueCard | null, now = Date.now()): Ready | null {
+  if (card) {
+    const ids = cardPicks(photos, card, now, 1);
+    if (ids.length) return { kind: 'card', card, ids };
+  }
+  const week = weekPicks(photos, 6, now);
+  if (week.length) return { kind: 'week', ids: week };
+  const month = bestForReel(withoutHidden(photos).filter(p => p.status === 'selected' && !p.aside && photoTime(p) >= now - 31 * 86_400_000), 6);
+  return month.length >= 3 ? { kind: 'month', ids: month } : null;
+}
+
+/** Sus pe Creații: rezultatul întreg, la vedere, și un singur buton mare care îl trimite. */
+function ReadyHero({ ready, onOpen, onReel }: { ready: Ready; onOpen: () => void; onReel?: () => void }) {
+  const tr = useTr();
+  const locale = useStore(s => s.locale);
+  const photos = useLxPhotos();
+  const active = useContext(PaneActive);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const isCard = ready.kind === 'card';
+  const spec = isCard ? { style: 'paper' as const, occasion: ready.card.occasion, ...cardTexts(tr, ready.card) } : null;
+  const opts: CollageOptions = { model: 'bento', format: 'portrait', bg: 'light', gap: 0.3, radius: 0.4, title: ready.kind === 'week' ? tr('lx.studio.week.collageTitle') : monthName(locale, true), subtitle: '' };
+  const paint = useRef<(ctx: CanvasRenderingContext2D, W: number, H: number, imgs: HTMLImageElement[]) => void>(() => undefined);
+  paint.current = (ctx, W, H, imgs) => (spec ? renderCard(ctx, W, H, imgs[0], spec) : renderCollage(ctx, W, H, imgs, opts));
+  const key = ready.ids.map(id => `${id}:${photos.find(p => p.id === id)?.faceCount ?? 0}`).join();
+  useEffect(() => {
+    if (!active) return;
+    let alive = true;
+    void (async () => {
+      // Copii de ecran, nu originalele: șase poze de 12 MP doar pentru o previzualizare umpleau memoria.
+      const imgs: HTMLImageElement[] = [];
+      for (const id of key.split(',').map(k => k.slice(0, k.lastIndexOf(':')))) {
+        const [r, faces] = await Promise.all([loadEditable(id, 768).catch(() => null), readFaces(id)]);
+        if (!alive) return;
+        if (r) imgs.push(rememberFaces(r.img, faces));
+      }
+      await loadCardFonts('Aăâîșț');
+      const c = canvas.current, ctx = c?.getContext('2d');
+      if (!alive || !c || !ctx || !imgs.length) return;
+      paint.current(ctx, c.width, c.height, imgs);
+      setDrawn(true);
+    })();
+    return () => { alive = false; };
+  }, [key, active, locale, ready.kind]);
+
+  const send = async () => {
+    setBusy(true);
+    try {
+      const imgs = (await Promise.all(ready.ids.map(loadImage))).filter((x): x is HTMLImageElement => !!x);
+      const title = spec?.title ?? opts.title;
+      const blob = !imgs.length ? null : spec ? await cardBlob(imgs[0], spec, 'portrait') : await collageBlob(imgs, opts);
+      if (!blob) { useStore.getState().setNotice(tr('v38.cre.card.failed')); return; }
+      await shareCollage(blob, `cherrypic-${spec ? 'felicitare' : 'colaj'}-${Date.now()}.jpg`, appCaption(title, tr('lx.share.cta')));
+      void learnFromShare(photos.filter(p => ready.ids.includes(p.id)));
+      maybeAskForReview(1);
+    } catch { useStore.getState().setNotice(tr('v38.cre.card.failed')); } finally { setBusy(false); }
+  };
+  const back = photos.find(p => p.id === ready.ids[0]);
+  const heading = isCard
+    ? (ready.card.name ? tr('v38.cre.ready.card.birthdayName', { name: ready.card.name }) : tr(`v38.cre.ready.card.${ready.card.occasion}`))
+    : tr(`v38.cre.ready.${ready.kind}`, { count: ready.ids.length });
+  return (
+    <section className="v38-ready" aria-label={heading}>
+      {back?.lqip && <img className="v38-ready-back" src={back.lqip} alt="" aria-hidden="true" />}
+      <button className={`v38-ready-art${drawn ? ' on' : ''}`} onClick={onOpen} aria-label={tr('v38.cre.ready.edit')}>
+        <canvas ref={canvas} width={648} height={810} />
+      </button>
+      <h2>{heading}</h2>
+      <p>{tr(isCard ? 'v38.cre.ready.card.sub' : 'v38.cre.ready.collage.sub')}</p>
+      <button className="v38-cta" disabled={busy} onClick={() => void send()}>{tr(isCard ? 'v38.cre.card.send' : 'v38.cre.ready.send')}</button>
+      <div className="v38-ready-links">
+        <button className="v38-link" onClick={onOpen}>{tr('v38.cre.ready.edit')}</button>
+        {onReel && <button className="v38-link" onClick={onReel}>{tr('lx.studio.week.reel')}</button>}
+      </div>
+    </section>
+  );
+}
+
+/** Nimic păstrat încă: în loc de o creație goală, pozele care așteaptă o hotărâre. */
+function FirstStep({ photos }: { photos: PhotoView[] }) {
+  const tr = useTr();
+  const { pick } = useLxActions();
+  const waiting = photos.filter(p => !p.aside && p.status !== 'rejected' && p.status !== 'selected').sort((a, b) => photoTime(b) - photoTime(a)).slice(0, 40);
+  return (
+    <section className="v38-first">
+      {waiting.length > 0 && <div className="v38-need-shots n3" aria-hidden="true">{waiting.slice(0, 3).map(p => <Shot key={p.id} photo={p} />)}</div>}
+      <h2>{tr('v38.cre.first.title')}</h2>
+      <p>{tr(waiting.length ? 'v38.cre.first.sort' : 'v38.cre.first.add')}</p>
+      <button className="v38-cta" onClick={() => (waiting.length ? useLx.getState().openSort(waiting.map(p => p.id), tr('lx.studio.title')) : pick())}>
+        {waiting.length ? tr(waiting.length === 1 ? 'v38.cre.need.go.sort.one' : 'v38.cre.need.go.sort', { count: waiting.length }) : tr('v38.cre.need.go.add')}
+      </button>
+    </section>
+  );
+}
+
+/** Un rând de creații. Previzualizările se desenează abia când rândul se apropie de ecran. */
+function ToolRow({ cat, tools, shotsFor, card, onOpen }: { cat: Cat; tools: Tool[]; shotsFor: (id: ToolId) => PhotoView[]; card: DueCard; onOpen: (t: Tool) => void }) {
+  const tr = useTr();
+  const ref = useRef<HTMLElement>(null);
+  const near = useNear(ref);
+  return (
+    <section className="v38-cat" ref={ref}>
+      <h2>{tr(`v38.cre.cat.${cat}`)}</h2>
+      <div className="v38-row v38-tools">
+        {tools.map(t => <ToolCard key={t.id} tool={t} shots={near ? shotsFor(t.id) : []} card={card} onOpen={() => onOpen(t)} />)}
+      </div>
+    </section>
+  );
+}
+
+/** Fila Creații: creația gata făcută, apoi rândurile pe intenții. */
 export function StudioTab() {
   const tr = useTr();
+  const locale = useStore(s => s.locale);
   const tools = useTools();
   const [open, setOpen] = useState<Tool | null>(null);
   const photos = useLxPhotos();
-  // Redesign C: fiecare dală are ca fundal o poză păstrată (cele mai bune întâi, oamenii
-  // înaintea obiectelor), câte una diferită pe unealtă cât ajung; fără păstrate, dala
-  // rămâne cum era.
-  const covers = useMemo(() => photos
-    // Cu puține păstrate, toate dalele arătau aceeași poză: completează cele de văzut, după ele.
-    .filter(p => (p.status === 'selected' || p.status === 'review') && !p.aside)
-    .sort((a, b) => Number(b.status === 'selected') - Number(a.status === 'selected') || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
-    .slice(0, 40), [photos]);
-  // Fiecare unealtă primește alte poze (deplasare pe index), ca dalele să nu repete aceeași poză.
-  const shotsFor = (id: string) => {
-    if (!covers.length) return undefined;
-    const k = tools.findIndex(t => t.id === id) * 3;
-    return Array.from({ length: 12 }, (_, i) => covers[(k + i) % covers.length]);
-  };
-  // Creația gata făcută, sus: săptămâna omului, din pozele lui, la o atingere de trimis.
+  // Pozele din care se desenează previzualizările: păstratele întâi, oamenii înaintea obiectelor;
+  // cu puține păstrate se completează cu cele de văzut (altfel toate arătau aceeași poză).
+  const covers = useMemo(() => {
+    const seen = new Set<string>();
+    return withoutHidden(photos)
+      .filter(p => (p.status === 'selected' || p.status === 'review') && !p.aside)
+      .sort((a, b) => Number(b.status === 'selected') - Number(a.status === 'selected') || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || b.aiScore - a.aiScore)
+      .filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId)))
+      .slice(0, 40);
+  }, [photos]);
   const week = useMemo(() => weekPicks(photos), [photos]);
-  const [weekOpen, setWeekOpen] = useState<'collage' | 'reel' | null>(null);
+  const card = useMemo(() => todaysCard(locale), [locale]);
+  // Felicitarea vine sus doar cât e vremea ei; în rest, colajul săptămânii.
+  const due = card.days > 0 || card.occasion !== 'birthday' || !!card.name;
+  const ready = useMemo(() => readyCreation(photos, due ? card : null), [photos, card, due]);
+  const people = useMemo(() => covers.filter(p => (p.faceCount ?? 0) > 0), [covers]);
+  const pair = useMemo(() => duelPairs(photos.filter(p => !p.aside), 1)[0], [photos]);
+  const cardPhoto = useMemo(() => cardPicks(photos, card, Date.now(), 1)[0], [photos, card]);
+  // Fiecare unealtă primește alte poze (deplasare pe index), ca rândurile să nu repete aceeași poză.
+  const shotsFor = (id: ToolId): PhotoView[] => {
+    const named = id === 'week' ? week : id === 'card' && cardPhoto ? [cardPhoto] : [];
+    const mine = named.map(x => photos.find(p => p.id === x)).filter((p): p is PhotoView => !!p);
+    if (mine.length) return mine;
+    if (id === 'duel' && pair) return pair;
+    if (!covers.length) return [];
+    const from = people.length >= 3 && FACES.has(id) ? people : covers;
+    const k = tools.findIndex(t => t.id === id) * 2;
+    return Array.from({ length: Math.min(12, Math.max(from.length, 4)) }, (_, i) => from[(k + i) % from.length]);
+  };
+  const openId = (id: ToolId) => setOpen(TOOLS.find(t => t.id === id)!);
+  const [month, setMonth] = useState<string[] | null>(null);
+  const shown = tools.filter(t => t.id !== 'week' || week.length > 0);
   return (
-    <div className="lx-screen lx-studio-page">
+    <div className="lx-screen lx-studio-page v38-cre">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.studio.title')}</h1></header>
-      <PageIntro textKey="lx.studio.intro" />
-      {week.length > 0 && (
-        <section className="lx-studio-week" aria-label={tr('lx.studio.week.title', { count: week.length })}>
-          <span className="lx-studio-week-shots" aria-hidden="true">
-            {[...week].sort((x, y) => Number((photos.find(q => q.id === y)?.faceCount ?? 0) > 0) - Number((photos.find(q => q.id === x)?.faceCount ?? 0) > 0)).slice(0, 3).map((id, i) => {
-              const p = photos.find(x => x.id === id);
-              return p ? <Thumb key={id} id={id} lqip={p.lqip} edits={p.edits} className={`w${i}`} /> : null;
-            })}
-          </span>
-          <span className="lx-eyebrow">{tr('lx.studio.week.eyebrow')}</span>
-          <b>{tr('lx.studio.week.title', { count: week.length })}</b>
-          <small>{tr('lx.studio.week.sub')}</small>
-          <div className="lx-studio-week-actions">
-            <button className="lx-btn primary" onClick={() => setWeekOpen('collage')}>{tr('lx.studio.week.collage')}</button>
-            {burstFilmAvailable() && <button className="lx-btn ghost" onClick={() => setWeekOpen('reel')}>{tr('lx.studio.week.reel')}</button>}
-          </div>
-        </section>
-      )}
-      {weekOpen === 'collage' && <CollageCreator onClose={() => setWeekOpen(null)} initialIds={week} initialTitle={tr('lx.studio.week.collageTitle')} sendAllLabel />}
-      {weekOpen === 'reel' && <FilmCreator startId={week[0]} initialIds={week} initialTransition="fade" preset="reel" onClose={() => setWeekOpen(null)} />}
-      {CATS.map(c => {
-        const list = tools.filter(t => t.cat === c);
-        if (!list.length) return null;
-        return (
-          <section key={c} className="lx-studio-cat">
-            <h3>{tr(`lx.studio.cat.${c}`)}</h3>
-            <div className="lx-studio-grid">
-              {list.map(t => <Tile key={t.id} tool={t} shots={shotsFor(t.id)} onOpen={() => setOpen(t)} />)}
-            </div>
-          </section>
-        );
-      })}
+      {ready ? <ReadyHero ready={ready} onOpen={() => (ready.kind === 'month' ? setMonth(ready.ids) : openId(ready.kind))} onReel={!('card' in ready) && burstFilmAvailable() ? () => openId('reel') : undefined} />
+        : <FirstStep photos={photos} />}
+      {CATS.map(c => <ToolRow key={c} cat={c} tools={shown.filter(t => t.cat === c)} shotsFor={shotsFor} card={card} onOpen={setOpen} />)}
+      <p className="v38-cre-note">{tr('v38.cre.note')}</p>
       {open && <ToolSheet tool={open} onClose={() => setOpen(null)} />}
+      {month && <CollageCreator onClose={() => setMonth(null)} initialIds={month} sendAllLabel />}
     </div>
   );
 }

@@ -7,6 +7,7 @@
  */
 import { isPremium } from '../core/entitlement';
 import { shareCollage } from './collage';
+import { drawFaceCover, rememberFaces, type FaceBox } from './faceCover';
 
 export const CARD = 1080;
 export const STORY_W = 1080;
@@ -103,8 +104,8 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   if (row) ctx.fillText(row, x, yy);
 }
 
-async function loadImg(src: string): Promise<HTMLImageElement | null> {
-  const img = new Image();
+async function loadImg(src: string, faces: readonly FaceBox[] = []): Promise<HTMLImageElement | null> {
+  const img = rememberFaces(new Image(), faces);
   img.src = src;
   try { await img.decode(); return img; } catch { return null; }
 }
@@ -130,10 +131,7 @@ export async function renderBeforeAfterCard(beforeSrc: string, afterSrc: string,
 }
 
 function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number): void {
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const sw = w / s;
-  const sh = h / s;
-  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  drawFaceCover(ctx, img, x, y, w, h);
 }
 
 export async function shareCard(blob: Blob, name: string, line: string, cta: string): Promise<void> {
@@ -145,7 +143,7 @@ export async function shareCard(blob: Blob, name: string, line: string, cta: str
  * mai puține, câte sunt), data și semnătura discretă.
  */
 export async function renderDayCard(srcs: readonly string[], title: string, date: string, cta: string): Promise<Blob | null> {
-  const imgs = (await Promise.all(srcs.slice(0, 3).map(loadImg))).filter((i): i is HTMLImageElement => !!i);
+  const imgs = (await Promise.all(srcs.slice(0, 3).map(src => loadImg(src)))).filter((i): i is HTMLImageElement => !!i);
   if (!imgs.length) return null;
   const box = canvas(STORY_W, STORY_H);
   if (!box) return null;
@@ -187,7 +185,7 @@ export async function renderDayCard(srcs: readonly string[], title: string, date
  */
 export async function renderSeriesCard(winnerSrc: string, otherSrcs: readonly string[], title: string, line: string, cta: string): Promise<Blob | null> {
   const winner = await loadImg(winnerSrc);
-  const others = (await Promise.all(otherSrcs.slice(0, 5).map(loadImg))).filter((i): i is HTMLImageElement => !!i);
+  const others = (await Promise.all(otherSrcs.slice(0, 5).map(src => loadImg(src)))).filter((i): i is HTMLImageElement => !!i);
   if (!winner || !others.length) return null;
   const box = canvas(STORY_W, STORY_H);
   if (!box) return null;
@@ -216,8 +214,8 @@ export async function renderSeriesCard(winnerSrc: string, otherSrcs: readonly st
  * „Anul meu în poze”: cardul vertical de sfârșit de an. Anul mare, trei cadre din
  * luni diferite și cifrele omului, câte una pe rând.
  */
-export async function renderYearCard(srcs: readonly string[], year: number, title: string, lines: readonly string[], cta: string): Promise<Blob | null> {
-  const imgs = (await Promise.all(srcs.slice(0, 3).map(loadImg))).filter((i): i is HTMLImageElement => !!i);
+export async function renderYearCard(srcs: readonly string[], year: number, title: string, lines: readonly string[], cta: string, faces: readonly (readonly FaceBox[])[] = []): Promise<Blob | null> {
+  const imgs = (await Promise.all(srcs.slice(0, 3).map((src, k) => loadImg(src, faces[k])))).filter((i): i is HTMLImageElement => !!i);
   if (!imgs.length) return null;
   const box = canvas(STORY_W, STORY_H);
   if (!box) return null;

@@ -25,6 +25,7 @@ import {
  * titlu, amestecare și alegerea pozelor. Pornește singur cu cele mai bune poze din ultima lună.
  */
 type Pic = HTMLImageElement;
+const MAX_USED = Math.max(...Object.values(MODEL_MAX));
 
 function defaultTitle(locale: string): string {
   try { return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date()).replace(/^./, c => c.toUpperCase()); } catch { return ''; }
@@ -66,7 +67,8 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
     let alive = true;
     void (async () => {
       const out: Pic[] = [];
-      for (const id of ids) {
+      // Cel mult câte încap în cel mai mare model: la „Luna pentru bunici” (20) restul doar ocupau memoria.
+      for (const id of ids.slice(0, MAX_USED)) {
         let img = cache.current.get(id);
         if (!img) { const got = await loadImage(id); if (got) { img = got; cache.current.set(id, got); } }
         if (img) out.push(img);
@@ -116,11 +118,11 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
 
   const set = <K extends keyof CollageOptions>(key: K, value: CollageOptions[K]) => setOpts(o => ({ ...o, [key]: value }));
   const used = ids.slice(0, MODEL_MAX[opts.model]);
-  const shuffle = () => setIds(list => {
+  const shuffle = () => { set('keepOrder', false); setIds(list => {
     const a = [...list];
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
-  });
+  }); };
 
   const make = () => collageBlob(imgs, opts);
   const save = async () => {
@@ -201,7 +203,8 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
       {picking && <PhotoPicker pool={pool} chosen={ids} max={MODEL_MAX[opts.model]} onDone={next => {
         // Colajul ține cât încape în model; „Trimite și pozele (20)” păstrează restul listei, nu o taie la 7.
         const rest = sendAllLabel ? ids.slice(MODEL_MAX[opts.model]).filter(id => !next.includes(id)) : [];
-        if (next.length) setIds([...next, ...rest]);
+        // Ordinea aleasă cu degetul e lege: pozele nu se mai mută singure între dale.
+        if (next.length) { setIds([...next, ...rest]); set('keepOrder', true); }
         setPicking(false);
       }} />}
     </div>,
@@ -209,26 +212,26 @@ export function CollageCreator({ onClose, initialIds, initialTitle, sendAllLabel
   );
 }
 
-/** Alegerea pozelor: atingi în ordinea în care vrei să apară. */
-function PhotoPicker({ pool, chosen, max, onDone }: { pool: ReturnType<typeof useLxPhotos>; chosen: string[]; max: number; onDone: (ids: string[]) => void }) {
+/** Alegerea pozelor: atingi în ordinea în care vrei să apară. `single`: prima atingere alege și închide (felicitarea). */
+export function PhotoPicker({ pool, chosen, max, single, onDone }: { single?: boolean; pool: ReturnType<typeof useLxPhotos>; chosen: string[]; max: number; onDone: (ids: string[]) => void }) {
   const tr = useTr();
   const [sel, setSel] = useState<string[]>(chosen.slice(0, max));
-  const toggle = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length >= 12 ? s : [...s, id]));
+  const toggle = (id: string) => single ? onDone([id]) : setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length >= 12 ? s : [...s, id]));
   return (
     <div className="lx-cc-picker">
       <header className="lx-cc-top">
         <button className="lx-icon-btn" onClick={() => onDone([])} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <b>{tr('lx.cc.pickTitle', { count: sel.length })}</b>
-        <button className="lx-btn primary small" onClick={() => onDone(sel)} disabled={!sel.length}>{tr('lx.cc.done')}</button>
+        <b>{single ? tr('v38.cre.card.pickOne') : tr('lx.cc.pickTitle', { count: sel.length })}</b>
+        {!single && <button className="lx-btn primary small" onClick={() => onDone(sel)} disabled={!sel.length}>{tr('lx.cc.done')}</button>}
       </header>
-      <p className="lx-hint">{tr('lx.cc.pickHint', { count: max })}</p>
+      {!single && <p className="lx-hint">{tr('lx.cc.pickHint', { count: max })}</p>}
       <div className="lx-cc-grid">
         {pool.slice(0, 400).map(p => {
           const i = sel.indexOf(p.id);
           return (
             <button key={p.id} className={i >= 0 ? 'on' : ''} onClick={() => toggle(p.id)}>
               <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />
-              {i >= 0 && <em>{i + 1}</em>}
+              {i >= 0 && !single && <em>{i + 1}</em>}
             </button>
           );
         })}

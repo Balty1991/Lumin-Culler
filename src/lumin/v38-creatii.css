@@ -1,0 +1,147 @@
+/* v3.8, Creații: creația gata făcută, rândurile pe intenții, felicitarea, „ce lipsește”.
+   Culorile vin din variabilele --rc-* (redesign-c.css); textul de peste poze e mereu crem. */
+
+/* ── Bucăți comune ── */
+.rc .v38-cta {
+  appearance: none; border: 0; width: 100%; min-height: 58px; padding: 8px 24px; border-radius: 29px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--rc-pill-bg); color: var(--rc-pill-ink);
+  font: 700 17px/1.2 var(--rc-font); transition: transform .18s cubic-bezier(.2, .8, .2, 1), opacity .18s;
+}
+.rc .v38-cta:active:not(:disabled) { transform: scale(.98); }
+.rc .v38-cta:disabled { opacity: .55; }
+.rc .v38-link { appearance: none; border: 0; background: none; min-height: 48px; padding: 0 12px; color: inherit; font: 600 15px/1.25 var(--rc-font); }
+.rc .v38-link:disabled { opacity: .45; }
+.rc .v38-link.quiet { font-weight: 500; font-size: 14px; color: var(--rc-dim); }
+.rc :is(.v38-cta, .v38-link, .v38-round, .v38-glass, .v38-tool-open, .v38-tool-info, .v38-ready-art, .v38-chips button, .v38-card-styles button, .v38-card-photos button):focus-visible { outline: 3px solid var(--rc-accent); outline-offset: 2px; }
+.rc .v38-shot { display: block; position: relative; overflow: hidden; background: var(--rc-raised); }
+.rc .v38-shot > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--at, 50% 33%); display: block; }
+.rc .v38-mini { width: 100%; height: 100%; display: block; object-fit: cover; }
+/* Rândul care se derulează lateral, de la margine la margine. */
+.rc .v38-row { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.rc .v38-row::-webkit-scrollbar { display: none; }
+
+/* ── Creația gata făcută ── */
+.rc .v38-cre.lx-screen { gap: 0; }
+.rc .v38-cre > .lx-head { position: relative; z-index: 2; color: #f6efe5; }
+.rc .v38-cre > .lx-head .lx-title { color: inherit; }
+.rc .v38-cre:has(> .v38-first) > .lx-head { color: var(--rc-ink); }
+.rc .v38-ready {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center;
+  /* Urcă sub titlu, până la marginea de sus a ecranului: titlul stă pe umbra pozei. */
+  margin: calc(-68px - var(--safe-top, env(safe-area-inset-top, 0px))) -18px 0;
+  padding: calc(88px + var(--safe-top, env(safe-area-inset-top, 0px))) 22px 8px;
+  max-width: none !important; color: #f6efe5; text-align: center; background: #100d0b; overflow: hidden;
+}
+.rc .v38-ready-back { position: absolute; z-index: -2; left: -12%; top: -6%; width: 124%; height: 74%; object-fit: cover; filter: blur(22px); }
+.rc .v38-ready::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgb(16 13 11 / .72), rgb(16 13 11 / .42) 32%, #100d0b 68%); }
+.rc .v38-ready-art { appearance: none; border: 0; padding: 0; width: min(72%, 288px); aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: rgb(246 239 229 / .1); box-shadow: 0 24px 48px -20px rgb(0 0 0 / .8); }
+.rc .v38-ready-art canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .28s; }
+.rc .v38-ready-art.on canvas { opacity: 1; }
+.rc .v38-ready h2, .rc .v38-first h2 { margin: 22px 0 0; font: 560 30px/1.12 var(--rc-font-display); letter-spacing: -.02em; color: inherit; text-wrap: balance; }
+.rc .v38-ready p, .rc .v38-first p { margin: 8px 0 22px; max-width: 34ch; font-size: 15px; line-height: 1.45; color: #cfc3b6; text-wrap: pretty; }
+.rc .v38-ready-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; }
+.rc .v38-first { padding: 8px 0; }
+.rc .v38-first p { color: var(--rc-dim); max-width: none; }
+
+/* ── Rândurile ── */
+.rc .v38-cat { padding-top: 22px; }
+.rc .v38-cat > h2 { margin: 0 0 12px; font: 560 23px/1.15 var(--rc-font-display); letter-spacing: -.015em; color: var(--rc-ink); }
+.rc .v38-tools { gap: 12px; margin: 0 -18px; padding: 0 18px 4px; scroll-padding-left: 18px; scroll-snap-type: x proximity; }
+.rc .v38-tool { position: relative; flex: none; width: 208px; height: 270px; border-radius: 22px; overflow: hidden; background: var(--rc-raised); scroll-snap-align: start; }
+.rc .v38-tool-open { appearance: none; border: 0; padding: 0; width: 100%; height: 100%; display: block; position: relative; text-align: left; background: none; color: #f6efe5; font-family: var(--rc-font); }
+.rc .v38-tool-open:focus-visible { outline-offset: -4px; border-radius: 22px; }
+.rc .v38-tool-pv { position: absolute; inset: 0; overflow: hidden; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.rc .v38-tool-open:active .v38-tool-pv { transform: scale(1.03); }
+.rc .v38-tool-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 64px 16px 16px; display: flex; flex-direction: column; gap: 4px; background: linear-gradient(rgb(16 13 11 / 0), rgb(16 13 11 / .72) 44%, rgb(16 13 11 / .93)); }
+.rc .v38-tool-text b { font: 560 20px/1.12 var(--rc-font-display); letter-spacing: -.01em; }
+.rc .v38-tool-text small { font-size: 13px; line-height: 1.35; color: #ddd2c6; }
+.rc .v38-tool-info { appearance: none; position: absolute; top: 0; right: 0; width: 52px; height: 52px; border: 0; background: none; color: #f6efe5; font: italic 560 17px/1 var(--rc-font-display); }
+.rc .v38-tool-info::before { content: ""; position: absolute; inset: 9px; z-index: -1; border-radius: 50%; background: rgb(18 14 12 / .6); border: 1px solid rgb(255 255 255 / .16); }
+.rc .v38-tool-info { z-index: 1; isolation: isolate; }
+.rc .v38-cre-note { margin: 22px 0 0; font-size: 14px; color: var(--rc-dim); }
+
+/* ── Previzualizările fără motor propriu ── */
+.rc .v38-pv { position: absolute; inset: 0; display: block; color: #fff; }
+.rc .v38-pv.bare { display: grid; place-items: center; padding-bottom: 90px; color: var(--rc-dim); }
+.rc .v38-pv > .v38-shot { position: absolute; inset: 0; }
+.rc .v38-pv.reel .bars { position: absolute; left: 14px; right: 56px; top: 16px; display: flex; gap: 4px; }
+.rc .v38-pv.reel .bars i { flex: 1; height: 3px; border-radius: 3px; background: rgb(255 255 255 / .45); }
+.rc .v38-pv.reel .bars i:first-child { background: #fff; }
+.rc .v38-pv.reel .play { position: absolute; left: 50%; top: 40%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .3); }
+.rc .v38-pv.reel .play::after { content: ""; position: absolute; left: 22px; top: 17px; border: 11px solid transparent; border-left: 17px solid #fff; border-right: 0; }
+.rc .v38-pv.months, .rc .v38-pv.joy { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 66px; gap: 3px; }
+.rc :is(.v38-pv.months, .v38-pv.joy, .v38-pv.growth, .v38-pv.half) > .v38-shot { position: relative; inset: auto; }
+.rc .v38-pv.joy > i { background: var(--rc-pill-bg); opacity: .55; }
+.rc .v38-pv.joy > i:nth-child(4n + 2) { opacity: .85; }
+.rc .v38-pv.growth { display: grid; grid-template-columns: 1fr 1.35fr 1.8fr; gap: 3px; align-items: end; }
+.rc .v38-pv.growth > .v38-shot:nth-child(1) { height: 62%; } .rc .v38-pv.growth > .v38-shot:nth-child(2) { height: 80%; } .rc .v38-pv.growth > .v38-shot:nth-child(3) { height: 100%; }
+.rc .v38-pv .mast { position: absolute; left: 16px; right: 56px; top: 16px; font: 600 25px/1 var(--rc-font-display); letter-spacing: -.02em; text-shadow: 0 2px 14px rgb(0 0 0 / .6); }
+.rc .v38-pv .first { position: absolute; left: 14px; top: 10px; font: 560 78px/1 var(--rc-font-display); text-shadow: 0 2px 18px rgb(0 0 0 / .55); }
+.rc .v38-pv.capsule > .v38-shot > * { filter: blur(6px) saturate(.8); transform: scale(1.1); }
+.rc .v38-pv .seal, .rc .v38-pv .mid { position: absolute; left: 50%; top: 38%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; display: grid; place-items: center; background: #f6efe5; color: #c92f47; font: 600 22px/1 var(--rc-font-display); }
+.rc .v38-pv.profile .stats { position: absolute; left: 16px; right: 16px; bottom: 96px; display: grid; gap: 6px; }
+.rc .v38-pv.profile .stats i { height: 5px; border-radius: 7px; background: #f6efe5; width: 84%; } .rc .v38-pv.profile .stats i:nth-child(2) { width: 58%; } .rc .v38-pv.profile .stats i:nth-child(3) { width: 70%; background: #ec5a6f; }
+.rc .v38-pv.links > .v38-shot { inset: auto; border-radius: 50%; border: 3px solid #f6efe5; }
+.rc .v38-pv.links { background: #27211d; }
+.rc .v38-pv.links svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgb(246 239 229 / .7); stroke-width: 4; }
+.rc .v38-pv.links > .a { width: 104px; height: 104px; left: 14px; top: 22px; } .rc .v38-pv.links > .b { width: 78px; height: 78px; right: 14px; top: 92px; } .rc .v38-pv.links > .c { width: 58px; height: 58px; right: 60px; top: 24px; }
+.rc .v38-pv.half { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.rc .v38-pv.tilt > .v38-shot:nth-child(1) { transform: translateY(-14px); } .rc .v38-pv.tilt > .v38-shot:nth-child(2) { transform: translateY(14px); }
+
+/* ── Ce lipsește ── */
+.rc.v38-need { position: fixed; inset: 0; z-index: 1100; overflow-y: auto; background: var(--rc-bg); color: var(--rc-ink); display: flex; flex-direction: column; }
+.rc .v38-need-shots { flex: 1 1 auto; min-height: 220px; display: grid; gap: 3px; grid-template-columns: 2fr 1fr; grid-auto-rows: 1fr; }
+.rc .v38-need-shots.n0 { background: var(--rc-raised); }
+.rc .v38-need-shots.n1 { grid-template-columns: 1fr; } .rc .v38-need-shots.n2 { grid-template-columns: 1fr 1fr; }
+.rc .v38-need-shots:is(.n3, .n4, .n5) > :first-child { grid-row: span 2; }
+.rc .v38-need-shots.n4 > :last-child { grid-column: 1 / -1; }
+.rc .v38-need-shots.n5 > :nth-child(4), .rc .v38-need-shots.n5 > :nth-child(5) { grid-column: auto; }
+.rc .v38-first .v38-need-shots { height: 240px; min-height: 0; margin: 0 -18px; }
+.rc .v38-round, .rc .v38-glass { appearance: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+.rc .v38-round { border: 0; background: var(--rc-raised); color: var(--rc-ink); }
+.rc .v38-glass { border: 1px solid rgb(255 255 255 / .16); background: rgb(18 14 12 / .6); color: #fff; }
+.rc .v38-need-x { position: absolute; left: 16px; top: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))); }
+.rc .v38-need-text { flex: none; padding: 22px 22px calc(8px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; }
+.rc .v38-need-tool { font-size: 14px; font-weight: 600; color: var(--rc-dim); }
+.rc .v38-need-text h1 { margin: 6px 0 8px; font: 560 32px/1.1 var(--rc-font-display); letter-spacing: -.02em; text-wrap: balance; }
+.rc .v38-need-text p { margin: 0 0 8px; font-size: 15.5px; line-height: 1.45; color: var(--rc-dim); text-wrap: pretty; }
+.rc .v38-need-text .v38-cta { margin-top: 14px; }
+
+/* ── Felicitarea ── */
+.rc.v38-card { position: fixed; inset: 0; z-index: 1100; background: var(--rc-bg); color: var(--rc-ink); display: flex; flex-direction: column; }
+.rc .v38-card-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + var(--safe-top, env(safe-area-inset-top, 0px))) 8px 8px 16px; }
+.rc .v38-card-top > b { font: 560 20px/1 var(--rc-font-display); }
+.rc .v38-card-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 22px 22px; display: flex; flex-direction: column; gap: 16px; }
+.rc .v38-card-scroll > * { flex: none; }
+.rc .v38-card-stage { display: grid; place-items: center; }
+.rc .v38-card-stage canvas { width: auto; height: auto; max-width: 100%; max-height: min(52dvh, 460px); border-radius: 14px; box-shadow: 0 18px 40px -20px rgb(0 0 0 / .6); }
+.rc .v38-card-stage canvas.wait { opacity: .25; }
+.rc .v38-card-styles { display: flex; justify-content: center; gap: 16px; }
+.rc .v38-card-styles button { appearance: none; border: 0; background: none; padding: 0; color: var(--rc-dim); font: 500 13.5px/1.3 var(--rc-font); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rc .v38-card-styles canvas { width: 72px; height: 90px; border-radius: 10px; background: var(--rc-raised); outline: 2px solid transparent; outline-offset: 3px; }
+.rc .v38-card-styles small { font-size: inherit; }
+.rc .v38-card-styles [aria-checked="true"] { color: var(--rc-ink); font-weight: 650; }
+.rc .v38-card-styles [aria-checked="true"] canvas { outline-color: var(--rc-accent); }
+.rc .v38-card-photos { gap: 8px; margin: 0 -22px; padding: 4px 22px; }
+.rc .v38-card-photos button { appearance: none; flex: none; position: relative; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--rc-raised); color: var(--rc-ink); }
+.rc .v38-card-photos .v38-shot { width: 100%; height: 100%; }
+.rc .v38-card-photos button.on::after { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: inset 0 0 0 3px var(--rc-accent), inset 0 0 0 5px var(--rc-bg); }
+.rc .v38-card-photos .more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.rc .v38-card-photos .more small { font: 600 12px/1.1 var(--rc-font); }
+.rc .v38-chips { gap: 8px; }
+.rc .v38-row.v38-chips { margin: 0 -22px; padding: 0 22px; }
+.rc .v38-chips button { appearance: none; flex: none; min-height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--rc-line); background: none; color: var(--rc-ink); font: 600 15px/1.2 var(--rc-font); }
+.rc .v38-chips [aria-checked="true"] { background: var(--rc-ink); color: var(--rc-bg); }
+.rc .v38-card-format { display: flex; flex-wrap: wrap; }
+.rc .v38-field { display: flex; flex-direction: column; gap: 6px; }
+.rc .v38-field > span { font-size: 14px; font-weight: 600; color: var(--rc-dim); }
+.rc .v38-field > :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rc-line); background: var(--rc-surface); color: var(--rc-ink); font: 500 16px/1.4 var(--rc-font); resize: none; }
+.rc .v38-field > :is(input, textarea):focus { outline: 2px solid var(--rc-accent); outline-offset: 0; }
+.rc .v38-card-foot { flex: none; padding: 10px 22px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); border-top: 1px solid var(--rc-line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rc :is(.v38-cta, .v38-tool-pv, .v38-ready-art canvas) { transition: none; }
+}
+/* Alegătorul de poze vine din colaj, unde ecranul e mereu întunecat; aici urmează tema. */
+.rc.v38-card .lx-cc-picker { background: var(--rc-bg); color: var(--rc-ink); }

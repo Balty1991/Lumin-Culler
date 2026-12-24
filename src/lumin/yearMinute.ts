@@ -5,6 +5,7 @@ import { loadEditable } from './sharp';
 import { startStoryMusic, type MusicMood } from './storyMusic';
 import { audioMimeFor } from './storyVideo';
 import type { BurstFilm } from './burstFilm';
+import { drawFaceCover, readFaces, rememberFaces } from './faceCover';
 
 /**
  * lumin/yearMinute.ts
@@ -19,9 +20,10 @@ const FPS = 30;
 const HOLD = 45;   // cadre pe poză (1,5 s)
 const FADE = 18;   // cadre de trecere (0,6 s)
 
-function coverDraw(ctx: CanvasRenderingContext2D, img: CanvasImageSource, iw: number, ih: number, W: number, H: number, zoom: number) {
-  const k = Math.max(W / iw, H / ih) * zoom;
-  ctx.drawImage(img, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
+/** Poza, împreună cu fețele ei: cadrul vertical ține oamenii, nu centrul. */
+async function withFaces(id: string, load: Promise<HTMLImageElement | null>): Promise<HTMLImageElement | null> {
+  const [img, faces] = await Promise.all([load, readFaces(id)]);
+  return img && rememberFaces(img, faces);
 }
 
 export async function makeYearMinute(
@@ -43,14 +45,14 @@ export async function makeYearMinute(
   const get = (i: number) => {
     if (i < 0 || i >= items.length) return Promise.resolve(null);
     let p = cache.get(i);
-    if (!p) { p = loadEditable(items[i].id, weak ? 1152 : 1600).then(r => r?.img ?? null, () => null); cache.set(i, p); }
+    if (!p) { p = withFaces(items[i].id, loadEditable(items[i].id, weak ? 1152 : 1600).then(r => r?.img ?? null)).catch(() => null); cache.set(i, p); }
     return p;
   };
   const drawFrame = (img: HTMLImageElement | null, next: HTMLImageElement | null, i: number, f: number) => {
     ctx.fillStyle = '#050305'; ctx.fillRect(0, 0, W, H);
     const z = 1 + (f / (HOLD + FADE)) * 0.04;
-    if (img) coverDraw(ctx, img, img.naturalWidth, img.naturalHeight, W, H, z);
-    if (next && f >= HOLD) { const x = (f - HOLD + 1) / (FADE + 1); ctx.globalAlpha = x * x * (3 - 2 * x); coverDraw(ctx, next, next.naturalWidth, next.naturalHeight, W, H, 1); ctx.globalAlpha = 1; }
+    if (img) drawFaceCover(ctx, img, 0, 0, W, H, undefined, z);
+    if (next && f >= HOLD) { const x = (f - HOLD + 1) / (FADE + 1); ctx.globalAlpha = x * x * (3 - 2 * x); drawFaceCover(ctx, next, 0, 0, W, H, undefined, 1); ctx.globalAlpha = 1; }
     const g = ctx.createLinearGradient(0, H * 0.78, 0, H);
     g.addColorStop(0, 'rgba(5,3,5,0)'); g.addColorStop(1, 'rgba(5,3,5,0.7)');
     ctx.fillStyle = g; ctx.fillRect(0, H * 0.78, W, H * 0.22);
@@ -100,13 +102,13 @@ export async function makeYearMinute(
   const thumbs: (HTMLImageElement | null)[] = await Promise.all(items.map(it => getCachedThumbUrl(it.id).then(u => {
     if (!u) return null;
     const im = new Image(); im.src = u;
-    return im.decode().then(() => im, () => null);
-  }, () => null)));
+    return withFaces(it.id, im.decode().then(() => im));
+  }).catch(() => null)));
   const sharp = new Map<number, HTMLImageElement | null | 'loading'>();
   const want = (i: number) => {
     if (i < 0 || i >= items.length || sharp.has(i)) return;
     sharp.set(i, 'loading');
-    void loadEditable(items[i].id, weak ? 1152 : 1600).then(r => sharp.set(i, r?.img ?? null), () => sharp.set(i, null));
+    void withFaces(items[i].id, loadEditable(items[i].id, weak ? 1152 : 1600).then(r => r?.img ?? null)).then(img => sharp.set(i, img), () => sharp.set(i, null));
   };
   const pick = (i: number): HTMLImageElement | null => {
     const s2 = sharp.get(i);
@@ -124,8 +126,8 @@ export async function makeYearMinute(
       const cw = c.canvas.width, ch = c.canvas.height;
       c.fillStyle = '#050305'; c.fillRect(0, 0, cw, ch);
       c.imageSmoothingQuality = 'high';
-      if (img) coverDraw(c, img, img.naturalWidth, img.naturalHeight, cw, ch, 1 + (f / per) * 0.04);
-      if (nx && f >= HOLD) { const x = (f - HOLD + 1) / (FADE + 1); c.globalAlpha = x * x * (3 - 2 * x); coverDraw(c, nx, nx.naturalWidth, nx.naturalHeight, cw, ch, 1); c.globalAlpha = 1; }
+      if (img) drawFaceCover(c, img, 0, 0, cw, ch, undefined, 1 + (f / per) * 0.04);
+      if (nx && f >= HOLD) { const x = (f - HOLD + 1) / (FADE + 1); c.globalAlpha = x * x * (3 - 2 * x); drawFaceCover(c, nx, 0, 0, cw, ch, undefined, 1); c.globalAlpha = 1; }
       c.fillStyle = '#fff6f9'; c.font = `800 ${Math.round(cw * 0.06)}px system-ui, sans-serif`; c.textAlign = 'left';
       c.fillText(label(items[i].at), cw * 0.06, ch * 0.93);
     }

@@ -4,6 +4,9 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { getDisplayUrl } from '../core/previewUrlCache';
 import { getCachedThumbUrl } from '../core/thumbUrlCache';
+import { t } from '../i18n';
+import { useStore } from '../state/store';
+import { drawFaceCover, readFaces, rememberFaces, seated } from './faceCover';
 
 /**
  * lumin/collage.ts
@@ -20,18 +23,16 @@ export async function loadImage(id: string): Promise<HTMLImageElement | null> {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.src = url;
-  try { await img.decode(); return img; } catch { return null; }
+  // Poza pleacă la desen cu fețele ei: decupajul ține oamenii, nu centrul.
+  try { const [faces] = await Promise.all([readFaces(id), img.decode()]); return rememberFaces(img, faces); } catch { return null; }
 }
 
 export function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, r: number): void {
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const sw = w / s;
-  const sh = h / s;
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
   ctx.clip();
-  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  drawFaceCover(ctx, img, x, y, w, h);
   ctx.restore();
 }
 
@@ -67,21 +68,22 @@ export async function makeCollage(ids: string[], title: string, subtitle: string
 
   const top = 214;
   const bottom = H - 110;
-  const [first, ...rest] = images;
-  const heroH = rest.length ? Math.round((bottom - top) * 0.56) : bottom - top;
-  cover(ctx, first, pad, top, W - pad * 2, heroH, 36);
-  if (rest.length) {
-    const rows = rest.length > 3 ? 2 : 1;
-    const perRow = Math.ceil(rest.length / rows);
+  const count = images.length - 1;
+  const heroH = count ? Math.round((bottom - top) * 0.56) : bottom - top;
+  const slots: [number, number, number, number][] = [[pad, top, W - pad * 2, heroH]];
+  if (count) {
+    const rows = count > 3 ? 2 : 1;
+    const perRow = Math.ceil(count / rows);
     const rowH = (bottom - top - heroH - gap * rows) / rows;
-    rest.forEach((img, i) => {
+    for (let i = 0; i < count; i++) {
       const row = Math.floor(i / perRow);
-      const inRow = row === rows - 1 ? rest.length - perRow * (rows - 1) : perRow;
+      const inRow = row === rows - 1 ? count - perRow * (rows - 1) : perRow;
       const col = i % perRow;
       const cw = (W - pad * 2 - gap * (inRow - 1)) / inRow;
-      cover(ctx, img, pad + col * (cw + gap), top + heroH + gap + row * (rowH + gap), cw, rowH, 28);
-    });
+      slots.push([pad + col * (cw + gap), top + heroH + gap + row * (rowH + gap), cw, rowH]);
+    }
   }
+  seated(images, slots.map(s => ({ w: s[2], h: s[3] }))).forEach((img, i) => cover(ctx, img, ...slots[i], i ? 28 : 36));
 
   const brand = ctx.createLinearGradient(pad, 0, pad + 260, 0);
   brand.addColorStop(0, '#ff5482');
@@ -91,7 +93,7 @@ export async function makeCollage(ids: string[], title: string, subtitle: string
   if (!isPremium()) ctx.fillText('Cherrypic', pad, H - 50); // Pro: fără semnătură
   ctx.fillStyle = '#8a93a3';
   ctx.font = '400 26px "Inter Variable", sans-serif';
-  const tag = 'ales de AI-ul meu';
+  const tag = t(useStore.getState().locale, 'v38.cre.pickedByAi');
   ctx.fillText(tag, W - pad - ctx.measureText(tag).width, H - 50);
 
   return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
@@ -186,18 +188,18 @@ export async function makeLayoutCollage(
     const rows = Math.ceil(n / cols);
     const cellW = (W - pad * 2 - gap * (cols - 1)) / cols;
     const cellH = (bottom - top - gap * (rows - 1)) / rows;
-    images.forEach((img, i) => {
+    const slots = images.map((_, i): [number, number, number, number] => {
       // Cu 3 poze: prima, mare, pe toată înălțimea din stânga.
       if (n === 3) {
         const big = i === 0;
         const x = big ? pad : pad + cellW + gap;
         const y = big ? top : top + (i - 1) * ((bottom - top - gap) / 2 + gap);
-        cover(ctx, img, x, y, cellW, big ? bottom - top : (bottom - top - gap) / 2, 24);
-        return;
+        return [x, y, cellW, big ? bottom - top : (bottom - top - gap) / 2];
       }
       const r = Math.floor(i / cols), c = i % cols;
-      cover(ctx, img, pad + c * (cellW + gap), top + r * (cellH + gap), cellW, cellH, 24);
+      return [pad + c * (cellW + gap), top + r * (cellH + gap), cellW, cellH];
     });
+    seated(images, slots.map(s => ({ w: s[2], h: s[3] }))).forEach((img, i) => cover(ctx, img, ...slots[i], 24));
   }
 
   ctx.fillStyle = light ? '#b0243e' : '#ff7fa6';

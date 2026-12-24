@@ -8,6 +8,7 @@ import { useStore, type PhotoView } from '../state/store';
 import { getDisplayUrl } from '../core/previewUrlCache';
 import { intlTag, t, type Locale } from '../i18n';
 import { renderYearCard, shareCard } from './shareCards';
+import { readFaces, type FaceBox } from './faceCover';
 import { yearStats, type YearStats } from './yearStats';
 
 export function yearLines(s: YearStats, locale: Locale): string[] {
@@ -27,8 +28,9 @@ export async function buildYearCard(photos: readonly PhotoView[], year: number):
   const locale = useStore.getState().locale;
   const s = yearStats(photos, year);
   if (!s) return null;
-  const urls = (await Promise.all(s.best.map(p => getDisplayUrl(p.id).catch(() => null)))).filter((u): u is string => !!u);
-  return renderYearCard(urls, year, t(locale, 'lx.year.title'), yearLines(s, locale), t(locale, 'lx.share.cta'));
+  const shots = (await Promise.all(s.best.map(async p => ({ url: await getDisplayUrl(p.id).catch(() => null), faces: await readFaces(p.id) }))))
+    .filter((x): x is { url: string; faces: readonly FaceBox[] } => !!x.url);
+  return renderYearCard(shots.map(x => x.url), year, t(locale, 'lx.year.title'), yearLines(s, locale), t(locale, 'lx.share.cta'), shots.map(x => x.faces));
 }
 
 /** Întoarce `false` când anul are prea puține poze sau cardul nu s-a putut face. */
