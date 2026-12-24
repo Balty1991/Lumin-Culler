@@ -34,7 +34,13 @@ export interface Story {
 }
 
 const DAY = 86_400_000;
-const score = (p: PhotoView) => beautyScore(p) + (p.personNames?.length ? 0.6 : 0);
+// Nota o dată pe poză (obiectele nu se schimbă pe loc): sortările de mai jos o cereau de mii de ori.
+const scores = new WeakMap<PhotoView, number>();
+const score = (p: PhotoView): number => {
+  let s = scores.get(p);
+  if (s === undefined) { s = beautyScore(p) + (p.personNames?.length ? 0.6 : 0); scores.set(p, s); }
+  return s;
+};
 const byScore = (a: PhotoView, b: PhotoView) => score(b) - score(a);
 /** Coperta unei povești: întâi o poză cu oameni (o captură de ecran nu are ce căuta acolo — raportat). */
 const coverOf = (list: readonly PhotoView[]): PhotoView => {

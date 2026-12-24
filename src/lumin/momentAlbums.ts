@@ -92,6 +92,7 @@ function dayOfYear(year: number, month: number, day: number): number {
   return Math.round((Date.UTC(year, month, day) - Date.UTC(year, 0, 1)) / 86_400_000) + 1;
 }
 
+const MEAN_YEAR_MS = 365.2425 * 86_400_000;
 /** Aceeași zi (lună și zi), din anii trecuți: „Acum un an”. */
 export function onThisDay<P extends AlbumPhoto>(photos: readonly P[], now: number = Date.now()): { years: number; photos: P[] }[] {
   const today = new Date(now);
@@ -110,6 +111,10 @@ export function onThisDay<P extends AlbumPhoto>(photos: readonly P[], now: numbe
     // Cu toleranța circulară, pozele de aseară (31 decembrie) ar intra pe
     // 1 ianuarie ca „acum un an” — o poză de o zi nu e amintire, e doar ieri.
     if (now - p.capturedAt < MIN_MEMORY_AGE_MS) continue;
+    // Sită ieftină înainte de calendar: departe de ziua de azi cu peste 5 zile, în orice an, nu poate fi
+    // amintirea ei. Un Date pentru fiecare poză, de 15 ori la pornire, însemna jumătate de secundă la 20.000.
+    const phase = (now - p.capturedAt) % MEAN_YEAR_MS;
+    if (Math.min(phase, MEAN_YEAR_MS - phase) > 5 * 86_400_000) continue;
     const d = new Date(p.capturedAt);
     if (d.getFullYear() >= thisYear) continue;
     // Toleranța de ±1 zi (poze de la miezul nopții, fusuri orare) măsurată pe

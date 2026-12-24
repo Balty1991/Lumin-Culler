@@ -1,7 +1,9 @@
-import { db } from '../core/db';
+import { clipVectorsOf } from '../core/photoVectors';
+import { yieldToUi } from '../core/yieldToUi';
+import { trainTaste } from '../core/learning/tasteTrain';
 import { useStore, type PhotoView } from '../state/store';
 import { hasNamedDefect } from '../core/importPipeline';
-import { blendWithPrior, buildTasteModel, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
+import { blendWithPrior, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
 import { readPairs } from '../core/learning/pairs';
 import { photoTime } from './days';
 import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
@@ -104,6 +106,12 @@ export function tasteSignature(samples: readonly { id: string; y: 0 | 1 }[], pai
 }
 function learnedFrom(): string | null { try { return localStorage.getItem(SIGNATURE_KEY); } catch { return null; } }
 
+const APPLY_PAGE = 400;
+async function vectorsOf(ids: readonly string[]): Promise<Map<string, number[]>> {
+  const got = ids.length ? await clipVectorsOf(ids) : new Map<string, ArrayLike<number>>();
+  return new Map([...got].map(([id, v]) => [id, Array.from(v)]));
+}
+
 export interface TasteRun { trained: boolean; accuracy: number; n: number; kept: number; dropped: number }
 
 export async function trainAndApplyTaste(): Promise<TasteRun | null> {
@@ -112,13 +120,14 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
   try {
     const st = useStore.getState();
     const decided = st.photos.filter(p => p.aiDecided === false && !p.aside && (p.status === 'selected' || p.status === 'rejected'));
-    const decidedA = await db.analyses.bulkGet(decided.map(p => p.id));
+    // Doar vectorii, nu rândurile întregi (cu amprentele fețelor): la mii de alegeri, sute de MB degeaba.
+    const decidedV = await vectorsOf(decided.map(p => p.id));
     const samples: TasteSample[] = [];
     const seen: { id: string; y: 0 | 1 }[] = [];
     // Grupul = ziua: validarea nu pune poze din același eveniment și la antrenare și la test.
     const day = (p: (typeof decided)[number]) => { const d = new Date(photoTime(p)); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
-    decided.forEach((p, i) => {
-      const e = decidedA[i]?.clipEmbedding;
+    decided.forEach(p => {
+      const e = decidedV.get(p.id);
       if (!e?.length) return;
       const y = p.status === 'selected' ? 1 : 0;
       samples.push({ x: e, y, g: day(p) });
@@ -128,8 +137,7 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     // Plus perechile implicite din serii: în aceeași rafală, ce a păstrat omul față de ce a scos.
     const rawPairs = [...readPairs(), ...seriesPairs(st.photos)];
     const pairIds = [...new Set(rawPairs.flatMap(p => [p.w, p.l]))];
-    const pairA = pairIds.length ? await db.analyses.bulkGet(pairIds) : [];
-    const embOf = new Map(pairIds.map((id, i) => [id, pairA[i]?.clipEmbedding]));
+    const embOf = await vectorsOf(pairIds);
     const byId = new Map(st.photos.map(p => [p.id, p]));
     const pairs: TastePair[] = [];
     const seenPairs: { w: string; l: string }[] = [];
@@ -142,7 +150,7 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     }
     const stored = readTasteModel();
     const signature = tasteSignature(seen, seenPairs);
-    const fresh = learnedFrom() === signature ? null : buildTasteModel(samples, Date.now(), pairs);
+    const fresh = learnedFrom() === signature ? null : await trainTaste(samples, pairs);
     try { localStorage.setItem(SIGNATURE_KEY, signature); } catch { /* fără stocare: se antrenează iar */ }
     // Modelul nou rulează în umbră: îl înlocuiește pe cel vechi doar dacă e cel puțin la fel de bun.
     const model = fresh ? preferModel(fresh, stored) : stored;
@@ -151,20 +159,28 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
 
     // Gustul fiecărei poze (și a celor hotărâte), ținut în memorie: „cele mai frumoase” din
     // amintiri, colaje și raportul de dimineață le alege după gustul omului, nu doar după CLIP.
-    const all = st.photos;
-    const allA = await db.analyses.bulkGet(all.map(p => p.id));
+    // Pe pagini, cu cedare între ele: toată biblioteca deodată ținea ecranul blocat și toți vectorii în memorie.
     const tasteById = new Map<string, number>();
-    all.forEach((p, i) => { const e = allA[i]?.clipEmbedding; if (e?.length) tasteById.set(p.id, Math.round(blendWithPrior(model, e, p.aiScore / 100) * 1000) / 1000); });
+    const probById = new Map<string, number>();
+    const people = new Set<string>();
+    for (let i = 0; i < st.photos.length; i += APPLY_PAGE) {
+      const page = st.photos.slice(i, i + APPLY_PAGE);
+      const vectors = await vectorsOf(page.map(p => p.id));
+      for (const p of page) {
+        const e = vectors.get(p.id);
+        if (!e?.length) continue;
+        const prob = blendWithPrior(model, e, p.aiScore / 100);
+        probById.set(p.id, prob);
+        tasteById.set(p.id, Math.round(prob * 1000) / 1000);
+        // Oamenii fără față contează doar la ce ar scoate gustul: acolo se caută, nu la fiecare poză.
+        if (prob <= TASTE_DROP && (p.faceCount ?? 0) === 0 && peopleInFrame({ clipEmbedding: e })) people.add(p.id);
+      }
+      await yieldToUi();
+    }
     if (tasteById.size) useStore.setState(s => ({ photos: s.photos.map(p => (tasteById.has(p.id) ? { ...p, tasteP: tasteById.get(p.id) } : p)) }));
 
-    const embOfAll = new Map(all.map((p, i) => [p.id, allA[i]?.clipEmbedding]));
-    const { keep, toReview, drop } = tasteActions(st.photos, p => {
-      const e = embOfAll.get(p.id);
-      return e?.length ? blendWithPrior(model, e, p.aiScore / 100) : undefined;
-    }, p => {
-      const e = embOfAll.get(p.id);
-      return (p.faceCount ?? 0) === 0 && !!e && peopleInFrame({ clipEmbedding: e });
-    });
+    // Statusurile de acum: între pagini omul poate să fi hotărât.
+    const { keep, toReview, drop } = tasteActions(useStore.getState().photos, p => probById.get(p.id), p => people.has(p.id));
     const kept = keep.length ? await st.promoteAutoPicks(keep) : 0;
     if (toReview.length) await useStore.getState().softenAutoKeeps(toReview);
     const dropped = drop.length ? await useStore.getState().demoteAutoPicks(drop) : 0;

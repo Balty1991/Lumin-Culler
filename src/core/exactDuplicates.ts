@@ -166,7 +166,10 @@ export type DuplicateCertainty = 'identical' | 'sameImage' | 'near';
  * duce la ștergere.
  */
 export function duplicateCertainty(set: DuplicateSet, candidates: readonly DuplicateCandidate[]): DuplicateCertainty {
-  const byId = new Map(candidates.map(c => [c.id, c]));
+  return certaintyOf(set, new Map(candidates.map(c => [c.id, c])));
+}
+
+function certaintyOf(set: DuplicateSet, byId: ReadonlyMap<string, DuplicateCandidate>): DuplicateCertainty {
   const keeper = byId.get(set.keepId);
   if (!keeper || set.duplicateIds.length === 0) return 'near';
   const copies = set.duplicateIds.map(id => byId.get(id));
@@ -185,5 +188,8 @@ export function duplicateCertainty(set: DuplicateSet, candidates: readonly Dupli
  * privirea omului înainte de orice ștergere.
  */
 export function identicalDuplicateSets(sets: readonly DuplicateSet[], candidates: readonly DuplicateCandidate[]): DuplicateSet[] {
-  return sets.filter(s => duplicateCertainty(s, candidates) === 'identical');
+  // Harta candidaților, o dată: refăcută pentru fiecare grup, deschiderea Curățeniei bloca ecranul secunde
+  // întregi la 20.000 de poze (măsurat).
+  const byId = new Map(candidates.map(c => [c.id, c]));
+  return sets.filter(s => certaintyOf(s, byId) === 'identical');
 }

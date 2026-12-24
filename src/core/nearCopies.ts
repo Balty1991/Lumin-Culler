@@ -24,6 +24,7 @@ export interface NearCopySet { keepId: string; copyIds: string[]; wastedBytes: n
 
 export function findNearCopies(items: readonly DuplicateCandidate[]): NearCopySet[] {
   const usable = items.filter(p => p.dHash && p.dHash.length >= 64 && (p.sizeBytes ?? 0) > 0);
+  const chat = usable.map(p => isChatCopyName(p.fileName));
   // Porumbei: la cel mult 3 biți diferiți, măcar unul din cele 4 sferturi e identic.
   const index = new Map<string, number[]>();
   usable.forEach((p, i) => {
@@ -39,8 +40,8 @@ export function findNearCopies(items: readonly DuplicateCandidate[]): NearCopySe
   for (const list of index.values()) {
     if (list.length < 2 || list.length > 400) continue; // un sfert banal (cer gol) nu spune nimic
     for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
+      if (!chat[list[a]] && !chat[list[b]]) continue;
       const pa = usable[list[a]], pb = usable[list[b]];
-      if (!isChatCopyName(pa.fileName) && !isChatCopyName(pb.fileName)) continue;
       if (pa.sizeBytes === pb.sizeBytes) continue; // identice: le ia exactDuplicates
       if (hamming64(pa.dHash, pb.dHash) > MAX_BITS) continue;
       parent[find(list[a])] = find(list[b]);

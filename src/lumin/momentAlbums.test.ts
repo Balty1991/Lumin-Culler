@@ -120,3 +120,22 @@ describe('amintirile respectă omul (Muse val 5, V4-1/V4-2)', () => {
     setPersonHidden('Ex', false);
   });
 });
+
+describe('sita ieftină a amintirilor', () => {
+  it('nu pierde nicio zi vecină, peste ani bisecți și granițe de an', () => {
+    const DAY = 86_400_000;
+    for (const [y, m, d] of [[2025, 0, 1], [2025, 11, 31], [2024, 1, 29], [2026, 2, 1], [2026, 6, 15]]) {
+      const now = new Date(y, m, d, 23, 50).getTime();
+      const photos = Array.from({ length: 30 }, (_, k) => y - 1 - k).flatMap(year => [-3, -1, 0, 1, 3].map(off => ({
+        id: `${year}:${off}`, status: 'selected', aiScore: 50, capturedAt: new Date(year, m, d, 0, 5).getTime() + off * DAY, importedAt: 1
+      })));
+      // 31 decembrie, privit de pe 1 ianuarie, ține de anul lui: strângem toate grupurile la un loc.
+      const got = new Set(onThisDay(photos as never[], now).flatMap(g => (g.photos as { id: string }[]).map(p => p.id)));
+      for (const p of photos) {
+        const off = Number(p.id.split(':')[1]);
+        if (Math.abs(off) === 3) expect(got.has(p.id), `${p.id} la ${y}-${m + 1}-${d}`).toBe(false);
+        else if (off === 0 && new Date(p.capturedAt).getDate() === d) expect(got.has(p.id), `${p.id} la ${y}-${m + 1}-${d}`).toBe(true);
+      }
+    }
+  });
+});

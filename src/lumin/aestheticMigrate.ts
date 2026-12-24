@@ -7,18 +7,19 @@
 import { db } from '../core/db';
 import { aestheticOf } from '../core/clip/clipEngine';
 import { useStore } from '../state/store';
-import { filterAnalyses } from '../core/photoVectors';
+import { eachAnalysis } from '../core/photoVectors';
 
 export const AESTHETIC_MIG_KEY = 'cp.mig.aesthetic1113'; // gitleaks:allow — nume de cheie localStorage, nu un secret
 
 export async function migrateAesthetic(): Promise<number> {
-  const rows = await filterAnalyses(a => Array.isArray(a.clipEmbedding) && a.clipEmbedding.length === 512);
   const changed = new Map<string, number>();
-  for (const a of rows) {
-    const next = aestheticOf(a.clipEmbedding as number[]);
-    if (a.aesthetic === next) continue;
-    changed.set(a.photoId, next);
-  }
+  // Rând cu rând, din pagini care nu se țin: toate analizele cu vectorii lor deodată însemnau, la o galerie
+  // mare, sute de MB și o jumătate de secundă de ecran blocat la fiecare pornire care avea ceva de verificat.
+  await eachAnalysis(a => {
+    if (!Array.isArray(a.clipEmbedding) || a.clipEmbedding.length !== 512) return;
+    const next = aestheticOf(a.clipEmbedding);
+    if (a.aesthetic !== next) changed.set(a.photoId, next);
+  }, { page: 200 });
   if (!changed.size) return 0;
   await db.transaction('rw', db.analyses, async () => {
     for (const [id, aesthetic] of changed) await db.analyses.update(id, { aesthetic });
