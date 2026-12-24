@@ -38,7 +38,7 @@ export function YearCardSheet({ blob, year, onClose }: { blob: Blob; year: numbe
     } finally { setBusy(false); }
   };
   return createPortal(
-    <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="lx lx-enhance lx-film lx-paper rc" role="dialog" aria-modal="true" aria-label={title}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{title}</span>

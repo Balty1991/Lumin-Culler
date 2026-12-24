@@ -7,6 +7,7 @@ import { baseLocale, plural } from '../i18n';
 import { usePilotUi } from './pilotUi';
 import { useStore } from '../state/store';
 import { useTr } from './context';
+import { Icon } from './icons';
 import { useLx } from './lxStore';
 import { syncPhotoStatuses } from './photoStatusSync';
 
@@ -17,6 +18,9 @@ import { syncPhotoStatuses } from './photoStatusSync';
  * deschide la atingere în vizualizator — omul poate corecta hotărârea acolo.
  * Jurnalul e fundația autonomiei viitoare: întâi transparență, apoi încredere.
  */
+/** Poza lipsește (ștearsă, sau fapta n-are una anume): un semn, nu un pătrat gol. */
+const NoThumb = () => <span className="lx-journal-thumb empty" aria-hidden="true"><Icon name="square" size={20} /></span>;
+
 function JournalThumb({ photoId }: { photoId: string }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -29,7 +33,7 @@ function JournalThumb({ photoId }: { photoId: string }) {
     }).catch(() => undefined);
     return () => { live = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [photoId]);
-  if (!url) return <span className="lx-journal-thumb empty" aria-hidden="true" />;
+  if (!url) return <NoThumb />;
   return <img className="lx-journal-thumb" src={url} alt="" />;
 }
 
@@ -103,7 +107,7 @@ export function AiJournal() {
                 className="lx-journal-row"
                 onClick={() => void openRow(r)}
               >
-                {r.photoId ? <JournalThumb photoId={r.photoId} /> : <span className="lx-journal-thumb empty" aria-hidden="true" />}
+                {r.photoId ? <JournalThumb photoId={r.photoId} /> : <NoThumb />}
                 <span className="lx-journal-text">
                   <span>
                     {r.kind === 'redecide'

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTr } from './context';
+import { Thumb } from './Thumb';
 import { useStore } from '../state/store';
 import { useLx } from './lxStore';
 import { db } from '../core/db';
@@ -109,11 +110,14 @@ export function ShadowMode() {
                 : tr(p.photoIds.length === 1 ? 'lx.shadow.shotDetail.one' : 'lx.shadow.shotDetail', { count: p.photoIds.length })}
             </span>
           </div>
+          {/* Verdictul se dă văzând pozele: la duplicate, întâi copia care rămâne. */}
+          <button className="v40c-prop-pics" aria-label={tr('lx.shadow.see')} onClick={() => useLx.getState().openViewer(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds)}>
+            {(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds).slice(0, 4).map(id => <Thumb key={id} id={id} />)}
+            <span aria-hidden="true">{tr('lx.shadow.see')} ›</span>
+          </button>
           <div className="lx-shadow-prop-actions">
-            {/* Verdictul se dă văzând pozele: la duplicate, întâi copia care rămâne. */}
-            <button className="lx-btn ghost" onClick={() => useLx.getState().openViewer(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds)}>{tr('lx.shadow.see')}</button>
-            <button className="lx-btn primary" onClick={() => verdict(p.id, true)}>{tr('lx.shadow.agree')}</button>
             <button className="lx-btn ghost" onClick={() => verdict(p.id, false)}>{tr('lx.shadow.disagree')}</button>
+            <button className="lx-btn primary" onClick={() => verdict(p.id, true)}>{tr('lx.shadow.agree')}</button>
           </div>
         </div>
       ))}

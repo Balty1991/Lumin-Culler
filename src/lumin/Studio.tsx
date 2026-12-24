@@ -141,7 +141,7 @@ function ToolSheet({ tool, onClose }: { tool: Tool; onClose: () => void }) {
     case 'together': return <FamilyPickSheet onClose={onClose} />;
     case 'capsule': {
       const d0 = new Date(); d0.setHours(0, 0, 0, 0);
-      return <CapsuleCreator initialIds={photos.filter(p => photoTime(p) >= d0.getTime() && p.status === 'selected').map(p => p.id)} onClose={onClose} />;
+      return <CapsuleCreator initialIds={photos.filter(p => photoTime(p) >= d0.getTime() && p.status === 'selected' && coverable(p)).map(p => p.id)} onClose={onClose} />;
     }
     case 'joy': return <EmotionYear onClose={onClose} />;
     case 'profile': return <ProfileOpen mode="profile" onClose={onClose} />;

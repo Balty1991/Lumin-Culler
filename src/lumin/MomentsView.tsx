@@ -106,7 +106,7 @@ const ALBUM_PAGE = 40;
 
 export function albumTitle(a: MomentAlbum, locale: string, tr: (k: string, p?: Record<string, string | number>) => string): string {
   if (a.title) return a.title;
-  const day = capitalizeFirst(new Date(a.start).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'short' }));
+  const day = capitalizeFirst(new Date(a.start).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'short' })).replace(/(\d) /g, '$1\u00a0');
   const part = tr(`lx.moments.part.${a.part}`);
   return a.subject ? `${a.subject} · ${day}, ${part}` : `${day}, ${part}`;
 }

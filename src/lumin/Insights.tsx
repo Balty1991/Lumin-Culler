@@ -1,3 +1,4 @@
+import { loadCardFonts } from './cards';
 import { drawFaceCover, readFaces, rememberFaces } from './faceCover';
 import { isPremium } from '../core/entitlement';
 import { useEffect, useMemo, useState } from 'react';
@@ -73,25 +74,20 @@ async function renderProfile(p: PhotoProfile, t: { title: string; month: string;
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  ctx.fillStyle = '#050305'; ctx.fillRect(0, 0, W, H);
-  const g = ctx.createRadialGradient(W / 2, 520, 0, W / 2, 520, 900);
-  g.addColorStop(0, 'rgba(255,46,110,0.35)'); g.addColorStop(1, 'rgba(255,46,110,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const font = 'system-ui, -apple-system, sans-serif';
+  // Aceeași hârtie și aceleași litere ca felicitarea și albumul, nu neon pe negru.
+  await loadCardFonts(t.archetype + t.month + t.title);
+  ctx.fillStyle = '#f7f2ea'; ctx.fillRect(0, 0, W, H);
+  const font = '"Inter Variable", system-ui, sans-serif', display = '"Fraunces Variable", Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ff8fae'; ctx.font = `600 34px ${font}`;
-  ctx.fillText(t.title.toUpperCase(), W / 2, 130);
-  ctx.fillStyle = '#fff6f9'; ctx.font = `700 64px ${font}`;
-  ctx.fillText(t.month, W / 2, 210);
+  ctx.fillStyle = '#6b5f55'; ctx.font = `500 34px ${font}`;
+  ctx.fillText(t.title, W / 2, 130);
+  ctx.fillStyle = '#1d1714'; ctx.font = `600 72px ${display}`;
+  ctx.fillText(t.month, W / 2, 212);
   // Cea mai bună poză a perioadei.
   if (p.bestId) {
     const r = await loadEditable(p.bestId, 1400).catch(() => null);
     if (r?.img) {
       const bx = 110, by = 270, bw = W - 220, bh = 860;
-      ctx.save();
-      ctx.shadowColor = 'rgba(255,79,127,0.55)'; ctx.shadowBlur = 60;
-      rounded(ctx, bx, by, bw, bh, 48); ctx.fillStyle = '#1a1016'; ctx.fill();
-      ctx.restore();
       ctx.save();
       rounded(ctx, bx, by, bw, bh, 48); ctx.clip();
       drawFaceCover(ctx, rememberFaces(r.img, await readFaces(p.bestId)), bx, by, bw, bh);
@@ -99,22 +95,18 @@ async function renderProfile(p: PhotoProfile, t: { title: string; month: string;
     }
   }
   // „Ce fel de fotograf ești.”
-  const tg = ctx.createLinearGradient(200, 0, W - 200, 0);
-  tg.addColorStop(0, '#ff4f7f'); tg.addColorStop(1, '#ffb3c8');
-  ctx.fillStyle = tg; ctx.font = `800 76px ${font}`;
-  ctx.shadowColor = 'rgba(255,79,127,0.6)'; ctx.shadowBlur = 30;
+  ctx.fillStyle = '#b3243c'; ctx.font = `600 84px ${display}`;
   ctx.fillText(t.archetype, W / 2, 1250);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#c9b4bf'; ctx.font = `400 34px ${font}`;
+  ctx.fillStyle = '#6b5f55'; ctx.font = `400 34px ${font}`;
   ctx.fillText(t.archetypeSub, W / 2, 1310);
   // Cifrele, în două coloane.
   t.stats.forEach(([v, l], i) => {
     const x = i % 2 === 0 ? W * 0.28 : W * 0.72, y = 1440 + Math.floor(i / 2) * 150;
-    ctx.fillStyle = '#fff6f9'; ctx.font = `800 64px ${font}`; ctx.fillText(v, x, y);
-    ctx.fillStyle = '#c9b4bf'; ctx.font = `400 30px ${font}`; ctx.fillText(l, x, y + 46);
+    ctx.fillStyle = '#1d1714'; ctx.font = `600 68px ${display}`; ctx.fillText(v, x, y);
+    ctx.fillStyle = '#6b5f55'; ctx.font = `400 30px ${font}`; ctx.fillText(l, x, y + 46);
   });
-  if (t.people) { ctx.fillStyle = '#ff8fae'; ctx.font = `600 34px ${font}`; ctx.fillText(t.people, W / 2, 1760); }
-  ctx.fillStyle = 'rgba(255,246,249,0.5)'; ctx.font = `500 28px ${font}`;
+  if (t.people) { ctx.fillStyle = '#1d1714'; ctx.font = `600 34px ${font}`; ctx.fillText(t.people, W / 2, 1760); }
+  ctx.fillStyle = '#6b5f55'; ctx.font = `500 28px ${font}`;
   ctx.fillText(t.footer, W / 2, 1860);
   return new Promise(res => c.toBlob(b => res(b), 'image/jpeg', 0.92));
 }
@@ -142,22 +134,23 @@ async function renderCover(p: PhotoProfile, t: { mast: string; issue: string; li
   const bot = ctx.createLinearGradient(0, CH * 0.55, 0, CH);
   bot.addColorStop(0, 'rgba(8,4,6,0)'); bot.addColorStop(1, 'rgba(8,4,6,0.85)');
   ctx.fillStyle = bot; ctx.fillRect(0, CH * 0.55, CW, CH * 0.45);
-  const serif = 'Georgia, "Times New Roman", serif', sans = 'system-ui, -apple-system, sans-serif';
+  const serif = '"Fraunces Variable", Georgia, serif', sans = '"Inter Variable", system-ui, sans-serif';
+  await loadCardFonts(t.mast + t.big + t.lines.join(''));
   // Titlul revistei, cât toată lățimea.
   ctx.fillStyle = '#fff6f9'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   let size = 210;
-  ctx.font = `900 ${size}px ${serif}`;
-  while (ctx.measureText(t.mast).width > CW - 80 && size > 60) { size -= 6; ctx.font = `900 ${size}px ${serif}`; }
+  ctx.font = `700 ${size}px ${serif}`;
+  while (ctx.measureText(t.mast).width > CW - 80 && size > 60) { size -= 6; ctx.font = `700 ${size}px ${serif}`; }
   ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 20;
   ctx.fillText(t.mast, CW / 2, 40 + size * 0.82);
   ctx.shadowBlur = 0;
-  ctx.fillStyle = '#ff8fae'; ctx.font = `700 30px ${sans}`;
-  ctx.fillText(t.issue.toUpperCase(), CW / 2, 70 + size);
+  ctx.fillStyle = '#f6efe5'; ctx.font = `600 32px ${sans}`;
+  ctx.fillText(t.issue, CW / 2, 70 + size);
   // Rândurile de pe copertă, jos în stânga.
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ff4f7f'; ctx.font = `800 64px ${sans}`;
+  ctx.fillStyle = '#f6efe5'; ctx.font = `600 76px ${serif}`;
   ctx.fillText(t.big, 60, CH - 60 - t.lines.length * 56 - 30);
-  ctx.fillStyle = '#fff6f9'; ctx.font = `600 38px ${sans}`;
+  ctx.fillStyle = '#f6efe5'; ctx.font = `500 38px ${sans}`;
   t.lines.forEach((l, i) => ctx.fillText(l, 60, CH - 60 - (t.lines.length - 1 - i) * 56));
   return new Promise(res => c.toBlob(b => res(b), 'image/jpeg', 0.92));
 }
@@ -212,7 +205,7 @@ function ProfileSheet({ profile, initialMode = 'profile', onClose }: { profile: 
   const empty = profile.total === 0;
   const monthName = new Date(profile.from).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' });
   return createPortal(
-    <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={tr('lx.profile.title')}>
+    <div className="lx lx-enhance lx-film lx-paper rc" role="dialog" aria-modal="true" aria-label={tr('lx.profile.title')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
         <span className="lx-viewer-date">{tr(mode === 'cover' ? 'lx.cover.title' : 'lx.profile.title')}</span>

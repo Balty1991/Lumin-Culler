@@ -54,6 +54,7 @@ import { tourDone, tourDue } from './tour';
 import { haptic } from '../core/device';
 import './lumin.css';
 import '../design/system.css';
+import './v40-critic.css';
 
 // Doar Azi se încarcă la pornire; restul ecranelor, la prima deschidere (pornire mai rapidă).
 const SharedCompare = lazy(() => import('./SharedCompare').then(m => ({ default: m.SharedCompare })));
