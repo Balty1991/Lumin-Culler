@@ -11,7 +11,7 @@ import type { Need } from './studioNeeds';
  * În locul mesajului „nu ai destule poze”: ce lipsește, în cifre, pozele potrivite la vedere și
  * butonul care duce la ele. Nu hotărăște nimic singur; omul păstrează ce vrea.
  */
-export function NeedScreen({ need, title, onClose }: { need: Need; title: string; onClose: () => void }) {
+export function NeedScreen({ need, title, onClose, extra }: { need: Need; title: string; onClose: () => void; /** O altă ușă, când există (ex. albumul altei luni). */ extra?: { label: string; go: () => void } }) {
   const tr = useTr();
   const { pick } = useLxActions();
   const photos = useLxPhotos();
@@ -40,6 +40,7 @@ export function NeedScreen({ need, title, onClose }: { need: Need; title: string
         <button className="v38-cta" onClick={go}>
           {need.go === 'sort' ? tr(need.ids.length === 1 ? 'v38.cre.need.go.sort.one' : 'v38.cre.need.go.sort', { count: need.ids.length }) : tr(`v38.cre.need.go.${need.go}`)}
         </button>
+        {extra && <button className="v38-link" onClick={extra.go}>{extra.label}</button>}
         <button className="v38-link" onClick={onClose}>{tr('v38.cre.need.later')}</button>
       </div>
     </div>,

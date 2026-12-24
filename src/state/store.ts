@@ -5663,7 +5663,7 @@ export const useStore = create<AppState>((set, get) => ({
   clearAll: async () => {
     await Promise.all([
       db.photos.clear(), db.thumbnails.clear(), db.previews.clear(), db.originals.clear(), db.fileHandles.clear(),
-      db.analyses.clear(), db.history.clear(), db.collections.clear()
+      db.analyses.clear(), db.history.clear(), db.collections.clear(), db.albums.clear()
     ]);
     originalFiles.clear();
     originalHandles.clear();
@@ -5705,7 +5705,7 @@ export const useStore = create<AppState>((set, get) => ({
     await Promise.all([
       db.photos.clear(), db.thumbnails.clear(), db.previews.clear(), db.originals.clear(), db.fileHandles.clear(),
       db.analyses.clear(), db.history.clear(),
-      db.persons.clear(), db.corrections.clear(), db.collections.clear(),
+      db.persons.clear(), db.corrections.clear(), db.collections.clear(), db.albums.clear(),
       contextEngine.reset()
     ]);
     originalFiles.clear();

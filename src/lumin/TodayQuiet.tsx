@@ -16,7 +16,7 @@ import { capitalizeFirst } from './format';
 import { intlTag } from '../i18n';
 import { buildMorningReport, markMorningSeen, morningSeen } from './morningReport';
 import { nextBirthday, readBirthdays } from './birthdays';
-import { hiddenPeople } from './hiddenPeople';
+import { hiddenPeople, withoutHidden } from './hiddenPeople';
 import { weekPicks } from './reelPicks';
 import { seriesExtras } from './LumiFeed';
 import { markGuessDone, useGuessIds } from './SampleFlow';
@@ -52,6 +52,12 @@ export interface QuietItem {
 const DAY = 86_400_000;
 /** Sub atât, „spațiu de eliberat” nu merită un rând pe Azi. */
 const SPACE_MIN_BYTES = 50 * 1024 * 1024;
+
+/** „2026-12” → „Decembrie”. */
+function albumMonthName(id: string, locale: string): string {
+  const [y, m] = id.split('-').map(Number);
+  return capitalizeFirst(new Date(y, m - 1, 1).toLocaleDateString(intlTag(locale), { month: 'long' }));
+}
 
 export function QuietRow({ item }: { item: QuietItem }) {
   const tr = useTr();
@@ -111,6 +117,13 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
   const reader = useLx(s => s.reader);
   const wow = useLx(s => s.wow);
   const guess = useGuessIds();
+  const readyAlbum = useLx(s => s.readyAlbum);
+  // Albumul lunii trecute: doar pozele care mai există și nu arată pe cineva ascuns între timp.
+  const albumPics = useMemo(() => {
+    if (!readyAlbum || readyAlbum.seen) return [];
+    const at = new Map(readyAlbum.pages.flatMap(p => p.photoIds).map((id, i) => [id, i]));
+    return withoutHidden(photos).filter(p => at.has(p.id) && !p.aside && p.status !== 'rejected').sort((a, b) => at.get(a.id)! - at.get(b.id)!);
+  }, [readyAlbum, photos]);
   const [collage, setCollage] = useState<{ ids: string[]; title: string } | null>(null);
   const [trialHidden, setTrialHidden] = useState(false);
   const [weekSeen, setWeekSeen] = useState(false);
@@ -160,6 +173,10 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
   if (calm) {
     const bday = facts.birthday;
     if (bday) items.push({ kind: 'birthday', photo: bday.pics[0], title: tr('v38.azi.bday.title', { name: bday.name, when: bday.days === 0 ? tr('v38.azi.bday.today') : bday.days === 1 ? tr('lx.birthday.tomorrow') : tr('lx.birthday.inDays', { days: bday.days }) }), sub: tr('v38.azi.bday.sub', { count: bday.pics.length }), go: () => setCollage({ ids: bday.pics.map(p => p.id), title: tr('lx.birthday.collageTitle', { name: bday.name }) }) });
+    if (readyAlbum && albumPics.length && new Date().getDate() <= 7) items.push({
+      kind: 'album', photo: albumPics[0], title: tr('v39.album.ready', { month: albumMonthName(readyAlbum.id, locale) }), sub: tr('v39.album.today.sub', { count: albumPics.length }),
+      go: () => lx.openMonthAlbum(readyAlbum.id), dismiss: () => { void import('./monthAlbumStore').then(m => m.markAlbumSeen(readyAlbum.id)); }
+    });
     const memory = stories.find(s => s.kind === 'memory');
     // Pe eroul „rest”, amintirea e chiar poza mare.
     if (memory && mode !== 'rest') items.push({

@@ -31,7 +31,9 @@ export async function makeYearMinute(
   label: (at: number) => string,
   title: string,
   music: 'none' | MusicMood,
-  onProgress?: (f: number) => void
+  onProgress?: (f: number) => void,
+  /** Oprit de om: filmul neterminat se aruncă. */
+  signal?: AbortSignal
 ): Promise<BurstFilm | null> {
   const mime = pickFilmMimeType();
   if (!mime || items.length < 2) return null;
@@ -81,11 +83,12 @@ export async function makeYearMinute(
   rec.start();
   const t0 = performance.now();
   for (let i = 0; i < items.length; i++) {
+    if (signal?.aborted) break;
     const img = await get(i);
     const next = await get(i + 1);
     for (let k = 2; k <= 4; k++) void get(i + k);
     cache.delete(i - 2);
-    for (let f = 0; f < HOLD + FADE; f++) {
+    for (let f = 0; f < HOLD + FADE && !signal?.aborted; f++) {
       const due = t0 + ((i * (HOLD + FADE) + f) * 1000) / FPS;
       const wait = due - performance.now();
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
@@ -96,6 +99,7 @@ export async function makeYearMinute(
   rec.stop();
   await done;
   m?.stop();
+  if (signal?.aborted) return null;
   // Previzualizarea din aplicație: la claritate plină, ca fișierul (raportat: „pozele nu
   // au claritate în video” — înainte se vedeau miniaturile). Pozele se încarcă din mers,
   // câteva înainte, iar cele trecute se eliberează; miniatura doar cât nu e gata cea clară.

@@ -1,0 +1,63 @@
+/* v3.9, albumele: „Albumul lunii” și povestea copilului. Culori doar din --rc-*; foaia are hârtia ei. */
+/* „Text mare” e zoom pe pagină: cu `inset: 0` stratul ieșea din ecran, cu butonul de jos cu tot. */
+.rc.v39-alb { position: fixed; inset: 0 0 auto; height: var(--v38-screen); min-height: 0; z-index: 1100; background: var(--rc-bg); color: var(--rc-ink); display: flex; flex-direction: column; outline: none; }
+.rc .v39-alb-top { flex: none; padding: calc(8px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 4px; }
+.rc .v39-x { appearance: none; width: 48px; height: 48px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--rc-raised); color: var(--rc-ink); }
+.rc .v39-alb-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 22px 28px; display: flex; flex-direction: column; }
+.rc .v39-alb-scroll > * { flex: none; }
+.rc .v39-alb-scroll h1 { margin: 4px 0 0; font: 560 34px/1.08 var(--rc-font-display); letter-spacing: -.02em; text-wrap: balance; }
+.rc .v39-alb-sub { margin: 8px 0 18px; font-size: 15px; line-height: 1.45; color: var(--rc-dim); text-wrap: pretty; }
+
+/* ── Paginile ── */
+.rc .v39-pages { --w: min(74vw / var(--v38-zoom), 330px, calc(var(--v38-screen) * .56 / 1.4145)); display: flex; gap: 14px; margin: 0 -22px -14px; padding: 4px calc(50% - var(--w) / 2) 34px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.rc .v39-pages::-webkit-scrollbar { display: none; }
+.rc .v39-page { position: relative; flex: none; width: var(--w); aspect-ratio: 1240 / 1754; scroll-snap-align: center; border-radius: 4px; overflow: hidden; background: #f6f1e9; box-shadow: 0 14px 26px -14px rgb(0 0 0 / .5), 0 0 0 1px var(--rc-hair); }
+.rc .v39-page canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .25s; }
+.rc .v39-page.on canvas { opacity: 1; }
+.rc .v39-page-photo { position: absolute; padding: 0; border: 0; background: none; border-radius: 4px; }
+.rc .v39-page-photo:active { background: rgb(16 13 11 / .22); }
+.rc .v39-alb-count { margin: 0 0 14px; text-align: center; font-size: 14px; font-weight: 600; color: var(--rc-dim); font-variant-numeric: tabular-nums; }
+.rc .v39-alb-scroll .v38-field { margin-bottom: 14px; }
+
+/* ── Rândurile de sub album ── */
+.rc .v39-alb-more { margin-top: 6px; }
+.rc .v39-line-btn { appearance: none; width: 100%; min-height: 60px; padding: 10px 0; border: 0; border-top: 1px solid var(--rc-line); background: none; color: var(--rc-ink); font-family: var(--rc-font); text-align: left; display: flex; align-items: center; gap: 14px; }
+.rc .v39-line-btn:disabled { opacity: .45; }
+.rc .v39-line-btn > svg { flex: none; }
+.rc .v39-line-btn > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rc .v39-line-btn b { font-size: 16px; font-weight: 650; line-height: 1.3; }
+.rc .v39-line-btn small { font-size: 14px; line-height: 1.4; color: var(--rc-dim); }
+.rc .v39-alb-months h2, .rc .v39-alb-scroll h2 { margin: 22px 0 12px; font: 560 21px/1.15 var(--rc-font-display); letter-spacing: -.015em; }
+
+/* ── Jos: un singur buton plin, cu adevărul despre preț deasupra ── */
+.rc .v39-alb-foot { flex: none; padding: 10px 22px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); border-top: 1px solid var(--rc-line); background: var(--rc-bg); }
+.rc :is(.v39-alb-foot, .v38-ready) .v38-cta { margin-top: 0; }
+.rc .v39-foot-note { margin: 0 0 10px; font-size: 14px; line-height: 1.4; color: var(--rc-dim); text-align: center; text-wrap: pretty; }
+.rc .v39-foot-note b { color: var(--rc-ink); font-weight: 650; }
+.rc .v39-work { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; min-height: 58px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rc .v39-work .v38-link { padding-right: 0; }
+.rc .v39-bar { grid-row: 2; grid-column: 1 / -1; height: 4px; border-radius: 4px; overflow: hidden; background: var(--rc-raised); }
+.rc .v39-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rc-accent); transition: width .25s; }
+
+/* ── Poza atinsă, alegerea alteia ── */
+.rc .v39-sheet-wrap { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: center; background: rgb(16 13 11 / .6); }
+.rc .v39-sheet { width: min(560px, 100%); max-height: 92%; overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--rc-surface); padding: 0 22px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); outline: none; }
+.rc .v39-sheet-pic { position: relative; margin: 0 -22px 6px; height: min(calc(var(--v38-screen) * .42), 340px); }
+.rc .v39-sheet-pic .v38-shot { width: 100%; height: 100%; }
+.rc .v39-sheet-pic .v38-glass { position: absolute; left: 14px; top: 14px; }
+.rc .v39-sheet .v39-line-btn:first-of-type { border-top: 0; }
+.rc .v39-pick { position: absolute; inset: 0; z-index: 4; }
+.rc .v39-pick .lx-cc-picker { background: var(--rc-bg); color: var(--rc-ink); }
+.rc .v39-pick .lx-cc-top { padding-top: calc(8px + var(--safe-top, env(safe-area-inset-top, 0px))); }
+
+.rc :is(.v39-x, .v39-page-photo, .v39-line-btn):focus-visible { outline: 3px solid var(--rc-accent); outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) { .rc :is(.v39-page canvas, .v39-bar i) { transition: none; } }
+
+/* ── În Creații: albumul gata (sus) și previzualizarea din „De păstrat” ── */
+.rc .v39-hero-art { aspect-ratio: 1240 / 1754; width: min(64%, 258px); border-radius: 4px; }
+.rc .v39-pv { background: var(--rc-raised); }
+.rc .v39-pv > .v39-pv-page { position: absolute; background: #f6f1e9; box-shadow: 0 10px 20px -10px rgb(0 0 0 / .55); overflow: hidden; }
+.rc .v39-pv-page.back { width: 104px; height: 146px; right: 14px; top: 34px; transform: rotate(5deg); padding: 8px; display: grid; grid-template-rows: 1.2fr 1fr; gap: 4px; }
+.rc .v39-pv-page.front { width: 124px; height: 172px; left: 18px; top: 18px; transform: rotate(-3deg); }
+.rc .v39-pv-page.front .v38-shot { height: 74%; }
+.rc .v39-pv-page.front b { display: block; padding: 8px 10px 0; font: 560 15px/1.1 var(--rc-font-display); color: #2b2620; }

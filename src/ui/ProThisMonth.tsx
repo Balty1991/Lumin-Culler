@@ -13,7 +13,7 @@ import { readTwin } from '../lumin/twin';
 import { useStore } from '../state/store';
 
 const MB = 1_048_576;
-const NO_USE: ProUse = { cleanups: 0, cleanedPhotos: 0, decided: 0, creations: 0, albums: 0 };
+const NO_USE: ProUse = { cleanups: 0, cleanedPhotos: 0, decided: 0, creations: 0, albums: 0, monthAlbums: 0 };
 
 export interface ProMonthData {
   count: number;
@@ -95,6 +95,7 @@ export function ProThisMonthView({ variant, data, now }: { variant: 'today' | 'p
   if (use.decided) pro.push({ num: n(use.decided), label: tr(plural(use.decided, 'v38.pro.month.decided.one', 'v38.pro.month.decided.other'), { count: use.decided }) });
   if (use.creations) pro.push({ num: n(use.creations), label: tr(plural(use.creations, 'v38.pro.month.creations.one', 'v38.pro.month.creations.other'), { count: use.creations }) });
   if (use.albums) pro.push({ num: n(use.albums), label: tr(plural(use.albums, 'v38.pro.month.albums.one', 'v38.pro.month.albums.other'), { count: use.albums }) });
+  if (use.monthAlbums) pro.push({ num: n(use.monthAlbums), label: tr(plural(use.monthAlbums, 'v39.album.pro.one', 'v39.album.pro.other'), { count: use.monthAlbums }) });
   if (data.count >= 1) {
     rows.push({
       num: data.count.toLocaleString(intlTag(locale)),

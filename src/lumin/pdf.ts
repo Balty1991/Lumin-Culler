@@ -5,18 +5,21 @@
  * aici doar se pun în fișier. Fără bibliotecă: formatul pentru asta e scurt.
  */
 export interface PdfPage { jpeg: Uint8Array; width: number; height: number }
+/** Aceeași pagină, cu imaginea ținută ca Blob: browserul o poate lăsa pe disc, nu în memorie. */
+export interface PdfSheet { jpeg: Blob; width: number; height: number }
+const sizeOf = (j: Uint8Array | Blob) => ('byteLength' in j ? j.byteLength : j.size);
 
 const A4 = { w: 595.28, h: 841.89 };
 
-export function makePdf(pages: readonly PdfPage[]): Uint8Array {
+function assemble<J extends Uint8Array | Blob>(pages: readonly { jpeg: J; width: number; height: number }[]): { chunks: (J | Uint8Array)[]; length: number } {
   const enc = new TextEncoder();
-  const chunks: Uint8Array[] = [];
+  const chunks: (J | Uint8Array)[] = [];
   const offsets: number[] = [];
   let length = 0;
-  const push = (b: Uint8Array | string) => {
+  const push = (b: J | string) => {
     const bytes = typeof b === 'string' ? enc.encode(b) : b;
     chunks.push(bytes);
-    length += bytes.length;
+    length += sizeOf(bytes);
   };
   const obj = (n: number, body: () => void) => { offsets[n] = length; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
 
@@ -29,7 +32,7 @@ export function makePdf(pages: readonly PdfPage[]): Uint8Array {
     const page = 3 + i * 3, image = page + 1, content = page + 2;
     obj(page, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /XObject << /Im${i} ${image} 0 R >> >> /Contents ${content} 0 R >>`));
     obj(image, () => {
-      push(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`);
+      push(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${sizeOf(p.jpeg)} >>\nstream\n`);
       push(p.jpeg);
       push('\nendstream');
     });
@@ -42,6 +45,16 @@ export function makePdf(pages: readonly PdfPage[]): Uint8Array {
   for (let n = 1; n < total; n++) push(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);
   push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
 
+  return { chunks, length };
+}
+
+/** PDF-ul ca Blob, din pagini-Blob: fără a doua copie a tuturor imaginilor în memorie. */
+export function makePdfBlob(pages: readonly PdfSheet[]): Blob {
+  return new Blob(assemble(pages).chunks as BlobPart[], { type: 'application/pdf' });
+}
+
+export function makePdf(pages: readonly PdfPage[]): Uint8Array {
+  const { chunks, length } = assemble(pages);
   const out = new Uint8Array(length);
   let at = 0;
   for (const c of chunks) { out.set(c, at); at += c.length; }
