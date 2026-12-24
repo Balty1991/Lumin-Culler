@@ -225,9 +225,9 @@ function Player({ list, title, sub }: { list: PhotoView[]; title: string; sub: s
           <button className="v38-round" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
         </div>
       </div>
-      {!ended && <button className="v38-sr" onClick={() => go(-1)}>{tr('lx.viewer.prev')}</button>}
-      {!ended && <button className="v38-sr" onClick={() => go(1)}>{tr('lx.viewer.next')}</button>}
-      <p className="v38-sr" aria-live="polite">{tr('v40.wow.story.at', { index: at + 1, total: list.length })}</p>
+      {!ended && <button className="sr-only" onClick={() => go(-1)}>{tr('lx.viewer.prev')}</button>}
+      {!ended && <button className="sr-only" onClick={() => go(1)}>{tr('lx.viewer.next')}</button>}
+      <p className="sr-only" aria-live="polite">{tr('v40.wow.story.at', { index: at + 1, total: list.length })}</p>
       {!ended && at === 0 && <div className="v40-story-title"><h2>{title}</h2><p>{sub}</p></div>}
       {!ended && at > 0 && when && <p key={shown.id} className="v40-story-when">{when}</p>}
       {ended && (

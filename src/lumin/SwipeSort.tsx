@@ -1062,7 +1062,7 @@ function DayRecap({ ids, seconds, ofToday }: { ids: readonly string[]; seconds: 
         }}><Icon name="share" size={20} /><span>{tr('lx.ritual60.share')}</span></button>
       )}
       <div className="v38r-week">
-        <span>{tr('lx.ritual60.week')}{seconds ? ` · ${tr('lx.ritual60.time', { seconds })}` : ''}</span>
+        <span>{tr('lx.ritual60.week')}{seconds ? `\u00a0· ${tr('lx.ritual60.time', { seconds })}` : ''}</span>
         <div aria-hidden="true">{week.map((on, k) => <i key={k} className={on ? 'on' : ''} />)}</div>
       </div>
     </>

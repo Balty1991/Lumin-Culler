@@ -57,7 +57,7 @@
 .v40-story-more { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
 .v40-story-more button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 12px; border: 1px solid rgb(255 255 255 / .16); border-radius: 26px; background: rgb(18 14 12 / .5); color: #f6efe5; font: 600 15px/1.2 var(--rc-font); }
 .v40-story button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.v40-story .v38-sr:focus-visible { width: auto; height: 48px; left: 16px; bottom: 100px; z-index: 5; clip-path: none; margin: 0; padding: 0 18px; border-radius: 24px; background: #f6efe5; color: #0b0807; }
+.v40-story .sr-only:focus-visible { width: auto; height: 48px; clip: auto; left: 16px; bottom: 100px; z-index: 5; clip-path: none; margin: 0; padding: 0 18px; border-radius: 24px; background: #f6efe5; color: #0b0807; }
 @keyframes v40-up { from { opacity: 0; transform: translateY(12px); } }
 @keyframes v40-say { 0% { opacity: 0; transform: translateY(14px); } 14%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -77,3 +77,18 @@
 .v40-series > i { position: absolute; inset: -6%; background-size: cover; background-position: center; opacity: .3; }
 .v40-series > div { position: absolute; overflow: hidden; box-shadow: 0 0 0 2px #0b0807; will-change: transform; }
 .v40-series img { position: absolute; max-width: none; }
+
+/* ── „Gata” (KeptCollage.tsx, RitualDone.tsx) ─────────────────────────────── */
+/* Pozele păstrate vin de jos, una câte una, ca împărțite pe masă; cea mai reușită, ultima, deasupra. */
+:root .rc .v38r-collage button { animation: v40-deal .42s cubic-bezier(.2, .9, .3, 1) both; }
+:root .rc .v38r-collage button:nth-child(1) { animation-delay: .34s; }
+:root .rc .v38r-collage button:nth-child(2) { animation-delay: .25s; }
+:root .rc .v38r-collage button:nth-child(3) { animation-delay: .17s; }
+:root .rc .v38r-collage button:nth-child(4) { animation-delay: .09s; }
+@keyframes v40-deal { from { opacity: 0; transform: translate(calc(-50% + var(--x) * .3), 46%) rotate(calc(var(--r) * -1.4)) scale(calc(var(--k) * .86)); } }
+/* Un singur accent pe ecran: butonul. Cifrele și săptămâna sunt cerneală. */
+:root .rc.rc .v38r-stats .kept b.v40-n { color: var(--rc-ink); }
+:root .rc .v38r-week i.on { background: var(--rc-ink); }
+@media (prefers-reduced-motion: reduce) { :root .rc .v38r-collage button { animation: none !important; } }
+/* Butonul rotund de peste poze (v38-galerie.css vine doar cu Galeria; povestea se deschide și din Azi). */
+.rc.v40-story .v38-round { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
