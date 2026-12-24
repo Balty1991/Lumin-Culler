@@ -139,3 +139,5 @@
 .lx-cc.rc .lx-cc-models { padding: 3px 3px 4px; margin-inline: -3px; }
 .lx-duel.rc .lx-duel-hud:not(:has(.lx-duel-meter)) { justify-content: center; }
 html[data-text-scale] .v40-story :is(.v40-story-title, .v40-story-end) h2 { font-size: clamp(27px, 8.4vw, 36px); }
+/* Mesajele trecătoare nu cad peste titlul poveștii; erorile și cele ale filmului rămân. */
+body:has(.v40-story):not(:has(.lx-story-preview)) .lx-toast:not(.error) { display: none; }
