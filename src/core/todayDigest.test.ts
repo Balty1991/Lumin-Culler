@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayKeyFor, dayStats, startOfDay } from './todayDigest';
+import { dayKeyFor, dayStats, parseLaunchAction, startOfDay } from './todayDigest';
 
 describe('dayStats', () => {
   const now = new Date(2026, 9, 27, 21, 0, 0).getTime();
@@ -40,5 +40,14 @@ describe('dayKeyFor — ziua pozei in fusul ei', () => {
     const key = dayKeyFor(at, -300);
     const d = new Date(key);
     expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2024, 0, 1]);
+  });
+});
+
+describe('parseLaunchAction', () => {
+  it('desparte albumul de acțiune și ignoră ce nu cunoaște', () => {
+    expect(parseLaunchAction('month_album:2026-12')).toEqual({ action: 'month_album', arg: '2026-12' });
+    expect(parseLaunchAction('today')).toEqual({ action: 'today' });
+    expect(parseLaunchAction('altceva:1')).toBeNull();
+    expect(parseLaunchAction(undefined)).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import { countLessons } from './trainingGate';
 import { cloudEnabled } from './cloud';
 import { readerStopped } from './galleryReader';
 import { PrivatePhotosRow } from './PrivatePhotos';
+import { BestCopyRow } from './BestCopy';
 import { FaceEvalCard } from './FaceEvalCard';
 import { AutoArchiveRow } from './ArchiveView';
 import { AutonomyPicker } from './TwinParts';
@@ -132,6 +133,7 @@ export function SettingsScreen() {
         <h2>{tr('v38.gal.set.privacy')}</h2>
         <div className="v38-rows">
           <PrivatePhotosRow />
+          <BestCopyRow />
           <AutoBackupRow />
           <AutoBackupRestoreRow />
           <button className="lx-row button" onClick={() => void exportBackup()}>

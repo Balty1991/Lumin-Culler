@@ -368,9 +368,14 @@ export function LuminApp() {
   // Deschisă din notificarea de seară: adu pozele zilei și pornește sortarea.
   useEffect(() => {
     let stop: (() => void) | undefined;
-    void onTodayLaunch(action => {
+    void onTodayLaunch((action, arg) => {
       if (action === 'search') { useLx.getState().focusSearch(); return; }
       if (action === 'map') { useLx.getState().setTab('days'); useLx.getState().setGalleryView('map'); return; }
+      if (action === 'month_album') {
+        const lx = useLx.getState() as ReturnType<typeof useLx.getState> & { openMonthAlbum?: (id: string) => void };
+        if (arg && lx.openMonthAlbum) lx.openMonthAlbum(arg); else lx.setTab('brain');
+        return;
+      }
       useLx.getState().setTab('today');
       if (action === 'share_memory' || action === 'see_memory') { void openMemoryAction(action); return; }
       if (action !== 'today' && action !== 'review_today') { void openDayAction(action); return; }

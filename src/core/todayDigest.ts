@@ -128,18 +128,25 @@ export async function scheduleMorningMemory(texts: Record<string, string>, picks
  * Cu ce a fost deschisă aplicația din notificarea de seară sau din widget:
  * „today” (sortează ziua), „review_today” (pozele de ales ale zilei), „share_pod” (trimite poza zilei), „see_day” (vezi ziua).
  */
-export type LaunchAction = 'today' | 'review_today' | 'share_pod' | 'see_day' | 'share_memory' | 'see_memory' | 'search' | 'map';
+export type LaunchAction = 'today' | 'review_today' | 'share_pod' | 'see_day' | 'share_memory' | 'see_memory' | 'search' | 'map' | 'month_album';
 /** „search” și „map” vin din scurtăturile de pe iconiță (res/xml/shortcuts.xml). */
-const LAUNCH_ACTIONS: readonly string[] = ['today', 'review_today', 'share_pod', 'see_day', 'share_memory', 'see_memory', 'search', 'map'];
+const LAUNCH_ACTIONS: readonly string[] = ['today', 'review_today', 'share_pod', 'see_day', 'share_memory', 'see_memory', 'search', 'map', 'month_album'];
+
+/** „month_album:2026-12” → acțiunea și albumul ei; o acțiune necunoscută → null. */
+export function parseLaunchAction(raw: string | undefined): { action: LaunchAction; arg?: string } | null {
+  const [action, arg] = (raw ?? '').split(':');
+  return LAUNCH_ACTIONS.includes(action) ? { action: action as LaunchAction, ...(arg ? { arg } : {}) } : null;
+}
 
 /** Cheamă `cb` când aplicația e deschisă din notificarea „Ziua de azi” sau din widget (la pornire sau din fundal). */
-export async function onTodayLaunch(cb: (action: LaunchAction) => void): Promise<() => void> {
+export async function onTodayLaunch(cb: (action: LaunchAction, arg?: string) => void): Promise<() => void> {
   if (!available()) return () => {};
+  const run = (raw?: string) => { const l = parseLaunchAction(raw); if (l) cb(l.action, l.arg); };
   let handle: PluginListenerHandle | null = null;
   try {
-    handle = await Native.addListener('launchAction', data => { if (LAUNCH_ACTIONS.includes(data.action)) cb(data.action as LaunchAction); });
+    handle = await Native.addListener('launchAction', data => run(data.action));
     const first = await Native.consumeLaunchAction();
-    if (first.action && LAUNCH_ACTIONS.includes(first.action)) cb(first.action as LaunchAction);
+    run(first.action);
   } catch {
     // plugin vechi: doar fără deschiderea directă
   }

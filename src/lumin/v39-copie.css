@@ -1,0 +1,25 @@
+/* v3.9, „Copia pozelor bune”. Butoanele vin din v38-creatii.css, textul și culorile din --rc-*. */
+.rc.v39-copy { position: fixed; inset: 0; min-height: 0; z-index: 1100; display: flex; flex-direction: column; background: var(--rc-bg); color: var(--rc-ink); outline: 0; }
+.rc .v39-copy-x { position: absolute; z-index: 1; left: 16px; top: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))); }
+.rc.v39-copy .v39-copy-x { background: rgb(18 14 12 / .82); }
+.rc.v39-copy .v39-copy-foot .v38-cta { margin-top: 0; }
+.rc .v39-copy-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rc .v39-copy-shots { height: calc(clamp(180px, 34vh, 330px) / var(--v38z, 1)); display: grid; gap: 3px; grid-template-columns: 1.7fr 1fr; grid-template-rows: 1fr 1fr; background: var(--rc-raised); }
+.rc .v39-copy-shots > :first-child { grid-row: span 2; }
+.rc .v39-copy-shots.n1 { grid-template-columns: 1fr; }
+.rc .v39-copy-shots.n2 > * { grid-row: span 2; }
+.rc .v39-copy-text { padding: 22px 22px 16px; }
+.rc .v39-copy-text h1 { margin: 0 0 8px; font: 560 32px/1.1 var(--rc-font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.rc .v39-copy-text p { margin: 0 0 8px; font-size: 15.5px; line-height: 1.45; color: var(--rc-dim); text-wrap: pretty; }
+.rc .v39-copy-text p.strong { color: var(--rc-ink); font-weight: 600; }
+.rc .v39-copy-facts { margin: 16px 0 0; }
+.rc .v39-copy-facts > div { padding: 11px 0; border-top: 1px solid var(--rc-hair); }
+.rc .v39-copy-facts dt { font-size: 13.5px; line-height: 1.35; color: var(--rc-dim); }
+.rc .v39-copy-facts dd { margin: 2px 0 0; font-size: 15.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.rc .v39-copy-text .v39-copy-tip { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--rc-surface); color: var(--rc-ink); font-size: 14.5px; }
+.rc .v39-copy-bar { height: 8px; margin: 20px 0 10px; border-radius: 4px; overflow: hidden; background: var(--rc-raised); }
+.rc .v39-copy-bar i { display: block; height: 100%; border-radius: 4px; background: var(--rc-accent); transform-origin: left; transition: transform .28s linear; }
+.rc .v39-copy-text .v39-copy-size { font-size: 14px; font-variant-numeric: tabular-nums; }
+.rc .v39-copy-foot { flex: none; display: flex; flex-direction: column; padding: 10px 22px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); border-top: 1px solid var(--rc-hair); }
+.rc .v39-copy-foot:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .rc .v39-copy-bar i { transition: none; } }

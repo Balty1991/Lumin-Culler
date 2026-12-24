@@ -13,6 +13,8 @@ import java.util.Calendar
  * 2. rezumatul de seară: doar pe o zi încă liberă;
  * 3. amintirea de dimineață: doar pe o zi liberă, fără capsulă/probă programată în ziua aceea,
  *    și cel mult 3 pe săptămână.
+ * 4. „Decembrie e gata” (ziua 1, seara): își ține ziua față de amintirea de dimineață; dacă ziua
+ *    s-a ocupat totuși, trece pe 2 (vezi MonthAlbumReceiver).
  * Progresul analizei din fundal nu e o chemare și nu trece pe aici.
  */
 object NotificationDay {
@@ -48,8 +50,16 @@ object NotificationDay {
         prefs.edit().putStringSet("reserved", days).apply()
     }
 
+    /** Ziua albumului lunar (una singură, separat de capsule, ca să poată fi și eliberată); null = niciuna. */
+    fun reserveMonth(context: Context, at: Long?) {
+        val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (at == null) edit.remove("reserved_month") else edit.putString("reserved_month", key(Calendar.getInstance().apply { timeInMillis = at }))
+        edit.apply()
+    }
+
     fun reservedToday(context: Context): Boolean =
-        (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("reserved", emptySet()) ?: emptySet()).contains(todayKey())
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("reserved_month", null) == todayKey() ||
+            (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("reserved", emptySet()) ?: emptySet()).contains(todayKey())
 
     fun memoryAllowed(context: Context): Boolean {
         if (taken(context) || reservedToday(context)) return false

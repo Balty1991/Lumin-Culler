@@ -390,6 +390,15 @@ export async function getPhotosAccess(): Promise<PhotosAccess> {
 }
 
 /**
+ * Cere voia de a citi locul din poze (o singură dată, de obicei fără fereastră: vine cu accesul la
+ * galerie). Fără ea, o copie a pozei iese fără loc. `false` = refuzată sau fără plugin.
+ */
+export async function requestPhotoLocationAccess(): Promise<boolean> {
+  if (!isNativeMediaLibraryAvailable()) return false;
+  try { return (await MediaLibraryNative.photoLocations({ uris: [] })).granted; } catch { return false; }
+}
+
+/**
  * Coordonatele GPS ale pozelor date, citite NATIV — singura cale prin care
  * aplicatia le poate afla deloc pe Android 10+.
  *

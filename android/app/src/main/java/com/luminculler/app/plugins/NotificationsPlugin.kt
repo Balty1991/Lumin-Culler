@@ -258,6 +258,28 @@ class NotificationsPlugin : Plugin() {
         call.resolve()
     }
 
+    /** „Decembrie e gata”: {at, title, body, id, channelName} — vezi MonthAlbumReceiver.kt. */
+    @PluginMethod
+    fun scheduleMonthAlbum(call: PluginCall) {
+        runCatching {
+            MonthAlbumReceiver.schedule(
+                context,
+                call.getLong("at") ?: 0L,
+                call.getString("title") ?: "",
+                call.getString("body") ?: "",
+                call.getString("id") ?: "",
+                call.getString("channelName")
+            )
+        }
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun cancelMonthAlbum(call: PluginCall) {
+        runCatching { MonthAlbumReceiver.cancel(context) }
+        call.resolve()
+    }
+
     @PluginMethod
     fun cancelDailyDigest(call: PluginCall) {
         runCatching { DailyDigestReceiver.cancel(context) }

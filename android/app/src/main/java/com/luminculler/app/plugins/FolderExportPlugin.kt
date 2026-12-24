@@ -1,6 +1,7 @@
 package com.luminculler.app.plugins
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
 import android.media.MediaScannerConnection
@@ -12,6 +13,8 @@ import android.provider.MediaStore
 import android.util.Base64
 import androidx.activity.result.ActivityResult
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -48,6 +51,100 @@ import com.getcapacitor.annotation.CapacitorPlugin
 @CapacitorPlugin(name = "FolderExport")
 class FolderExportPlugin : Plugin() {
 
+    // „Copia pozelor bune” (TreeCopy.kt): firul ei; „Oprește” vine pe firul punții, deci ajunge în mijlocul lotului.
+    private val copyExecutor = pluginExecutor("CopiePoze")
+    private val copyCancelled = AtomicBoolean(false)
+
+    override fun handleOnDestroy() {
+        copyCancelled.set(true)
+        copyExecutor.shutdown()
+        super.handleOnDestroy()
+    }
+
+    /**
+     * Folderul ales mai e acolo și putem scrie în el? `reason`: „permission”, „gone” (card scos),
+     * „readonly”. Întoarce și fișierele rămase neterminate de la noi (`leftovers`).
+     */
+    @PluginMethod
+    fun checkTree(call: PluginCall) {
+        val treeUri = call.getString("treeUri")?.let(Uri::parse) ?: return call.reject("treeUri is required")
+        copyExecutor.ruleaza(call, "Nu am putut verifica folderul") {
+            val s = TreeCopier(context).state(treeUri)
+            val leftovers = JSArray()
+            s.leftovers.forEach { leftovers.put(it) }
+            val result = JSObject().put("ok", s.reason == null).put("name", s.name).put("onPhone", s.onPhone).put("leftovers", leftovers)
+            s.reason?.let { result.put("reason", it) }
+            s.label?.let { result.put("label", it) }
+            s.free?.let { result.put("free", it) }
+            call.resolve(result)
+        }
+    }
+
+    /**
+     * Un lot de poze, direct din galerie în folder: {treeUri, items: [{photoId, source, dir, name}]}.
+     * Răspunde cu {results: [{photoId, uri, size, located} | {photoId, error}], stopped?}; după fiecare
+     * poză trimite și evenimentul `treeCopy`, pentru bara de progres.
+     */
+    @PluginMethod
+    fun copyToTree(call: PluginCall) {
+        val treeUri = call.getString("treeUri")?.let(Uri::parse) ?: return call.reject("treeUri is required")
+        val raw = call.getArray("items") ?: JSArray()
+        val items = (0 until raw.length()).mapNotNull { i ->
+            val o = raw.optJSONObject(i) ?: return@mapNotNull null
+            val source = o.optString("source")
+            val name = o.optString("name")
+            if (source.isEmpty() || name.isEmpty()) null
+            else TreeCopier.Item(o.optString("photoId"), source, o.optString("dir"), sanitizeFileName(name))
+        }
+        copyCancelled.set(false)
+        copyExecutor.ruleaza(call, "Nu am putut copia pozele") {
+            val batch = TreeCopier(context).copy(treeUri, items, { copyCancelled.get() }) { notifyListeners("treeCopy", copyResult(it)) }
+            val results = JSArray()
+            batch.results.forEach { results.put(copyResult(it)) }
+            val result = JSObject().put("results", results)
+            batch.stopped?.let { result.put("stopped", it) }
+            call.resolve(result)
+        }
+    }
+
+    private fun copyResult(r: TreeCopier.Result): JSObject {
+        val o = JSObject().put("photoId", r.photoId)
+        if (r.error != null) return o.put("error", r.error)
+        return o.put("uri", r.uri).put("size", r.size).put("located", r.located)
+    }
+
+    /** Oprește lotul în curs; fișierul la jumătate se șterge, cele terminate rămân. */
+    @PluginMethod
+    fun cancelCopy(call: PluginCall) {
+        copyCancelled.set(true)
+        call.resolve()
+    }
+
+    /** Un singur folder: {treeUri, path} sau {treeUri, docUri}. Răspuns: {found, dirs: [{name, uri}], files: [{name, uri, size}]}. */
+    @PluginMethod
+    fun listTree(call: PluginCall) {
+        val treeUri = call.getString("treeUri")?.let(Uri::parse) ?: return call.reject("treeUri is required")
+        val path = call.getString("path") ?: ""
+        val docUri = call.getString("docUri")?.let(Uri::parse)
+        copyExecutor.ruleaza(call, "Nu am putut citi folderul") {
+            val listing = TreeCopier(context).list(treeUri, path, docUri)
+            val dirs = JSArray()
+            listing.dirs.forEach { dirs.put(JSObject().put("name", it.name).put("uri", it.uri)) }
+            val files = JSArray()
+            listing.files.forEach { files.put(JSObject().put("name", it.name).put("uri", it.uri).put("size", it.size)) }
+            call.resolve(JSObject().put("found", listing.found).put("dirs", dirs).put("files", files))
+        }
+    }
+
+    /** Doar pentru un fișier început de noi și rămas neterminat; orice altă adresă e refuzată (TreeCopier.deleteLeftover). */
+    @PluginMethod
+    fun deleteDocument(call: PluginCall) {
+        val uri = call.getString("uri")?.let(Uri::parse) ?: return call.reject("uri is required")
+        copyExecutor.ruleaza(call, "Nu am putut șterge fișierul neterminat") {
+            call.resolve(JSObject().put("deleted", TreeCopier(context).deleteLeftover(uri)))
+        }
+    }
+
     /**
      * Deschide selectorul de folder al sistemului. Rezolva mereu (nu respinge)
      * — o anulare e un rezultat normal, nu o eroare: `{ cancelled: true }`.
@@ -61,7 +158,12 @@ class FolderExportPlugin : Plugin() {
                     Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
             )
         }
-        startActivityForResult(call, intent, "directoryPicked")
+        try {
+            startActivityForResult(call, intent, "directoryPicked")
+        } catch (e: ActivityNotFoundException) {
+            // Telefoane fără aplicația „Fișiere”: spus, nu aplicație căzută.
+            call.reject("Telefonul nu are un selector de foldere", "NO_PICKER", e)
+        }
     }
 
     @ActivityCallback
@@ -111,7 +213,7 @@ class FolderExportPlugin : Plugin() {
             return
         }
         try {
-            val existing = findChildDirectory(treeUri, parentDocUri, name)
+            val existing = findChildDirectory(context.contentResolver, treeUri, parentDocUri, name)
             val docUri = existing ?: DocumentsContract.createDocument(
                 context.contentResolver,
                 parentDocUri,
@@ -250,7 +352,11 @@ class FolderExportPlugin : Plugin() {
     private fun sanitizeFileName(raw: String): String {
         val cleaned = raw.substringAfterLast('/').substringAfterLast('\\')
             .replace(Regex("""[\\/:*?"<>|]"""), "_").trim()
-        return if (cleaned.isEmpty()) "poza.jpg" else cleaned.take(80)
+        if (cleaned.isEmpty()) return "poza.jpg"
+        if (cleaned.length <= 80) return cleaned
+        // Numele lung se scurtează din corp: fără extensie, poza nu s-ar mai deschide.
+        val ext = cleaned.substringAfterLast('.', "").take(8)
+        return if (ext.isEmpty()) cleaned.take(80) else cleaned.take(79 - ext.length) + "." + ext
     }
 
     private fun uniqueName(name: String, used: MutableSet<String>): String {
@@ -264,27 +370,5 @@ class FolderExportPlugin : Plugin() {
             if (used.add(next)) return next
             n++
         }
-    }
-
-    private fun findChildDirectory(treeUri: Uri, parentDocUri: Uri, name: String): Uri? {
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
-            treeUri,
-            DocumentsContract.getDocumentId(parentDocUri)
-        )
-        val projection = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE
-        )
-        context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val displayName = cursor.getString(1)
-                val mimeType = cursor.getString(2)
-                if (displayName == name && mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
-                    return DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0))
-                }
-            }
-        }
-        return null
     }
 }

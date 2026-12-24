@@ -86,6 +86,11 @@
             android:name=".plugins.CapsuleReceiver"
             android:exported="false" />
 
+        <!-- „Decembrie e gata”: albumul lunii, pe 1 seara, vezi plugins/MonthAlbumReceiver.kt. -->
+        <receiver
+            android:name=".plugins.MonthAlbumReceiver"
+            android:exported="false" />
+
         <!-- „Rama vie”: pozele familiei pe ecranul telefonului, vezi plugins/FrameWidgetProvider.kt. -->
         <receiver
             android:name=".plugins.FrameWidgetProvider"
