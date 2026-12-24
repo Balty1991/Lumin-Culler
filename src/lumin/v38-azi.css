@@ -233,6 +233,6 @@ html[data-text-scale] .rc .v38-collage { height: clamp(180px, calc(var(--v38-scr
 
 /* „Am mutat o poză în coș · Anulează”: opac, pe toată lățimea, chiar deasupra barei (raportat cu captură:
    textul de dedesubt se citea prin el, iar pastila îngustă rupea propoziția). */
-.lx-undo { left: 16px; right: 16px; transform: none; max-width: 520px; margin-inline: auto; justify-content: space-between; min-height: 56px; padding: 6px 8px 6px 18px; border-radius: 18px;
+:root .lx-undo.lx-undo { left: 16px; right: 16px; transform: none; max-width: 520px; margin-inline: auto; justify-content: space-between; min-height: 56px; padding: 6px 8px 6px 18px; border-radius: 18px;
   bottom: calc(76px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); background: var(--rc-raised, #27211d); color: var(--rc-ink, #f6efe5); border-color: var(--rc-hair, rgb(255 255 255 / .12)); font-size: 15px; }
-.lx-undo .lx-link { flex: none; min-height: 44px; padding: 0 12px; }
+:root .lx-undo.lx-undo .lx-link { flex: none; min-height: 44px; padding: 0 12px; }

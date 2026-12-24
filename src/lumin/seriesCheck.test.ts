@@ -10,7 +10,7 @@ vi.mock('../core/photoVectors', async orig => ({ ...(await orig<object>()), clip
 const v = (a: number) => [Math.cos(a), Math.sin(a)];
 const add = async (id: string, status: string, aiDecided: boolean, a: number) => {
   vectors.set(id, v(a));
-  await db.photos.put({ id, fileName: `${id}.jpg`, importedAt: 1, width: 1, height: 1, dHash: id.charCodeAt(0).toString(2).padStart(64, '0'), status, aiDecided, groupId: 'g-1' } as never);
+  await db.photos.put({ id, fileName: `${id}.jpg`, importedAt: 1, width: 1, height: 1, dHash: ({ a: '0'.repeat(64), b: '1'.repeat(10) + '0'.repeat(54), x: '1'.repeat(24) + '0'.repeat(40), y: '01'.repeat(32) } as Record<string, string>)[id], status, aiDecided, groupId: 'g-1' } as never);
   return { id, status, aiDecided, groupId: 'g-1', personNames: [], importedAt: 1 };
 };
 
