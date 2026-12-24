@@ -489,7 +489,7 @@ function ReaderResultCard() {
   return (
     <section className="lx-card lx-auto-result" role="status">
       <button className="lx-auto-close" onClick={() => setReaderResult(null)} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-      <span className="lx-eyebrow">{tr('lx.reader.eyebrow')}</span>
+      <span className="lx-eyebrow">{tr('lx.work.done')}</span>
       <b>{tr('lx.reader.doneTitle', { total: readerResult.total })}</b>
       <span>{tr('lx.reader.doneSub', { kept: readerResult.kept, waiting: readerResult.waiting })}</span>
       {readOffer && <span className="lx-read-offer">{readOffer.text}</span>}
