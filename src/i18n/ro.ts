@@ -403,7 +403,6 @@ export const ro = {
   "v38.ai.lessons": "Am învățat din {countDe} alegeri de-ale tale.",
   "v38.ai.history": "Ce am hotărât singur",
   "v38.ai.memory": "Memoria mea stă pe telefonul tău",
-  'v39.om.read.compare': "Le compar între ele.",
   'v39.fix.copies.one': "O copie identică · {size}",
   'v39.fix.copies': "{countDe} copii identice · {size}",
   'v39.fix.row.dups': "Dubluri",

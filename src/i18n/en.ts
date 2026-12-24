@@ -406,7 +406,6 @@ export const en: Record<TranslationKey, string> = {
   "v38.ai.lessons": "I learned from {count} choices of yours.",
   "v38.ai.history": "What I decided on my own",
   "v38.ai.memory": "My memory stays on your phone",
-  'v39.om.read.compare': "I'm comparing them.",
   'v39.fix.copies.one': "One identical copy · {size}",
   'v39.fix.copies': "{count} identical copies · {size}",
   'v39.fix.row.dups': "Duplicates",
