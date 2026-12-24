@@ -5,15 +5,18 @@
  * fără server: reguli simple pentru intenții, apoi căutarea obișnuită.
  */
 import { bestForReel, reelPicks } from './reelPicks';
-import { applyFilters, fixNames, parseQuery, type ParsedQuery } from './assistantQuery';
+import { asksSomething, find, placeOf, type Found, type SearchContext } from './smartSearch';
 import type { PhotoView } from '../state/store';
 import { fold, searchPhotos } from './textSearch';
 import { photoTime } from './days';
 import { beautyScore } from './beauty';
 
 export type AssistantReply =
-  | { kind: 'results'; query: string; photos: PhotoView[]; best: boolean; filters?: ParsedQuery; /** Găsite doar cu o parte din cuvinte. */ approx?: boolean }
-  | { kind: 'none'; query: string; /** Ce s-a putut găsi doar cu o parte din cuvinte: arătat abia după căutarea CLIP. */ partial?: PhotoView[]; filters?: ParsedQuery }
+  | { kind: 'results'; query: string; photos: PhotoView[]; best: boolean; found?: Found; /** „Ce am făcut pe…”: în ordinea zilei, nu după frumusețe. */ story?: boolean }
+  /** Nimic cu tot ce s-a cerut; `found` spune ce a înțeles și ce s-ar găsi altfel. */
+  | { kind: 'none'; query: string; found?: Found }
+  /** „Unde am fost vara trecută?”: localitățile scrise de cameră în poze. */
+  | { kind: 'where'; query: string; places: { name: string; count: number }[]; photos: PhotoView[] }
   | { kind: 'stats'; total: number; kept: number; waiting: number; extras: number; people: number }
   | { kind: 'cleanup'; photos: PhotoView[]; sets: number; screenshots: number }
   | { kind: 'waiting'; photos: PhotoView[] }
@@ -34,10 +37,6 @@ export type AssistantReply =
   | { kind: 'count'; query: string; photos: PhotoView[] }
   /** „Cine apare cel mai des?” */
   | { kind: 'people'; top: { name: string; count: number }[]; photos: PhotoView[] };
-
-/** Cuvinte de umplutură din întrebări: nu se caută. */
-const FILLER = new Set(('arata arati mi imi vreau sa vad vezi gaseste cauta da poze pozele poza fotografii fotografiile cu de la din pe in si unde e este sunt toate ale lui ei cele mai ' +
-  'show me find search photos photo pictures picture of with the from in on my all and where is are please te rog').split(' '));
 
 const has = (q: string, re: RegExp) => re.test(q);
 
@@ -61,7 +60,7 @@ function seriesExtras(photos: readonly PhotoView[]): { sets: number; extras: Pho
 
 const isWaiting = (p: PhotoView) => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate');
 
-export function answer(input: string, photos: readonly PhotoView[], now = Date.now()): AssistantReply {
+export function answer(input: string, photos: readonly PhotoView[], now = Date.now(), ctx: SearchContext = {}): AssistantReply {
   const q = fold(input).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
   if (has(q, /\b(anul meu|rezumatul anului|my year|year in review|wrapped)\b/) || /^(anul (asta|acesta)|this year)$/.test(q)) return { kind: 'year', year: new Date(now).getFullYear() };
@@ -83,9 +82,9 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   const whenQ = /^(cand|when)\b/.test(q) || has(q, /\b(ultima|prima) (data|oara)\b|\b(last|first) time\b/);
   if (whenQ) {
     const first = has(q, /\b(prima|first)\b/);
-    const subject = q.replace(/\b(cand|when|a|am|fost|fosta|ultima|prima|data|oara|last|first|time|was|were|did|i|we|the|ultimul|ultimele|facut|fac)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    const subject = q.replace(/\b(cand|when|a|am|fost|fosta|ultima|prima|data|oara|last|first|time|was|were|did|i|we|the|ultimul|ultimele|facut|fac|fost)\b/g, ' ').replace(/\s+/g, ' ').trim();
     if (subject) {
-      const inner = answer(subject, photos, now);
+      const inner = answer(subject, photos, now, ctx);
       if (inner.kind === 'results' && inner.photos.length) {
         const byTime = [...inner.photos].sort((a, b) => first ? photoTime(a) - photoTime(b) : photoTime(b) - photoTime(a));
         return { kind: 'when', query: subject, at: photoTime(byTime[0]), first, photos: byTime };
@@ -93,11 +92,19 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
       if (inner.kind === 'none') return inner;
     }
   }
+  // „Unde am fost vara trecută?”: doar din locul scris de cameră în poze, fără ghicit.
+  if (/^(pe )?(unde|where)\b/.test(q) && has(q, /\b(fost|mers|umblat|been|went|go|travel\w*)\b/)) {
+    const f = find(q.replace(/\b(unde|where|fost|mers|umblat|been|went|go|travel\w*|have|did|we|i|am)\b/g, ' '), photos, { ...ctx, now });
+    const counts = new Map<string, PhotoView[]>();
+    for (const p of f.exact) { const name = placeOf(p)[0]; if (name) counts.set(name, [...(counts.get(name) ?? []), p]); }
+    const top = [...counts].sort((a, b) => b[1].length - a[1].length).slice(0, 5);
+    return { kind: 'where', query: input.trim(), places: top.map(([name, l]) => ({ name, count: l.length })), photos: top.map(([, l]) => l[0]) };
+  }
   // „Câte poze am cu Ana?”: un număr, cu pozele. Fără subiect: statisticile de mai jos.
   if (has(q, /\b(cate|cati|how many)\b/)) {
     const subject = q.replace(/\b(cate|cati|how many|poze|pozele|fotografii|photos?|am|ai|have|i|do|with|cu|de)\b/g, ' ').replace(/\s+/g, ' ').trim();
     if (subject) {
-      const inner = answer(subject, photos, now);
+      const inner = answer(subject, photos, now, ctx);
       if (inner.kind === 'results') return { kind: 'count', query: subject, photos: inner.photos };
       if (inner.kind === 'none') return { kind: 'count', query: subject, photos: [] };
     }
@@ -119,14 +126,14 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   if (has(q, /\b(reel|reels|tiktok|filmulet|film|video|clip|movie)\w*/)) {
     const subject = q.replace(/\b(fa|faci|fami|fa mi|creeaza|creaza|vreau|un|o|niste|mi|imi|make|me|a|reels?|tiktok|filmulet\w*|film\w*|video\w*|clip\w*|movie|din|cu|with|from|of)\b/g, ' ').replace(/\s+/g, ' ').trim();
     if (!subject) return { kind: 'reel', query: '', ids: reelPicks(photos, 12, now) };
-    const inner = answer(subject, photos, now);
+    const inner = answer(subject, photos, now, ctx);
     if (inner.kind === 'results') return { kind: 'reel', query: subject, ids: bestForReel(inner.photos) };
     return { kind: 'reel', query: subject, ids: [] };
   }
   if (has(q, /\b(colaj|collage)\w*/)) {
     const subject = q.replace(/\b(fa|faci|fami|fa mi|creeaza|creaza|vreau|un|o|niste|mi|imi|make|me|a|colaj\w*|collage\w*|din|cu|with|from|of)\b/g, ' ').replace(/\s+/g, ' ').trim();
     if (!subject) return { kind: 'collage', query: '', photos: photos.filter(p => p.status === 'selected' && !p.aside).sort((a, b) => photoTime(b) - photoTime(a)).slice(0, 12) };
-    const inner = answer(subject, photos, now);
+    const inner = answer(subject, photos, now, ctx);
     return { kind: 'collage', query: subject, photos: inner.kind === 'results' ? inner.photos.slice(0, 12) : [] };
   }
   if (has(q, /\bstudio\b/)) return { kind: 'studio' };
@@ -139,27 +146,10 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
     if (docs.length && !extra) return { kind: 'results', query: input.trim(), photos: docs, best: false };
   }
 
-  const best = has(q, /\b(cele mai|cea mai|best|top|frumoas|reusit|beautiful)\w*/);
-  // Când, care, câte, cine (vezi assistantQuery.ts): „pozele păstrate de ieri cu Amy”.
-  const pq = parseQuery(input, now);
-  const names = [...new Set(photos.flatMap(p => p.personNames ?? []))];
-  const rest = fixNames(pq.rest, names);
-  const terms = rest.split(' ').filter(w => w.length > 1 && !FILLER.has(w) && !/^(bune|buna|frumoase|frumoasa|reusite|best|top|beautiful)$/.test(w));
-  const filtered = !!(pq.from !== undefined || pq.status || pq.quality);
-  const pool = applyFilters(photos.filter(p => !p.aside || /bon|document|captur|screenshot|receipt/.test(q)), pq);
-  let found = terms.length ? searchPhotos(pool, terms.join(' ')) : [];
-  if (!terms.length && (best || filtered || pq.limit)) found = best && !filtered ? pool.filter(p => p.status === 'selected') : [...pool];
-  if (!found.length) {
-    // Nimic cu toate cuvintele: întâi căutarea CLIP (în Assistant.tsx), abia apoi ce se
-    // găsește cu o parte din cuvinte — altfel „geacă roșie” devenea „geacă” și aducea orice geacă.
-    let partial: PhotoView[] = [];
-    if (terms.length > 1) {
-      for (const t of [...terms].sort((a, b) => b.length - a.length)) { partial = searchPhotos(pool, t); if (partial.length) break; }
-    }
-    return { kind: 'none', query: input.trim(), partial, filters: pq };
-  }
-  if (best) found = [...found].sort((a, b) => beautyScore(b) - beautyScore(a));
-  else if (pq.newest || (!terms.length && filtered)) found = [...found].sort((a, b) => photoTime(b) - photoTime(a));
-  if (pq.limit) found = found.slice(0, pq.limit);
-  return { kind: 'results', query: terms.join(' ') || input.trim(), photos: found, best, filters: pq };
+  // Restul e o căutare: aceeași ca în Galerie (smartSearch.ts), cu etichete, greșeli și ordine.
+  const f = find(input, photos, { ...ctx, now });
+  if (!asksSomething(f.u) || !(f.exact.length)) return { kind: 'none', query: input.trim(), found: f };
+  const story = /^(ce am facut|ce s a intamplat|ce facem|what did (we|i) do|what happened)\b/.test(q);
+  const list = story ? [...f.exact].sort((a, b) => photoTime(a) - photoTime(b)) : f.exact;
+  return { kind: 'results', query: input.trim(), photos: list, best: f.u.best, found: f, ...(story ? { story } : {}) };
 }

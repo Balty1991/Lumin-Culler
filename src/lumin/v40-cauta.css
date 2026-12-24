@@ -17,6 +17,7 @@
 .rc .v40-main { width: 100%; min-height: 58px; border-radius: 29px; font-size: 17px; }
 .rc .v40-hints { display: flex; flex-direction: column; margin-top: 4px; }
 .rc .v40-hints > button { display: flex; align-items: center; gap: 14px; min-height: 80px; padding: 8px 0; border: 0; border-top: 1px solid var(--rc-hair); background: none; color: var(--rc-ink); font: inherit; text-align: left; }
+.rc .v40-hints h3 { margin: 10px 0 8px; font-size: 14px; font-weight: 600; color: var(--rc-dim); }
 .rc .v40-hint-pics { position: relative; flex: none; display: flex; }
 .rc .v40-hint-pics > * { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; box-shadow: 0 0 0 2px var(--rc-bg); }
 .rc .v40-hint-pics > * + * { margin-left: -34px; }
@@ -25,3 +26,54 @@
 .rc .v40-hint-text small { color: var(--rc-dim); font-size: 14px; }
 @keyframes v40-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .rc [class*="v40-"] { animation: none !important; transition: none !important; } }
+
+/* Cât scrii, câmpul ia tot rândul, iar scara de timp nu mai stă peste rezultate. */
+.rc .v38-search-row:has(input:not(:placeholder-shown)) > :not(.lx-search) { display: none; }
+.rc:has(.v40-parts) .lx-scalebar { display: none; }
+.rc .lx-search input:focus-visible { outline: none; box-shadow: none; }
+
+/* ── Asistentul ────────────────────────────────────────────────────────── */
+/* Poza deschisă stă peste conversație; la închidere, ești tot în ea. */
+body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
+.lx.v40-ask { background: var(--rc-bg); }
+.v40-ask-head { display: flex; justify-content: space-between; padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 4px; }
+.v40-round { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--rc-raised); color: var(--rc-ink); }
+.v40-ask-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+.v40-ask-body h1 { margin: 0; font-family: var(--rc-font-display); font-weight: 600; font-size: 34px; line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
+.v40-ideas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v40-ideas > button { container-type: inline-size; position: relative; aspect-ratio: 4 / 5; min-width: 0; padding: 0; border: 0; border-radius: 22px; overflow: hidden; background: var(--rc-raised); color: #fff; text-align: left; animation: v40-in .32s ease-out both; }
+.v40-ideas.n1 > button, .v40-ideas.n3 > button:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 11; }
+.v40-ideas > button :is(img, .lx-thumb-empty, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.v40-ideas > button::after { content: ''; position: absolute; inset: 35% 0 0; background: linear-gradient(to top, rgb(16 11 9 / .86), rgb(16 11 9 / .5) 45%, transparent); }
+.v40-ideas b { position: absolute; z-index: 1; left: 14px; right: 12px; bottom: 13px; font-family: var(--rc-font-display); font-weight: 600; font-size: clamp(14px, 11cqw, 21px); line-height: 1.18; letter-spacing: -.01em; text-wrap: balance; }
+.v40-ideas > button:active { transform: scale(.98); }
+.rc .v40-tasks { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc .v40-tasks .lx-chip-btn.lx-chip-btn.lx-chip-btn { min-height: 48px; height: auto; padding: 8px 16px; border-radius: 24px; font-size: 15px; color: var(--rc-ink); }
+.v40-small { margin: 0; color: var(--rc-dim); font-size: 14px; line-height: 1.45; }
+.v40-small.lock { display: flex; gap: 8px; align-items: flex-start; }
+.v40-small.lock svg { flex: none; margin-top: 3px; }
+.v40-turn { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 4px; animation: v40-in .28s ease-out both; }
+.v40-turn + .v40-turn { padding-top: 22px; border-top: 1px solid var(--rc-hair); }
+/* Răspunsul de acum urcă până sus, oricât de scurt e: cele vechi rămân deasupra lui. */
+.v40-turn:last-child:not(:first-child) { min-height: 100%; box-sizing: border-box; }
+.v40-turn > h2 { margin: 0; font-family: var(--rc-font-display); font-weight: 600; font-size: 28px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.v40-turn .v40-none { padding-top: 0; }
+.v40-turn .v40-none h2 { font-size: 20px; }
+.v40-say { margin: 0; font-size: 16px; line-height: 1.45; color: var(--rc-dim); }
+.v40-say b { color: var(--rc-ink); font-weight: 600; }
+.v40-hero { position: relative; width: 100%; aspect-ratio: 1; max-height: 52dvh; padding: 0; border: 0; border-radius: 26px; overflow: hidden; background: var(--rc-raised); }
+.v40-hero :is(img, .lx-thumb-empty, canvas) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.v40-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; }
+.v40-strip::-webkit-scrollbar { display: none; }
+.v40-strip > button { flex: none; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--rc-raised); color: var(--rc-ink); font: 600 17px var(--rc-font); }
+.v40-strip :is(img, .lx-thumb-empty, canvas) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v40-next { display: flex; flex-direction: column; gap: 6px; }
+.v40-next > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+.v40-act { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--rc-ink); font: 600 15px var(--rc-font); }
+.v40-more { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 8px 0; border: 0; border-top: 1px solid var(--rc-hair); background: none; color: var(--rc-ink); font: 600 15px var(--rc-font); text-align: left; }
+.v40-more > span:nth-child(2) { flex: 1; }
+.rc.v40-ask .lx-ask-input { padding: 8px 16px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); border-top: 1px solid var(--rc-hair); }
+.rc.v40-ask .lx-ask-input input { background: var(--rc-surface); border-color: transparent; color: var(--rc-ink); }
+.rc.v40-ask .lx-ask-input input::placeholder { color: var(--rc-dim); opacity: 1; }
+.rc.v40-ask .lx-ask-input button { background: var(--rc-raised); color: var(--rc-ink) !important; }
+.rc.v40-ask .lx-ask-input button[type="submit"]:not(:disabled) { background: var(--rc-pill-bg); color: var(--rc-pill-ink) !important; }

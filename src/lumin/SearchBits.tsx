@@ -90,7 +90,7 @@ export function Understood({ found, onQuery }: { found: Found; onQuery: (q: stri
 }
 
 /** Nimic găsit: de ce, și ce s-ar găsi fără o parte din cerere (numărat, cu poze). */
-export function SearchNothing({ found, photos, ctx, query, onQuery }: { found: Found | null; photos: readonly PhotoView[]; ctx: SearchContext; query: string; onQuery: (q: string) => void }) {
+export function SearchNothing({ found, photos, ctx, query, onQuery, asked }: { /** În Asistent, cererea e deja titlul răspunsului. */ asked?: boolean; found: Found | null; photos: readonly PhotoView[]; ctx: SearchContext; query: string; onQuery: (q: string) => void }) {
   const tr = useTr();
   const list = useMemo(() => (found ? hints(found, photos, ctx) : []), [found, photos, ctx]);
   const [noEngine, setNoEngine] = useState(false);
@@ -98,7 +98,7 @@ export function SearchNothing({ found, photos, ctx, query, onQuery }: { found: F
   const kin = found?.u.parts.find(p => p.kin);
   return (
     <div className="v40-none">
-      <h2>{kin ? tr('v40.cauta.kin.title', { name: kin.label }) : tr('lx.search.noneTitle', { query })}</h2>
+      <h2>{kin ? tr('v40.cauta.kin.title', { name: kin.label }) : asked ? tr(list.length ? 'v40.ask.noneAll' : 'v40.ask.none') : tr('lx.search.noneTitle', { query })}</h2>
       <p>{kin ? tr('v40.cauta.kin.sub') : list.length ? tr('v40.cauta.none.close') : tr('v40.cauta.none.sub')}</p>
       {kin && <button className="lx-btn primary v40-main" onClick={() => { useLx.getState().setTab('days'); useLx.getState().setGalleryView('people'); }}>{tr('v40.cauta.kin.go')}</button>}
       <HintRows list={list} onQuery={onQuery} />
