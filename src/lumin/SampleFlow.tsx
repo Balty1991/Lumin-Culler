@@ -131,6 +131,7 @@ export function SampleResultCard() {
       <div className="v38p-card-hero">
         <FacePhoto key={look.shown.id} photo={look.shown} usable={.8} className="v38p-fade" />
         <span className="v38p-shade" aria-hidden="true" />
+        <SeeBig ids={(look.series ? [look.series.best, ...look.series.others] : look.data.best).map(p => p.id)} id={look.shown.id} />
         <div className="v38p-over">
           <div className="v38p-verdict-row">
             <span className={keep ? 'v38p-verdict' : 'v38p-verdict out'}>{verdict}</span>

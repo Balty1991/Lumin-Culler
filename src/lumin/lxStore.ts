@@ -96,7 +96,10 @@ export const useLx = create<LxState>((set, get) => ({
   setShared: shared => set({ shared }),
   openSort: (ids, title, ritual, timer = true) => set({ sortIds: ids, sortTitle: title ?? null, sortRitual: !!ritual, sortTimer: timer }),
   viewer: null,
-  openViewer: (ids, index = 0) => openWithTransition(() => set({ viewer: ids.length ? { ids, index: Math.max(0, Math.min(ids.length - 1, index)) } : null })),
+  openViewer: (ids, index = 0) => {
+    const at = Math.max(0, Math.min(ids.length - 1, index));
+    openWithTransition(() => set({ viewer: ids.length ? { ids, index: at } : null }), ids[at]);
+  },
   closeViewer: () => closeWithTransition(() => set({ viewer: null }), get().viewer ? get().viewer!.ids[get().viewer!.index] : undefined),
   closeSort: () => set({ sortIds: null, sortTitle: null, sortRitual: false }),
   openDay: null,

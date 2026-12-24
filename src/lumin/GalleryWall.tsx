@@ -5,7 +5,7 @@ import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/scoreThresholds';
 import { memo, startTransition, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { canVoiceSearch, haptic, hdrViewOn, isUltraHdr, setHdrMode, voiceSearch } from '../core/device';
 import { useLx } from './lxStore';
-import { closeWithTransition, openWithTransition } from './viewTransition';
+import { closeWithTransition, endFlight, landPhoto, openWithTransition } from './viewTransition';
 import { PaneActive, PhotoRange, useLxPhotos } from './useLxPhotos';
 import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
@@ -264,7 +264,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
   const tr = useTr();
   const [filter, setFilter] = useState<Filter>('all');
   const [shown, setShown] = useState(PAGE);
-  const [viewer, setViewer] = useState<{ index: number; origin: DOMRect | null } | null>(null);
+  const [viewer, setViewer] = useState<{ index: number } | null>(null);
   const [tunnel, setTunnel] = useState(false);
   const [query, setQuery] = useState('');
   const [withDocs, setWithDocs] = useState(false);
@@ -551,7 +551,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     }
     return c;
   }, [photos]);
-  const open = (i: number, el: HTMLElement) => openWithTransition(() => setViewer({ index: i, origin: el.getBoundingClientRect() }));
+  const open = (i: number, el: HTMLElement) => openWithTransition(() => setViewer({ index: i }), list[i]?.id, el);
   // Aceeași referință pentru toate dalele: o dală se redesenează doar când se schimbă poza ei.
   const openRef = useRef(open);
   openRef.current = open;
@@ -721,10 +721,10 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
       <SelectionBar />
       <div ref={sentinel} aria-hidden="true" style={{ height: 1 }} />
       {scale === 'all' && allMonths.length > 2 && <TimeRail months={allMonths} locale={locale} onPick={jumpTo} />}
-      {tunnel && <Tunnel3D list={list} onOpen={i => setViewer({ index: i, origin: null })} onClose={() => setTunnel(false)} />}
+      {tunnel && <Tunnel3D list={list} onOpen={i => setViewer({ index: i })} onClose={() => setTunnel(false)} />}
       {viewer !== null && list[viewer.index] && (
-        <Viewer list={list} index={viewer.index} origin={viewer.origin}
-          onIndex={i => setViewer({ index: i, origin: null })} onClose={() => (tunnel ? setViewer(null) : closeWithTransition(() => setViewer(null), list[viewer.index]?.id))} onSimilar={id => void showSimilar(id)} />
+        <Viewer list={list} index={viewer.index}
+          onIndex={i => setViewer({ index: i })} onClose={() => (tunnel ? setViewer(null) : closeWithTransition(() => setViewer(null), list[viewer.index]?.id))} onSimilar={id => void showSimilar(id)} />
       )}
     </div>
   );
@@ -886,8 +886,6 @@ function peekRatio(id: string): number | null {
 export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   list: PhotoView[];
   index: number;
-  /** De unde vine poza (dala din grilă). Păstrat pentru apelanți; apariția nu mai scalează. */
-  origin?: DOMRect | null;
   onIndex: (i: number) => void;
   onClose: () => void;
   /** „Asemănătoare” — doar unde există o listă în care să le arătăm. */
@@ -1034,43 +1032,54 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   };
   const lastTap = useRef(0);
 
-  // Zborul din grilă: poza pleacă din dala atinsă și crește până la locul ei.
-  // Web Animations, fără „fill”: la final rămâne starea normală din CSS, deci
-  // nimic nu poate rămâne blocat pe jumătate (cum rămânea pe unele telefoane).
+  // Poza zboară din locul ei (viewTransition.ts); fără loc de unde să plece, apare cu o mică ridicare.
+  // Web Animations, fără „fill”: la final rămâne starea normală din CSS, deci nimic nu rămâne blocat pe jumătate.
   useLayoutEffect(() => {
     const el = photoRef.current;
     const root = rootRef.current;
-    if (!root || typeof root.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    root.querySelector('.lx-viewer-bg')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    // Cât e deschisă poza mare, galeria din spate nu se mai desenează: memoria grafică rămâne pentru
+    // poza mare (altfel apărea neclară sau pe bucăți). Abia după aterizare: până atunci se vede pagina.
+    const rest = () => { if (root?.isConnected) { root.removeAttribute('data-moving'); document.body.classList.add('lx-viewer-open'); } };
+    const off = () => document.body.classList.remove('lx-viewer-open');
+    if (!root || typeof root.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { rest(); return off; }
+    const landed = el && stageRef.current ? landPhoto(el, stageRef.current) : null;
+    root.querySelector('.lx-viewer-bg')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: landed ? 240 : 320, easing: 'ease-out' });
     root.querySelector('.v38-vbottom')?.animate(
       [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 300, delay: 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-    // Poza apare (opacitate + o mică ridicare), FĂRĂ scalare: o animație de
-    // mărire îl lăsa pe telefon desenat la mărimea mică de la început — poza
-    // ieșea neclară sau pe bucăți (raportat).
-    if (!el) return;
-    el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    if (landed) { root.setAttribute('data-moving', 'open'); void landed.then(() => { if (root.getAttribute('data-moving') === 'open') rest(); }); return off; }
+    rest();
+    el?.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    return off;
   }, []);
   useEffect(() => { setZoom({ s: 1, x: 0, y: 0 }); learnFromOpen(p); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Cât e deschisă poza mare, galeria din spate nu se mai desenează: memoria
-  // grafică rămâne pentru poza mare (altfel apărea neclară sau pe bucăți).
-  useEffect(() => {
-    document.body.classList.add('lx-viewer-open');
-    return () => document.body.classList.remove('lx-viewer-open');
-  }, []);
   // Pregătește din timp poza clară de dinainte și de după: glisarea nu mai așteaptă.
   useEffect(() => {
     for (const k of [index + 1, index - 1, index + 2]) if (list[k]) void sharpUrl(list[k].id, SCREEN_SIZE);
   }, [index, list]);
 
-  /** Mută poza direct (fără redesenare React la fiecare mișcare a degetului). */
-  const place = (dx: number, dy: number, animate = false) => {
-    const el = photoRef.current;
-    if (!el) return;
+  /** Mută poza direct (fără redesenare React la fiecare mișcare a degetului). `at`: unde a atins, ca poza să rămână sub deget cât se strânge. */
+  const peekTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(peekTimer.current), []);
+  const place = (dx: number, dy: number, animate = false, at?: { x: number; y: number }) => {
+    const el = photoRef.current, root = rootRef.current, bg = root?.querySelector<HTMLElement>('.lx-viewer-bg');
+    if (!el || !root) return;
+    const down = Math.max(0, dy), scale = 1 - Math.min(.45, down / 900), z = pageZoom();
+    const px = at ? (1 - scale) * (at.x - innerWidth / 2) : 0, py = at ? (1 - scale) * (at.y - innerHeight / 2) : 0;
     el.style.transition = animate ? 'transform .28s cubic-bezier(.2,.9,.25,1)' : 'none';
-    const down = Math.max(0, dy);
-    el.style.transform = dx || dy ? `translate3d(${dx}px, ${down}px, 0) scale(${1 - down / 1600})` : '';
-    rootRef.current?.style.setProperty('--fade', `${Math.max(0.35, 1 - down / 400)}`);
+    el.style.transform = dx || dy ? `translate3d(${(dx + px) / z}px, ${(down + py) / z}px, 0) scale(${scale})` : '';
+    if (!bg) return;
+    bg.style.transition = animate ? 'opacity .28s ease-out' : '';
+    bg.style.opacity = down ? String(Math.max(.12, 1 - down / 320)) : '';
+    if (down && root.getAttribute('data-moving') !== 'drag') {
+      // Sub poza trasă se vede pagina de unde a plecat.
+      window.clearTimeout(peekTimer.current);
+      root.setAttribute('data-moving', 'drag');
+      document.body.classList.remove('lx-viewer-open');
+    } else if (animate && root.getAttribute('data-moving') === 'drag') {
+      root.setAttribute('data-moving', 'back');
+      peekTimer.current = window.setTimeout(() => { root.removeAttribute('data-moving'); document.body.classList.add('lx-viewer-open'); }, 300);
+    }
   };
 
   const go = (step: number) => {
@@ -1089,6 +1098,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
+    endFlight();
     if (pointers.current.size === 2) {
       pinch.current = { d: spread(), s: zoom.s };
       start.current = null;
@@ -1133,7 +1143,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     g.dy = e.clientY - g.y;
     // O singură direcție pe gest: ori treci la altă poză, ori o tragi în jos ca s-o închizi.
     if (!g.axis && Math.hypot(g.dx, g.dy) > 8) g.axis = Math.abs(g.dy) > Math.abs(g.dx) ? 'y' : 'x';
-    if (g.axis === 'x') place(g.dx, 0); else if (g.axis === 'y') place(0, g.dy);
+    if (g.axis === 'x') place(g.dx, 0); else if (g.axis === 'y') place(g.dy > 0 ? g.dx : 0, g.dy, false, g);
   };
   const onUp = (e?: PointerEvent<HTMLDivElement>) => {
     if (e) pointers.current.delete(e.pointerId);

@@ -1,0 +1,18 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   4.0 · momentele: poza care zboară, povestea, seria, finalul.
+   Doar transform și opacity în mișcare; peste poze, aceleași culori pe ambele teme.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Poza zboară (viewTransition.ts) ──────────────────────────────────────── */
+.v40-fly { position: fixed; inset: 0; z-index: 1170; overflow: hidden; pointer-events: none; contain: strict; }
+.v40-fly > i { position: absolute; inset: 0; background: #000; will-change: opacity; }
+.v40-fly > div { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; will-change: transform; }
+.v40-fly img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
+/* Cât zboară sau e trasă, sub poză se vede pagina de unde a plecat. */
+.lx.rc.lx-viewer.v38-viewer[data-moving], :root[data-theme="light"] .lx.rc.lx-viewer.v38-viewer[data-moving] { background: transparent; }
+.v38-viewer[data-moving="drag"] > :is(.v38-vtop, .v38-vbottom) { opacity: 0; }
+.v38-viewer[data-moving="drag"] > :is(.v38-vtop, .v38-vbottom) button { pointer-events: none; }
+
+/* Poza mare din „Prima privire” se atinge; textul și butoanele stau deasupra. */
+.rc .v40-hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.rc .v40-hit:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
