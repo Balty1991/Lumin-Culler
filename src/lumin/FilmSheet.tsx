@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { useStore } from '../state/store';
 import { useTr } from './context';
 import { shareCollage } from './collage';
+import { shareYearBook } from './yearBook';
 import { saveEditedBlob } from './saveEdited';
 import { startStoryMusic } from './storyMusic';
 import { useHoldAnalysis } from './useHoldAnalysis';
@@ -33,7 +34,7 @@ export function FilmSheet({ film, onClose }: { film: BurstFilm; onClose: () => v
     const music = film.music !== 'none' ? startStoryMusic(600_000, { mood: film.music, speakers: true }) : null;
     return () => { window.clearInterval(id); music?.stop(); };
   }, [film]);
-  const name = `cherrypic-miscare-${Date.now()}.${film.ext}`;
+  const name = film.fileName ? `${film.fileName}.${film.ext}` : `cherrypic-miscare-${Date.now()}.${film.ext}`;
   const save = async () => {
     setBusy(true);
     try {
@@ -43,10 +44,10 @@ export function FilmSheet({ film, onClose }: { film: BurstFilm; onClose: () => v
     } finally { setBusy(false); }
   };
   return createPortal(
-    <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={tr('lx.burstFilm.button')}>
+    <div className="lx lx-enhance lx-film rc" role="dialog" aria-modal="true" aria-label={film.fileName ?? tr('lx.burstFilm.button')}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <span className="lx-viewer-date">{tr('lx.burstFilm.button')}</span>
+        <span className="lx-viewer-date">{film.fileName ?? tr('lx.burstFilm.button')}</span>
         <span />
       </header>
       <div className="lx-enhance-stage">
@@ -54,7 +55,7 @@ export function FilmSheet({ film, onClose }: { film: BurstFilm; onClose: () => v
       </div>
       <div className="lx-viewer-info">
         <div className="lx-decide-actions">
-          <button className="lx-btn ghost" disabled={busy} onClick={() => void shareCollage(film.blob, name, appCaption('', tr('lx.share.cta')))}>↗ {tr('lx.wall.share')}</button>
+          <button className="lx-btn ghost" disabled={busy} onClick={() => void (film.fileName ? shareYearBook(film.blob, name) : shareCollage(film.blob, name, appCaption('', tr('lx.share.cta'))))}>↗ {tr('lx.wall.share')}</button>
           <button className="lx-btn primary" disabled={busy} onClick={() => void save()}>{tr('lx.burstFilm.save')}</button>
         </div>
       </div>

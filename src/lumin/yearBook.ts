@@ -3,13 +3,13 @@ import { Share } from '@capacitor/share';
 import type { PhotoView } from '../state/store';
 import { cover, loadImage } from './collage';
 import { cacheBlob } from './cacheBlob';
-import { loadPagePhoto, PageMaker, PAGE_H, PAGE_W, type Dpi } from './albumPage';
+import { arrange, loadPagePhoto, PageMaker, PAGE_H, PAGE_W, type Dpi } from './albumPage';
 import { photoTime } from './days';
 import { bestSpread } from './momentAlbums';
 import { makePdf, makePdfBlob, type PdfPage, type PdfSheet } from './pdf';
 import { weakDevice } from '../core/deviceClass';
 import { beautyScore } from './beauty';
-import { seated } from './faceCover';
+import { sizeOf } from './faceCover';
 
 /**
  * lumin/yearBook.ts
@@ -322,14 +322,8 @@ export async function makeFamilyAlbum(
       const top = pg.first ? 240 : 110;
       if (pg.first) { ctx.fillStyle = '#2b2620'; ctx.font = '600 72px Georgia, serif'; ctx.fillText(texts.month(pg.month), 90, 170); }
       const imgs = (await Promise.all(pg.photos.map(p => loadPagePhoto(p.id, (pg.photos.length > 2 ? 1000 : 1600) * k, p.edits)))).filter((x): x is HTMLImageElement => !!x);
-      const gap = 26, W = PW - 180, H = PH - top - 130;
-      const n = imgs.length;
-      let slots: [number, number, number, number][];
-      if (n <= 1) slots = [[90, top, W, H]];
-      else if (n === 2) { const h = (H - gap) / 2; slots = [[90, top, W, h], [90, top + h + gap, W, h]]; }
-      else if (n === 3) { const big = H * 0.6, small = H - big - gap, w = (W - gap) / 2; slots = [[90, top, W, big], [90, top + big + gap, w, small], [90 + w + gap, top + big + gap, w, small]]; }
-      else { const cols = 2, rows = Math.ceil(n / cols), w = (W - gap) / cols, h = (H - gap * (rows - 1)) / rows; slots = imgs.map((_, k) => [90 + (k % cols) * (w + gap), top + Math.floor(k / cols) * (h + gap), w, h]); }
-      seated(imgs, slots.map(s => ({ w: s[2], h: s[3] }))).forEach((img, k) => cover(ctx, img, ...slots[k], 12));
+      // Aceleași machete ca la Albumul lunii: după forma pozelor, fără fețe tăiate.
+      for (const { index, rect } of arrange(imgs.map(sizeOf), [90, top, PW - 180, PH - top - 130], 24, i)) cover(ctx, imgs[index], ...rect, 0);
       ctx.fillStyle = '#9a8f82';
       ctx.font = '400 26px Georgia, serif';
       ctx.fillText(`${i + 2}`, PW / 2 - 8, PH - 60);
