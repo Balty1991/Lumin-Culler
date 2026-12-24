@@ -44,6 +44,7 @@ import { db, type AlbumRecord } from '../core/db';
 import { drawAlbumPage, loadPageFonts, loadPagePhoto, PAGE_H, PAGE_W } from './albumPage';
 import { albumView, albumWeek, defaultMonth, monthId, viewIds, type ViewPage } from './monthAlbum';
 import { monthTitle } from './monthAlbumStore';
+import { spanTitle } from './monthAlbumText';
 import { openKid } from './KidRow';
 
 /**
@@ -389,7 +390,7 @@ function AlbumHero({ rec, view }: { rec: AlbumRecord; view: ViewPage[] }) {
   const locale = useStore(s => s.locale);
   const month = monthTitle(rec.id, locale, false), cover = view[0].photos[0];
   const count = viewIds(view).length;
-  const heading = tr('v39.album.ready', { month });
+  const heading = rec.from ? spanTitle(rec.id, rec.from, locale) : tr('v39.album.ready', { month });
   const open = () => useLx.getState().openMonthAlbum(rec.id);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawn, setDrawn] = useState(false);
@@ -399,11 +400,11 @@ function AlbumHero({ rec, view }: { rec: AlbumRecord; view: ViewPage[] }) {
       const c = canvas.current, ctx = c?.getContext('2d');
       if (!alive || !c || !ctx || !img) return;
       ctx.setTransform(c.width / PAGE_W, 0, 0, c.height / PAGE_H, 0, 0);
-      drawAlbumPage(ctx, [img], { kind: 'cover', title: rec.title.trim() || monthTitle(rec.id, locale), line: view[0].line });
+      drawAlbumPage(ctx, [img], { kind: 'cover', title: rec.title.trim() || spanTitle(rec.id, rec.from, locale), line: view[0].line, cover: rec.cover });
       setDrawn(true);
     });
     return () => { alive = false; };
-  }, [cover.id, cover.edits, cover.faceCount, rec.title, rec.id, view, locale]);
+  }, [cover.id, cover.edits, cover.faceCount, rec.title, rec.id, rec.from, rec.cover, view, locale]);
   return (
     <section className="v38-ready" aria-label={heading}>
       {cover.lqip && <img className="v38-ready-back" src={cover.lqip} alt="" aria-hidden="true" />}

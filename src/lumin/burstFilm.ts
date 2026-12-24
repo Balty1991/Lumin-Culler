@@ -118,7 +118,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, f: Frame, w: number, h: number
   ctx.globalAlpha = 1;
 }
 
-export interface BurstFilm { blob: Blob; ext: string; music: 'none' | MusicMood; fps: number; width: number; height: number; count: number; draw: (ctx: CanvasRenderingContext2D, i: number) => void }
+export interface BurstFilm { /** Nume omenesc pentru fișier, fără extensie; altfel unul tehnic. */ fileName?: string; blob: Blob; ext: string; music: 'none' | MusicMood; fps: number; width: number; height: number; count: number; draw: (ctx: CanvasRenderingContext2D, i: number) => void }
 
 export async function makeBurstFilm(ids: string[], onProgress?: (f: number) => void, opts: FilmOptions = {}): Promise<BurstFilm | null> {
   if (!pickMimeType() || ids.length < 2) return null;
