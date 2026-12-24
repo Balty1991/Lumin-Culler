@@ -11,8 +11,8 @@ import { monthKey } from './freedSpace';
 
 const KEY = 'v38.pro.use';
 const KEEP_MONTHS = 14;
-export interface ProUse { cleanups: number; cleanedPhotos: number; decided: number; creations: number; albums: number }
-const ZERO: ProUse = { cleanups: 0, cleanedPhotos: 0, decided: 0, creations: 0, albums: 0 };
+export interface ProUse { cleanups: number; cleanedPhotos: number; decided: number; creations: number; albums: number; monthAlbums: number }
+const ZERO: ProUse = { cleanups: 0, cleanedPhotos: 0, decided: 0, creations: 0, albums: 0, monthAlbums: 0 };
 
 function readAll(): Record<string, Partial<ProUse>> {
   try {
@@ -37,5 +37,5 @@ export function readProUse(at = Date.now()): ProUse {
 }
 
 export function hasProUse(u: ProUse): boolean {
-  return u.cleanups + u.decided + u.creations + u.albums > 0;
+  return u.cleanups + u.decided + u.creations + u.albums + u.monthAlbums > 0;
 }

@@ -26,6 +26,7 @@ import { PERSON_GROUPS, readPersonGroups, setPersonGroup, type PersonGroup } fro
 import { bestSpread } from './momentAlbums';
 import { makeLayoutCollage, shareCollage } from './collage';
 import { makeJournal, shareYearBook } from './yearBook';
+import { KidRow } from './KidRow';
 import { learnFromShare } from './signals';
 import { PeopleGrid } from './People';
 import { CleanupCard } from './Cleanup';
@@ -564,6 +565,7 @@ function PersonView({ name, list, onBack, onRenamed }: { name: string; list: Pho
       {!editing && (
         <section className="lx-person-make">
           <h3 className="lx-people-head">{tr('lx.person.makeTitle', { name })}</h3>
+          <KidRow name={name} list={list} />
           <PersonTimeButtons name={name} list={list} />
           <SharePersonButton name={name} list={list} />
         </section>

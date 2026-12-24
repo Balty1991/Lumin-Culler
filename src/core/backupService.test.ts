@@ -428,3 +428,29 @@ describe('backup v3 — corecții de fețe, colecții, jurnal, coș', () => {
     expect((await db.collections.toArray()).map(c => c.name)).toEqual(['Bună']);
   });
 });
+
+describe('albumele în copia de siguranță', () => {
+  beforeEach(async () => { await db.photos.clear(); await db.albums.clear(); });
+
+  it('rândurile scrise și dreptul la album trec pe alt telefon, cu alte id-uri de poze', async () => {
+    await db.photos.bulkPut([makePhoto({ id: 'a', fileName: 'a.jpg', capturedAt: 1 }), makePhoto({ id: 'b', fileName: 'b.jpg', capturedAt: 2 })]);
+    await db.albums.bulkPut([
+      { id: '2026-12', kind: 'month', title: 'Iarna noastră', pages: [{ photoIds: ['a'], line: 'Mia a cântat.' }], removed: ['b'], edited: true, unlocked: true, updatedAt: 5 },
+      { id: '2026-11', kind: 'month', title: 'Noiembrie', pages: [{ photoIds: ['b'] }], removed: [], updatedAt: 5 }
+    ]);
+    const data = JSON.parse(JSON.stringify(await buildBackup())) as BackupData;
+    expect(data.albums?.map(x => x.id)).toEqual(['2026-12']);
+    await db.photos.clear(); await db.albums.clear();
+    await db.photos.bulkPut([makePhoto({ id: 'x', fileName: 'a.jpg', capturedAt: 1 }), makePhoto({ id: 'y', fileName: 'b.jpg', capturedAt: 2 })]);
+    await restoreBackup(data);
+    const got = await db.albums.get('2026-12');
+    expect(got).toMatchObject({ title: 'Iarna noastră', pages: [{ photoIds: ['x'], line: 'Mia a cântat.' }], removed: ['y'], edited: true, unlocked: true });
+  });
+
+  it('ce a schimbat omul între timp pe telefonul ăsta nu se rescrie, dar dreptul la album rămâne', async () => {
+    await db.photos.put(makePhoto({ id: 'x', fileName: 'a.jpg', capturedAt: 1 }));
+    await db.albums.put({ id: '2026-12', kind: 'month', title: 'Nou', pages: [{ photoIds: ['x'] }], removed: [], edited: true, updatedAt: 9 });
+    await restoreBackup(makeBackup({ version: 3, albums: [{ id: '2026-12', kind: 'month', title: 'Vechi', pages: [{ photos: [{ fileName: 'a.jpg', capturedAt: 1 }] }], edited: true, unlocked: true, updatedAt: 5 }] }));
+    expect(await db.albums.get('2026-12')).toMatchObject({ title: 'Nou', unlocked: true });
+  });
+});

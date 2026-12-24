@@ -158,7 +158,7 @@ export async function holdUntilLearned(ids?: string[]): Promise<number> {
  * doar dacă (a) e cadrul mai slab dintr-o serie în care altul, aproape la fel, e păstrat, sau
  * (b) e cu adevărat ratată (foarte mișcată). Restul se întoarce la „De ales”. Ce a scos omul rămâne.
  */
-const SEVERE_BLUR = 27;
+export const SEVERE_BLUR = 27;
 export async function protectNamedPeople(): Promise<number> {
   const photos = useStore.getState().photos;
   const keptInGroup = new Set(photos.filter(p => p.groupId && p.status === 'selected').map(p => p.groupId));

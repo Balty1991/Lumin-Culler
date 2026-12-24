@@ -1161,7 +1161,8 @@ export interface AlbumRecord {
   id: string;
   kind: 'month' | 'kid';
   title: string;
-  pages: { photoIds: string[]; line?: string }[];
+  /** `key`: doar la copii, pagina la care ține alegerea („m:2026-12”, „f:snow”; vezi lumin/kidStory.ts). */
+  pages: { photoIds: string[]; line?: string; key?: string }[];
   /** Scoase de om: nu mai sunt propuse la refacere. */
   removed: string[];
   /** Omul a schimbat ceva: albumul nu se mai recalculează singur. */

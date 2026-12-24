@@ -43,6 +43,7 @@ export function ProThisMonthView({ variant, data, now }: { variant: 'today' | 'p
   if (use.decided) pro.push({ num: n(use.decided), label: tr(plural(use.decided, 'v39.pro.month.decided.one', 'v39.pro.month.decided.other'), { count: use.decided }) });
   if (use.cleanups) pro.push({ num: n(use.cleanedPhotos), label: tr(plural(use.cleanups, 'v38.pro.month.clean.one', 'v38.pro.month.clean.other'), { count: use.cleanups }) });
   if (use.creations) pro.push({ num: n(use.creations), label: tr(plural(use.creations, 'v38.pro.month.creations.one', 'v38.pro.month.creations.other'), { count: use.creations }) });
+  if (use.monthAlbums) pro.push({ num: n(use.monthAlbums), label: tr(plural(use.monthAlbums, 'v39.album.pro.one', 'v39.album.pro.other'), { count: use.monthAlbums }) });
   if (use.albums) pro.push({ num: n(use.albums), label: tr(plural(use.albums, 'v38.pro.month.albums.one', 'v38.pro.month.albums.other'), { count: use.albums }) });
   if (!pro.length) {
     if (variant !== 'panel') return null;

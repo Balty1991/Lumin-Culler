@@ -1,3 +1,4 @@
+import type { AlbumRecord } from '../core/db';
 import type { AutoSortResult } from './autoSort';
 import { create } from 'zustand';
 import { closeWithTransition, openWithTransition } from './viewTransition';
@@ -70,6 +71,15 @@ interface LxState {
   searchFocus: number;
   focusSearch: () => void;
   setGalleryView: (view: GalleryView) => void;
+  /** „Albumul lunii” deschis („2026-12”); null = închis. */
+  monthAlbum: string | null;
+  openMonthAlbum: (id: string | null) => void;
+  /** „Povestea copilului” deschisă, pe id-ul omului (lumin/KidStory.tsx); null = închisă. */
+  kidStory: string | null;
+  openKidStory: (personId: string | null) => void;
+  /** Albumul lunii trecute, gata, în primele 7 zile ale lunii (lumin/monthAlbumStore.ts). */
+  readyAlbum: AlbumRecord | null;
+  setReadyAlbum: (a: AlbumRecord | null) => void;
 }
 
 export const useLx = create<LxState>((set, get) => ({
@@ -113,5 +123,11 @@ export const useLx = create<LxState>((set, get) => ({
   bumpFaces: () => set(s => ({ faceVersion: s.faceVersion + 1 })),
   searchFocus: 0,
   focusSearch: () => set(s => ({ tab: 'days', openDay: null, galleryView: 'wall', searchFocus: s.searchFocus + 1 })),
-  setGalleryView: view => set({ galleryView: view })
+  setGalleryView: view => set({ galleryView: view }),
+  monthAlbum: null,
+  openMonthAlbum: id => set({ monthAlbum: id }),
+  kidStory: null,
+  openKidStory: id => set({ kidStory: id }),
+  readyAlbum: null,
+  setReadyAlbum: a => set({ readyAlbum: a })
 }));

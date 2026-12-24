@@ -2,6 +2,29 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 3.9.0
+
+```
+<ro>
+• Aspect nou: pozele tale ocupă ecranul.
+• Albumul lunii: cele mai bune poze, așezate pe pagini, în PDF. Primul e gratuit.
+• Povestea copilului: un album care crește cu fiecare lună.
+• Pozele mișcate nu mai sunt aprobate singure.
+• Curățenie pas cu pas, felicitări gata făcute, colaje care nu taie fețe.
+• Copia pozelor bune pe card sau stick, gratuit.
+• Pilotul Pro îți spune de ce a ales și poți pune totul înapoi.
+</ro>
+<en-US>
+• New look: your photos fill the screen.
+• Album of the month: your best photos laid out on pages, as a PDF. The first one is free.
+• Your child's story: an album that grows every month.
+• Motion-blurred photos are no longer approved on their own.
+• Step-by-step clean up, ready-made cards, collages that keep faces in frame.
+• Copy your good photos to an SD card or USB drive, free.
+• Pro Pilot tells you why it chose, and you can put everything back.
+</en-US>
+```
+
 ## 3.8.0
 
 ```

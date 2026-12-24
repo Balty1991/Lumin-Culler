@@ -37,6 +37,12 @@ import { appCaption } from './shareCards';
 import { loadEditable } from './sharp';
 import { learnFromShare } from './signals';
 import { familyMonth, needOf } from './studioNeeds';
+import './v39-album.css';
+import { db, type AlbumRecord } from '../core/db';
+import { drawAlbumPage, loadPageFonts, loadPagePhoto, PAGE_H, PAGE_W } from './albumPage';
+import { albumView, albumWeek, defaultMonth, viewIds, type ViewPage } from './monthAlbum';
+import { monthTitle } from './monthAlbumStore';
+import { openKid } from './KidRow';
 
 /**
  * lumin/Studio.tsx
@@ -46,7 +52,7 @@ import { familyMonth, needOf } from './studioNeeds';
  * „Mai multe”, rămâne doar o bandă cu dalele; „Vezi tot” duce aici.
  * „AI-ul tău” nu mai stă aici: are pagina lui (AiPage.tsx).
  */
-type ToolId = 'card' | 'week' | 'collage' | 'family' | 'recaps' | 'yearMin' | 'growth' | 'reel' | 'film' | 'look' | 'firsts' | 'links' | 'together' | 'capsule' | 'joy' | 'profile' | 'cover' | 'duel';
+type ToolId = 'month' | 'kid' | 'card' | 'week' | 'collage' | 'family' | 'recaps' | 'yearMin' | 'growth' | 'reel' | 'film' | 'look' | 'firsts' | 'links' | 'together' | 'capsule' | 'joy' | 'profile' | 'cover' | 'duel';
 type Cat = 'send' | 'post' | 'keep' | 'play';
 interface Tool { id: ToolId; cat: Cat; glyph: ReactNode; person?: boolean; films?: boolean }
 
@@ -62,6 +68,8 @@ const TOOLS: Tool[] = [
   { id: 'yearMin', cat: 'post', glyph: <Icon name="clock" size={26} />, films: true },
   { id: 'film', cat: 'post', glyph: <Icon name="film" size={26} />, films: true },
   { id: 'profile', cat: 'post', glyph: <Icon name="user" size={26} /> },
+  { id: 'month', cat: 'keep', glyph: <Icon name="book" size={26} /> },
+  { id: 'kid', cat: 'keep', glyph: <Icon name="sprout" size={26} />, person: true },
   { id: 'recaps', cat: 'keep', glyph: <Icon name="square" size={26} /> },
   { id: 'capsule', cat: 'keep', glyph: <Icon name="lock" size={26} /> },
   { id: 'firsts', cat: 'keep', glyph: <Icon name="flag" size={26} />, person: true },
@@ -73,15 +81,21 @@ const TOOLS: Tool[] = [
 ];
 const CATS: Cat[] = ['send', 'post', 'keep', 'play'];
 /** Uneltele despre oameni își arată previzualizarea cu oameni, nu cu peisaje. */
-const FACES = new Set<ToolId>(['family', 'growth', 'firsts', 'links', 'look', 'together', 'profile', 'cover', 'capsule', 'joy']);
+const FACES = new Set<ToolId>(['month', 'kid', 'family', 'growth', 'firsts', 'links', 'look', 'together', 'profile', 'cover', 'capsule', 'joy']);
 const own = (id: ToolId) => id === 'card' || id === 'week';
-const toolText = (id: ToolId, part: 't' | 'd' | 'info') => (own(id) ? `v38.cre.${part}.${id}` : `lx.studio.${part}.${id}`);
+const toolText = (id: ToolId, part: 't' | 'd' | 'info') => (id === 'month' ? `v39.album.tool.${part}` : id === 'kid' ? `v39.kid.tool.${part}` : own(id) ? `v38.cre.${part}.${id}` : `lx.studio.${part}.${id}`);
 const capital = (s: string) => s.replace(/^./, c => c.toUpperCase());
 const monthName = (locale: string, year = false) => capital(new Intl.DateTimeFormat(intlTag(locale as never), { month: 'long', ...(year ? { year: 'numeric' } : {}) }).format(new Date()));
 
 function useTools(): Tool[] {
   const films = burstFilmAvailable();
   return TOOLS.filter(t => !t.films || films);
+}
+
+/** Albumul lunii are ecranul lui, peste toate filele; restul uneltelor se deschid pe loc. */
+async function openMonthTool(photos: readonly PhotoView[]): Promise<void> {
+  const albums = await db.albums.where('kind').equals('month').toArray().catch(() => []);
+  useLx.getState().openMonthAlbum(defaultMonth(withoutHidden(photos), albums, Date.now()));
 }
 
 /** Ce se deschide pentru o dală (cu alegerea omului înainte, unde trebuie). */
@@ -93,8 +107,10 @@ function ToolSheet({ tool, onClose }: { tool: Tool; onClose: () => void }) {
   const [need] = useState(() => needOf(tool.id, photos));
   const [ids] = useState(() => (tool.id === 'week' ? weekPicks(photos) : tool.id === 'family' ? familyMonth(photos) : []));
   if (need) return <NeedScreen need={need} title={tr(toolTitle(tool.id))} onClose={onClose} />;
-  if (tool.person && !person) return <PersonPick toolId={tool.id} onPick={setPerson} onClose={onClose} />;
+  if (tool.person && !person) return <PersonPick toolId={tool.id} onPick={name => { if (tool.id === 'kid') { onClose(); void openKid(name); } else setPerson(name); }} onClose={onClose} />;
   switch (tool.id) {
+    // Are ecranul lui, deschis din LuminApp (openTool).
+    case 'month': case 'kid': return null;
     case 'collage': return <CollageCreator onClose={onClose} />;
     case 'card': return <CardCreator onClose={onClose} />;
     case 'week': return <CollageCreator onClose={onClose} initialIds={ids} initialTitle={tr('lx.studio.week.collageTitle')} sendAllLabel />;
@@ -138,14 +154,14 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   // Fără oameni numiți: duce direct acolo unde îi numești, nu doar spune unde e.
   if (!persons.length) return <NeedScreen need={{ what: 'names', have: 0, need: 1, ids: [], pending: 0, go: 'people' }} title={tr(toolTitle(toolId))} onClose={onClose} />;
   return createPortal(
-    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr(`lx.studio.t.${toolId}`)}>
+    <div className="lx lx-enhance lx-fm rc" role="dialog" aria-modal="true" aria-label={tr(toolText(toolId, 't'))}>
       <header className="lx-viewer-top">
         <button className="lx-icon-btn" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button>
-        <span className="lx-viewer-date">{tr(`lx.studio.t.${toolId}`)}</span>
+        <span className="lx-viewer-date">{tr(toolText(toolId, 't'))}</span>
         <span />
       </header>
       <div className="lx-fm-body">
-        <p className="lx-hint center">{sorted.length ? tr('lx.studio.pickPerson') : tr('lx.studio.noPeople')}</p>
+        <p className="lx-hint center">{sorted.length ? tr(toolId === 'kid' ? 'v39.kid.pick' : 'lx.studio.pickPerson') : tr('lx.studio.noPeople')}</p>
         {!sorted.length && (
           <button className="lx-btn primary small lx-studio-goPeople" onClick={() => { onClose(); useLx.getState().setTab('days'); useLx.getState().setGalleryView('people'); }}>
             {tr('lx.studio.openPeople')}
@@ -176,10 +192,15 @@ const MINI: Omit<CollageOptions, 'model'> = { format: 'portrait', bg: 'light', g
 function ToolPreview({ id, shots, card }: { id: ToolId; shots: PhotoView[]; card: DueCard }) {
   const tr = useTr();
   const locale = useStore(st => st.locale);
+  // Luna la care se deschide albumul, nu cea din calendar: pe 3 ianuarie, e tot Decembrie.
+  const photos = useLxPhotos();
+  const albumMonth = useMemo(() => (id === 'month' ? defaultMonth(withoutHidden(photos), [], Date.now()) : ''), [id, photos]);
   const sh = (i: number, cls = '') => <Shot key={i} photo={shots[i % shots.length]} className={cls} />;
   const mini = (n: number, o: Partial<CollageOptions> & Pick<CollageOptions, 'model'>) =>
     <MiniCanvas photos={shots.slice(0, n)} w={400} h={520} draw={(ctx, W, H, imgs) => renderCollage(ctx, W, H, imgs, { ...MINI, ...o }, /* branded: la 200 px semnătura ar fi o pată */ false)} />;
   switch (id) {
+    case 'month': return <span className="v38-pv v39-pv"><span className="v39-pv-page back">{sh(1)}{sh(2)}</span><span className="v39-pv-page front">{sh(0)}<b>{monthTitle(albumMonth, locale, false)}</b></span></span>;
+    case 'kid': return <span className="v38-pv v39-pv kid"><span className="v39-pv-page back">{sh(1)}</span><span className="v39-pv-page front">{sh(0)}<b>1, 2, 3…</b></span></span>;
     case 'card': return <MiniCanvas photos={shots.slice(0, 1)} w={400} h={520} draw={async (ctx, W, H, [img]) => {
       const t = cardTexts(tr, card);
       await loadCardFonts(t.title);
@@ -246,7 +267,9 @@ function InfoSheet({ tool, onOpen, onClose }: { tool: Tool; onOpen: () => void; 
 export function StudioStrip() {
   const tr = useTr();
   const tools = useTools();
-  const [open, setOpen] = useState<Tool | null>(null);
+  const photos = useLxPhotos();
+  const [open, show] = useState<Tool | null>(null);
+  const setOpen = (t: Tool | null) => (t?.id === 'month' ? void openMonthTool(photos) : show(t));
   return (
     <section className="lx-section lx-studio-strip">
       <div className="lx-section-head">
@@ -349,6 +372,48 @@ function ReadyHero({ ready, onOpen, onReel }: { ready: Ready; onOpen: () => void
   );
 }
 
+/** Albumul lunii trecute, în primele 7 zile, până îl face omul PDF. */
+function useReadyAlbum(photos: readonly PhotoView[]): { rec: AlbumRecord; view: ViewPage[] } | null {
+  const rec = useLx(s => s.readyAlbum);
+  return useMemo(() => {
+    if (!rec || rec.unlocked || !albumWeek(Date.now())) return null;
+    const view = albumView(rec, withoutHidden(photos));
+    return view.length ? { rec, view } : null;
+  }, [rec, photos]);
+}
+
+/** „Decembrie e gata”: coperta albumului, cu un singur buton care îl deschide. */
+function AlbumHero({ rec, view }: { rec: AlbumRecord; view: ViewPage[] }) {
+  const tr = useTr();
+  const locale = useStore(s => s.locale);
+  const month = monthTitle(rec.id, locale, false), cover = view[0].photos[0];
+  const count = viewIds(view).length;
+  const heading = tr('v39.album.ready', { month });
+  const open = () => useLx.getState().openMonthAlbum(rec.id);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([loadPagePhoto(cover.id, 1152, cover.edits), loadPageFonts(rec.title)]).then(([img]) => {
+      const c = canvas.current, ctx = c?.getContext('2d');
+      if (!alive || !c || !ctx || !img) return;
+      ctx.setTransform(c.width / PAGE_W, 0, 0, c.height / PAGE_H, 0, 0);
+      drawAlbumPage(ctx, [img], { kind: 'cover', title: rec.title.trim() || monthTitle(rec.id, locale), line: view[0].line });
+      setDrawn(true);
+    });
+    return () => { alive = false; };
+  }, [cover.id, cover.edits, cover.faceCount, rec.title, rec.id, view, locale]);
+  return (
+    <section className="v38-ready" aria-label={heading}>
+      {cover.lqip && <img className="v38-ready-back" src={cover.lqip} alt="" aria-hidden="true" />}
+      <button className={`v38-ready-art v39-hero-art${drawn ? ' on' : ''}`} onClick={open} aria-label={tr('v39.album.open')}><canvas ref={canvas} width={720} height={1018} /></button>
+      <h2>{heading}</h2>
+      <p>{tr('v39.album.hero.sub', { count, pages: view.length })}</p>
+      <button className="v38-cta" onClick={open}>{tr('v39.album.open')}</button>
+    </section>
+  );
+}
+
 /** Nimic păstrat încă: în loc de o creație goală, pozele care așteaptă o hotărâre. */
 function FirstStep({ photos }: { photos: PhotoView[] }) {
   const tr = useTr();
@@ -372,7 +437,7 @@ function ToolRow({ cat, tools, shotsFor, card, onOpen }: { cat: Cat; tools: Tool
   const ref = useRef<HTMLElement>(null);
   const near = useNear(ref);
   return (
-    <section className="v38-cat" ref={ref}>
+    <section className="v38-cre-cat" ref={ref}>
       <h2>{tr(`v38.cre.cat.${cat}`)}</h2>
       <div className="v38-row v38-tools">
         {tools.map(t => <ToolCard key={t.id} tool={t} shots={near ? shotsFor(t.id) : []} card={card} onOpen={() => onOpen(t)} />)}
@@ -386,8 +451,10 @@ export function StudioTab() {
   const tr = useTr();
   const locale = useStore(s => s.locale);
   const tools = useTools();
-  const [open, setOpen] = useState<Tool | null>(null);
+  const [open, show] = useState<Tool | null>(null);
   const photos = useLxPhotos();
+  const setOpen = (t: Tool | null) => (t?.id === 'month' ? void openMonthTool(photos) : show(t));
+  const album = useReadyAlbum(photos);
   // Pozele din care se desenează previzualizările: păstratele întâi, oamenii înaintea obiectelor;
   // cu puține păstrate se completează cu cele de văzut (altfel toate arătau aceeași poză).
   const covers = useMemo(() => {
@@ -423,7 +490,7 @@ export function StudioTab() {
   return (
     <div className="lx-screen lx-studio-page v38-cre">
       <header className="lx-head"><h1 className="lx-title">{tr('lx.studio.title')}</h1></header>
-      {ready ? <ReadyHero ready={ready} onOpen={() => (ready.kind === 'month' ? setMonth(ready.ids) : openId(ready.kind))} onReel={!('card' in ready) && burstFilmAvailable() ? () => openId('reel') : undefined} />
+      {album ? <AlbumHero rec={album.rec} view={album.view} /> : ready ? <ReadyHero ready={ready} onOpen={() => (ready.kind === 'month' ? setMonth(ready.ids) : openId(ready.kind))} onReel={!('card' in ready) && burstFilmAvailable() ? () => openId('reel') : undefined} />
         : <FirstStep photos={photos} />}
       {CATS.map(c => <ToolRow key={c} cat={c} tools={shown.filter(t => t.cat === c)} shotsFor={shotsFor} card={card} onOpen={setOpen} />)}
       <p className="v38-cre-note">{tr('v38.cre.note')}</p>

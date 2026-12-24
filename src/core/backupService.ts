@@ -126,6 +126,18 @@ export interface BackupTrashed {
   capturedAt?: number;
 }
 
+/** Un album schimbat sau făcut de om: pagini cu amprente de poze, rândurile scrise și dreptul la el. */
+export interface BackupAlbum {
+  id: string;
+  kind: 'month' | 'kid';
+  title: string;
+  pages: { photos: { fileName: string; capturedAt?: number }[]; line?: string }[];
+  removed?: { fileName: string; capturedAt?: number }[];
+  edited?: boolean;
+  unlocked?: boolean;
+  updatedAt: number;
+}
+
 export interface BackupData {
   version: 1 | 2 | 3;
   exportedAt: number;
@@ -148,6 +160,7 @@ export interface BackupData {
   collections?: BackupCollection[];
   aiJournal?: Omit<AiJournalRecord, 'id'>[];
   trashed?: BackupTrashed[];
+  albums?: BackupAlbum[];
 }
 
 function readProjectMetadataAll(): Record<string, ProjectMetadata> {
@@ -222,7 +235,7 @@ export function backupFileName(): string {
 }
 
 export async function buildBackup(): Promise<BackupData> {
-  const [persons, contextModels, photos, embeddingMemory, tagMemory, analyses, collections, journal, trashed] = await Promise.all([
+  const [persons, contextModels, photos, embeddingMemory, tagMemory, analyses, collections, journal, trashed, albums] = await Promise.all([
     db.persons.toArray(),
     db.contextModels.toArray(),
     db.photos.toArray(),
@@ -231,7 +244,8 @@ export async function buildBackup(): Promise<BackupData> {
     db.analyses.toArray(),
     db.collections.toArray(),
     db.aiJournal.toArray(),
-    db.trashed.toArray()
+    db.trashed.toArray(),
+    db.albums.toArray()
   ]);
   // doar pozele cu o decizie reala (status diferit de "pending") sau cu rating —
   // restul (poze inca nedecise) nu au nimic de "restaurat"
@@ -260,6 +274,11 @@ export async function buildBackup(): Promise<BackupData> {
     ...(c.isPrivate ? { isPrivate: true } : {}),
     members: c.memberIds.flatMap(id => { const print = printOf(id); return print ? [print] : []; })
   }));
+  const prints = (ids: readonly string[]) => ids.flatMap(id => { const print = printOf(id); return print ? [print] : []; });
+  // Ciornele neatinse se refac singure din poze; contează ce a schimbat sau a făcut omul.
+  const backupAlbums: BackupAlbum[] = albums.filter(a => a.edited || a.unlocked || a.kind === 'kid').map(({ pages, removed, seen: _seen, ...a }) => ({
+    ...a, pages: pages.map(g => ({ ...g, photoIds: undefined, photos: prints(g.photoIds) })), removed: prints(removed)
+  }));
   const backupJournal = journal.map(({ id: _id, ...rest }) => rest);
   const backupTrashed: BackupTrashed[] = trashed.map(t => ({ uri: t.uri, at: t.at, ...(t.capturedAt !== undefined ? { capturedAt: t.capturedAt } : {}) }));
 
@@ -271,7 +290,8 @@ export async function buildBackup(): Promise<BackupData> {
     ...(faceCorrections.length ? { faceCorrections } : {}),
     ...(backupCollections.length ? { collections: backupCollections } : {}),
     ...(backupJournal.length ? { aiJournal: backupJournal } : {}),
-    ...(backupTrashed.length ? { trashed: backupTrashed } : {})
+    ...(backupTrashed.length ? { trashed: backupTrashed } : {}),
+    ...(backupAlbums.length ? { albums: backupAlbums } : {})
   };
 }
 
@@ -295,7 +315,8 @@ export async function parseBackupFile(file: File): Promise<BackupData> {
     ((parsed as BackupData).faceCorrections !== undefined && !Array.isArray((parsed as BackupData).faceCorrections)) ||
     ((parsed as BackupData).collections !== undefined && !Array.isArray((parsed as BackupData).collections)) ||
     ((parsed as BackupData).aiJournal !== undefined && !Array.isArray((parsed as BackupData).aiJournal)) ||
-    ((parsed as BackupData).trashed !== undefined && !Array.isArray((parsed as BackupData).trashed))
+    ((parsed as BackupData).trashed !== undefined && !Array.isArray((parsed as BackupData).trashed)) ||
+    ((parsed as BackupData).albums !== undefined && !Array.isArray((parsed as BackupData).albums))
   ) {
     throw new Error('Fisier de backup nerecunoscut sau dintr-o versiune incompatibila.');
   }
@@ -478,6 +499,16 @@ function isValidFaceCorrection(v: unknown): v is BackupFaceCorrection {
     });
 }
 
+const isPrintList = (v: unknown): v is { fileName: string; capturedAt?: number }[] => Array.isArray(v)
+  && v.every(m => !!m && typeof m === 'object' && typeof m.fileName === 'string' && (m.capturedAt === undefined || isFiniteNumber(m.capturedAt)));
+function isValidBackupAlbum(v: unknown): v is BackupAlbum {
+  if (!v || typeof v !== 'object') return false;
+  const a = v as Record<string, unknown>;
+  return typeof a.id === 'string' && (a.kind === 'month' ? /^\d{4}-\d{2}$/.test(a.id) : a.kind === 'kid' && a.id.startsWith('kid:'))
+    && typeof a.title === 'string' && isFiniteNumber(a.updatedAt) && (a.removed === undefined || isPrintList(a.removed))
+    && Array.isArray(a.pages) && a.pages.every(g => !!g && typeof g === 'object' && isPrintList(g.photos) && (g.line === undefined || typeof g.line === 'string'));
+}
+
 function isValidBackupCollection(v: unknown): v is BackupCollection {
   if (!v || typeof v !== 'object') return false;
   const c = v as Record<string, unknown>;
@@ -530,9 +561,10 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
   const corrections = (data.faceCorrections ?? []).filter(isValidFaceCorrection);
   const backupCollections = (data.collections ?? []).filter(isValidBackupCollection);
   const journalEntries = (data.aiJournal ?? []).filter(isValidJournalEntry);
+  const backupAlbums = (data.albums ?? []).filter(isValidBackupAlbum);
   const trashedEntries = (data.trashed ?? []).filter(isValidTrashed);
 
-  await db.transaction('rw', [db.persons, db.contextModels, db.photos, db.embeddingMemory, db.tagMemory, db.analyses, db.collections, db.aiJournal, db.trashed], async () => {
+  await db.transaction('rw', [db.persons, db.contextModels, db.photos, db.embeddingMemory, db.tagMemory, db.analyses, db.collections, db.aiJournal, db.trashed, db.albums], async () => {
     if (persons.length) await db.persons.bulkPut(persons);
     if (contextModels.length) await db.contextModels.bulkPut(contextModels);
     if (data.embeddingMemory) await db.embeddingMemory.put(data.embeddingMemory);
@@ -627,6 +659,25 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
         existing.push(record);
         collectionsRestored++;
       }
+    }
+
+    for (const a of backupAlbums) {
+      const idsOf = (list: readonly { fileName: string; capturedAt?: number }[]) =>
+        [...new Set(list.flatMap(m => (byFingerprint.get(fingerprint(m)) ?? []).slice(0, 1).map(p => p.id)))];
+      const old = await db.albums.get(a.id);
+      // Ce a schimbat omul pe telefonul ăsta între timp nu se rescrie; dreptul la album se păstrează oricum.
+      if (old?.edited && old.updatedAt >= a.updatedAt) {
+        if (a.unlocked && !old.unlocked) await db.albums.update(a.id, { unlocked: true });
+        continue;
+      }
+      // Pozele nu sunt (încă) pe telefonul ăsta: un album fără nicio poză n-ar avea ce arăta.
+      if (!a.pages.some(g => idsOf(g.photos).length)) continue;
+      const { pages, removed, ...rest } = a;
+      await db.albums.put({
+        ...rest, removed: idsOf(removed ?? []),
+        pages: pages.map(({ photos: list, line, ...extra }) => ({ ...extra, photoIds: idsOf(list), ...(line !== undefined ? { line } : {}) })),
+        ...(a.unlocked || old?.unlocked ? { unlocked: true } : {})
+      });
     }
 
     if (journalEntries.length) {

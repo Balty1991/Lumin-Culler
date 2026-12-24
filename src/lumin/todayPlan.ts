@@ -110,7 +110,7 @@ export function coverFrom(list: readonly PhotoView[]): PhotoView | null {
 
 export type QuietKind =
   | 'pilot' | 'pilotRule' | 'payIssue' | 'trialEnd' | 'result' | 'birthday' | 'wow' | 'memory' | 'year' | 'week' | 'morning'
-  | 'firstWeek' | 'guess' | 'return' | 'auto' | 'training' | 'autonomy' | 'space' | 'minute' | 'stopped' | 'pro';
+  | 'firstWeek' | 'guess' | 'return' | 'auto' | 'training' | 'autonomy' | 'space' | 'minute' | 'stopped' | 'pro' | 'album';
 
 /**
  * Ce contează azi, întâi. Contul (plata, proba) nu așteaptă; ce ține de o zi anume (amintirea,
@@ -125,6 +125,8 @@ export function quietWeight(kind: QuietKind, now = Date.now()): number {
     case 'pilotRule': return 94;
     case 'pilot': return 93;
     case 'result': return 92;
+    // Albumul lunii trecute, în primele 7 zile; după ele nu mai apare (monthAlbumStore.ts).
+    case 'album': return d.getDate() <= 7 ? 90 : 40;
     case 'birthday': return 88;
     case 'wow': return 86;
     case 'stopped': return 84;

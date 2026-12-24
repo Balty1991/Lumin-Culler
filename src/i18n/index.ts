@@ -213,7 +213,7 @@ export function necesitaDe(n: number): boolean {
  */
 const RO_SINGULAR: Record<string, string> = {
   poze: 'o poză', serii: 'o serie', zile: 'o zi', fețe: 'o față', clipuri: 'un clip', copii: 'o copie',
-  luni: 'o lună', dubluri: 'o dublură', corecturi: 'o corectură', capturi: 'o captură', alegeri: 'o alegere',
+  luni: 'o lună', pagini: 'o pagină', dubluri: 'o dublură', corecturi: 'o corectură', capturi: 'o captură', alegeri: 'o alegere',
   persoane: 'o persoană', momente: 'un moment', lecții: 'o lecție', erori: 'o eroare', documente: 'un document',
   decizii: 'o decizie', hotărâri: 'o hotărâre', grupuri: 'un grup', apariții: 'o apariție', rulări: 'o rulare', subiecți: 'un subiect', bonuri: 'un bon',
   minute: 'un minut', ani: 'un an', ore: 'o oră', secunde: 'o secundă', sesiuni: 'o sesiune', videoclipuri: 'un videoclip',

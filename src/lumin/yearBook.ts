@@ -1,11 +1,13 @@
 import { Capacitor } from '@capacitor/core';
-import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { PhotoView } from '../state/store';
-import { blobToBase64, cover, loadImage } from './collage';
+import { cover, loadImage } from './collage';
+import { cacheBlob } from './cacheBlob';
+import { loadPagePhoto, PageMaker, PAGE_H, PAGE_W, type Dpi } from './albumPage';
 import { photoTime } from './days';
 import { bestSpread } from './momentAlbums';
-import { makePdf, type PdfPage } from './pdf';
+import { makePdf, makePdfBlob, type PdfPage, type PdfSheet } from './pdf';
+import { weakDevice } from '../core/deviceClass';
 import { beautyScore } from './beauty';
 import { seated } from './faceCover';
 
@@ -15,7 +17,7 @@ import { seated } from './faceCover';
  * mai frumoasă poză a anului, apoi câte o pagină pe lună cu cele mai bune
  * patru poze păstrate (din tot intervalul lunii). Totul se face pe telefon.
  */
-const PW = 1240, PH = 1754;
+const PW = PAGE_W, PH = PAGE_H;
 
 /** Cu oameni întâi (cerut: „de preferat cu persoane”), apoi după scor. */
 function peopleFirst(list: readonly PhotoView[]): PhotoView[] {
@@ -108,8 +110,8 @@ export async function makeYearBook(year: number, kept: readonly PhotoView[], tex
 
 export async function shareYearBook(blob: Blob, name: string): Promise<void> {
   if (Capacitor.isNativePlatform()) {
-    const written = await Filesystem.writeFile({ path: name, data: await blobToBase64(blob), directory: Directory.Cache });
-    try { await Share.share({ files: [written.uri], title: name }); } catch { /* închisă */ }
+    const uri = await cacheBlob(blob, name);
+    try { await Share.share({ files: [uri], title: name }); } catch { /* închisă */ }
     return;
   }
   const a = document.createElement('a');
@@ -279,7 +281,7 @@ export function albumEstimate(year: number, kept: readonly PhotoView[]): { pages
 
 /**
  * „Albumul de familie” (Pro): cartea anului pe larg — până la 12 poze pe lună, pe mai multe
- * pagini cu așezări diferite, gata de trimis la tipografie (A4, PDF). Cartea simplă rămâne gratuită.
+ * pagini cu așezări diferite (A4, PDF, 150–300 dpi după telefon și număr de pagini). Cartea simplă rămâne gratuită.
  */
 export async function makeFamilyAlbum(
   year: number,
@@ -295,10 +297,14 @@ export async function makeFamilyAlbum(
   const pagesPlan = opts?.sample ? plan.filter(pg => pg.month === plan[0]?.month) : plan.slice(0, ALBUM_MAX_PAGES - 1);
   const withNote = !!(opts?.sample && texts.sampleNote);
   const total = pagesPlan.length + 1 + (withNote ? 1 : 0);
-  const pages: PdfPage[] = [];
+  // 300 dpi cât albumul e scurt; la zeci de pagini, 200, ca fișierul să se mai poată trimite.
+  const dpi: Dpi = (await weakDevice()) ? 150 : total <= 24 ? 300 : 200;
+  const maker = new PageMaker(dpi);
+  const k = dpi / 150;
+  const pages: PdfSheet[] = [];
   const coverPhoto = [...inYear].sort((a, b) => b.aiScore - a.aiScore)[0];
-  const first = await pageJpeg(async ctx => {
-    const img = await loadImage(coverPhoto.id);
+  const first = await maker.page(async ctx => {
+    const img = await loadPagePhoto(coverPhoto.id, PH * 0.72 * k * 1.3, coverPhoto.edits);
     if (img) cover(ctx, img, 0, 0, PW, PH * 0.72, 0);
     ctx.fillStyle = '#2b2620';
     ctx.font = '700 150px Georgia, serif';
@@ -312,10 +318,10 @@ export async function makeFamilyAlbum(
   if (first) pages.push(first);
   onProgress?.(1, total);
   for (const [i, pg] of pagesPlan.entries()) {
-    const page = await pageJpeg(async ctx => {
+    const page = await maker.page(async ctx => {
       const top = pg.first ? 240 : 110;
       if (pg.first) { ctx.fillStyle = '#2b2620'; ctx.font = '600 72px Georgia, serif'; ctx.fillText(texts.month(pg.month), 90, 170); }
-      const imgs = (await Promise.all(pg.photos.map(p => loadImage(p.id)))).filter((x): x is HTMLImageElement => !!x);
+      const imgs = (await Promise.all(pg.photos.map(p => loadPagePhoto(p.id, (pg.photos.length > 2 ? 1000 : 1600) * k, p.edits)))).filter((x): x is HTMLImageElement => !!x);
       const gap = 26, W = PW - 180, H = PH - top - 130;
       const n = imgs.length;
       let slots: [number, number, number, number][];
@@ -332,7 +338,7 @@ export async function makeFamilyAlbum(
     onProgress?.(i + 2, total);
   }
   if (withNote) {
-    const note = await pageJpeg(async ctx => {
+    const note = await maker.page(async ctx => {
       ctx.fillStyle = '#2b2620';
       ctx.font = '400 56px Georgia, serif';
       ctx.textAlign = 'center';
@@ -342,5 +348,6 @@ export async function makeFamilyAlbum(
     if (note) pages.push(note);
     onProgress?.(total, total);
   }
-  return new Blob([makePdf(pages) as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
+  maker.release();
+  return makePdfBlob(pages);
 }

@@ -77,6 +77,8 @@ const Assistant = lazy(() => import('./Assistant').then(m => ({ default: m.Assis
 // timp, cu restul ecranelor, nu la pornire. Pornirea citea și compila tot ce ține de Galerie.
 const Viewer = lazy(() => import('./GalleryWall').then(m => ({ default: m.Viewer })));
 const AppTour = lazy(() => import('./AppTour').then(m => ({ default: m.AppTour })));
+const MonthAlbum = lazy(() => import('./MonthAlbum').then(m => ({ default: m.MonthAlbum })));
+const KidStory = lazy(() => import('./KidStory').then(m => ({ default: m.KidStory })));
 const PremiumPanel = lazy(() => import('../ui/PremiumPanel').then(m => ({ default: m.PremiumPanel })));
 
 const NOTICE_MS = 4500;
@@ -243,7 +245,9 @@ export function LuminApp() {
   const setTab = useLx(s => s.setTab);
   const sortOpen = useLx(s => s.sortIds !== null);
   // Sub sortare sau sub poza mare, fila din spate nu se vede: stă pe loc (vezi PaneActive).
-  const overlayOpen = useLx(s => s.sortIds !== null || s.viewer !== null);
+  const overlayOpen = useLx(s => s.sortIds !== null || s.viewer !== null || s.monthAlbum !== null || s.kidStory !== null);
+  const monthAlbum = useLx(s => s.monthAlbum);
+  const kidStory = useLx(s => s.kidStory);
   const tourOpen = useLx(s => s.tourOpen);
   const fileRef = useRef<HTMLInputElement>(null);
   const [booted, setBooted] = useState(false);
@@ -374,8 +378,8 @@ export function LuminApp() {
       if (action === 'search') { useLx.getState().focusSearch(); return; }
       if (action === 'map') { useLx.getState().setTab('days'); useLx.getState().setGalleryView('map'); return; }
       if (action === 'month_album') {
-        const lx = useLx.getState() as ReturnType<typeof useLx.getState> & { openMonthAlbum?: (id: string) => void };
-        if (arg && lx.openMonthAlbum) lx.openMonthAlbum(arg); else lx.setTab('brain');
+        const lx = useLx.getState();
+        if (arg) lx.openMonthAlbum(arg); else lx.setTab('brain');
         return;
       }
       useLx.getState().setTab('today');
@@ -550,6 +554,14 @@ export function LuminApp() {
     return () => { alive = false; };
   }, [booted, importDone, readingGallery]);
 
+  // „Albumul lunii”: ciorna (doar id-uri), după citire, într-un moment liber. Nimic la pornire.
+  useEffect(() => {
+    if (!booted || !importDone || readingGallery) return;
+    let alive = true;
+    const id = window.setTimeout(() => { void afterQuiet().then(async () => { if (alive) await (await import('./monthAlbumStore')).ensureMonthAlbum(); }).catch(() => undefined); }, 6000);
+    return () => { alive = false; window.clearTimeout(id); };
+  }, [booted, importDone, readingGallery]);
+
   // (Pregătirea din timp a celorlalte ecrane e într-un singur loc: efectul de preîncărcare
   // de mai sus, la 2,5 s după montare — DaysScreen, SettingsScreen și SwipeSort erau cerute
   // și aici a doua oară, iar BrainScreen vine oricum cu AiPage, care-l importă direct.)
@@ -565,6 +577,8 @@ export function LuminApp() {
       if (closeTopLayer([t(s.locale, 'lx.close'), t(s.locale, 'detail.close')])) return;
       if (lx.viewer) { lx.closeViewer(); return; }
       if (lx.sortIds) { lx.closeSort(); return; }
+      if (lx.kidStory) { lx.openKidStory(null); return; }
+      if (lx.monthAlbum) { lx.openMonthAlbum(null); return; }
       if (lx.openDay !== null) { lx.setOpenDay(null); return; }
       // Din AI-ul tău și din Setări: înapoi de unde ai venit (Azi, Galerie, Setări…).
       if ((lx.tab === 'ai' || lx.tab === 'settings') && lx.prevTab !== lx.tab) { lx.setTab(lx.prevTab); return; }
@@ -685,6 +699,8 @@ export function LuminApp() {
         {booted && tourOpen && !sortOpen && (
           <Suspense fallback={null}><AppTour onClose={() => useLx.getState().setTourOpen(false)} /></Suspense>
         )}
+        {monthAlbum && <Suspense fallback={null}><MonthAlbum id={monthAlbum} onClose={() => useLx.getState().openMonthAlbum(null)} /></Suspense>}
+        {kidStory && <Suspense fallback={null}><KidStory personId={kidStory} onClose={() => useLx.getState().openKidStory(null)} /></Suspense>}
         <GlobalViewer />
 
         {/* Peste ecranul de lucru doar erorile: „38 de poze importate” stătea peste bara de sus (video 3 dec.). */}
