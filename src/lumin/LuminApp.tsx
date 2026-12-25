@@ -41,7 +41,8 @@ import { pilotToday } from '../core/pilot';
 import { markReaderStartedIfLegacy, readWholeGallery, readerRunning, readerStarted, readerStopped } from './galleryReader';
 import { ENGINES_READY_EVENT } from './engines';
 import { syncPeopleAlbums } from './phoneAlbums';
-import { autoNameFaces, canEmbedFaces, embedMissingFaces } from './faceIdentity';
+import { canEmbedFaces } from './faceIdentity';
+import { learnFaces } from './learnFaces';
 import { TodayScreen } from './TodayScreen';
 import { applyPalette } from '../state/palette';
 import { autoArchiveIfDue } from './archive';
@@ -532,11 +533,11 @@ export function LuminApp() {
       // Întâi fețele la puține poze păstrate (importul întrerupt le-a lăsat necitite), apoi CLIP, apoi restul.
       void (async () => {
         const faces = await import('./resumeFaces');
-        await faces.resumePendingFaces(40).catch(() => 0);
+        if (await faces.resumePendingFaces(40).catch(() => 0)) void learnFaces();
         const clip = await import('./clipBackfill');
         clip.watchImportsForClip();
         await clip.startClipBackfill().catch(() => undefined);
-        await faces.resumePendingFaces().catch(() => 0);
+        if (await faces.resumePendingFaces().catch(() => 0)) void learnFaces();
       })().catch(() => undefined);
       // Lumi Cloud (doar dacă omul l-a pornit): a doua părere pe pozele rămase nesigure.
       const c = await superviseUnsure();
@@ -562,10 +563,7 @@ export function LuminApp() {
       // După pornire, fețele așteaptă puțin: primul ecran rămâne fluid.
       await new Promise(r => setTimeout(r, 4000));
       if (!alive) return;
-      const made = await embedMissingFaces((done, total) => { if (alive) useLx.getState().setFaceProgress({ done, total }); });
-      useLx.getState().setFaceProgress(null);
-      const named = await autoNameFaces().catch(() => 0);
-      if (made || named) useLx.getState().bumpFaces();
+      const named = await learnFaces();
       if (named) useStore.getState().setNotice(t(useStore.getState().locale, 'lx.people.autoNamed', { count: named }));
     })().catch(() => useLx.getState().setFaceProgress(null));
     return () => { alive = false; };

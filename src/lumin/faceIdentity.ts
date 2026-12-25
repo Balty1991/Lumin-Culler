@@ -4,7 +4,7 @@ import { waitForUserIdle } from '../core/userIdle';
 import { useStore } from '../state/store';
 import { coverable } from './coverable';
 import { clusterByMeanSimilarity } from '../core/sfaceClustering';
-import { centre, childLevel, CHILD_FACE, dot, faceVec, groupFaces, likeness, weakFace, type FaceQuality } from '../core/faceSpace';
+import { centre, childLevel, CHILD_FACE, dot, faceVec, groupFaces, likeness, noHuman, weakFace, type FaceQuality } from '../core/faceSpace';
 import { eachAnalysis, filterAnalyses } from '../core/photoVectors';
 
 /**
@@ -31,8 +31,8 @@ export const MODEL = 'sface2';
  * Pragurile, măsurate pe 424 de fețe reale și pe o familie-test (docs/EVAL_IDENTITATE.md), pentru
  * asemănarea din core/faceSpace.ts. Mai bine doi „Ada” de unit decât doi copii amestecați.
  */
-/** Același om, la grupare: 3 perechi de copii diferiți din 1.000 trec, nu 216. */
-export const SAME_PERSON = 0.44;
+/** Același om, la grupare, față de centrul grupului (prima pereche cere 0,46). */
+export const SAME_PERSON = 0.42;
 /** Recunoașterea automată cere mai mult: un nume greșit e mai rău decât niciunul. */
 export const AUTO_NAME = 0.5;
 const AUTO_MARGIN = 0.08;
@@ -59,7 +59,7 @@ function asidePhotoIds(): Set<string> {
 const DAY_MS = 86_400_000;
 
 /** `aligned`: amprenta făcută pe fața îndreptată (false = decupaj simplu, punctele feței negăsite). */
-type Face = { aligned?: boolean; quality?: FaceQuality | null; confirmed?: boolean; box: [number, number, number, number]; isBlinking?: boolean; personId: string | null; personName?: string | null; embedding?: number[]; embeddingModel?: string; notPersonIds?: string[]; autoNamed?: boolean; similarity?: number };
+type Face = { aligned?: boolean; quality?: FaceQuality | null; confirmed?: boolean; notHuman?: boolean; box: [number, number, number, number]; isBlinking?: boolean; personId: string | null; personName?: string | null; embedding?: number[]; embeddingModel?: string; notPersonIds?: string[]; autoNamed?: boolean; similarity?: number };
 
 export function canEmbedFaces(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('FaceEmbed');
@@ -115,6 +115,7 @@ export async function readSfaceFaces(): Promise<{ named: Map<string, number[][]>
         into.set(f.personId, [...(into.get(f.personId) ?? []), f.embedding]);
         namedPhotos.push({ personId: f.personId, photoId: a.photoId });
       } else {
+        if (f.notHuman || noHuman(f.quality)) return;
         unnamed.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding, notPersonIds: f.notPersonIds, blinking: !!f.isBlinking, unaligned: f.aligned === false, quality: f.quality });
       }
     });
@@ -129,9 +130,12 @@ export async function readSfaceFaces(): Promise<{ named: Map<string, number[][]>
 }
 
 /** Fără amprentă încă sau cu una făcută înainte să notăm cât de bine se vede fața. */
-const unread = (f: Face) => f.box[2] * f.box[3] >= MIN_FACE_AREA && (f.embeddingModel !== MODEL || (!!f.embedding?.length && f.quality === undefined));
+const unread = (f: Face) => !f.notHuman && f.box[2] * f.box[3] >= MIN_FACE_AREA && (f.embeddingModel !== MODEL || (!!f.embedding?.length && f.quality === undefined));
 
 let running: Promise<number> | null = null;
+/** Omul se uită chiar la Oameni: fețele se învață acum, nu „când stă telefonul”. */
+let hurry = 0;
+export function hurryFaces(): () => void { hurry++; return () => { hurry--; }; }
 
 /**
  * Calculează amprentele lipsă. Întoarce câte fețe noi au primit amprentă.
@@ -144,35 +148,41 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
     const uri = new Map(photos.map(p => [p.id, p.mediaUri]));
     // Doar analizele cu fețe încă fără amprentă: nu toată baza în memorie (cu mii de
     // poze ținea zeci de MB și se repeta la fiecare ~200 de poze citite).
-    const todo = await filterAnalyses(a => !!uri.get(a.photoId) && (a.faces as Face[] | undefined ?? [])
-      .some(unread));
+    const todo = (await filterAnalyses(a => !!uri.get(a.photoId) && (a.faces as Face[] | undefined ?? [])
+      .some(unread))).map(a => a.photoId);
     let made = 0;
     let cleared = 0;
     for (let i = 0; i < todo.length; i++) {
-      await waitForUserIdle(4000);
-      const a = todo[i];
-      const faces = a.faces as Face[];
+      if (!hurry) await waitForUserIdle(4000);
+      // Rândul de acum, nu cel din listă: între timp poza a putut fi recitită sau numită.
+      const a = await db.analyses.get(todo[i]);
+      if (!a) continue;
+      const faces = [...(a.faces as Face[] | undefined ?? [])];
       const idx = faces.map((f, k) => (unread(f) ? k : -1)).filter(k => k >= 0);
+      if (!idx.length) continue;
       try {
         const r = await FaceEmbed.embedFaces({ uri: uri.get(a.photoId)!, boxes: idx.map(k => faces[k].box) });
-        idx.forEach((k, j) => {
-          const e = r.embeddings[j];
-          // Și o încercare ratată se marchează, ca să nu se reia la nesfârșit.
-          const f = faces[k];
-          // Un nume pus de aplicație cu amprenta veche nu mai e de încredere: se șterge și se pune
-          // din nou (autoNameFaces) cu amprenta nouă. Numele puse de om rămân.
-          const appNamed = !!f.personId && (f.autoNamed || f.similarity !== undefined);
-          faces[k] = {
-            ...f, embedding: e?.length ? e : undefined, embeddingModel: MODEL, aligned: r.aligned?.[j] !== false, quality: r.quality?.[j] ?? null,
-            ...(appNamed ? { personId: null, personName: null, autoNamed: undefined, similarity: undefined } : {})
-          };
-          if (appNamed) cleared++;
-          if (e?.length) made++;
-        });
-        await db.analyses.update(a.photoId, {
-          faces: faces as typeof a.faces,
-          knownFaceCount: faces.filter(f => f.personId).length,
-          strangerCount: faces.filter(f => !f.personId).length
+        const boxes = idx.map(k => faces[k].box.join());
+        await db.transaction('rw', db.analyses, async () => {
+          const now = await db.analyses.get(a.photoId);
+          if (!now) return;
+          const list = [...(now.faces as Face[] | undefined ?? [])];
+          boxes.forEach((box, j) => {
+            const k = list.findIndex(f => f.box.join() === box && unread(f));
+            if (k < 0) return;
+            const e = r.embeddings[j], f = list[k];
+            // Un nume pus de aplicație cu amprenta veche nu mai e de încredere: se șterge și se pune
+            // din nou (autoNameFaces) cu amprenta nouă. Numele puse de om rămân.
+            const appNamed = !!f.personId && (f.autoNamed || !!f.similarity);
+            list[k] = {
+              // Și o încercare ratată se marchează, ca să nu se reia la nesfârșit.
+              ...f, embedding: e?.length ? e : undefined, embeddingModel: MODEL, aligned: r.aligned?.[j] !== false, quality: r.quality?.[j] ?? null,
+              ...(f.personId ? {} : { similarity: undefined }), ...(appNamed ? { personId: null, personName: null, autoNamed: undefined, similarity: undefined } : {})
+            };
+            if (appNamed) cleared++;
+            if (e?.length) made++;
+          });
+          await db.analyses.update(a.photoId, { faces: list as typeof now.faces, knownFaceCount: list.filter(f => f.personId).length, strangerCount: list.filter(f => !f.personId).length });
         });
       } catch {
         // o poză care nu se mai poate citi nu oprește restul
@@ -275,7 +285,7 @@ export function looksLikeChild(embeddings: readonly (readonly number[])[]): bool
 }
 
 /** Sub pragul de recunoaștere sigură, dar aproape: Cherrypic întreabă „E tot Ada?”. */
-const ASK_FROM = 0.44;
+const ASK_FROM = 0.36;
 
 export interface FaceSuggestion { name: string; face: FaceRef; score: number }
 
@@ -294,6 +304,92 @@ export async function suggestFaces(skip: ReadonlySet<string>, limit = 6): Promis
     out.push({ name: best.c.name, face: f, score: best.s });
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+/** O față care ar putea fi omul numit: `sure` = bifată din start. */
+export interface MoreFace { face: FaceRef; score: number; sure: boolean }
+/** Bifată din start. Fiecare față bifată ajută la următoarea: dintr-o singură poză cu ochii închiși nu se vede tot omul. */
+const TICK = 0.44;
+/** De la atât în jos nu mai merită arătată, cu una-două fețe de reper, apoi cu mai multe (docs/EVAL_IDENTITATE.md). */
+const MAYBE_FROM = [0.3, 0.33] as const;
+/** Sub atât față de fețele numite chiar de om nu ajunge nimeni, oricât ar semăna cu cele bifate. */
+const HOME_FROM = 0.15;
+const MORE_MAX = 40;
+
+/**
+ * „Mai e Mia aici?”: toate fețele fără nume care îi seamănă, cele mai apropiate întâi, chiar și după o
+ * singură față numită. Nimic aici nu se scrie: omul bifează și apasă o dată.
+ */
+export function moreOf(id: string, named: Map<string, number[][]>, unnamed: readonly FaceRef[], taken: ReadonlySet<string>, persons: readonly { id: string; name: string }[]): MoreFace[] {
+  const own = named.get(id);
+  const me = persons.find(p => p.id === id);
+  if (!own?.length || !me) return [];
+  const others = personModels(new Map([...named].filter(([k]) => k !== id)), persons);
+  const like = (refs: number[][]) => { const [m] = personModels(new Map([[id, refs]]), [me]); return (f: FaceRef) => scoreFace(f, [m])[0]?.s ?? -1; };
+  const home = like(own);
+  const pool = unnamed.filter(f => !taken.has(`${id}:${f.photoId}`) && !f.notPersonIds?.includes(id) && home(f) >= HOME_FROM).map(f => ({ f, other: scoreFace(f, others)[0]?.s ?? -1 }));
+  const refs = [...own];
+  const sure = new Set<FaceRef>(), photos = new Set<string>();
+  let score = home;
+  while (sure.size < MORE_MAX) {
+    let best: FaceRef | null = null, top = TICK;
+    for (const { f, other } of pool) {
+      // Un om apare o singură dată într-o poză.
+      if (sure.has(f) || photos.has(f.photoId) || f.unaligned) continue;
+      const s = score(f);
+      if (s >= top && s - other >= AUTO_MARGIN / 2) { best = f; top = s; }
+    }
+    if (!best) break;
+    sure.add(best); photos.add(best.photoId); refs.push(best.embedding);
+    score = like(refs);
+  }
+  const from = MAYBE_FROM[refs.length > 2 ? 1 : 0];
+  // Seamănă mai mult cu altcineva numit: întrebarea e a aceluia.
+  return pool.map(({ f, other }) => ({ face: f, score: score(f), sure: sure.has(f), other }))
+    .filter(x => x.sure || (x.score >= from && x.other <= x.score + 0.02))
+    .sort((a, b) => Number(b.sure) - Number(a.sure) || b.score - a.score).slice(0, MORE_MAX).map(({ face, score, sure }) => ({ face, score, sure }));
+}
+
+/** Întrebarea merită pusă: ceva e aproape sigur, nu doar vag asemănător. */
+const worthAsking = (l: readonly MoreFace[]) => l.some(x => x.sure || x.score >= ASK_FROM);
+
+/** Omul a răspuns deja despre fața asta (la întrebarea veche) sau despre fața asta și omul ăsta. */
+const asked = (skip: ReadonlySet<string>, f: FaceRef, name: string) => skip.has(`${f.photoId}:${f.faceIndex}`) || skip.has(moreKey(f, name));
+export const moreKey = (f: Pick<FaceRef, 'photoId' | 'faceIndex'>, name: string) => `${f.photoId}:${f.faceIndex}:${name.trim().toLowerCase()}`;
+
+export async function findMoreOf(name: string, skip: ReadonlySet<string> = new Set()): Promise<MoreFace[]> {
+  const persons = useStore.getState().persons;
+  const id = persons.find(p => p.name.trim().toLowerCase() === name.trim().toLowerCase())?.id;
+  if (!id) return [];
+  const { named, unnamed, taken } = await readSfaceFaces();
+  const aside = asidePhotoIds();
+  const list = moreOf(id, named, unnamed.filter(f => !aside.has(f.photoId) && !asked(skip, f, name)), taken, persons);
+  return worthAsking(list) ? list : [];
+}
+
+/** Primul om numit care mai are fețe de întrebat (cei cu cele mai multe, întâi). */
+export async function nextMore(skip: ReadonlySet<string>, later: (name: string) => boolean = () => false): Promise<{ name: string; faces: MoreFace[] } | null> {
+  const persons = useStore.getState().persons;
+  const { named, unnamed, taken } = await readSfaceFaces();
+  if (!named.size || !unnamed.length) return null;
+  const aside = asidePhotoIds();
+  const pool = unnamed.filter(f => !aside.has(f.photoId));
+  const all = persons.filter(p => !later(p.name)).map(p => ({ name: p.name, faces: moreOf(p.id, named, pool.filter(f => !asked(skip, f, p.name)), taken, persons) })).filter(x => worthAsking(x.faces));
+  return all.sort((a, b) => b.faces.filter(f => f.sure).length - a.faces.filter(f => f.sure).length || b.faces.length - a.faces.length)[0] ?? null;
+}
+
+/** „Nu e om”: pisica din meme, omul de zăpadă, păpușa. Fața nu mai apare la Oameni. */
+export async function markNotHuman(faces: readonly { photoId: string; faceIndex: number }[]): Promise<void> {
+  await db.transaction('rw', db.analyses, async () => {
+    for (const { photoId, faceIndex } of faces) {
+      const a = await db.analyses.get(photoId);
+      const f = a?.faces[faceIndex] as Face | undefined;
+      if (!a || !f || f.personId) continue;
+      f.notHuman = true;
+      f.embeddingModel ??= MODEL;
+      await db.analyses.put(a);
+    }
+  });
 }
 
 /**

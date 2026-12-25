@@ -1,16 +1,18 @@
 import './v40-cauta.css';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { intlTag, plural } from '../i18n';
 import { useStore } from '../state/store';
 import { useTr } from './context';
-import { autoNameFaces } from './faceIdentity';
-import { rememberPersonFace, usePeopleFaces, type LooseFace } from './faces';
+import { canEmbedFaces, markNotHuman } from './faceIdentity';
+import { peopleSettled, rememberPersonFace, usePeopleFaces, type LooseFace } from './faces';
 import { FaceThumb } from './FaceThumb';
+import { learnFaces } from './learnFaces';
+import { alikeTo, bringNear } from './looseOrder';
 import { Icon } from './icons';
 import { useLx } from './lxStore';
 import { PERSON_GROUPS, readPersonGroups, type PersonGroup } from './personGroups';
 import { PickPerson } from './PersonPage';
-import { countOf, PeopleQuestions } from './WhoIsThis';
+import { MoreSheet, PeopleQuestions, useNaming } from './WhoIsThis';
 
 const key = (f: LooseFace) => `${f.photoId}#${f.faceIndex}`;
 
@@ -23,37 +25,43 @@ const key = (f: LooseFace) => `${f.photoId}#${f.faceIndex}`;
 export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
   const tr = useTr();
   const persons = useStore(s => s.persons);
-  const enrollFaceCluster = useStore(s => s.enrollFaceCluster);
-  const setNotice = useStore(s => s.setNotice);
   const locale = useStore(s => s.locale);
   const faceVersion = useLx(s => s.faceVersion);
   const faceProgress = useLx(s => s.faceProgress);
-  const [refresh, setRefresh] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<Map<string, LooseFace>>(new Map());
   const [asking, setAsking] = useState(false);
   const [group, setGroup] = useState<PersonGroup | null>(null);
   // Data pozei fiecărei fețe: numele accesibil al butoanelor de ales fețe (n-au niciun text, doar fața).
-  const photoDates = useMemo(() => new Map(useStore.getState().photos.map(p => [p.id, p.capturedAt ?? p.importedAt])), [faceVersion, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { people, unknown, loose } = usePeopleFaces(persons, faceVersion + refresh * 1e6);
+  const photoDates = useMemo(() => new Map(useStore.getState().photos.map(p => [p.id, p.capturedAt ?? p.importedAt])), [faceVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { people, unknown, loose } = usePeopleFaces(persons, faceVersion);
+  const naming = useNaming();
+  const [marking, setMarking] = useState(false);
+  const busy = naming.working || marking;
+  // Cine deschide Oamenii vrea fețele acum: nu mai așteaptă până stă telefonul.
+  useEffect(() => { if (canEmbedFaces()) void learnFaces(true); }, []);
+  // Prima față atinsă ține locul: cele asemănătoare vin lângă ea, iar ordinea nu se mai schimbă sub deget.
+  const [anchor, setAnchor] = useState<LooseFace | null>(null);
+  const row = useMemo(() => bringNear(loose, anchor), [loose, anchor]);
+  const alike = useMemo(() => alikeTo(loose, [...picked.values()]), [loose, picked]);
+  const near = new Set(alike.map(key));
+  const clear = () => { setPicked(new Map()); setAnchor(null); };
   const groups = readPersonGroups();
-  const toggle = (f: LooseFace) => setPicked(prev => {
-    const next = new Map(prev);
-    if (next.has(key(f))) next.delete(key(f)); else next.set(key(f), f);
-    return next;
-  });
-  const namePicked = async (value: string) => {
+  const toggle = (f: LooseFace) => {
+    const next = new Map(picked);
+    if (!next.delete(key(f))) next.set(key(f), f);
+    setPicked(next);
+    setAnchor(next.size ? anchor ?? f : null);
+  };
+  const namePicked = (value: string) => {
     const faces = [...picked.values()];
     setAsking(false);
     if (!faces.length) return;
-    setBusy(true);
-    try {
-      await enrollFaceCluster(value, faces.map(f => ({ photoId: f.photoId, faceIndex: f.faceIndex, embedding: [] })));
-      if (!people.some(p => p.name === value)) rememberPersonFace(value, faces[0]);
-      await autoNameFaces().catch(() => 0);
-      setNotice(tr('v40.who.done', { name: value, count: Math.max(1, countOf(value)) }));
-      setPicked(new Map());
-    } finally { setBusy(false); setRefresh(n => n + 1); }
+    if (!people.some(p => p.name === value)) rememberPersonFace(value, faces[0]);
+    void naming.give(value, faces.map(f => ({ photoId: f.photoId, faceIndex: f.faceIndex, embedding: f.embedding ?? [] }))).then(clear);
+  };
+  const notHuman = async () => {
+    setMarking(true);
+    try { await markNotHuman([...picked.values()]); useLx.getState().bumpFaces(); await peopleSettled(); clear(); } finally { setMarking(false); }
   };
 
   const learning = faceProgress && faceProgress.total > 0 && (
@@ -62,9 +70,10 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
       <div className="lx-progress small"><i style={{ width: `${Math.round((faceProgress.done / faceProgress.total) * 100)}%` }} /></div>
     </div>
   );
-  if (!people.length && !unknown.length && !loose.length) return (
+  // Cât se învață câteva fețe, întrebările așteaptă: ar cere de mai multe ori același om.
+  const soon = !!faceProgress && faceProgress.total > 0 && faceProgress.total <= 150;
+  if (!people.length && ((!unknown.length && !loose.length) || soon)) return learning || (
     <>
-      {learning}
       <div className="v40-none">
         <h2>{tr('lx.people.emptyTitle')}</h2>
         <p>{tr('lx.brain.peopleNone')}</p>
@@ -76,7 +85,7 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
   return (
     <>
       {learning}
-      <PeopleQuestions unknown={unknown} people={people} />
+      {!soon && !naming.more && !busy && <PeopleQuestions unknown={unknown} people={people} />}
       {people.length > 0 && PERSON_GROUPS.some(g => people.some(p => groups[p.name] === g)) && (
         <div className="lx-chips v40-groups">
           <button className={group === null ? 'lx-chip-btn on' : 'lx-chip-btn'} onClick={() => setGroup(null)}>{tr('lx.group.all')}</button>
@@ -103,12 +112,12 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
           ))}
         </div>
       )}
-      {loose.length > 0 && (
-        <details className="v40-loose" open={picked.size > 0 || (!unknown.length && !people.length)}>
+      {loose.length > 0 && !soon && (
+        <details className={picked.size ? 'v40-loose picking' : 'v40-loose'} open={picked.size > 0 || (!unknown.length && !people.length)}>
           <summary><span><b>{tr('v40.loose.title')}</b><small>{tr('v40.loose.sub')}</small></span><span className="lx-chev" aria-hidden="true">›</span></summary>
           <div className="v40-people small">
-            {loose.map(f => (
-              <button key={key(f)} className={picked.has(key(f)) ? 'on' : ''} disabled={busy} onClick={() => toggle(f)} aria-pressed={picked.has(key(f))}
+            {row.map(f => (
+              <button key={key(f)} className={picked.has(key(f)) ? 'on' : near.has(key(f)) ? 'near' : ''} disabled={busy} onClick={() => toggle(f)} aria-pressed={picked.has(key(f))}
                 aria-label={photoDates.get(f.photoId) ? new Date(photoDates.get(f.photoId)!).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' }) : undefined}>
                 <FaceThumb photoId={f.photoId} box={f.box} size={72} className="v40-face" />
                 {picked.has(key(f)) && <span className="v40-tick" aria-hidden="true"><Icon name="check" size={16} /></span>}
@@ -118,13 +127,16 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
         </details>
       )}
       {picked.size > 0 && (
-        <div className="lx-pickbar" role="region" aria-live="polite">
+        <div className="lx-pickbar v40-pick" role="region" aria-live="polite">
           <span>{tr(picked.size === 1 ? 'lx.people.picked.one' : 'lx.people.picked', { count: picked.size })}</span>
-          <button className="lx-btn ghost small" onClick={() => setPicked(new Map())}>{tr('lx.people.clear')}</button>
+          <button className="v40-round" disabled={busy} onClick={clear} aria-label={tr('lx.people.clear')}><Icon name="x" size={20} /></button>
+          {alike.length > 0 && <button className="lx-btn ghost small v40-alike" disabled={busy} onClick={() => setPicked(new Map([...picked, ...alike.map(f => [key(f), f] as const)]))}>{tr(alike.length === 1 ? 'v40.loose.near.one' : 'v40.loose.near', { count: alike.length })}</button>}
+          <button className="lx-btn ghost small" disabled={busy} onClick={() => void notHuman()}>{tr('v40.loose.notHuman')}</button>
           <button className="lx-btn primary small" disabled={busy} onClick={() => setAsking(true)}>{tr('lx.brain.whoIs')}</button>
         </div>
       )}
-      {asking && <PickPerson title={tr('lx.brain.whoIs')} people={people} allowNew onPick={n => void namePicked(n)} onClose={() => setAsking(false)} />}
+      {asking && <PickPerson title={tr('lx.brain.whoIs')} people={people} allowNew onPick={namePicked} onClose={() => setAsking(false)} />}
+      {naming.more && <MoreSheet naming={naming} people={people} />}
     </>
   );
 }

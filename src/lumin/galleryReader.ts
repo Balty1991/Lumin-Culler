@@ -9,7 +9,8 @@ import { useLx } from './lxStore';
 import { t } from '../i18n';
 import { analysisPool } from '../core/workerPool';
 import { userActive } from '../core/userIdle';
-import { autoNameFaces, canEmbedFaces, embedMissingFaces } from './faceIdentity';
+import { canEmbedFaces } from './faceIdentity';
+import { learnFaces } from './learnFaces';
 import { holdRejectsUntilTrained, holdUntilLearned, keepBestOfDays, protectNamedPeople, trainedEnough } from './trainingGate';
 import { readTasteQuizDone } from '../state/tasteQuiz';
 import { holdBackgroundAnalysis, releaseBackgroundAnalysis, updateHeldBackground } from '../core/backgroundAnalysis';
@@ -153,16 +154,7 @@ export function resumeGalleryReader(): Promise<void> {
   return readWholeGallery(true);
 }
 
-async function placeFaces(): Promise<void> {
-  try {
-    const made = await embedMissingFaces((d, total) => useLx.getState().setFaceProgress({ done: d, total }));
-    useLx.getState().setFaceProgress(null);
-    const named = await autoNameFaces().catch(() => 0);
-    if (made || named) useLx.getState().bumpFaces();
-  } catch {
-    useLx.getState().setFaceProgress(null);
-  }
-}
+const placeFaces = (): Promise<unknown> => learnFaces();
 
 // v2: lista veche putea conține poze sărite din greșeală de bucla cu pasul greșit (5 dec.), notate
 // „de ignorat” pentru totdeauna. Cheia nouă le lasă să fie citite din nou.
@@ -617,7 +609,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       running = false;
       useLx.getState().setReader(null);
       // Fețele mici amânate la prima privire se caută acum, în liniște.
-      if (!stopRequested) void import('./resumeFaces').then(m => m.resumePendingFaces()).catch(() => undefined);
+      if (!stopRequested) void import('./resumeFaces').then(m => m.resumePendingFaces()).then(n => (n ? learnFaces() : 0)).catch(() => undefined);
     }
   }
 }

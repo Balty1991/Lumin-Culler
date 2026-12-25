@@ -3,8 +3,10 @@ import { PaneActive, useLxPhotos } from './useLxPhotos';
 import { db, type AnalysisRecord, type FaceInsight, type KnownPerson } from '../core/db';
 import { readFaces } from '../core/evidence';
 import type { FaceCluster } from '../core/faceClustering';
-import { weakFace, type FaceQuality } from '../core/faceSpace';
-import { looksLikeChild, MODEL as SFACE, SAME_PERSON, type FaceRef } from './faceIdentity';
+import { noHuman, weakFace, type FaceQuality } from '../core/faceSpace';
+import { canEmbedFaces, looksLikeChild, MODEL as SFACE, SAME_PERSON, type FaceRef } from './faceIdentity';
+import { useStore } from '../state/store';
+import { orderFaces } from './looseOrder';
 import { clusterFacesAsync } from '../core/faceClusterPool';
 
 export interface PersonFace {
@@ -30,6 +32,8 @@ export interface LooseFace {
   /** Poziția feței în analiza pozei — ca s-o putem eticheta exact pe ea. */
   faceIndex: number;
   box: [number, number, number, number];
+  /** Lipsește când amprenta n-a reușit: fața se poate numi, dar nu se poate asemăna. */
+  embedding?: number[];
 }
 
 const REPS_KEY = 'lumin-person-faces';
@@ -133,34 +137,46 @@ function computePeopleFaces(persons: readonly KnownPerson[], refresh: number): P
     }
     // Fețele cu amprentă SFace se grupează după asemănare (lumin/faceIdentity.ts):
     // grupurile de 2+ sunt „Cine e? (N poze)”, restul rămân de ales cu mâna.
-    type F = { personId: string | null; box: [number, number, number, number]; embedding?: number[]; embeddingModel?: string; quality?: FaceQuality | null; isBlinking?: boolean; aligned?: boolean };
+    type F = { personId: string | null; box: [number, number, number, number]; embedding?: number[]; embeddingModel?: string; quality?: FaceQuality | null; isBlinking?: boolean; aligned?: boolean; notHuman?: boolean };
     const portrait = new Map<string, number>();
+    // Pisica din meme, omul de zăpadă: nu sunt oameni, nici grupate, nici de ales cu mâna.
+    const human = (f: F) => !f.notHuman && !noHuman(f.quality);
+    // Fața care își așteaptă amprenta nu se dă de sortat cu mâna: în câteva clipe se leagă singură.
+    const uri = canEmbedFaces() ? new Set(useStore.getState().photos.filter(p => p.mediaUri).map(p => p.id)) : null;
     const isSface = (f: F) => !f.personId && f.embeddingModel === SFACE && !!f.embedding?.length;
     const sface: FaceRef[] = [];
     const plain = analyses.map(a => {
       const faces = (a.faces ?? []) as F[];
-      faces.forEach((f, faceIndex) => { if (!isSface(f)) return;
+      faces.forEach((f, faceIndex) => { if (!isSface(f) || !human(f)) return;
         portrait.set(`${a.photoId}:${faceIndex}`, portraitScore(a.faces[faceIndex], a.faces.map(x => x.box)));
         sface.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding!, quality: f.quality, blinking: !!f.isBlinking, unaligned: f.aligned === false });
       });
       // cele grupate nu mai apar și ca fețe de ales cu mâna
-      return { photoId: a.photoId, faces: faces.map(f => (isSface(f) ? { ...f, personId: '__grouped' } : f)) };
+      return { photoId: a.photoId, faces: faces.map(f => (isSface(f) || !human(f) || (uri?.has(a.photoId) && f.embeddingModel !== SFACE) ? { ...f, personId: '__grouped' } : f)) };
     });
     const groups = await clusterFacesAsync(sface, SAME_PERSON);
     const unknown: FaceCluster[] = groups.filter(g => g.length >= 2).slice(0, 12).map(g => ({
       // Prima e fața de pe carte: cea mai limpede și mai singură.
       members: [...g].sort((x, y) => (portrait.get(`${y.photoId}:${y.faceIndex}`) ?? 0) - (portrait.get(`${x.photoId}:${x.faceIndex}`) ?? 0)).map(f => ({ photoId: f.photoId, fileName: '', faceIndex: f.faceIndex, box: f.box, embedding: f.embedding }))
     }));
-    const singles: LooseFace[] = groups.filter(g => g.length === 1).sort((x, y) => Number(weakFace(x[0])) - Number(weakFace(y[0]))).map(g => ({ photoId: g[0].photoId, faceIndex: g[0].faceIndex, box: g[0].box }));
+    const shownGroups = new Set(groups.filter(g => g.length >= 2).slice(0, 12));
+    const singles = groups.filter(g => !shownGroups.has(g)).flat().sort((x, y) => Number(weakFace(x)) - Number(weakFace(y)) || y.box[2] * y.box[3] - x.box[2] * x.box[3]);
     return {
       people: people.sort((a, b) => b.photoIds.length - a.photoIds.length),
       unknown,
-      loose: [...singles, ...looseFaces(plain)].slice(0, 60)
+      loose: [...orderFaces(singles.slice(0, 60).map(({ photoId, faceIndex, box, embedding }) => ({ photoId, faceIndex, box, embedding }))), ...looseFaces(plain)].slice(0, 60)
     };
   });
   shared = { key, persons, promise };
   promise.catch(() => { if (shared?.promise === promise) shared = null; });
   return promise;
+}
+
+/** Se termină după ce ecranele au primit fețele de după ultima schimbare: până atunci întrebarea veche stă pe loc. */
+export async function peopleSettled(): Promise<void> {
+  await new Promise(r => setTimeout(r, 60));
+  await shared?.promise.catch(() => undefined);
+  await new Promise(r => setTimeout(r, 0));
 }
 
 export function usePeopleFaces(persons: readonly KnownPerson[], refresh: number): PeopleFaces {

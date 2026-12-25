@@ -46,14 +46,21 @@ describe('gruparea', () => {
     const g = groupFaces([face('a', [1, 0], { photoId: 'p' }), face('b', [1, .01], { photoId: 'p' })], .44);
     expect(g).toHaveLength(2);
   });
+  it('o pereche singură cere puțin mai mult decât un grup', () => {
+    const at = (c: number, k: number) => [c, k * Math.sqrt(1 - c * c)];
+    expect(groupFaces([face('a', [1, 0]), face('b', at(.44, 1))], .42)).toHaveLength(2);
+    expect(groupFaces([face('a', [1, 0]), face('b', at(.48, 1))], .42)).toHaveLength(1);
+  });
   it('fețele slabe nu încep un grup, dar intră într-unul gata făcut', () => {
-    const slaba = { quality: { px: 60, turn: .1, sharp: 300 } };
+    const slaba = { quality: { px: 30, turn: .1, sharp: 300 } };
     expect(groupFaces([face('a', [1, 0], slaba), face('b', [1, 0], slaba)], .44)).toHaveLength(2);
     expect(groupFaces([face('a', [1, 0]), face('b', [1, .1]), face('c', [1, .2], slaba)], .44)[0]).toHaveLength(3);
   });
   it('ce înseamnă o față slabă', () => {
     const q = (px: number, turn: number, sharp: number) => weakFace({ embedding: [1], quality: { px, turn, sharp } });
-    expect([q(200, .1, 300), q(60, .1, 300), q(200, .6, 300), q(200, .1, 20)]).toEqual([false, true, true, true]);
+    // 48 px și poza puțin mișcată se recunosc la fel de bine (măsurat); abia sub atât amprenta cade.
+    expect([q(200, .1, 300), q(48, .1, 300), q(200, .1, 20), q(36, .1, 300), q(200, .6, 300), q(200, .1, 8)]).toEqual([false, false, false, true, true, true]);
+    expect(weakFace({ embedding: [1], quality: { px: 200, turn: 0, sharp: 300, norm: 7.4 } })).toBe(true);
     expect(weakFace({ embedding: [1], blinking: true })).toBe(true);
     expect(weakFace({ embedding: [1], box: [0, 0, .03, .04] })).toBe(true);
   });
