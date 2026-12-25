@@ -100,16 +100,16 @@ export interface FaceEvalReport {
 
 /**
  * Intervalele urmăresc pragurile aplicației, ca citirea lor să spună direct
- * unde greșește recunoașterea: sub 0,44 (SAME_PERSON — sub pragul de „același
- * om”, n-ar trebui să existe numiri de aici), 0,44–0,50 (între SAME_PERSON și
+ * unde greșește recunoașterea: sub 0,42 (SAME_PERSON — sub pragul de „același
+ * om”, n-ar trebui să existe numiri de aici), 0,42–0,50 (între SAME_PERSON și
  * AUTO_NAME — zona numirilor de la import / aceeași zi), 0,50–0,70 (peste
  * AUTO_NAME, dar aproape), peste 0,70 (încredere mare). Constante locale, nu
  * importate din lumin/faceIdentity: core nu depinde de lumin. Dacă pragurile
  * se schimbă acolo, intervalele se ajustează aici.
  */
 export const SIMILARITY_BANDS: readonly { min: number; max: number | null }[] = [
-  { min: 0, max: 0.44 },
-  { min: 0.44, max: 0.5 },
+  { min: 0, max: 0.42 },
+  { min: 0.42, max: 0.5 },
   { min: 0.5, max: 0.7 },
   { min: 0.7, max: null }
 ];

@@ -60,7 +60,7 @@ describe('computeFaceEval', () => {
     expect(r.bands).toHaveLength(4);
     const [low, mid, high, top] = r.bands;
     expect([low.named, low.corrected, low.errorRate]).toEqual([0, 0, null]);
-    expect([mid.min, mid.max]).toEqual([0.44, 0.5]);
+    expect([mid.min, mid.max]).toEqual([0.42, 0.5]);
     expect([mid.named, mid.corrected]).toEqual([1, 1]);
     expect(mid.errorRate).toBeCloseTo(0.5);
     expect([high.min, high.max]).toEqual([0.5, 0.7]);

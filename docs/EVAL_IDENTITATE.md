@@ -1,5 +1,40 @@
 # Evaluarea recunoașterii fețelor
 
+## Recalibrat pe 25 dec. 2026 (4.0.2): precizie ȘI acoperire
+Declanșator: copiii nu se mai amestecă, dar același om stătea în 4–6 cercuri și ~50 de fețe erau de sortat cu mâna.
+
+**Cauza nu era pragul.** „Alte fețe” arăta fețe FĂRĂ amprentă: (1) amprentele așteptau să stea telefonul
+nefolosit; (2) o poză recitită își scria fețele peste cele vechi și pierdea amprenta și numele. Reparat în
+`core/faceKeep.ts` și `lumin/learnFaces.ts`. În plus, poarta de calitate era mult prea severă.
+
+Perechi ADEVĂRATE de adulți (poze publice de test deepface și face_recognition, 48 de perechi, 31 de fețe): 100% ≥ 0,50;
+oameni diferiți din aceleași poze: 0 din 417 ≥ 0,40. Aceeași față micșorată la 36–90 px se recunoaște la fel de bine.
+
+| Media a 4 amestecuri de ~460 de fețe, jumătate micșorate la 48 px | 4.0.1 | 4.0.2 |
+|---|---|---|
+| prag / prima pereche / față slabă | 0,44 / 0,44 / <90 px, <60, >0,4 | 0,42 / 0,46 / <40 px, <12, >0,5 |
+| fețe străine ajunse într-un grup (toate) | 3,25 | 4,25 |
+| acoperire: Mia / Luca / adulți | 0,82 / 0,50 / 0,79 | 0,91 / 0,75 / 1,00 |
+
+Fără regula primei perechi, același prag lasă 12,25 străini. Praguri separate pentru copii și adulți n-au adus nimic în plus.
+
+„Mai e Mia aici?”, după O SINGURĂ față numită (3 amestecuri, câte 6 fețe de pornire de om):
+
+| | mai are | bifate corect | bifate greșit | arătate în total ale lui | străini arătați, nebifați |
+|---|---|---|---|---|---|
+| copil, doar față de prima față | 11 | 3,9 | 0,06 | 8,8 | 1,5 |
+| copil, fiecare bifată ajută la următoarea | 11 | 9,9 | 0 | 10,3 | 1,6 |
+| adult, la fel | 4,5 | 4,4 | 0,17 | 4,5 | 1,6 |
+
+Praguri: bifat de la 0,44 (`TICK`), arătat de la 0,30, iar cu 3+ repere de la 0,33 (`MAYBE_FROM`), niciodată sub 0,15 față de fețele
+numite de om (`HOME_FROM`); întrebarea se pune doar dacă există ceva peste 0,36 (`ASK_FROM`).
+
+Ce nu e om: lungimea amprentei brute sub 7,8 prinde pisica, câinii, măștile și desenele; NU prinde păpușile (11–12),
+iar omul de zăpadă n-a putut fi măsurat. Pentru ele există „Nu e om”.
+
+Limite: copiii „adevărați” din tabele sunt poze generate; perechi reale ale aceluiași copil, în ani diferiți, tot nu avem.
+Tabelul de mai jos rămâne ca istoric al pragurilor 4.0.1.
+
 ## Măsurat pe 25 dec. 2026 (4.0.1)
 Declanșator: pe telefonul real, un grup „Cine e?” de 23 de poze amesteca trei copii, iar „E Ada?” și
 „E Test2?” au fost greșite 2 din 2. Pragurile erau luate din documentația modelului, nu măsurate.
