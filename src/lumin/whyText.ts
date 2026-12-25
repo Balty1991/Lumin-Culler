@@ -1,4 +1,4 @@
-import { BLUR_SEVERE, reasonsFor, type ReasonInput } from './reasons';
+import { BLUR_SEVERE, reasonsFor, type ReasonInput, EYES_DOWN } from './reasons';
 import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights, softEdges, unsureEdges } from '../core/qualityJudge';
 import { cryingSeen, expressionReadable, kidsSeen, namedSubject, picturedFace, proven, provenPlace, realPet, sceneHolds, smileProven } from '../core/evidence';
 import { exposureDefect } from '../core/qualityJudge';
@@ -205,7 +205,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     // „privește în jos” și „cineva are ochii închiși” pentru singurul om din poză.
     .filter(r => !(r.key === 'lx.reason.smile' && allNotes.includes('smiling'))
       && !(r.key === 'lx.reason.eyesClosed' && p.faceCount === 1 && allNotes.includes('eyesDown'))
-      && !(r.key === 'v40.alege.eyesDown' && allNotes.includes('eyesDown'))
+      && !(allNotes.includes('eyesDown') && r.key === EYES_DOWN)
       // „…una în care toți au ochii deschiși și unul singur clipește” se citea despre cealaltă poză.
       && !((r.key === 'lx.reason.eyesClosed' || r.key === 'lx.reason.eyesMinor') && !keep && k.betterTwin?.eyes)
       // Apa mișcată nu se laudă nici „clară”: claritatea e ridicată doar ca să nu se spună „mișcată”.

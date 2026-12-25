@@ -9,6 +9,9 @@ import { PEOPLE_TAG } from '../core/contentNotes';
 import { cameraShake, judgedSharpness, lowKeyWithLights, softEdges, unsureEdges } from '../core/qualityJudge';
 import { asleepProven, blinkers, closedCount, cryingSeen, expressionReadable, namedSubject, proven, smileProven, type FaceReading } from '../core/evidence';
 
+/** Fața aplecată: „privește în jos”, nu „ochi închiși”. */
+export const EYES_DOWN = 'v40.alege.eyesDown';
+
 export interface ReasonInput {
   sharpness: number;
   exposure: number;
@@ -72,7 +75,7 @@ export function reasonsFor(p: ReasonInput): Reason[] {
     else if (p.faceCount === 1 && p.bestSmile >= LAUGH_SMILE) out.push({ key: 'lx.reason.laughEyes', tone: 'good' });
     else if (p.faceCount >= 3 && blinkers(p) === 1 && p.reading?.closedSure !== false) out.push({ key: 'lx.reason.eyesMinor', tone: 'bad' });
     // Fața întoarsă sau aplecată: pleoapele par închise și când doar privește în jos (spus așa, nu „ochi închiși”).
-    else if (p.reading?.closedSure === false) out.push({ key: 'v40.alege.eyesDown', tone: 'bad' });
+    else if (p.reading?.closedSure === false) out.push({ tone: 'bad', key: EYES_DOWN });
     // La un bebeluș, ochii închiși pot fi somn sau plâns: se spune ce se vede, fără să i se socotească un cusur.
     else out.push({ key: 'lx.reason.eyesClosed', tone: p.faceCount === 1 && (p.sceneTags ?? []).some(t => /^(baby|newborn|infant)$/i.test(t)) ? 'info' : 'bad' });
   }

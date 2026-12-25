@@ -2,6 +2,29 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 4.0.0
+
+```
+<ro>
+• Azi, povestea zilei pe tot ecranul; din poze la fel, rămâne cea bună.
+• Găsesc mult mai multe fețe, iar pozele clare nu mai sunt numite neclare.
+• Am greșit? Atinge „Nu e așa?” și corectez pe loc.
+• Albumul lunii e ca o carte și se trimite familiei în PDF, film sau poze.
+• Caută cum vorbești: „Mia la zăpadă”.
+• Trimite protejat: ascunzi orice loc din poză.
+• Mai rapid la galerii mari, iar copia de siguranță se pune înapoi.
+</ro>
+<en-US>
+• Your day as a full-screen story; from similar shots, the good one stays.
+• I find many more faces, and sharp photos are no longer called blurry.
+• Got it wrong? Tap “Not right?” and I fix it on the spot.
+• The monthly album is like a book: send it as a PDF, a film or photos.
+• Search the way you talk: “Mia in the snow”.
+• Share protected: hide any spot in a photo.
+• Faster with big galleries, and your backup can be restored.
+</en-US>
+```
+
 ## 3.9.0
 
 ```
