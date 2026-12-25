@@ -168,7 +168,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
             const prefix = 'data:image/jpeg;base64,';
             return url?.startsWith(prefix) ? base64ToBlob(url.slice(prefix.length), 'image/jpeg') : undefined;
           }));
-          await db.trashed.bulkPut(gone.map((v, k) => ({ uri: v.uri, at, capturedAt: v.capturedAt, kind: 'video' as const, thumb: thumbs[k] })));
+          await db.trashed.bulkPut(gone.map((v, k) => ({ uri: v.uri, at, capturedAt: v.capturedAt, kind: 'video' as const, thumb: thumbs[k], bytes: v.sizeBytes })));
           await db.trashed.where('at').below(at - 30 * 86_400_000).delete();
         } catch { /* doar lista de recuperare — ștergerea a reușit oricum */ }
       }

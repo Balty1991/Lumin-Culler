@@ -42,8 +42,11 @@ export function CleanScreen() {
   const reader = useLx(s => s.reader);
   const setTab = useLx(s => s.setTab);
   const importing = useStore(s => !!s.progress && s.progress.phase !== 'finalizat');
+  const importLeft = useStore(s => (s.progress && s.progress.phase !== 'finalizat' ? Math.max(0, s.progress.total - s.progress.done) : 0));
   const sampleOnly = isNativeMediaLibraryAvailable() && sampleOnlyLibrary();
-  const notRead = isNativeMediaLibraryAvailable() && (!!reader || importing || (photos.length === 0 && !readerStarted()));
+  // Câteva poze noi sau puse înapoi din coș, într-o galerie deja citită: cifrele rămân bune.
+  const mostlyRead = photos.length > 0 && (reader ? photos.length >= reader.total * 0.8 : photos.length >= importLeft * 4);
+  const notRead = isNativeMediaLibraryAvailable() && (((!!reader || importing) && !mostlyRead) || (photos.length === 0 && !readerStarted()));
   const safety = useRef<HTMLDetailsElement>(null);
   const seeTrashed = () => {
     const el = safety.current;

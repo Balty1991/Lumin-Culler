@@ -3225,7 +3225,7 @@ export const ro = {
   "lx.assistant.done": "N-ai nimic de verificat.",
   "lx.freed.month": "Am eliberat {size} luna asta",
   "lx.freed.total": "{size} în total, din pozele pe care le-ai lăsat să plece.",
-  "lx.freed.share": "Trimite cartea",
+  "lx.freed.share": "Trimite imaginea",
   "store.autopilot.summary": "Am trimis {trashed} în coșul galeriei (le poți pune înapoi). Am protejat {protected} poze cu familia. {aside} documente și capturi au rămas la Deoparte.",
   "lx.paywall.afterSort": "Am ales ca tine în {percent}% din cazuri. Cu Pro, dublurile pleacă singure, iar la nesigure hotărăsc unde alegem la fel.",
   "lx.paywall.afterSortPlain": "Ai ales {countDe} poze. Cu Pro, dublurile lor pleacă singure la „Nu păstrez”, cu motiv.",

@@ -28,6 +28,14 @@ export function recordFreed(bytes: number, at = Date.now()): void {
   try { localStorage.setItem(FREED_KEY, JSON.stringify(all)); } catch { /* fără stocare */ }
 }
 
+/** Pus înapoi din coș: spațiul nu mai e eliberat, din luna în care fusese numărat. */
+export function unrecordFreed(bytes: number, at = Date.now()): void {
+  const all = readFreed(), k = monthKey(at);
+  if (!(bytes > 0) || !all[k]) return;
+  all[k] = Math.max(0, all[k] - bytes);
+  try { localStorage.setItem(FREED_KEY, JSON.stringify(all)); } catch { /* fără stocare */ }
+}
+
 export function freedSummary(at = Date.now()): { month: number; total: number } {
   const all = readFreed();
   return { month: all[monthKey(at)] ?? 0, total: Object.values(all).reduce((a, b) => a + (Number(b) || 0), 0) };

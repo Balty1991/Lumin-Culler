@@ -467,7 +467,13 @@ function ReaderResultCard() {
   const premiumLocked = useStore(s => s.premiumLocked);
   const gatePremium = useStore(s => s.gatePremium);
   const setTab = useLx(s => s.setTab);
-  const readerResult = useLx(s => s.readerResult);
+  const stored = useLx(s => s.readerResult);
+  // Cifrele de pe card se numără acum, nu la sfârșitul citirii: analiza din fundal și omul le mai schimbă
+  // (văzut: „am ales 33” pe Azi, 32 în Galerie).
+  const readerResult = useMemo(() => {
+    if (!stored) return null;
+    return { ...stored, kept: photos.filter(p => p.status === 'selected').length, waiting: photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')).length };
+  }, [stored, photos]);
   const setReaderResult = useLx(s => s.setReaderResult);
   const readOffer = useMemo(() => {
     if (!readerResult || !premiumLocked) return null;

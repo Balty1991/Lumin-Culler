@@ -4694,7 +4694,7 @@ export const useStore = create<AppState>((set, get) => ({
     try {
       const thumbs = await db.thumbnails.bulkGet(ids);
       const at = Date.now();
-      await db.trashed.bulkPut(actuallyDeleted.map((p, k) => ({ uri: p.mediaUri!, at, capturedAt: p.capturedAt, thumb: thumbs[k]?.blob })));
+      await db.trashed.bulkPut(actuallyDeleted.map((p, k) => ({ uri: p.mediaUri!, at, capturedAt: p.capturedAt, thumb: thumbs[k]?.blob, bytes: p.sizeBytes })));
       await db.trashed.where('at').below(at - 30 * 86_400_000).delete();
     } catch { /* doar lista de recuperare */ }
     // Aceleasi 6 tabele golite la "Goleste sesiunea" (clearAll), dar doar pentru
