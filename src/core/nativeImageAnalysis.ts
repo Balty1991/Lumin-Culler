@@ -29,6 +29,8 @@ export interface NativeImageAnalysisResult {
   /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
   sweepEdge?: number;
   sweepStreak?: number;
+  /** Cât din poză acoperă un deget pus peste obiectiv (core/lensCover.ts). */
+  lensCover?: number;
   horizonTiltDeg?: number;
   ruleOfThirds: number;
   headroom: number;

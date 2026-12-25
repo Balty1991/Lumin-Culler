@@ -66,6 +66,8 @@ export interface ClusterablePhoto {
   /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
   sweepEdge?: number;
   sweepStreak?: number;
+  /** Cât din poză acoperă un deget pus peste obiectiv (core/lensCover.ts). */
+  lensCover?: number;
   /** Vezi cauza `noSubject` — aceleasi campuri pe care le citeste si motorul. */
   sceneTags?: string[];
   textCoverage?: number;

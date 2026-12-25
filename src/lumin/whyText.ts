@@ -1,5 +1,5 @@
 import { BLUR_SEVERE, reasonsFor, type ReasonInput, EYES_DOWN } from './reasons';
-import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights, softEdges, unsureEdges } from '../core/qualityJudge';
+import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lensCovered, lowKeyWithLights, softEdges, unsureEdges } from '../core/qualityJudge';
 import { cryingSeen, expressionReadable, kidsSeen, namedSubject, picturedFace, proven, provenPlace, realPet, sceneHolds, smileProven } from '../core/evidence';
 import { exposureDefect } from '../core/qualityJudge';
 import { BAD_NOTES, PEOPLE_TAG, type ContentNote } from '../core/contentNotes';
@@ -186,6 +186,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   }
 
   const decided = p.status === 'selected' || p.status === 'rejected';
+  if (!decided && lensCovered(p)) return { sentence: `${tr('lx.why.unsureLead')}: ${tr('v40.alege.finger.why')}.`, chips: [{ label: tr('v40.alege.finger'), tone: 'bad' }], keep: false };
   // Când ecranul arată cadrul mai reușit, verdictul nu poate spune „ai păstra-o”.
   // Un om care zâmbește (și blând, cu gura închisă) sau privește spre aparat nu primește „n-ai păstra-o”
   // doar pentru un scor sub 50 cât poza e nehotărâtă (raportat: fetița cu pisica, „niciun zâmbet”).

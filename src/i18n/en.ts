@@ -231,6 +231,8 @@ export const en: Record<TranslationKey, string> = {
   'v40.alege.at.folkOne': "in folk costume",
   'lx.reason.aside.received': "greeting or received image",
   'lx.why2.aside.received': "it's a greeting or a joke someone sent, not a photo you took",
+  'v40.alege.finger': "finger in frame",
+  'v40.alege.finger.why': "a finger covers part of the photo",
   'v40.alege.twinSame': "it's nearly the same as the one I picked, and one is enough",
   'v40.alege.tiedDrop': "Nearly the same as the one I picked. One is enough.",
   'v40.alege.not.open': "Not right?",

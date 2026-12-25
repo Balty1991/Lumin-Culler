@@ -175,6 +175,7 @@ class ImageAnalysisPlugin : Plugin() {
         edges?.faceEdge?.let { result.put("faceEdge", it) }
         edges?.faceEdgeFine?.let { result.put("faceEdgeFine", it) }
         edges?.faceStreak?.let { result.put("faceStreak", it) }
+        runCatching { LensCover.measure(smallPixels) }.getOrNull()?.let { result.put("lensCover", it) }
         edges?.sweepEdge?.let { result.put("sweepEdge", it) }
         edges?.sweepStreak?.let { result.put("sweepStreak", it) }
         edges?.frameEdge?.let { result.put("frameEdge", it) }

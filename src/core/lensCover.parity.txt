@@ -1,0 +1,9 @@
+# Paritatea TS/Kotlin a core/lensCover.ts (lensCover.test.ts, LensCoverTest.kt). Imagine 320x320 din intregi:
+# centru x y | raza | latimea conturului topit | culoarea r g b | asteptat (- = nu e un deget)
+0 160 | 130 | 40 | 190 95 80 | 0.26
+320 300 | 150 | 50 | 170 80 70 | 0.205
+160 0 | 120 | 60 | 210 100 90 | 0.238
+0 160 | 130 | 0 | 190 95 80 | -
+0 160 | 130 | 40 | 190 140 110 | -
+0 160 | 130 | 40 | 230 110 40 | -
+160 160 | 90 | 40 | 190 95 80 | -

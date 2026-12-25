@@ -12,7 +12,7 @@
 import type { AnalysisRecord, PhotoRecord } from './db';
 import { pickFolderSceneTag } from './sceneTagLabels';
 import { hasManufacturedTag, looksManufactured } from './smartInbox';
-import { blurDefect, cameraShake, clippingDefect, doubtfulEdges, exposureDefect, softEdges } from './qualityJudge';
+import { blurDefect, cameraShake, clippingDefect, doubtfulEdges, exposureDefect, lensCovered, softEdges } from './qualityJudge';
 import { qualityOf } from './clip/clipEngine';
 import { sleepingSubject } from './sleeping';
 import { cryingIn } from './evidence';
@@ -235,7 +235,7 @@ export function receivedGraphic(a: Partial<AnalysisRecord>): boolean {
     && a.cameraMake === undefined && a.cameraModel === undefined && a.exposureTime === undefined && a.iso === undefined;
 }
 
-type EdgeField = 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'sweepEdge' | 'sweepStreak';
+type EdgeField = 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'sweepEdge' | 'sweepStreak' | 'lensCover';
 
 /** Sub atât, nici cele mai clare zone nu mai au detaliu: neclară fără discuție. */
 const FRAME_HOPELESS = 0.16;
@@ -248,9 +248,9 @@ function onlyEdgesSoft(a: Parameters<typeof hasNamedDefect>[0]): boolean {
     && !blurDefect({ ...a, faceEdge: undefined, faceEdgeFine: undefined, frameEdge: undefined, sweepEdge: undefined, sweepStreak: undefined });
 }
 
-/** Mișcată, neclară pe margini sau îndoielnică: motorul singur nu o păstrează și nu o pune copertă. */
+/** Mișcată, neclară pe margini, îndoielnică sau cu un deget peste obiectiv: motorul singur nu o păstrează și nu o pune copertă. */
 export function shaky(a: Parameters<typeof hasNamedDefect>[0]): boolean {
-  return softEdges(a) || cameraShake(a) || doubtfulEdges(a);
+  return softEdges(a) || cameraShake(a) || doubtfulEdges(a) || lensCovered(a);
 }
 
 export function decidePhotoStatus(

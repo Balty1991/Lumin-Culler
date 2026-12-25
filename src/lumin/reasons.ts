@@ -6,7 +6,7 @@
  */
 import { isMoment } from '../core/momentKind';
 import { PEOPLE_TAG } from '../core/contentNotes';
-import { cameraShake, judgedSharpness, lowKeyWithLights, softEdges, unsureEdges } from '../core/qualityJudge';
+import { cameraShake, judgedSharpness, lowKeyWithLights, lensCovered, softEdges, unsureEdges } from '../core/qualityJudge';
 import { asleepProven, blinkers, closedCount, cryingSeen, expressionReadable, namedSubject, proven, smileProven, type FaceReading } from '../core/evidence';
 
 /** Fața aplecată: „privește în jos”, nu „ochi închiși”. */
@@ -37,6 +37,8 @@ export interface ReasonInput {
   /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
   sweepEdge?: number;
   sweepStreak?: number;
+  /** Cât din poză acoperă un deget pus peste obiectiv (core/lensCover.ts). */
+  lensCover?: number;
   /** Cât din grup are ochii deschiși (0..1), când s-a măsurat. */
   groupEyesOpenRatio?: number;
   /** Numărate pe fețe (core/evidence.ts), mărimea celei mai mari fețe și descrierea scenei: dovezile. */
@@ -64,6 +66,7 @@ export interface Reason {
 export function reasonsFor(p: ReasonInput): Reason[] {
   const out: Reason[] = [];
   if (p.aside) out.push({ key: `lx.reason.aside.${p.aside}`, tone: 'info' });
+  else if (lensCovered(p)) out.push({ key: 'v40.alege.finger', tone: 'bad' });
   // Ochii închiși, spus ca un fotograf (Muse val 19, V1–V3): somnul și râsul nu sunt cusururi,
   // iar la un grup aproape reușit e „unul singur clipește”, nu „ochi închiși”.
   const crying = cryingSeen(p);

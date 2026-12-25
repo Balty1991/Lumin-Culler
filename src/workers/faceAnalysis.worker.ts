@@ -19,6 +19,7 @@
  *   const result = await api.analyze(photoId, Comlink.transfer(bitmap, [bitmap]));
  */
 
+import { COVER_SIDE, lensCover } from '../core/lensCover';
 import { edgeDetail, type EdgeDetail } from '../core/edgeDetail';
 import { brightLevel, motionRatio, peakTileVariance } from '../core/sharpnessMaps';
 import * as Comlink from 'comlink';
@@ -1195,6 +1196,7 @@ export class FaceAnalysisService {
     // Cele mai clare zone, urma de mișcare și luminile — vezi core/sharpnessMaps.ts și qualityJudge.ts.
     const peakSharpness = varianceToSharpnessScore(peakTileVariance(smallGray, smallImg.width, smallImg.height));
     const streakRatio = motionRatio(smallGray, smallImg.width, smallImg.height);
+    const covered = smallImg.width === COVER_SIDE && smallImg.height === COVER_SIDE ? lensCover(smallImg.data, 4) : undefined;
     const lumSample: number[] = [];
     for (let i = 0; i + 2 < smallImg.data.length; i += 16) lumSample.push(0.299 * smallImg.data[i] + 0.587 * smallImg.data[i + 1] + 0.114 * smallImg.data[i + 2]);
     const lights = brightLevel(lumSample);
@@ -1246,6 +1248,7 @@ export class FaceAnalysisService {
       motionRatio: streakRatio,
       brightLevel: lights,
       ...edges,
+      ...(covered !== undefined ? { lensCover: covered } : {}),
       ...(horizonTiltDeg !== null ? { horizonTiltDeg } : {}),
       compositionScore,
       leadingLinesDetected: leadingLines,
