@@ -61,6 +61,8 @@ export interface QualitySignals {
   /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
   sweepEdge?: number;
   sweepStreak?: number;
+  /** Cât din poză acoperă un deget pus peste obiectiv (core/lensCover.ts). */
+  lensCover?: number;
   /** Etichetele de scenă: un om fără față găsită (mișcat, din spate) tot om e. */
   sceneTags?: readonly string[];
 }
@@ -222,6 +224,11 @@ const FACE_ASK = 42;
 const PERSON_TAG = /^(child|baby|person|people|girl|boy|man|woman|toddler|selfie|group photo)$/i;
 export function personInFrame(a: Pick<QualitySignals, 'faceCount' | 'sceneTags'>): boolean {
   return a.faceCount > 0 || (a.sceneTags ?? []).some(t => PERSON_TAG.test(t));
+}
+
+/** Un deget peste obiectiv. Cu un om în cadru se tace: poate fi chiar mâna sau obrazul lui, de aproape. */
+export function lensCovered(a: Pick<QualitySignals, 'faceCount' | 'sceneTags' | 'lensCover'>): boolean {
+  return (a.lensCover ?? 0) > 0 && !personInFrame(a);
 }
 
 /*

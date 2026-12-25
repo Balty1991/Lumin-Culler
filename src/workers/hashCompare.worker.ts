@@ -781,7 +781,7 @@ export class HashCompareService {
           faceEdge: m.faceEdge,
           faceEdgeFine: m.faceEdgeFine,
           faceStreak: m.faceStreak,
-          frameEdge: m.frameEdge, sweepEdge: m.sweepEdge, sweepStreak: m.sweepStreak
+          frameEdge: m.frameEdge, sweepEdge: m.sweepEdge, sweepStreak: m.sweepStreak, lensCover: m.lensCover
         })), learnedWeight);
         for (const m of members) onUpdate?.({ photoId: m.id, groupId });
         groups.push({ groupId, memberIds: members.map(m => m.id), bestId });

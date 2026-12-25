@@ -468,6 +468,8 @@ export interface AnalysisRecord {
   /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
   sweepEdge?: number;
   sweepStreak?: number;
+  /** Cât din poză acoperă un deget pus peste obiectiv (core/lensCover.ts). */
+  lensCover?: number;
   /**
    * Luminanța sub care stau 99% din pixeli (0..100). O scenă de noapte cu
    * luminile aprinse are expunerea medie mică, dar luminile sus; o poză doar

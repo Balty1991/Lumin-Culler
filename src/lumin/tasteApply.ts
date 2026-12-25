@@ -40,7 +40,7 @@ export function seriesPairs(photos: readonly { id: string; groupId?: string | nu
 /** Ce citește tasteActions dintr-o poză (un subset din PhotoView). */
 export type TastePhoto = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aside' | 'groupId' | 'faceCount' | 'allEyesOpen' | 'aiScore'
   | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'groupEyesOpenRatio' | 'subjectInFocus'
-  | 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'sweepEdge' | 'sweepStreak'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags' | 'contentNotes'>>;
+  | 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'sweepEdge' | 'sweepStreak' | 'lensCover'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags' | 'contentNotes'>>;
 
 /** Un animal în cadru (numit sau recunoscut): ca oamenii, nu e scos niciodată de gust. */
 const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;

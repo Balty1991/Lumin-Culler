@@ -9,7 +9,7 @@
  * albumului era tortul mișcat; felicitarea lua cadrul în care tata clipește, deși seria avea unul bun).
  */
 import { asleepProven, blinkers, cryingSeen, type FaceReading } from '../core/evidence';
-import { blurDefect, cameraShake, doubtfulEdges, softEdges, type QualitySignals } from '../core/qualityJudge';
+import { blurDefect, cameraShake, doubtfulEdges, lensCovered, softEdges, type QualitySignals } from '../core/qualityJudge';
 
 export interface BeautyInput extends Partial<Omit<QualitySignals, 'sceneTags'>> {
   aesthetic?: number; aiScore: number; tasteP?: number; facesPending?: boolean;
@@ -24,7 +24,7 @@ export function blurry(p: BeautyInput): boolean {
 /** Destul de clară ca s-o pui mare: nici mișcată, nici îndoielnică. O dală mare arată exact cusurul ăsta. */
 export function steady(p: BeautyInput): boolean {
   const q = { ...p, faceCount: p.faceCount ?? 0, sharpness: p.sharpness ?? 100, exposure: p.exposure ?? 50 };
-  return !blurry(p) && !softEdges(q) && !cameraShake(q) && !doubtfulEdges(q);
+  return !blurry(p) && !softEdges(q) && !cameraShake(q) && !doubtfulEdges(q) && !lensCovered(q);
 }
 
 /** Cineva din prim-plan are ochii închiși. Un copil care doarme sau plânge nu e o greșeală de cadru. */

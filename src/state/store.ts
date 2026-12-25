@@ -345,6 +345,8 @@ export interface PhotoView {
   /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
   sweepEdge?: number;
   sweepStreak?: number;
+  /** Cât din poză acoperă un deget pus peste obiectiv (core/lensCover.ts). */
+  lensCover?: number;
   /** Placeholder minuscul blurat, disponibil sincron — vezi PhotoRecord.lqip. Absent pe importuri vechi. */
   lqip?: string;
   /** Ajustari de baza non-destructive (expunere/contrast/...) — vezi core/imageAdjust.ts si PhotoRecord.edits. Absent = fara ajustari. */
@@ -1271,7 +1273,7 @@ export function toView(photo: PhotoRecord, raw: AnalysisRecord | undefined, defe
     faceEdge: analysis?.faceEdge,
     faceEdgeFine: analysis?.faceEdgeFine,
     faceStreak: analysis?.faceStreak,
-    frameEdge: analysis?.frameEdge, sweepEdge: analysis?.sweepEdge, sweepStreak: analysis?.sweepStreak,
+    frameEdge: analysis?.frameEdge, sweepEdge: analysis?.sweepEdge, sweepStreak: analysis?.sweepStreak, lensCover: analysis?.lensCover,
     joy: analysis?.joy,
     reading: readFaces(analysis?.faces)
   };
@@ -4197,7 +4199,7 @@ export const useStore = create<AppState>((set, get) => ({
         faceEdge: a?.faceEdge,
         faceEdgeFine: a?.faceEdgeFine,
         faceStreak: a?.faceStreak,
-        frameEdge: a?.frameEdge, sweepEdge: a?.sweepEdge, sweepStreak: a?.sweepStreak,
+        frameEdge: a?.frameEdge, sweepEdge: a?.sweepEdge, sweepStreak: a?.sweepStreak, lensCover: a?.lensCover,
         subjectInFocus: a?.subjectInFocus,
         highlightClipping: a?.highlightClipping,
         avgEyeContact: a?.avgEyeContact,
