@@ -129,8 +129,11 @@ export async function readSfaceFaces(): Promise<{ named: Map<string, number[][]>
   return { named, unnamed, namedDays, taken };
 }
 
-/** Fără amprentă încă sau cu una făcută înainte să notăm cât de bine se vede fața. */
-const unread = (f: Face) => !f.notHuman && f.box[2] * f.box[3] >= MIN_FACE_AREA && (f.embeddingModel !== MODEL || (!!f.embedding?.length && f.quality === undefined));
+/**
+ * Fără amprentă încă, cu una făcută înainte să notăm cât de bine se vede fața, sau fără nume și fără
+ * `norm` (4.0.1): se mai citește o dată, ca pisica și desenele să plece singure de la „Alte fețe”.
+ */
+const unread = (f: Face) => !f.notHuman && f.box[2] * f.box[3] >= MIN_FACE_AREA && (f.embeddingModel !== MODEL || (!!f.embedding?.length && (f.quality === undefined || (!f.personId && !!f.quality && f.quality.norm === undefined))));
 
 let running: Promise<number> | null = null;
 /** Omul se uită chiar la Oameni: fețele se învață acum, nu „când stă telefonul”. */

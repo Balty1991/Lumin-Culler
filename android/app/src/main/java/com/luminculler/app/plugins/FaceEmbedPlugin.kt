@@ -243,12 +243,15 @@ class FaceEmbedPlugin : Plugin() {
         return Prepared(face, -1f, own)
     }
 
+    /** Amprenta și lungimea ei brută: scurtă (sub ~7,8) când modelul nu vede un om — pisică, mască, desen. */
+    private class Print(val vec: FloatArray, val norm: Float)
+
     /** Vectorul brut al modelului, adus la lungime 1 (amprentele se compară prin cosinus). */
-    private fun normalize(raw: FloatArray): FloatArray? {
+    private fun normalize(raw: FloatArray): Print? {
         var norm = 0.0
         for (v in raw) norm += v * v
         val n = sqrt(norm).toFloat().takeIf { it > 0f } ?: return null
-        return FloatArray(raw.size) { raw[it] / n }
+        return Print(FloatArray(raw.size) { raw[it] / n }, n)
     }
 
     /** Scrie pixelii unei fețe în tensorul de intrare, la rândul `row` din lot. */
@@ -266,7 +269,7 @@ class FaceEmbedPlugin : Plugin() {
     }
 
     /** Amprenta unei singure fețe (calea de rezervă, fără lot). Nu eliberează bitmap-ul. */
-    private fun embedOne(face: Bitmap): FloatArray? {
+    private fun embedOne(face: Bitmap): Print? {
         val input = FloatBuffer.allocate(3 * SIZE * SIZE)
         writeFace(input, face, 0)
         val s = session()
@@ -288,7 +291,7 @@ class FaceEmbedPlugin : Plugin() {
      * rularea în lot eșuează (un model fără axă de lot dinamică), se cade pe
      * rularea pe rând, cu aceleași bitmap-uri: același rezultat, doar mai lent.
      */
-    private fun embedBatch(faces: List<Bitmap>): List<FloatArray?> {
+    private fun embedBatch(faces: List<Bitmap>): List<Print?> {
         if (faces.isEmpty()) return emptyList()
         val e = env ?: OrtEnvironment.getEnvironment().also { env = it }
         val input = FloatBuffer.allocate(faces.size * 3 * SIZE * SIZE)
@@ -344,9 +347,11 @@ class FaceEmbedPlugin : Plugin() {
                         alignedFlags.put(false)
                         quality.put(org.json.JSONObject.NULL)
                     } else {
-                        vecs.getOrNull(v++)?.forEach { arr.put(it.toDouble()) }
+                        val print = vecs.getOrNull(v++)
+                        print?.vec?.forEach { arr.put(it.toDouble()) }
                         alignedFlags.put(p.aligned)
-                        quality.put(JSObject().put("px", p.side.roundToInt()).put("turn", (max(0f, p.turn) * 1000).roundToInt() / 1000.0).put("sharp", sharpness(p.face).roundToInt()))
+                        quality.put(JSObject().put("px", p.side.roundToInt()).put("turn", (max(0f, p.turn) * 1000).roundToInt() / 1000.0).put("sharp", sharpness(p.face).roundToInt())
+                            .put("norm", ((print?.norm ?: 0f) * 100).roundToInt() / 100.0))
                     }
                     result.put(arr)
                 }
@@ -355,7 +360,7 @@ class FaceEmbedPlugin : Plugin() {
                 photo.recycle()
             }
             // `aligned`: proveniența fiecărei amprente; cele nealiniate nu devin repere de numire.
-            // `quality`: mărimea, întoarcerea și claritatea feței; o față slabă nu începe un grup (core/faceSpace.ts).
+            // `quality`: mărimea, întoarcerea, claritatea feței și lungimea amprentei brute; o față slabă nu începe un grup (core/faceSpace.ts).
             call.resolve(JSObject().put("embeddings", result).put("aligned", alignedFlags).put("quality", quality))
         }
     }
