@@ -54,6 +54,9 @@ function scrollerOf(el: HTMLElement): Element {
   return document.body.scrollHeight > document.body.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(document.body).overflowY) ? document.body : document.scrollingElement ?? document.documentElement;
 }
 
+/** Sub ceas și sub rândul în care poate sta un mesaj: cât se scrie, mesajele vin sus (v40-critic.css). */
+const topOf = (root: HTMLElement) => parseFloat(getComputedStyle(root).getPropertyValue('--safe-top')) || 0;
+
 /** Pornită o dată, din LuminApp. Întoarce oprirea. */
 export function watchKeyboard(): () => void {
   const root = document.documentElement;
@@ -66,7 +69,7 @@ export function watchKeyboard(): () => void {
     if (!writable(el) || !root.classList.contains('kb')) return;
     const cover = parseFloat(root.style.getPropertyValue('--kb')) || 0;
     const unit = Number(root.dataset.textScale) || 1;
-    const bottom = window.innerHeight - cover * unit - 14, top = 56;
+    const bottom = window.innerHeight - cover * unit - 14, top = topOf(root) + 84;
     const group = el.closest<HTMLElement>('form, .confirm-dialog, [data-keyboard-group]') ?? el;
     const by = revealBy(group.getBoundingClientRect(), el.getBoundingClientRect(), top, bottom);
     if (Math.abs(by) > 1) scrollerOf(el).scrollBy({ top: by / unit, behavior: 'instant' });

@@ -7,7 +7,7 @@ import { findVideoCleanup, listGalleryVideos, saveBestVideoFrame, videoBytes, vi
 import { useStore } from '../state/store';
 import { db } from '../core/db';
 import { base64ToBlob } from '../core/base64';
-import { setLastTrash } from '../state/lastTrash';
+import { noteLastTrash, setLastTrash } from '../state/lastTrash';
 import { useTr } from './context';
 import { CleanRow } from './CleanRow';
 import { markActivation } from './paywallMoment';
@@ -162,7 +162,9 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
       }
       setLastTrash(gone.map(v => v.uri), 'video');
       const done = tr('lx.videos.done', { count: gone.length, size: formatBytes(videoBytes(gone), locale) });
-      setNotice(gone.length ? done + ' ' + tr('lx.trash.restoreHint') : done);
+      const said = gone.length ? done + ' ' + tr('lx.trash.restoreHint') : done;
+      noteLastTrash(said);
+      setNotice(said);
       onClose();
     } catch {
       setNotice(tr('lx.videos.failed'));

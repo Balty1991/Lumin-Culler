@@ -3,7 +3,13 @@
  * Ultimele poze mutate în coșul galeriei, ca să poată fi puse înapoi cu
  * „Anulează” câteva secunde (vezi lumin/UndoBar.tsx). Doar în memorie.
  */
-export type LastTrash = { uris: string[]; at: number; kind: 'photo' | 'video' };
+export type LastTrash = {
+  uris: string[]; at: number; kind: 'photo' | 'video';
+  /** Mesajul obișnuit al aceleiași ștergeri: bara cu „Anulează” îl înlocuiește, nu se arată amândouă. */
+  notice?: string;
+  /** Ce mai e de spus pe scurt (favorite rămase, poze sărite). */
+  extra?: string;
+};
 type Listener = (t: LastTrash | null) => void;
 let last: LastTrash | null = null;
 const listeners = new Set<Listener>();
@@ -11,6 +17,11 @@ const listeners = new Set<Listener>();
 /** `kind`: clipurile au alte texte în bara de anulare (nu „poze”, nu „le recitesc”). */
 export function setLastTrash(uris: string[], kind: 'photo' | 'video' = 'photo'): void {
   last = uris.length ? { uris, at: Date.now(), kind } : null;
+  listeners.forEach(l => l(last));
+}
+export function noteLastTrash(notice: string, extra = ''): void {
+  if (!last) return;
+  last = { ...last, notice, extra: extra.trim() || undefined };
   listeners.forEach(l => l(last));
 }
 export function clearLastTrash(): void { setLastTrash([]); }

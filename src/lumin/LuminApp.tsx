@@ -49,7 +49,7 @@ import { scheduleTrialReminder, settleTrialFromPlay, trialEndSub } from './trial
 import { holdRejectsUntilTrained } from './trainingGate';
 import { useModernPhone } from './modernPhone';
 import { Orb } from './Orb';
-import { UndoBar } from './UndoBar';
+import { UndoBar, useUndoShown } from './UndoBar';
 import { TrashPreviewHost } from './TrashPreview';
 import { watchKeyboard } from './keyboard';
 import { haptic } from '../core/device';
@@ -244,6 +244,7 @@ export function LuminApp() {
   const notice = useStore(s => s.notice);
   const readerYielding = useReaderYielding(!!useLx(s => s.reader));
   const clearNotice = useStore(s => s.clearNotice);
+  const undo = useUndoShown();
   const setNotice = useStore(s => s.setNotice);
   const runImport = useStore(s => s.runImport);
   const progress = useStore(s => s.progress);
@@ -606,14 +607,16 @@ export function LuminApp() {
   }, []);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || (undo && noticeTone(notice) !== 'error')) return;
     const tone = noticeTone(notice);
     if (tone === 'progress') return;
     // O eroare se vede de două ori mai mult, dar pleacă și ea: rămasă la nesfârșit, ținea rândul de deasupra barei
     // (și butonul mare de sub el) fără ca ceva să spună că se închide la atingere.
     const timer = window.setTimeout(() => clearNotice(), tone === 'error' ? NOTICE_MS * 2 : NOTICE_MS);
     return () => window.clearTimeout(timer);
-  }, [notice, clearNotice]);
+  }, [notice, clearNotice, undo]);
+  // Aceeași ștergere, un singur mesaj: cel cu „Anulează”.
+  useEffect(() => { if (undo?.notice && undo.notice === notice) clearNotice(); }, [undo, notice, clearNotice]);
 
   const actions = useMemo(() => ({
     pick: () => {
@@ -712,7 +715,7 @@ export function LuminApp() {
         {storyOpen && <Suspense fallback={null}><StoryPlay /></Suspense>}
 
         {/* Peste ecranul de lucru doar erorile: „38 de poze importate” stătea peste bara de sus (video 3 dec.). */}
-        {notice && !(workModeOn && noticeTone(notice) !== 'error') && (
+        {notice && !(undo && noticeTone(notice) !== 'error') && !(workModeOn && noticeTone(notice) !== 'error') && (
           // Peste „Lucrez la galeria ta”, mesajul stă sus: jos acoperea perechile și butoanele (raportat).
           <div className={`lx-toast ${noticeTone(notice)}${workModeOn ? ' top' : ''}`} role="status" onClick={clearNotice}>{notice}</div>
         )}

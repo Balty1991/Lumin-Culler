@@ -196,7 +196,7 @@ html[data-text-scale] .rc .lx-joy-mhead b { font-size: 17px; white-space: nowrap
 html[data-text-scale] { --dock-h: 56px; }
 html[data-text-scale] .rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) > .lx-viewer-top > .lx-viewer-date { font-size: 19px; }
 /* Unde rândul de sus are și un cuvânt în dreapta („Mai târziu”, „Salvează”), mesajul stă sub el. */
-html[data-text-scale]:root body:has([aria-modal="true"]):not(:has(.lx-sheet-wrap)) .lx-toast, :root body:has(:is(.fr, .v38-card, .lx-cc)[aria-modal="true"]) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 68px); left: 22px; right: 22px; }
+html[data-text-scale]:root body:has([aria-modal="true"]):not(:has(.lx-sheet-wrap)) .lx-toast, :root body:has(:is(.fr, .v38-card, .lx-cc, .lx-sort)[aria-modal="true"]) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 68px); left: 22px; right: 22px; }
 html:root .rc .v38p-round, html:root .rc .v38p-round:is(:focus, :focus-visible) { border-radius: 50%; box-shadow: none; }
 .rc .v38p-fr-photos .v38p-points { margin-block: 10px auto; row-gap: 26px; }
 /* Micile titluri de deasupra unui rând: propoziții, nu majuscule răsfirate. */
@@ -227,7 +227,8 @@ html.kb :is(.lx-dock, .lx-dock-scrim, .v38-scale, .lx-gear) { display: none !imp
 html.kb .lx-tabpane:not([hidden]) { padding-bottom: calc(var(--kb, 0px) + 40svh); }
 /* Tastatura stă peste pagină: straturile se opresc deasupra ei. */
 html.kb-over body :is(.lx-sheet-wrap, .lx-enhance, .lx-cc, .v40-ask, .v38-card, .v39-alb, .v39-pick, .v38-need, .v39-copy, .detail.confirm-layer) { bottom: var(--kb) !important; height: auto !important; }
-html.kb body:not(:has([aria-modal="true"])) .lx-toast { bottom: var(--kb, 0px) !important; }
+/* Cât se scrie, mesajele vin sus, nu lipite de tastatură, unde stăteau chiar peste câmp și peste butonul lui. */
+html.kb .lx-toast.lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 10px) !important; bottom: auto !important; left: 16px !important; right: 16px !important; width: fit-content; max-width: none; margin-inline: auto; padding: 13px 18px; border-radius: 24px; animation-name: v40c-down; }
 
 /* ── Foile: conținutul nu mai trece pe sub butoanele telefonului ──
    Marginea de jos, plină, e a foii; spațiul din interior nu se mai adună încă o dată. */
@@ -278,3 +279,17 @@ html[data-text-scale] .v401-prints { --w: min(120px, calc(15svh / var(--v38z, 1)
 html[data-text-scale] .v38p-screen:has(.v38p-found) > .v401-prints { visibility: hidden; }
 /* O foaie lasă mereu să se vadă, umbrit, de unde s-a deschis. */
 html:root[data-palette] .lx.rc.rc.lx-sheet-wrap { background: rgb(0 0 0 / .6); }
+
+/* ── 4.0.2: un singur mesaj după ștergere, cu „Anulează” în el ── */
+html:root .rc .lx-toast.v402-undo.v402-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 10px 4px 22px; text-align: left; overflow: visible; cursor: default; }
+html:root body:has([aria-modal="true"]) .rc .lx-toast.v402-undo.v402-undo { width: auto; max-width: 520px; padding-left: 20px; }
+.v402-undo > span { min-width: 0; }
+.v402-undo > button { flex: none; min-width: 48px; min-height: 48px; padding: 0 12px; border: 0; background: none; color: inherit; font: 700 15px var(--rc-font); text-decoration: underline; text-underline-offset: 4px; }
+
+.rc .v402-few { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.rc .v402-few h2 { margin: 0; font: 600 24px/1.15 var(--rc-font-display); letter-spacing: -.015em; }
+.rc .v402-few p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--rc-dim); }
+html:root .rc.rc .v402-few .lx-btn { min-height: 50px; height: auto; margin-top: 8px; padding: 0 22px; border-radius: 25px; font-size: 15px; background: var(--rc-raised); border-color: transparent; color: var(--rc-ink); }
+/* La scris mărit, cele patru poze de sub „Cine e?” ieșeau din card. */
+.rc .v40-who-pics { width: 100%; }
+.rc .v40-who-pics > button { flex: 0 1 64px; min-width: 0; height: auto; aspect-ratio: 1; }

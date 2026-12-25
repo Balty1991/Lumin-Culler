@@ -113,7 +113,7 @@ import { createStallTracker, type StallTracker, type StallTally } from '../core/
 import { maybeAskForReview, maybeAskForReviewAfterWin, reviewWinsCleanup } from './reviewPrompt';
 import { contentNotesOf, peopleInFrame, PEOPLE_TAG } from '../core/contentNotes';
 import { cryingSeen, readFaces } from '../core/evidence';
-import { cleanupOfferHeld, passTrashGuard, setLastTrash } from './lastTrash';
+import { cleanupOfferHeld, noteLastTrash, passTrashGuard, setLastTrash } from './lastTrash';
 import { inAlbumIds } from '../lumin/trashBreakdown';
 import {
   startBackgroundAnalysis, updateBackgroundAnalysis, stopBackgroundAnalysis,
@@ -4774,6 +4774,8 @@ export const useStore = create<AppState>((set, get) => ({
     const albumNotice = albumLeft ? ' ' + t(locale, 'store.deleteRejected.albums', { count: albumLeft }) : '';
     // De unde se pun înapoi (val 9, Y3-5) — doar când chiar a plecat ceva.
     const restoreHint = ids.length > 0 ? ' ' + t(locale, 'lx.trash.restoreHint') : '';
+    // Bara cu „Anulează” spune deja câte au plecat; de aici ia doar ce nu știe (lumin/UndoBar.tsx).
+    noteLastTrash(deletedNotice + skippedNotice + favNotice + albumNotice + restoreHint, skippedNotice + favNotice + albumNotice);
     set(state => ({
       photos: state.photos.filter(p => !idSet.has(p.id)).map(p => (favIds.has(p.id) ? { ...p, status: 'selected' } : p)),
       collections: withoutDeleted,
