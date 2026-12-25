@@ -142,6 +142,25 @@ describe('cinstit când nu știe', () => {
   it('culoarea cerută nu se aruncă', () => expect(all('geacă verde')).toEqual([]));
 });
 
+describe('serie: eticheta stă doar pe cadrul mișcat', () => {
+  const g = [
+    p('miscat', at(2026, 5, 1), { ...who('Ana'), groupId: 'g1', status: 'review', sharpness: 12, sceneTags: ['Cake'] }),
+    p('clar', at(2026, 5, 1), { ...who('Ana'), groupId: 'g1' }),
+    p('alta-zi', at(2026, 5, 2), { groupId: 'g2' })
+  ];
+  it('cadrul păstrat vine primul', () => {
+    expect(find('tort', g, { now }).exact.map(x => x.id)).toEqual(['clar', 'miscat']);
+    expect(find('tort ana', g, { now }).exact[0].id).toBe('clar');
+  });
+  it('nu aduce un cadru care nu e al omului cerut', () => {
+    const fara = [g[0], { ...g[1], personNames: [], faceCount: 0 }] as PhotoView[];
+    expect(find('tort ana', fara, { now }).exact.map(x => x.id)).toEqual(['miscat']);
+  });
+  it('cine cere pozele neclare le primește doar pe ele', () => {
+    expect(find('poze neclare tort', g, { now }).exact.map(x => x.id)).not.toContain('clar');
+  });
+});
+
 describe('căutarea vizuală completează, nu încalcă cererea', () => {
   it('ce vede CLIP trece prin cine și când', () => {
     const f = find('mia tort 2025', lib, { now });

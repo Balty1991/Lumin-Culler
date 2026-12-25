@@ -408,6 +408,30 @@ export function rank(list: readonly { p: PhotoView; s: number }[], asked: { spoi
 const asksDocs = (u: Understood) => u.words.some(x => /^(bon|bonul|bonuri|bonurile|factur|chitant|act$|acte|buletin|pasaport|document|captur|screenshot|receipt|invoice)/.test(fold(x)));
 const asksSpoiled = (u: Understood) => u.parts.some(p => p.kind === 'filter' && /neclar|miscat|blur|focus|ochi|eyes|clipi|blink|azi|respins|reject|aruncat/.test(fold(p.label)));
 
+/**
+ * „tort” scris doar în dreptul cadrului mișcat: cel păstrat din aceeași serie arată același tort, deci
+ * vine și el, iar ordinea îl pune în față. Restul cererii (cine, când, unde) trebuie să i se potrivească.
+ */
+function withBetterTwin(exact: { p: PhotoView; s: number }[], maybe: { p: PhotoView; s: number }[], parts: readonly Part[], docs: readonly Doc[]): void {
+  const things = parts.filter(p => p.kind === 'thing' && !p.not);
+  if (!things.length) return;
+  const rest = parts.filter(p => !things.includes(p));
+  const best = new Map<string, number>(), kept = new Set<string>();
+  for (const { p, s } of exact) {
+    if (!p.groupId) continue;
+    best.set(p.groupId, Math.max(best.get(p.groupId) ?? 0, s));
+    if (p.status === 'selected' && !spoiled(p)) kept.add(p.groupId);
+  }
+  if (best.size === kept.size) return;
+  for (const d of docs) {
+    const g = d.p.groupId;
+    if (!g || kept.has(g) || !best.has(g) || d.p.aside || d.p.status !== 'selected' || spoiled(d.p) || !rest.every(x => x.test(d) > 0)) continue;
+    exact.push({ p: d.p, s: best.get(g)! });
+    const i = maybe.findIndex(m => m.p.id === d.p.id);
+    if (i >= 0) maybe.splice(i, 1);
+  }
+}
+
 export function find(query: string | Understood, photos: readonly PhotoView[], ctx: SearchContext = {}): Found {
   const u = typeof query === 'string' ? understand(query, photos, ctx) : query;
   const lex = lexiconOf(photos, ctx.locale ?? 'ro');
@@ -425,6 +449,7 @@ export function find(query: string | Understood, photos: readonly PhotoView[], c
     else exact.push({ p: d.p, s });
   }
   const how = { spoiled: asksSpoiled(u), newest: u.newest, people: !u.parts.some(p => (p.kind === 'thing' || p.kind === 'color') && !p.not) };
+  if (!how.spoiled) withBetterTwin(exact, maybe, live, lex.docs);
   let a = rank(exact, how), b = rank(maybe, how), c = rank(papers, how);
   // Doar numele unui magazin sau al unui fișier: textul e tot ce avem, deci el e răspunsul.
   if (!a.length && !b.length) { a = c; c = []; }
