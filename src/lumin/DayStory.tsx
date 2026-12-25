@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { spokenTags } from '../core/evidence';
 import { translateSceneTag } from '../core/sceneTagLabels';
 import type { PhotoView } from '../state/store';
@@ -28,7 +29,7 @@ export function storyOf(photos: readonly PhotoView[], locale: 'ro' | 'en') {
     kept: kept.length,
     people: top(people, 2),
     things: top(tags, 2).map(t => translateSceneTag(t, locale).toLowerCase()),
-    cover: [...kept].sort((a, b) => b.aiScore - a.aiScore)[0] ?? null
+    cover: [...kept].sort(byShow)[0] ?? null
   };
 }
 
@@ -39,7 +40,7 @@ export function DayStory({ photos }: { photos: readonly PhotoView[] }) {
   const sorted = photos.length > 0 && photos.every(p => p.status === 'selected' || p.status === 'rejected');
   const s = storyOf(photos, locale);
   // Povestea scrisă de AI-ul online (cu acord): din cele mai bune 4 poze ale zilei, în ordinea zilei.
-  const best = [...photos].filter(p => p.status === 'selected').sort((a, b) => b.aiScore - a.aiScore).slice(0, 4)
+  const best = [...photos].filter(p => p.status === 'selected').sort(byShow).slice(0, 4)
     .sort((a, b) => (a.capturedAt ?? a.importedAt) - (b.capturedAt ?? b.importedAt));
   const ctx = `${s.total} photos today, ${s.kept} kept.${s.people.length ? ` People (named by the user): ${s.people.join(', ')}.` : ''}`;
   const ai = useAiStory(photos.length >= 3 ? best.map(p => p.id) : [], ctx);

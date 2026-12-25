@@ -60,8 +60,9 @@ function Backdrop({ cats }: { cats: readonly CleanCategory[] }) {
     return out;
   }, [cats]);
   return (
-    <div className={`v38-clean-bg n${shown.length > 3 ? 6 : Math.max(1, shown.length)}`} aria-hidden="true">
-      {(shown.length > 3 ? shown : shown.slice(0, 3)).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
+    // Șase, trei, două sau una: un mozaic cu locuri goale arăta neterminat.
+    <div className={`v38-clean-bg n${shown.length === 6 ? 6 : Math.min(3, shown.length)}`} aria-hidden="true">
+      {(shown.length === 6 ? shown : shown.slice(0, 3)).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
     </div>
   );
 }

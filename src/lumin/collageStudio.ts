@@ -111,13 +111,13 @@ function titleBlock(ctx: CanvasRenderingContext2D, W: number, y: number, o: Coll
   let yy = y;
   if (o.title) {
     ctx.fillStyle = ink;
-    ctx.font = `800 ${Math.round(size * k)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    ctx.font = `600 ${Math.round(size * k)}px "Fraunces Variable", Georgia, serif`;
     yy += size * k;
     ctx.fillText(o.title, x, yy, W - pad * 2);
   }
   if (o.subtitle) {
     ctx.fillStyle = dim;
-    ctx.font = `500 ${Math.round(30 * k)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    ctx.font = `500 ${Math.round(30 * k)}px "Inter Variable", system-ui, sans-serif`;
     yy += 46 * k;
     ctx.fillText(o.subtitle, x, yy, W - pad * 2);
   }
@@ -127,7 +127,7 @@ function titleBlock(ctx: CanvasRenderingContext2D, W: number, y: number, o: Coll
 
 function brand(ctx: CanvasRenderingContext2D, W: number, H: number, o: CollageOptions, k: number): void {
   ctx.fillStyle = isLight(o) && o.model !== 'magazine' ? 'rgba(27,23,34,0.45)' : 'rgba(255,255,255,0.55)';
-  ctx.font = `600 ${Math.round(22 * k)}px system-ui, sans-serif`;
+  ctx.font = `600 ${Math.round(22 * k)}px "Inter Variable", system-ui, sans-serif`;
   ctx.textAlign = 'right';
   ctx.fillText('Cherrypic', W - 40 * k, H - 32 * k);
   ctx.textAlign = 'left';
@@ -319,7 +319,7 @@ export function renderCollage(ctx: CanvasRenderingContext2D, W: number, H: numbe
       ctx.fillText(o.title || ' ', pad, H - pad - (o.subtitle ? 70 * k : 10 * k), W - pad * 2);
       if (o.subtitle) {
         ctx.fillStyle = 'rgba(255,255,255,0.8)';
-        ctx.font = `600 ${Math.round(32 * k)}px system-ui, sans-serif`;
+        ctx.font = `600 ${Math.round(32 * k)}px "Inter Variable", system-ui, sans-serif`;
         ctx.fillText(o.subtitle.toUpperCase(), pad, H - pad - 10 * k, W - pad * 2);
       }
       break;

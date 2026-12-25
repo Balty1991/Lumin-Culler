@@ -5,7 +5,7 @@ import { db } from '../core/db';
 import { intlTag, plural } from '../i18n';
 import { useStore, type PhotoView } from '../state/store';
 import { useLayerA11y } from '../ui/useLayerA11y';
-import { beautyScore } from './beauty';
+import { beautyScore, byShow } from './beauty';
 import { ageAt, formatBirthday, parseBirthday, readBirthdays, writeBirthday, type Birthday } from './birthdays';
 import { makeJournal, shareYearBook } from './yearBook';
 import { makeLayoutCollage, shareCollage } from './collage';
@@ -59,7 +59,7 @@ function PersonTimeButtons({ name, list }: { name: string; list: PhotoView[] }) 
   const sorted = [...usable].sort((a, b) => a.capturedAt! - b.capturedAt!);
   const now = sorted[sorted.length - 1];
   const yearAgo = sorted.filter(p => p.capturedAt! <= now.capturedAt! - 300 * 86_400_000 && p.capturedAt! >= now.capturedAt! - 460 * 86_400_000);
-  const then = (yearAgo.length ? yearAgo : sorted.slice(0, Math.max(1, Math.floor(sorted.length / 10)))).sort((a, b) => b.aiScore - a.aiScore)[0];
+  const then = (yearAgo.length ? yearAgo : sorted.slice(0, Math.max(1, Math.floor(sorted.length / 10)))).sort(byShow)[0];
   const span = now.capturedAt! - then.capturedAt!;
   const pair = async () => {
     setBusy(true);
@@ -430,7 +430,7 @@ function PersonMonths({ name, list, bday }: { name: string; list: PhotoView[]; b
   return (
     <>
       {groups.map(([start, ps]) => {
-        const best = [...ps].sort((a, b) => Number(b.status === 'selected') - Number(a.status === 'selected') || b.aiScore - a.aiScore).slice(0, 5);
+        const best = [...ps].sort((a, b) => Number(b.status === 'selected') - Number(a.status === 'selected') || byShow(a, b)).slice(0, 5);
         const age = bday ? ageAt(bday, start + 15 * 86_400_000) : null;
         const ids = ps.map(x => x.id);
         return (

@@ -1,0 +1,218 @@
+/* 4.0 · Trecerea de finisaj: un singur limbaj peste toate ecranele.
+   Regula: fundalul aplicației e hârtie pe luminos și cafeniu-negru pe întunecat. Negrul rămâne doar unde poza
+   umple ecranul (vizualizatorul, povestea, sortarea, scutul). Culori doar din --rc-*. */
+
+/* ── Creații și Curățenie: poza sus, textul sub ea, pe fundalul temei ── */
+:root .rc .v38-cre > .lx-head { color: var(--rc-ink); }
+:root .rc .v38-ready { background: var(--rc-bg); color: var(--rc-ink); }
+:root .rc .v38-ready p { color: var(--rc-dim); }
+:root .rc .v38-ready::before { background: linear-gradient(rgb(16 13 11 / .66), rgb(16 13 11 / .42) 32%, #100d0b 68%); }
+:root[data-theme="light"] .rc .v38-ready::before { background: linear-gradient(rgb(247 242 234 / .8), rgb(247 242 234 / .62) 32%, #f7f2ea 68%); }
+:root[data-theme="light"][data-palette="aurora"] .rc .v38-ready-back { display: none; }
+:root[data-theme="light"][data-palette="aurora"] .rc .v38-ready::before { background: none; }
+:root[data-theme="light"] .rc .v38-ready-art { box-shadow: 0 22px 40px -22px rgb(60 40 25 / .55), 0 0 0 1px rgb(29 23 20 / .06); }
+
+:root .rc .v38-clean-hero { min-height: 0; background: none; justify-content: flex-start; }
+:root .rc .v38-clean-bg { position: relative; inset: auto; height: min(44svh, 400px); }
+:root .rc .v38-clean-bg > * { background: var(--rc-raised); }
+/* Doar cât să se citească titlul de sus; jos, poza rămâne întreagă. */
+:root .rc .v38-clean-shade { bottom: auto; height: 130px; background: linear-gradient(rgb(16 13 11 / .7), transparent); }
+:root .rc .v38-clean-ov { padding: 22px 22px 0; }
+:root .rc .v38-clean-ov :is(.v38-big, .v38-ghost) { color: var(--rc-ink); }
+:root .rc .v38-clean-ov :is(.v38-eyebrow, .v38-lead) { color: var(--rc-dim); }
+
+/* ── Galeria: numele lunii nu mai stă sub „Ani · Luni · Zile · Toate” ── */
+:root .rc .lx-hero-tile.v38-cover { height: clamp(280px, calc(100svh - 358px), 520px); }
+.rc .v38-cover-text b { font-size: clamp(32px, 10vw, 42px); }
+:root .rc .lx-events { margin-inline: -18px; padding-inline: 18px; max-width: none; gap: 12px; scroll-snap-type: x proximity; scroll-padding: 18px; }
+:root .rc .lx-event { border-radius: 22px; scroll-snap-align: start; }
+:root .rc .lx-event-text { left: 14px; right: 12px; bottom: 14px; }
+:root .rc .rc-album-title, :root .rc .lx-event-text b { font: 600 19px/1.15 var(--rc-font-display); letter-spacing: -.01em; text-wrap: balance; }
+:root .rc .lx-event-text span { font-size: 13px; opacity: 1; color: rgb(246 239 229 / .88); }
+:root .rc .lx-album-text b { font: 600 22px/1.15 var(--rc-font-display); letter-spacing: -.015em; text-wrap: balance; }
+:root .rc .lx-album { box-shadow: none; border-radius: 22px; }
+
+/* ── Mesajele scurte: lipite de bară, pe toată lățimea, ca parte din ea ──
+   O pastilă plutitoare stătea peste rânduri și butoane, cu text pe jumătate acoperit. */
+:root .rc .lx-toast, :root .lx-toast {
+  left: 0; right: 0; bottom: calc(64px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); transform: none;
+  width: auto; max-width: none; padding: 12px 22px; border: 0; border-radius: 0; box-shadow: none;
+  background: #1d1714; color: #f6efe5; font-size: 14.5px; line-height: 1.35; animation: v40c-up .22s cubic-bezier(.2, .8, .2, 1);
+}
+:root:not([data-theme="light"]) .rc .lx-toast { background: #efe6da; color: #1d1714; }
+:root .rc .lx-toast.error { background: #a3122a; color: #fff; }
+/* Cât se vede mesajul, scara de timp urcă deasupra lui. */
+body:has(.lx-toast) .rc .v38-scale { bottom: calc(132px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+/* Peste un ecran deschis nu e bară: mesajul stă pe rândul titlului, între butoane, nu peste butonul mare. */
+:root body:has([aria-modal="true"]) .lx-toast, :root .rc .lx-toast.top {
+  top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 12px); bottom: auto; left: 76px; right: 76px; margin-inline: auto; width: fit-content;
+  padding: 13px 18px; border-radius: 24px; animation-name: v40c-down;
+}
+@keyframes v40c-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes v40c-down { from { opacity: 0; transform: translateY(-12px); } }
+
+/* ── Căutarea: un singur contur, pe câmp ── */
+:root .rc.rc .lx-search:focus-within { outline: 2px solid var(--rc-accent); outline-offset: -2px; border-color: transparent; box-shadow: none; }
+:root .rc.rc.v40-ask .lx-ask-input input:is(:focus, :focus-visible) { border-radius: 999px; outline: 2px solid var(--rc-accent); outline-offset: -2px; border-color: transparent; box-shadow: none; }
+
+/* ── Antetele: titlul chiar pe mijloc, același cerc pentru înapoi și închide ── */
+:root .rc :is(.lx-settings, .lx-ai-page) > .lx-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; }
+:root .rc.rc :is(.lx-settings, .lx-ai-page) > .lx-head .lx-title { font-size: 24px; text-align: center; font-weight: 600; }
+:root .rc.rc :is(.lx-settings, .lx-ai-page) > .lx-head .lx-icon-btn { width: 48px; height: 48px; border-radius: 50%; border-color: transparent; font-size: 24px; }
+:root .rc.rc .lx-gear, :root[data-theme="light"] .rc.rc .lx-gear { width: 48px; height: 48px; }
+:root[data-theme="light"] .rc.rc:is([data-tab="brain"], [data-tab="ai"]) .lx-gear { background: none; border-color: transparent; box-shadow: none; color: var(--rc-ink); }
+.rc.rc :is(.lx-icon-btn, .rc-icon) { min-width: 48px; min-height: 48px; }
+.rc.rc .lx-seg button { min-height: 48px; }
+
+/* ── Ecranele uneltelor: pe hârtie, titlu serif, X-ul pe marginea lui ── */
+.lx.rc.rc.rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper):not(.lx-tidy), html:root[data-palette] .lx.rc.rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) { background: var(--rc-bg); color: var(--rc-ink); }
+.rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper, .lx-tidy) > .lx-viewer-top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 8px; }
+.rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) > .lx-viewer-top > .lx-viewer-date { padding: 0; background: none; text-align: center; font: 600 22px/1.15 var(--rc-font-display); letter-spacing: -.015em; color: var(--rc-ink); text-shadow: none; }
+:root .rc.rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper, .lx-duel, .lx-tidy, .lx-cc) .lx-icon-btn { width: 48px; height: 48px; border-radius: 50%; background: var(--rc-raised); border-color: transparent; color: var(--rc-ink); box-shadow: none; }
+.rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) .lx-hint { font-size: 15px; line-height: 1.45; color: var(--rc-dim); }
+.rc .lx-fm-count { justify-self: end; color: var(--rc-dim); padding: 0; white-space: nowrap; }
+.rc .lx-fm-body { padding: 8px 18px 24px; }
+.rc .lx-fm-section { padding: 16px; border: 0; border-radius: 22px; background: var(--rc-surface); }
+.rc :is(.lx-capsule-text, .lx-firsts-item) { background: var(--rc-raised); border-color: transparent; color: var(--rc-ink); }
+.rc .lx-capsule-text::placeholder { color: var(--rc-dim); opacity: 1; }
+.rc .lx-fm-pick { background: var(--rc-raised); }
+.rc.lx.lx:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) > .lx-viewer-info { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--rc-bg); border-top: 1px solid var(--rc-hair); padding: 10px 18px calc(14px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); color: var(--rc-ink); }
+.rc.lx.lx:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) > .lx-viewer-info > .lx-decide-actions { background: none; }
+.rc.lx.lx:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper, .lx-cc) .lx-decide-actions > .lx-btn { min-height: 54px; border-radius: 27px; font-size: 16px; }
+/* Oamenii: fețe mari, fără cutii; patru stau câte doi, nu trei și unul rămas singur. */
+.rc .lx-studio-people { gap: 22px 12px; padding-top: 12px; }
+.rc .lx-studio-people:has(> :nth-child(4):last-child), .rc .lx-studio-people:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rc.rc .lx-studio-people button { gap: 2px; padding: 0; border: 0; background: none; color: var(--rc-ink); }
+.rc.rc .lx-studio-people :is(canvas, .lx-face-img) { width: min(104px, 27vw) !important; height: min(104px, 27vw) !important; margin-bottom: 6px; border: 0 !important; box-shadow: none !important; }
+.rc .lx-studio-people:has(> :nth-child(4):last-child) :is(canvas, .lx-face-img) { width: 128px !important; height: 128px !important; }
+.rc .lx-studio-people b { font-size: 16px; font-weight: 600; }
+.rc .lx-studio-people small { font-size: 14px; color: var(--rc-dim); }
+/* Rezumatul săptămânii */
+:root .rc.rc .lx-studio-week { background: var(--rc-surface); border: 0; border-radius: 22px; }
+.rc .lx-studio-week > b { font-family: var(--rc-font-display); font-weight: 600; font-size: 24px; letter-spacing: -.015em; }
+.rc .lx-studio-week.lx-studio-week > b { font: 600 24px/1.15 var(--rc-font-display); }
+.rc.rc .lx-studio-week-actions .lx-btn { min-height: 50px; border-radius: 25px; font-size: 15px; }
+/* Foaia „i” a uneltei */
+.lx-sheet-wrap.rc .lx-studio-infosheet .lx-studio-glyph { color: var(--rc-pill-ink); }
+.lx-sheet-wrap.rc .lx-studio-infosheet h2 { font: 600 26px/1.12 var(--rc-font-display); letter-spacing: -.02em; }
+.lx-sheet-wrap.rc .lx-studio-infosheet .lx-btn { min-height: 54px; border-radius: 27px; font-size: 16px; }
+.lx-sheet-wrap.rc .lx-studio-infosheet .lx-decide-actions { flex-direction: row-reverse; margin-top: 8px; }
+
+/* ── Alegerea din serii: două cadre pe rând când sunt două sau patru ── */
+.rc .lx-tidy-row:has(> :nth-child(4):last-child) > *, .rc .lx-tidy-row:has(> :nth-child(2):last-child) > * { width: calc((100% - 8px) / 2); }
+.rc.lx-tidy .lx-tidy-title, .rc.lx-tidy .lx-tidy-hint { color: var(--rc-dim); }
+.rc.lx-tidy .lx-tidy-skip { min-height: 48px !important; font-size: 15px; font-weight: 600; color: var(--rc-ink); }
+.rc.lx-tidy .lx-tidy-when { font-size: 16px; line-height: 1.35; text-wrap: balance; }
+
+/* ── AI-ul tău ── */
+:root .rc .v38-ai-wall { inset: 0 0 16%; }
+:root .rc .v38-ai-hero:not(.bare)::after { background: linear-gradient(transparent 22%, rgb(16 13 11 / .74) 58%, #100d0b 83%); }
+.rc .lx-shadow-prop { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 0; border-color: var(--rc-hair); }
+.rc .lx-shadow-prop-text b { font-size: 16px; }
+.rc .lx-shadow-prop-text span { font-size: 14px; line-height: 1.4; color: var(--rc-dim); }
+.rc .lx-shadow-prop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html:root .rc.rc .lx-shadow-prop-actions .lx-btn { width: 100%; min-width: 0; min-height: 50px; height: auto; margin: 0; padding: 6px 4px; border-radius: 25px; font-size: 15px; line-height: 1.2; }
+html:root .rc.rc .lx-shadow-prop-actions .lx-btn.primary { background: var(--rc-raised); color: var(--rc-ink); border-color: transparent; }
+.rc .lx-shadow-prop > * + * { margin-top: 0; }
+html:root .rc .lx-shadow-prop.lx-shadow-prop { display: flex; flex-direction: column; gap: 12px; }
+.rc .lx-shadow-card > .lx-auto-title { margin: 0; font: 600 24px/1.15 var(--rc-font-display); letter-spacing: -.015em; text-wrap: balance; }
+.v40c-prop-pics { display: flex; align-items: center; gap: 6px; min-height: 64px; padding: 0; border: 0; background: none; color: var(--rc-ink); font: 600 14px var(--rc-font); }
+.v40c-prop-pics > :is(img, canvas, .lx-thumb-empty) { flex: none; width: 58px; height: 58px; border-radius: 14px; object-fit: cover; background: var(--rc-raised); }
+.v40c-prop-pics > span:last-child { margin-left: auto; padding-left: 8px; white-space: nowrap; }
+.rc .lx-journal-row { min-height: 64px; padding: 8px 0; border: 0; border-top: 1px solid var(--rc-hair); border-radius: 0; background: none; }
+.rc .lx-journal-list { gap: 0; }
+html:root .rc.rc .lx-journal-list > .lx-btn { justify-self: start; width: auto; min-height: 48px; margin: -4px 0 8px 64px; padding: 0; border: 0; background: none; color: var(--rc-ink); font-size: 14.5px; text-decoration: underline; text-underline-offset: 4px; }
+.rc .lx-journal-sub { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--rc-dim); }
+.rc .lx-journal-thumb { width: 52px; height: 52px; border-radius: 12px; background: var(--rc-raised); }
+.rc .lx-journal-thumb.none { display: grid; place-items: center; color: var(--rc-dim); }
+.rc .lx-journal-text { font-size: 15px; line-height: 1.35; }
+.rc .lx-journal-when { font-size: 13.5px; color: var(--rc-dim); }
+
+/* ── Foaia „⋯” a omului: tot ce se atinge are fundal ── */
+:root .rc.rc .v40-sheet :is(.lx-chips .lx-chip-btn, .v40-groups .lx-chip-btn):not(.on) { background: var(--rc-raised); border-color: transparent; color: var(--rc-ink); }
+:root .rc.rc .v40-sheet .lx-row.button { background: var(--rc-raised); border-color: transparent; }
+
+/* ── Turul ── */
+.lx-tour .lx-tour-card h2 { font: 600 26px/1.12 var(--rc-font-display); letter-spacing: -.02em; }
+.lx-tour .lx-tour-card p { font-size: 15.5px; }
+
+/* „Gata”: cifrele aerisite, nu lipite de titlu. */
+@media (prefers-reduced-motion: reduce) { .lx-toast { animation: none !important; } }
+
+/* ── Anul în zâmbete, pe hârtie ── */
+.rc .lx-joy-bar i { background: var(--rc-raised); min-height: 3px; }
+.rc .lx-joy-bars button.on .lx-joy-bar i { background: var(--rc-pill-bg); box-shadow: none; }
+.rc .lx-joy-bars button small { font-size: 12.5px; color: var(--rc-dim); }
+.rc .lx-joy-bars button.on small { color: var(--rc-ink); }
+.rc .lx-joy-mhead b { font: 600 22px/1.15 var(--rc-font-display); letter-spacing: -.015em; }
+.rc .lx-joy-mhead small { font-size: 13.5px; color: var(--rc-dim); }
+.rc .lx-joy-week span { font-size: 12.5px; color: var(--rc-dim); }
+.rc .lx-joy-day { background: none; color: var(--rc-dim); }
+.rc .lx-joy-day.plain { background: var(--rc-raised); color: var(--rc-ink); }
+.rc .lx-joy-day.smile { box-shadow: none; color: #fff; }
+.rc .lx-joy-day.on { outline-color: var(--rc-accent); }
+.rc .lx-joy-help { font-size: 14px; color: var(--rc-dim); text-wrap: balance; }
+.rc .lx-joy-topwrap h3 { margin: 20px 0 10px; font: 600 21px/1.2 var(--rc-font-display); letter-spacing: -.01em; text-transform: none; color: var(--rc-ink); }
+.rc .lx-joy-top { margin-inline: -18px; padding-inline: 18px; }
+.rc .lx-joy-topimg { box-shadow: none; }
+.rc .lx-joy-top button { color: var(--rc-dim); font-size: 13px; }
+
+/* ── Detalii ── */
+/* Linia de sub fila aleasă, cât cuvântul întreg (sublinierea sărea pe sub „P”). */
+:root .rc.rc .lx-gal-tabs .lx-seg.scroll { border-radius: 0; -webkit-mask-image: none; mask-image: none; }
+html:root[data-palette] .rc.rc .lx-gal-tabs .lx-seg.scroll button { position: relative; }
+html:root[data-palette] .rc.rc .lx-gal-tabs .lx-seg.scroll button.on { text-decoration: none; }
+/* Cuvintele scurte se ating și pe lângă ele. */
+.rc.rc .lx-gal-tabs .lx-seg.scroll button::before { content: ""; position: absolute; inset: 0 -11px; }
+.rc.rc .lx-gal-tabs .lx-seg.scroll button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 5px; height: 2px; border-radius: 2px; background: var(--rc-accent); }
+.rc .lx-search input::placeholder { text-overflow: ellipsis; }
+.rc .lx-search input { text-overflow: ellipsis; }
+html:root .rc.rc.rc .lx-chip-btn, html:root .rc.rc.rc .lx-btn.small, html:root .rc.rc.rc:is(.lx-cc, .lx-fm) .lx-seg button { min-height: 48px; }
+.rc .lx-links-row { min-height: 52px; }
+.lx-toast { text-wrap: balance; }
+:root .rc:is([data-tab="brain"], [data-tab="ai"]) .lx-gear { top: calc(18px + var(--safe-top, env(safe-area-inset-top, 0px))); }
+/* Rândurile dintr-un pliant sunt o listă, nu carduri cu umbră sub alte carduri. */
+.rc .v38-clean .lx-folders-box :is(.lx-card, .lx-row, button) { box-shadow: none; }
+/* Ce derulează lateral într-o secțiune nu se stinge la jumătatea unui cuvânt. */
+.rc .lx-fm-section .lx-enhance-styles { -webkit-mask-image: none !important; mask-image: none !important; flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.rc .lx-capsule-make .lx-fm-head { flex-direction: column; align-items: stretch; }
+.rc.lx-capsule-make .lx-fm-head { flex-direction: column; align-items: stretch; }
+.rc.lx-capsule-make .lx-fm-section b { font-size: 17px; }
+.rc.lx.lx.lx-paper.lx-paper.lx-paper .lx-decide-actions > .lx-btn { font-size: 15px; padding-inline: 10px; }
+/* Antetele lipite ale lunilor: fundal plin și atât; umbra cădea peste rândul de poze de sub ele. */
+html:root .rc.rc .lx-wall-head { box-shadow: none; }
+.rc .lx-joy-bars { flex: none; }
+.rc:is(.lx-joy) .lx-fm-body > * { flex-shrink: 0; }
+/* Șirul „Cum a crescut” iese până la margine, ca restul rândurilor care se derulează. */
+.rc .v40-person .lx-growth-row { margin-inline: -18px; padding-inline: 18px; scroll-padding: 18px; }
+html:root .rc.rc .lx-notperson { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 14.5px; }
+
+/* ── Text mare: totul e mărit cu pagina, deci ce trebuie să încapă se micșorează aici ── */
+html[data-text-scale]:root .rc .lx-hero-tile.v38-cover { height: 200px; }
+html[data-text-scale] .rc .lx-studio-people:has(> :nth-child(4):last-child) :is(canvas, .lx-face-img) { width: 100px !important; height: 100px !important; }
+html[data-text-scale] .rc.rc .lx-studio-people :is(canvas, .lx-face-img) { max-width: 100px; max-height: 100px; }
+html[data-text-scale] .rc .lx-joy-mhead b { font-size: 17px; white-space: nowrap; }
+html[data-text-scale]:root .rc .lx-toast { bottom: calc(56px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+html[data-text-scale] .rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) > .lx-viewer-top > .lx-viewer-date { font-size: 19px; }
+/* Unde rândul de sus are și un cuvânt în dreapta („Mai târziu”, „Salvează”), mesajul stă sub el. */
+:root body:has(:is(.fr, .v38-card)[aria-modal="true"]) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 68px); left: 22px; right: 22px; }
+html:root .rc .v38p-round, html:root .rc .v38p-round:is(:focus, :focus-visible) { border-radius: 50%; box-shadow: none; }
+.rc .v38p-fr-photos .v38p-points { margin-block: 10px auto; row-gap: 26px; }
+/* Micile titluri de deasupra unui rând: propoziții, nu majuscule răsfirate. */
+html:root .rc.rc .lx-eyebrow { font-family: var(--rc-font); font-size: 14px; letter-spacing: 0; text-transform: none; }
+:root body:has(.fr[aria-modal="true"]) .lx-toast { top: auto; bottom: calc(100px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); animation-name: v40c-up; }
+
+/* ── Golurile: același limbaj peste tot, titlu serif la stânga și un singur buton mare ── */
+html:root .rc.rc .lx-empty-card { align-items: flex-start; text-align: left; gap: 12px; padding: 28px 0 12px; margin: 0; border: 0; background: none; box-shadow: none; }
+.rc .lx-empty-card .lx-empty-icon { display: none; }
+.rc.rc .lx-empty-card b { font: 600 28px/1.15 var(--rc-font-display); letter-spacing: -.02em; text-wrap: balance; }
+.rc.rc .lx-empty-card p { max-width: none; font-size: 16px; line-height: 1.45; color: var(--rc-dim); }
+.rc.rc .lx-empty-card small { font-size: 14px; color: var(--rc-dim); }
+html:root .rc.rc.rc .lx-empty-card .lx-btn { width: 100%; min-height: 58px; height: auto; margin: 6px 0 2px; border-radius: 29px; font-size: 17px; }
+html:root .rc.rc .lx-empty:not(.small) { align-items: flex-start; text-align: left; padding: 28px 0; font-size: 16px; line-height: 1.45; color: var(--rc-dim); }
+html:root .rc.rc .lx-empty:not(.small)::before { display: none; }
+/* Fără oameni încă, titlul secțiunii ar spune același lucru de două ori. */
+.rc .v38-ai-block:has(.v40-none) > h3 { display: none; }
+.rc .v38-ai-block .v40-none { padding-top: 0; }
+.rc .v38-ai-block .v40-none h2 { font-size: 22px; }
+.rc .v38-clean-calm { padding-bottom: 20px; }

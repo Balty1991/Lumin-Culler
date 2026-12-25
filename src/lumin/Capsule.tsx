@@ -5,6 +5,7 @@ import { useTr } from './context';
 import { Thumb } from './Thumb';
 import { Icon } from './icons';
 import { photoTime } from './days';
+import { coverable } from './coverable';
 import { useLx } from './lxStore';
 import { useLxPhotos, usePacedPhotos } from './useLxPhotos';
 import { intlTag } from '../i18n';
@@ -60,7 +61,7 @@ export function CapsuleCreator({ initialIds, onClose }: { initialIds: string[]; 
   const candidates = useMemo(() => {
     const since = allDays ? 0 : Date.now() - 7 * 86_400_000;
     return photos
-      .filter(p => ids.includes(p.id) || (photoTime(p) >= since && p.status !== 'rejected' && !p.aside))
+      .filter(p => ids.includes(p.id) || (photoTime(p) >= since && p.status !== 'rejected' && coverable(p)))
       .sort((a, b) => photoTime(b) - photoTime(a))
       .slice(0, allDays ? 800 : 300);
   }, [photos, ids, allDays]);

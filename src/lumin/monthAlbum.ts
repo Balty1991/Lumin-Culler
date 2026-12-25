@@ -6,6 +6,7 @@
  * Prima pagină e mereu coperta. În bază stau doar id-uri; la fiecare deschidere și la fiecare export
  * albumul trece prin `albumView`, deci o poză dispărută sau un om ascuns între timp nu mai apare.
  */
+import { blurry, byShow, flaw } from './beauty';
 import type { AlbumRecord } from '../core/db';
 import type { PhotoView } from '../state/store';
 import { hamming64 } from '../core/dhash';
@@ -48,7 +49,7 @@ const tier = (p: PhotoView) => (p.personNames.length > 0 ? 0 : hasFaces(p) ? 1 :
 
 /** Poate intra singură în album? Păstrată, din luna asta, cu fețele căutate, clară. */
 export function fits(p: PhotoView, range: readonly [number, number]): boolean {
-  return p.status === 'selected' && !p.aside && !p.facesPending && inMonth(p, range) && (p.sharpness ?? 100) >= SEVERE_BLUR;
+  return p.status === 'selected' && !p.aside && !p.facesPending && inMonth(p, range) && (p.sharpness ?? 100) >= SEVERE_BLUR && !blurry(p);
 }
 
 /** Ce știe baza despre o poză, în plus față de ecran: forma (lățime / înălțime) și amprenta ei. */
@@ -77,7 +78,7 @@ export interface PickOptions {
 export function pickMonth(photos: readonly PhotoView[], id: string, removed: readonly string[] = [], { from, shapes, used }: PickOptions = {}): PhotoView[] {
   const range = albumRange({ id, from }), out = new Set(removed);
   const better = (a: PhotoView, b: PhotoView) => tier(a) - tier(b) || Number(b.aiDecided === false) - Number(a.aiDecided === false)
-    || Number(b.allEyesOpen !== false) - Number(a.allEyesOpen !== false) || b.aiScore - a.aiScore;
+    || flaw(a) - flaw(b) || b.aiScore - a.aiScore;
   const seen = new Set<string>();
   const all = photos.filter(p => fits(p, range) && !out.has(p.id)).sort(better)
     .filter(p => !p.groupId || (!seen.has(p.groupId) && !!seen.add(p.groupId)));
@@ -117,7 +118,7 @@ export function pickMonth(photos: readonly PhotoView[], id: string, removed: rea
 export function compose(list: readonly PhotoView[], shapes?: Shapes): Page[] {
   const n = list.length;
   if (!n) return [];
-  const rank = new Map([...list].sort((a, b) => tier(a) - tier(b) || b.aiScore - a.aiScore).map((p, i) => [p.id, 1 - i / n]));
+  const rank = new Map([...list].sort((a, b) => tier(a) - tier(b) || byShow(a, b)).map((p, i) => [p.id, 1 - i / n]));
   const shape = (p: PhotoView) => shapes?.get(p.id)?.ar;
   const day = (p: PhotoView) => new Date(p.capturedAt ?? p.importedAt).toDateString();
   interface Way { cost: number; pages: Page[]; last: number; spread: boolean }

@@ -5,6 +5,7 @@
  * după-amiaza”. Numele vine din ce a recunoscut AI-ul cel mai des în poze,
  * coperta e cea mai bună poză păstrată.
  */
+import { byShow, flaw } from './beauty';
 import { pickFolderSceneTag, translateSceneTag } from '../core/sceneTagLabels';
 import { hiddenPeople } from './hiddenPeople';
 
@@ -69,7 +70,7 @@ export function buildMomentAlbums<P extends AlbumPhoto>(photos: readonly P[], lo
     const topName = [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     const topTag = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     const kept = g.filter(p => p.status === 'selected');
-    const cover = [...(kept.length ? kept : g)].sort((a, b) => b.aiScore - a.aiScore)[0];
+    const cover = [...(kept.length ? kept : g)].sort(byShow)[0];
     const subject = topName ?? (topTag ? translateSceneTag(topTag, locale) : undefined);
     return {
       id: `${g[0].id}-${g.length}`,
@@ -130,7 +131,7 @@ export function onThisDay<P extends AlbumPhoto>(photos: readonly P[], now: numbe
   }
   return [...byYear.entries()].sort((a, b) => b[0] - a[0]).map(([year, list]) => ({
     years: today.getFullYear() - year,
-    photos: [...list].sort((a, b) => (b.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0) || b.aiScore - a.aiScore).slice(0, 6)
+    photos: [...list].sort((a, b) => (b.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0) || byShow(a, b)).slice(0, 6)
   }));
 }
 
@@ -161,7 +162,7 @@ const TRIP_TAGS = new Set(['beach', 'sea', 'ocean', 'mountain', 'travel', 'holid
 function albumOf<P extends AlbumPhoto>(list: P[], id: string, title: string, kind: EventKind): MomentAlbum<P> {
   const g = [...list].sort((a, b) => a.capturedAt! - b.capturedAt!);
   const kept = g.filter(p => p.status === 'selected');
-  const cover = [...(kept.length ? kept : g)].sort((a, b) => b.aiScore - a.aiScore)[0];
+  const cover = [...(kept.length ? kept : g)].sort(byShow)[0];
   return { id, start: g[0].capturedAt!, end: g[g.length - 1].capturedAt!, photos: g, cover, part: partOfDay(g[0].capturedAt!), title, kind };
 }
 
@@ -272,7 +273,7 @@ export function buildEvents<P extends AlbumPhoto>(photos: readonly P[], locale: 
 export function bestSpread<P extends AlbumPhoto>(photos: readonly P[], n: number): P[] {
   const list = photos.filter(p => p.capturedAt !== undefined);
   if (list.length <= n) return [...list];
-  const score = (p: P) => (p.status === 'selected' ? 1000 : 0) + (p.personNames.length ? 15 : 0) + p.aiScore;
+  const score = (p: P) => (p.status === 'selected' ? 1000 : 0) + (p.personNames.length ? 15 : 0) + p.aiScore - 12 * flaw(p);
   const start = Math.min(...list.map(p => p.capturedAt!));
   const end = Math.max(...list.map(p => p.capturedAt!));
   const span = Math.max(1, end - start + 1);

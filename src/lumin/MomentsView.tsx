@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PhotoRange, useLxPhotos, usePacedPhotos } from './useLxPhotos';
 import { useArchive } from './archive';
@@ -105,7 +106,7 @@ const ALBUM_PAGE = 40;
 
 export function albumTitle(a: MomentAlbum, locale: string, tr: (k: string, p?: Record<string, string | number>) => string): string {
   if (a.title) return a.title;
-  const day = capitalizeFirst(new Date(a.start).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'short' }));
+  const day = capitalizeFirst(new Date(a.start).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'short' })).replace(/(\d) /g, '$1\u00a0');
   const part = tr(`lx.moments.part.${a.part}`);
   return a.subject ? `${a.subject} · ${day}, ${part}` : `${day}, ${part}`;
 }
@@ -155,7 +156,7 @@ function AlbumView({ album, onBack }: { album: MomentAlbum<PhotoView>; onBack: (
   const title = albumTitle(album, locale, tr);
   const kept = album.photos.filter(p => p.status === 'selected');
   // Titlul și rândul de album scrise de AI-ul online (cu acord), din cele mai bune 4 poze.
-  const aiIds = [...(kept.length ? kept : album.photos)].sort((a, b) => b.aiScore - a.aiScore).slice(0, 4).map(p => p.id);
+  const aiIds = [...(kept.length ? kept : album.photos)].sort(byShow).slice(0, 4).map(p => p.id);
   const [ai, setAi] = useState<{ title?: string; line?: string } | null>(() => cachedWrite('describe', aiIds) as { title?: string; line?: string } | null);
   useEffect(() => {
     if (ai || !cloudEnabled()) return;

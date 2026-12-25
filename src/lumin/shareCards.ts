@@ -46,16 +46,16 @@ function paintBrand(ctx: CanvasRenderingContext2D, w: number, h: number, cta: st
   // Pro: fără semnătura Cherrypic pe ce trimiți (promis în ofertă).
   if (isPremium()) return;
   const bar = ctx.createLinearGradient(0, h - 132, 0, h);
-  bar.addColorStop(0, 'rgba(7,9,16,0)');
-  bar.addColorStop(1, 'rgba(7,9,16,0.82)');
+  bar.addColorStop(0, 'rgba(16,13,11,0)');
+  bar.addColorStop(1, 'rgba(16,13,11,0.82)');
   ctx.fillStyle = bar;
   ctx.fillRect(0, h - 132, w, 132);
-  ctx.fillStyle = '#f4f7fb';
-  ctx.font = '600 36px system-ui, sans-serif';
+  ctx.fillStyle = '#f6efe5';
+  ctx.font = '600 36px "Inter Variable", system-ui, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.fillText('Cherrypic', 48, h - 78);
-  ctx.font = '500 26px system-ui, sans-serif';
-  ctx.fillStyle = '#d7c6ff';
+  ctx.font = '500 26px "Inter Variable", system-ui, sans-serif';
+  ctx.fillStyle = '#ddd2c6';
   ctx.fillText(cta, 48, h - 36);
 }
 
@@ -67,23 +67,23 @@ export async function renderFreedCard(size: string, detail: string, cta: string,
   if (!box) return null;
   const { c, ctx } = box;
   const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, '#1a1030');
-  g.addColorStop(0.55, '#120818');
-  g.addColorStop(1, '#070910');
+  g.addColorStop(0, '#27211d');
+  g.addColorStop(0.55, '#1b1714');
+  g.addColorStop(1, '#100d0b');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   const edge = ctx.createLinearGradient(0, 0, w, 0);
-  edge.addColorStop(0, '#ff4d8d');
-  edge.addColorStop(0.5, '#b06bff');
-  edge.addColorStop(1, '#5ce1ff');
+  edge.addColorStop(0, '#c92f47');
+  edge.addColorStop(0.5, '#ec5a6f');
+  edge.addColorStop(1, '#c92f47');
   ctx.fillStyle = edge;
   ctx.fillRect(0, 0, w, 14);
-  ctx.fillStyle = '#f4f7fb';
-  ctx.font = '700 92px system-ui, sans-serif';
+  ctx.fillStyle = '#f6efe5';
+  ctx.font = '600 92px "Fraunces Variable", Georgia, serif';
   ctx.textBaseline = 'top';
   ctx.fillText(size, 72, h * 0.32);
-  ctx.font = '500 36px system-ui, sans-serif';
-  ctx.fillStyle = '#e7d5dc';
+  ctx.font = '500 36px "Inter Variable", system-ui, sans-serif';
+  ctx.fillStyle = '#ddd2c6';
   wrap(ctx, detail, 72, h * 0.32 + 120, w - 144, 48);
   paintBrand(ctx, w, h, cta);
   return blobOf(c);
@@ -117,13 +117,13 @@ export async function renderBeforeAfterCard(beforeSrc: string, afterSrc: string,
   const box = canvas(CARD, CARD);
   if (!box) return null;
   const { c, ctx } = box;
-  ctx.fillStyle = '#050305';
+  ctx.fillStyle = '#100d0b';
   ctx.fillRect(0, 0, CARD, CARD);
   const half = (CARD - 8) / 2;
   cover(ctx, a, 0, 0, half, CARD - 260);
   cover(ctx, b, half + 8, 0, half, CARD - 260);
-  ctx.fillStyle = '#fff6f9';
-  ctx.font = '600 28px system-ui, sans-serif';
+  ctx.fillStyle = '#f6efe5';
+  ctx.font = '600 28px "Inter Variable", system-ui, sans-serif';
   ctx.textBaseline = 'top';
   wrap(ctx, fixes, 36, CARD - 248, CARD - 72, 32);
   paintBrand(ctx, CARD, CARD, cta);
@@ -148,7 +148,7 @@ export async function renderDayCard(srcs: readonly string[], title: string, date
   const box = canvas(STORY_W, STORY_H);
   if (!box) return null;
   const { c, ctx } = box;
-  ctx.fillStyle = '#07060a';
+  ctx.fillStyle = '#100d0b';
   ctx.fillRect(0, 0, STORY_W, STORY_H);
   const pad = 48, gap = 14, top = 250, bottom = STORY_H - 190;
   const w = STORY_W - pad * 2, h = bottom - top;
@@ -168,12 +168,12 @@ export async function renderDayCard(srcs: readonly string[], title: string, date
     tile(imgs[1], pad, top + big + gap, half, small);
     tile(imgs[2], pad + half + gap, top + big + gap, half, small);
   }
-  ctx.fillStyle = '#fff6f9';
+  ctx.fillStyle = '#f6efe5';
   ctx.textBaseline = 'top';
-  ctx.font = '700 64px system-ui, sans-serif';
+  ctx.font = '600 64px "Fraunces Variable", Georgia, serif';
   ctx.fillText(title, pad, 92);
   ctx.fillStyle = 'rgba(255, 246, 249, 0.62)';
-  ctx.font = '500 32px system-ui, sans-serif';
+  ctx.font = '500 32px "Inter Variable", system-ui, sans-serif';
   ctx.fillText(date, pad, 176);
   paintBrand(ctx, STORY_W, STORY_H, cta);
   return blobOf(c);
@@ -190,14 +190,14 @@ export async function renderSeriesCard(winnerSrc: string, otherSrcs: readonly st
   const box = canvas(STORY_W, STORY_H);
   if (!box) return null;
   const { c, ctx } = box;
-  ctx.fillStyle = '#07060a';
+  ctx.fillStyle = '#100d0b';
   ctx.fillRect(0, 0, STORY_W, STORY_H);
   const pad = 56, gap = 16, w = STORY_W - pad * 2;
   ctx.textBaseline = 'top';
-  ctx.fillStyle = '#fff6f9';
-  ctx.font = '800 84px system-ui, sans-serif';
+  ctx.fillStyle = '#f6efe5';
+  ctx.font = '600 84px "Fraunces Variable", Georgia, serif';
   ctx.fillText(title, pad, 110);
-  ctx.fillStyle = '#ff7a9c';
+  ctx.fillStyle = '#ec5a6f';
   ctx.fillText(line, pad, 208);
   const tile = (img: HTMLImageElement, x: number, y: number, tw: number, th: number, r: number, alpha: number) => {
     ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.roundRect(x, y, tw, th, r); ctx.clip(); cover(ctx, img, x, y, tw, th); ctx.restore();
@@ -221,18 +221,18 @@ export async function renderYearCard(srcs: readonly string[], year: number, titl
   if (!box) return null;
   const { c, ctx } = box;
   const bg = ctx.createLinearGradient(0, 0, STORY_W, STORY_H);
-  bg.addColorStop(0, '#1b0b1d'); bg.addColorStop(0.55, '#07060a'); bg.addColorStop(1, '#0a1220');
+  bg.addColorStop(0, '#27211d'); bg.addColorStop(0.55, '#100d0b'); bg.addColorStop(1, '#1b1714');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, STORY_W, STORY_H);
   const pad = 56, gap = 14;
   ctx.textBaseline = 'top';
   const grad = ctx.createLinearGradient(pad, 0, pad + 520, 0);
-  grad.addColorStop(0, '#ff5482'); grad.addColorStop(0.6, '#b56bff'); grad.addColorStop(1, '#6fd3ff');
+  grad.addColorStop(0, '#f6efe5'); grad.addColorStop(0.6, '#f6efe5'); grad.addColorStop(1, '#ec5a6f');
   ctx.fillStyle = grad;
-  ctx.font = '800 220px system-ui, sans-serif';
+  ctx.font = '600 220px "Fraunces Variable", Georgia, serif';
   ctx.fillText(String(year), pad - 8, 70);
-  ctx.fillStyle = '#fff6f9';
-  ctx.font = '700 54px system-ui, sans-serif';
+  ctx.fillStyle = '#f6efe5';
+  ctx.font = '600 54px "Fraunces Variable", Georgia, serif';
   ctx.fillText(title, pad, 310);
   const top = 420, w = STORY_W - pad * 2, big = 620, small = 330, half = (w - gap) / 2;
   const tile = (img: HTMLImageElement, x: number, y: number, tw: number, th: number) => {
@@ -243,7 +243,7 @@ export async function renderYearCard(srcs: readonly string[], year: number, titl
   if (imgs.length >= 3) { tile(imgs[1], pad, top + big + gap, half, small); tile(imgs[2], pad + half + gap, top + big + gap, half, small); }
   let y = top + big + gap + small + 48;
   ctx.fillStyle = 'rgba(255, 246, 249, 0.9)';
-  ctx.font = '500 38px system-ui, sans-serif';
+  ctx.font = '500 38px "Inter Variable", system-ui, sans-serif';
   for (const line of lines.slice(0, 4)) { ctx.fillText(line, pad, y); y += 58; }
   paintBrand(ctx, STORY_W, STORY_H, cta);
   return blobOf(c);

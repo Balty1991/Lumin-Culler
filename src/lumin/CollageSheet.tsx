@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { useEffect, useState } from 'react';
 import { appCaption } from './shareCards';
 import { createPortal } from 'react-dom';
@@ -25,7 +26,7 @@ const MODELS: { id: string; layout: CollageLayout; count: number }[] = [
 export function CollageSheet({ photos, title, subtitle, onClose }: { photos: PhotoView[]; title: string; subtitle: string; onClose: () => void }) {
   useHoldAnalysis();
   const tr = useTr();
-  const best = [...photos].sort((a, b) => (b.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0) || b.aiScore - a.aiScore);
+  const best = [...photos].sort((a, b) => (b.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0) || byShow(a, b));
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState<(typeof MODELS)[number] | null>(null);

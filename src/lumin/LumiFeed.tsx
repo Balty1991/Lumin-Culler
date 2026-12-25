@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { personInFrame } from '../core/qualityJudge';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { appCaption } from './shareCards';
@@ -81,7 +82,7 @@ export function seriesExtras(photos: readonly PhotoView[]): { sets: number; extr
   const extras: PhotoView[] = [];
   for (const g of groups.values()) {
     if (g.length < 2) continue;
-    const best = g.find(p => p.status === 'selected') ?? [...g].sort((a, b) => b.aiScore - a.aiScore)[0];
+    const best = g.find(p => p.status === 'selected') ?? [...g].sort(byShow)[0];
     // Doar dublurile adevărate ale celei păstrate (aceiași oameni): core/trustGuard.ts.
     const rest = g.filter(p => p !== best && p.status !== 'selected' && p.mediaUri && safeSeriesExtra(p, best));
     if (rest.length) { sets++; extras.push(...rest); }
@@ -122,7 +123,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
     // 1. Poza zilei (azi sau ieri): de trimis familiei.
     const days = groupDays(photos);
     const recent = days.find(d => d.kept.length > 0 && d.start >= Date.now() - 2 * DAY);
-    const best = recent ? [...recent.kept].sort((a, b) => b.aiScore - a.aiScore)[0] : undefined;
+    const best = recent ? [...recent.kept].sort(byShow)[0] : undefined;
     if (best) {
       out.push({
         id: `pod-${best.id}`, photoId: best.id,
@@ -213,7 +214,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
       if (next.days > 3) continue;
       const theirs = photos.filter(p => p.personNames.includes(name) && !p.aside && photoTime(p) >= Date.now() - 366 * DAY);
       if (theirs.length < 3) continue;
-      const pick = [...theirs].sort((a, b2) => (b2.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0) || b2.aiScore - a.aiScore).slice(0, 7);
+      const pick = [...theirs].sort((a, b2) => (b2.status === 'selected' ? 1 : 0) - (a.status === 'selected' ? 1 : 0) || byShow(a, b2)).slice(0, 7);
       const when = next.days === 0 ? tr('v38.azi.bday.today') : next.days === 1 ? tr('lx.birthday.tomorrow') : tr('lx.birthday.inDays', { days: next.days });
       out.unshift({
         id: `bday-${name}-${new Date().getFullYear()}`, photoId: pick[0].id,
@@ -234,7 +235,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
     if (dow === 0 || (dow === 1 && today.getHours() < 12)) {
       const weekKept = photos.filter(p => p.status === 'selected' && !p.aside && photoTime(p) >= Date.now() - 7 * DAY);
       if (weekKept.length >= 5) {
-        const pick = [...weekKept].sort((a, b) => b.aiScore - a.aiScore).slice(0, 10).sort((a, b) => photoTime(a) - photoTime(b));
+        const pick = [...weekKept].sort(byShow).slice(0, 10).sort((a, b) => photoTime(a) - photoTime(b));
         out.push({
           id: `week-${Math.floor(Date.now() / (7 * DAY))}`, photoId: pick[0].id,
           text: tr('lx.feed.week', { count: pick.length }),
@@ -251,7 +252,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
       const next = monthStart(new Date(today.getFullYear(), today.getMonth(), 15).getTime());
       const kept = photos.filter(p => p.status === 'selected' && !p.aside && photoTime(p) >= prev && photoTime(p) < next);
       if (kept.length >= 8) {
-        const pick = [...kept].sort((a, b) => b.aiScore - a.aiScore).slice(0, 14).sort((a, b) => photoTime(a) - photoTime(b));
+        const pick = [...kept].sort(byShow).slice(0, 14).sort((a, b) => photoTime(a) - photoTime(b));
         const month = monthLabel(prev, locale);
         out.push({
           id: `film-${prev}`, photoId: pick[0].id,

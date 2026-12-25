@@ -1,3 +1,4 @@
+import { byShow } from './beauty';
 import { minuteBatch } from './minuteBatch';
 import { allowGalleryPrompt } from '../core/nativeMediaLibrary';
 import { startJankLog } from '../core/jankLog';
@@ -53,6 +54,7 @@ import { tourDone, tourDue } from './tour';
 import { haptic } from '../core/device';
 import './lumin.css';
 import '../design/system.css';
+import './v40-critic.css';
 
 // Doar Azi se încarcă la pornire; restul ecranelor, la prima deschidere (pornire mai rapidă).
 const SharedCompare = lazy(() => import('./SharedCompare').then(m => ({ default: m.SharedCompare })));
@@ -146,7 +148,7 @@ function memoryPicks(): Record<string, { uri: string; years: number }> {
 
 /** Cea mai bună poză păstrată a zilei: aceeași pe widget, în notificare și la „Trimite familiei”. */
 function bestOfDay<T extends { aiScore: number }>(kept: readonly T[]): T | undefined {
-  return [...kept].sort((a, b) => b.aiScore - a.aiScore)[0];
+  return [...kept].sort(byShow)[0];
 }
 
 /**
@@ -166,7 +168,7 @@ async function openDayAction(action: 'share_pod' | 'see_day'): Promise<void> {
   // un colaj gata făcut, trimis dintr-o atingere”). Altfel, poza zilei, ca până acum.
   if (day.kept.length >= 3) {
     try {
-      const top = [...day.kept].sort((a, b) => b.aiScore - a.aiScore).slice(0, 7);
+      const top = [...day.kept].sort(byShow).slice(0, 7);
       const [{ loadImage, shareCollage }, { collageBlob }] = await Promise.all([import('./collage'), import('./collageStudio')]);
       const imgs = (await Promise.all(top.map(p => loadImage(p.id)))).filter((x): x is HTMLImageElement => !!x);
       const locale = useStore.getState().locale;
@@ -445,12 +447,12 @@ export function LuminApp() {
         const now = new Date();
         const kept = all.filter(p => p.status === 'selected' && p.mediaUri && !p.aside);
         const sameDay = kept.filter(p => { const d = new Date(p.capturedAt ?? 0); return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() < now.getFullYear(); })
-          .sort((a, b) => b.aiScore - a.aiScore)[0];
+          .sort(byShow)[0];
         if (sameDay) {
           const years = now.getFullYear() - new Date(sameDay.capturedAt ?? 0).getFullYear();
           void updateHomeWidget({ title: t(locale, years === 1 ? 'lx.widget.memory1' : 'lx.widget.memoryN', { years }), subtitle, uri: sameDay.mediaUri, shareLabel: t(locale, 'lx.widget.share') });
         } else {
-          const month = kept.filter(p => (p.capturedAt ?? 0) > Date.now() - 30 * 86_400_000).sort((a, b) => b.aiScore - a.aiScore).slice(0, 10);
+          const month = kept.filter(p => (p.capturedAt ?? 0) > Date.now() - 30 * 86_400_000).sort(byShow).slice(0, 10);
           const pick = month.length ? month[Math.floor(Date.now() / 86_400_000) % month.length] : undefined;
           void updateHomeWidget({ title: t(locale, pick ? 'lx.widget.recent' : 'lx.widget.title'), subtitle, uri: pick?.mediaUri, shareLabel: t(locale, 'lx.widget.share') });
         }
@@ -597,8 +599,10 @@ export function LuminApp() {
   useEffect(() => {
     if (!notice) return;
     const tone = noticeTone(notice);
-    if (tone === 'error' || tone === 'progress') return;
-    const timer = window.setTimeout(() => clearNotice(), NOTICE_MS);
+    if (tone === 'progress') return;
+    // O eroare se vede de două ori mai mult, dar pleacă și ea: rămasă la nesfârșit, ținea rândul de deasupra barei
+    // (și butonul mare de sub el) fără ca ceva să spună că se închide la atingere.
+    const timer = window.setTimeout(() => clearNotice(), tone === 'error' ? NOTICE_MS * 2 : NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice, clearNotice]);
 

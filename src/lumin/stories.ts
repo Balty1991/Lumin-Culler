@@ -9,7 +9,7 @@ import { startOfDay } from '../core/todayDigest';
 import { photoTime } from './days';
 import { onThisDay } from './momentAlbums';
 import { yearSeason, yearStats } from './yearStats';
-import { beautyScore } from './beauty';
+import { beautyScore, frameOf } from './beauty';
 import { coverable } from './coverable';
 import { withoutHidden } from './hiddenPeople';
 
@@ -130,7 +130,7 @@ export function buildStories(allPhotos: readonly PhotoView[], now = Date.now(), 
   let seriesCover: PhotoView | null = null;
   for (const g of groups.values()) {
     if (g.length < 2) continue;
-    const best = g.find(p => p.status === 'selected') ?? [...g].sort((a, b) => b.aiScore - a.aiScore)[0];
+    const best = frameOf(g);
     const rest = g.filter(p => p !== best && p.status !== 'selected' && p.mediaUri);
     if (rest.length) { sets++; extras.push(...rest); if (!seriesCover || rest.length > 2) seriesCover = best; }
   }
