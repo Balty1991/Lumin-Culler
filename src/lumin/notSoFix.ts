@@ -23,9 +23,9 @@ const SAID: Partial<Record<NotSo, readonly string[]>> = {
   sleep: ['lx.reason.sleeping.why'],
   cry: ['v40.alege.cryLead', 'v40.alege.cryOneLead', 'v40.alege.mixedLead'],
   smile: ['lx.note.smiling', 'lx.why.softSmile', 'lx.why2.smileOne', 'lx.reason.smile.why', 'lx.reason.laughEyes.why', 'lx.reason.moment.why',
-    'v40.alege.grp.both.all', 'v40.alege.grp.both.two', 'v40.alege.grp.smile.all', 'v40.alege.grp.smile.two', 'v40.alege.grp.one', 'v40.alege.smileMany', 'v40.alege.mixedLead'],
+    'v40.alege.m.happy', 'v40.alege.m.inHappy', 'v40.alege.m.smileAt.all', 'v40.alege.m.smileAt.two', 'v40.alege.m.smileAt.one', 'v40.alege.m.smile.one', 'v40.alege.mixedLead'],
   pet: ['lx.why.withPet'],
-  place: ['tree', 'cake', 'beach', 'park', 'snow', 'restaurant', 'mountain', 'santa', 'wedding', 'show', 'party', 'folk'].map(k => `lx.why.place.${k}`).concat('v40.alege.folkOne')
+  place: ['tree', 'cake', 'beach', 'park', 'snow', 'restaurant', 'mountain', 'santa', 'wedding', 'show', 'party', 'folk'].flatMap(k => [`lx.why.place.${k}`, `v40.alege.at.${k}`]).concat('v40.alege.folkOne', 'v40.alege.at.folkOne')
 };
 export interface Claim { kind: NotSo; text: string }
 
