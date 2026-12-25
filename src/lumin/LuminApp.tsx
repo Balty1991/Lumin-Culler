@@ -599,8 +599,10 @@ export function LuminApp() {
   useEffect(() => {
     if (!notice) return;
     const tone = noticeTone(notice);
-    if (tone === 'error' || tone === 'progress') return;
-    const timer = window.setTimeout(() => clearNotice(), NOTICE_MS);
+    if (tone === 'progress') return;
+    // O eroare se vede de două ori mai mult, dar pleacă și ea: rămasă la nesfârșit, ținea rândul de deasupra barei
+    // (și butonul mare de sub el) fără ca ceva să spună că se închide la atingere.
+    const timer = window.setTimeout(() => clearNotice(), tone === 'error' ? NOTICE_MS * 2 : NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice, clearNotice]);
 

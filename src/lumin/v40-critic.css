@@ -194,3 +194,25 @@ html[data-text-scale] .rc.rc .lx-studio-people :is(canvas, .lx-face-img) { max-w
 html[data-text-scale] .rc .lx-joy-mhead b { font-size: 17px; white-space: nowrap; }
 html[data-text-scale]:root .rc .lx-toast { bottom: calc(56px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
 html[data-text-scale] .rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) > .lx-viewer-top > .lx-viewer-date { font-size: 19px; }
+/* Unde rândul de sus are și un cuvânt în dreapta („Mai târziu”, „Salvează”), mesajul stă sub el. */
+:root body:has(:is(.fr, .v38-card)[aria-modal="true"]) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 68px); left: 22px; right: 22px; }
+html:root .rc .v38p-round, html:root .rc .v38p-round:is(:focus, :focus-visible) { border-radius: 50%; box-shadow: none; }
+.rc .v38p-fr-photos .v38p-points { margin-block: 10px auto; row-gap: 26px; }
+/* Micile titluri de deasupra unui rând: propoziții, nu majuscule răsfirate. */
+html:root .rc.rc .lx-eyebrow { font-family: var(--rc-font); font-size: 14px; letter-spacing: 0; text-transform: none; }
+:root body:has(.fr[aria-modal="true"]) .lx-toast { top: auto; bottom: calc(100px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); animation-name: v40c-up; }
+
+/* ── Golurile: același limbaj peste tot, titlu serif la stânga și un singur buton mare ── */
+html:root .rc.rc .lx-empty-card { align-items: flex-start; text-align: left; gap: 12px; padding: 28px 0 12px; margin: 0; border: 0; background: none; box-shadow: none; }
+.rc .lx-empty-card .lx-empty-icon { display: none; }
+.rc.rc .lx-empty-card b { font: 600 28px/1.15 var(--rc-font-display); letter-spacing: -.02em; text-wrap: balance; }
+.rc.rc .lx-empty-card p { max-width: none; font-size: 16px; line-height: 1.45; color: var(--rc-dim); }
+.rc.rc .lx-empty-card small { font-size: 14px; color: var(--rc-dim); }
+html:root .rc.rc.rc .lx-empty-card .lx-btn { width: 100%; min-height: 58px; height: auto; margin: 6px 0 2px; border-radius: 29px; font-size: 17px; }
+html:root .rc.rc .lx-empty:not(.small) { align-items: flex-start; text-align: left; padding: 28px 0; font-size: 16px; line-height: 1.45; color: var(--rc-dim); }
+html:root .rc.rc .lx-empty:not(.small)::before { display: none; }
+/* Fără oameni încă, titlul secțiunii ar spune același lucru de două ori. */
+.rc .v38-ai-block:has(.v40-none) > h3 { display: none; }
+.rc .v38-ai-block .v40-none { padding-top: 0; }
+.rc .v38-ai-block .v40-none h2 { font-size: 22px; }
+.rc .v38-clean-calm { padding-bottom: 20px; }
