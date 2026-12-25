@@ -2,6 +2,7 @@ import './v40-cauta.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { FaceCluster } from '../core/faceClustering';
+import { plural } from '../i18n';
 import { useStore } from '../state/store';
 import { vibrate } from '../ui/haptics';
 import { FaceThumb } from './FaceThumb';
@@ -116,7 +117,8 @@ const known = (name: string) => useStore.getState().persons.some(p => p.name.tri
 
 /** Spune câte poze are acum omul, o singură dată, la sfârșitul întrebărilor despre el. */
 function announce(name: string, tr: ReturnType<typeof useTr>): void {
-  useStore.getState().setNotice(tr('v40.who.done', { name, count: Math.max(countOf(name), 1) }));
+  const count = Math.max(countOf(name), 1);
+  useStore.getState().setNotice(tr(plural(count, 'v40.who.done.one', 'v40.who.done'), { name, count }));
 }
 
 /**

@@ -12,7 +12,7 @@ import { onTodayLaunch, eveningTexts, scheduleDailyDigest, scheduleMorningMemory
 import { composeDailyAssistant, dailyAssistantCounts, localDayKey } from './dailyAssistant';
 import { aroundDays, onThisDay } from './momentAlbums';
 import { framePicks, updateFrameWidget } from './frameWidget';
-import { intlTag } from '../i18n';
+import { intlTag, plural } from '../i18n';
 import { maybeAskForReviewAfterWin } from '../state/reviewPrompt';
 import { freedSummary } from '../core/freedSpace';
 import { pickImportFiles } from '../core/filePicker';
@@ -564,7 +564,7 @@ export function LuminApp() {
       await new Promise(r => setTimeout(r, 4000));
       if (!alive) return;
       const named = await learnFaces();
-      if (named) useStore.getState().setNotice(t(useStore.getState().locale, 'lx.people.autoNamed', { count: named }));
+      if (named) useStore.getState().setNotice(t(useStore.getState().locale, plural(named, 'v40.people.autoNamed.one', 'lx.people.autoNamed'), { count: named }));
     })().catch(() => useLx.getState().setFaceProgress(null));
     return () => { alive = false; };
   }, [booted, importDone, readingGallery]);

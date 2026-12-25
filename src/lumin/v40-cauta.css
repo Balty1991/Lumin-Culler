@@ -195,7 +195,7 @@ body > .v40-ask ~ .v40-story { z-index: 1165 !important; }
 .rc .v40-more-go > .lx-btn { width: 100%; min-height: 58px; border-radius: 29px; font-size: 17px; }
 .v40-more-go > div { display: flex; flex-wrap: wrap; justify-content: center; }
 .v40-people.small > button.near .v40-face { box-shadow: 0 0 0 3px var(--rc-bg), 0 0 0 5px var(--rc-dim); }
-.lx .lx-pickbar.v40-pick > span { flex: 1 1 0; }
+.lx .lx-pickbar.v40-pick > span { flex: 1 1 calc(100% - 70px); }
 .lx .lx-pickbar.v40-pick > .v40-round { flex: 0 0 48px; }
 .lx .lx-pickbar.v40-pick > .lx-btn { min-height: 48px; }
 .lx .lx-pickbar.v40-pick > .v40-alike { flex-basis: 100%; }

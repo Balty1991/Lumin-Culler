@@ -62,6 +62,9 @@ export const en: Record<TranslationKey, string> = {
   'v40.test.edge.sharp': "It's sharper than {count} of the others.",
   'lx.work.block.empty': "I found no photos on this phone. Take a few and come back.",
   // 4.0 · Search, Assistant, People, Settings
+  'v40.who.done.one': "{name}: 1 photo found.",
+  'v40.om.found.one': "Found 1 more photo of {name}.",
+  'v40.people.autoNamed.one': "I recognised one more face of your people.",
   'v40.more.title': "Is {name} in these too?",
   'v40.more.sub': "I ticked the ones I'm sure of. Remove or add any.",
   'v40.more.subNone': "I'm not sure. Tick the faces that match.",
@@ -102,7 +105,6 @@ export const en: Record<TranslationKey, string> = {
   'v40.who.save': "Done",
   'v40.who.write': "Type the name",
   'v40.who.skip': "Skip",
-  'v40.who.left': "{count} more to ask.",
   'v40.who.done': "{name}: {count} photos found.",
   'v40.loose.title': "Other faces",
   'v40.loose.sub': "Tap every face of the same person, then tell me who\u00a0it\u00a0is",
