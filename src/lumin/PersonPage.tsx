@@ -150,7 +150,7 @@ function FindPersonButton({ name, count }: { name: string; count: number }) {
       const ask = (await suggestFaces(new Set(), 50).catch(() => [])).filter(f => f.name === name).length;
       const now = countOf(name);
       const more = Math.max(0, now - count);
-      useStore.getState().setNotice(tr(ask ? 'lx.people.found' : more ? 'v40.om.found' : 'v40.om.foundNone', { name, more, ask }));
+      useStore.getState().setNotice(tr(ask ? 'lx.people.found' : more ? plural(more, 'v40.om.found.one', 'v40.om.found') : 'v40.om.foundNone', { name, more, ask }));
     } finally { setBusy(null); }
   };
   return (

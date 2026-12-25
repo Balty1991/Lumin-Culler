@@ -2,7 +2,7 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
-## 4.0.1 (cuprinde și 4.0.0, care nu a fost lansată)
+## 4.0.2 (cuprinde și 4.0.0–4.0.1, care nu au fost lansate)
 
 ```
 <ro>

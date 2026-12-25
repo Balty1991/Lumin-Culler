@@ -188,3 +188,18 @@ body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
    pornită din Asistent. Ordinea din pagină spune cine a venit după cine. */
 body > .lx.lx-viewer ~ :is(.lx-enhance, .lx-cc, .v38-card, .v38-need, .v39-alb, .v39-copy, .v40-story, .v38-finale, .lx-sheet-wrap),
 body > .v40-ask ~ .v40-story { z-index: 1165 !important; }
+/* „Mai e Mia aici?”: fețele asemănătoare, bifate cele sigure, un singur „Da”. */
+.v40-more .v40-people.small { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; max-height: 46dvh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 8px 6px 12px; }
+.v40-more .v40-people.small > button:not(.on) .v40-face { opacity: .62; }
+.v40-more-go { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rc .v40-more-go > .lx-btn { width: 100%; min-height: 58px; border-radius: 29px; font-size: 17px; }
+.v40-more-go > div { display: flex; flex-wrap: wrap; justify-content: center; }
+.v40-people.small > button.near .v40-face { box-shadow: 0 0 0 3px var(--rc-bg), 0 0 0 5px var(--rc-dim); }
+.lx .lx-pickbar.v40-pick > span { flex: 1 1 calc(100% - 70px); }
+.lx .lx-pickbar.v40-pick > .v40-round { flex: 0 0 48px; }
+.lx .lx-pickbar.v40-pick > .lx-btn { min-height: 48px; }
+.lx .lx-pickbar.v40-pick > .v40-alike { flex-basis: 100%; }
+/* Bara de jos nu acoperă ultimele fețe. */
+.v40-loose.picking { padding-bottom: 240px; }
+.rc .v40-sheet .v40-who { border: 0; box-shadow: none; }
+html:is([data-text-scale], [data-sysfont-large]) .v40-more .v40-people.small { max-height: 30dvh; }

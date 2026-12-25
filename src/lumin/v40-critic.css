@@ -228,7 +228,7 @@ html.kb .lx-tabpane:not([hidden]) { padding-bottom: calc(var(--kb, 0px) + 40svh)
 /* Tastatura stă peste pagină: straturile se opresc deasupra ei. */
 html.kb-over body :is(.lx-sheet-wrap, .lx-enhance, .lx-cc, .v40-ask, .v38-card, .v39-alb, .v39-pick, .v38-need, .v39-copy, .detail.confirm-layer) { bottom: var(--kb) !important; height: auto !important; }
 /* Cât se scrie, mesajele vin sus, nu lipite de tastatură, unde stăteau chiar peste câmp și peste butonul lui. */
-html.kb .lx-toast.lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 10px) !important; bottom: auto !important; left: 16px !important; right: 16px !important; width: fit-content; max-width: none; margin-inline: auto; padding: 13px 18px; border-radius: 24px; animation-name: v40c-down; }
+html.kb .lx-toast.lx-toast, html body:has(.lx-pickbar) .lx-toast.lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 10px) !important; bottom: auto !important; left: 16px !important; right: 16px !important; width: fit-content; max-width: none; margin-inline: auto; padding: 13px 18px; border-radius: 24px; animation-name: v40c-down; }
 
 /* ── Foile: conținutul nu mai trece pe sub butoanele telefonului ──
    Marginea de jos, plină, e a foii; spațiul din interior nu se mai adună încă o dată. */

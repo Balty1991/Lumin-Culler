@@ -24,7 +24,7 @@ vi.mock('../core/photoVectors', () => ({
   filterAnalyses: async (pred: (a: { photoId: string; faces: Record<string, unknown>[] }) => boolean) => h.analyses.filter(pred)
 }));
 vi.mock('../state/store', () => ({ useStore: { getState: () => ({ persons: h.persons }) } }));
-import { alsoRejected, clusterFaces, confirmFace, cosine, markNotPerson, outlierFaces, personModels, scoreFace, unsureFaces } from './faceIdentity';
+import { alsoRejected, clusterFaces, confirmFace, cosine, markNotHuman, markNotPerson, moreOf, outlierFaces, personModels, scoreFace, unsureFaces } from './faceIdentity';
 
 const face = (id: string, e: number[]) => ({ photoId: id, faceIndex: 0, box: [0, 0, 0.2, 0.2] as [number, number, number, number], embedding: e });
 const box = [0, 0, 0.2, 0.2];
@@ -104,5 +104,33 @@ describe('faceIdentity', () => {
     const models = personModels(new Map([['ada', [[1, 0]]]]), [{ id: 'ada', name: 'Ada' }]);
     expect(scoreFace({ embedding: [1, 0] }, models)).toHaveLength(1);
     expect(scoreFace({ embedding: [1, 0], notPersonIds: ['ada'] }, models)).toEqual([]);
+  });
+});
+
+describe('„Mai e Mia aici?”', () => {
+  const people = [{ id: 'm', name: 'Mia' }, { id: 'a', name: 'Ana' }];
+  const named = (m: number[][], a: number[][] = []) => new Map([['m', m], ...(a.length ? [['a', a] as [string, number[][]]] : [])]);
+  const at = (s: number) => [s, 0, Math.sqrt(1 - s * s)];
+  const own = (s: number, axis: number) => { const v = [s, 0, 0, 0, 0, 0]; v[axis] = Math.sqrt(1 - s * s); return v; };
+  const run = (l: ReturnType<typeof moreOf>) => l.map(x => `${x.face.photoId}${x.sure ? '+' : ''}`).join(' ');
+  it('dintr-o singură față: cele sigure bifate, cele posibile nebifate, străinii deloc', () => {
+    expect(run(moreOf('m', named([[1, 0, 0, 0, 0, 0]]), [face('jos', own(.1, 1)), face('poate', own(.35, 2)), face('sigur', own(.7, 3)), face('aproape', own(.42, 4))], new Set(), people))).toBe('sigur+ aproape poate');
+  });
+  it('o față bifată o ajută pe următoarea, dar nu aduce pe cineva străin de fața numită', () => {
+    const l = moreOf('m', named([[1, 0, 0]]), [face('una', at(.6)), face('alta', at(.4)), face('departe', at(.05))], new Set(), people);
+    expect(run(l)).toBe('una+ alta+');
+  });
+  it('cine seamănă mai mult cu altcineva nu apare, iar unde omul e deja numit nu se mai întreabă', () => {
+    expect(run(moreOf('m', named([[1, 0, 0]], [[0, 1, 0]]), [face('alAnei', [.4, .8, .4]), face('luat', at(.8))], new Set(['m:luat']), people))).toBe('');
+  });
+  it('într-o poză doar o față vine bifată; „nu e ea” nu se mai propune', () => {
+    const two = [{ ...face('p', at(.9)), faceIndex: 0 }, { ...face('p', at(.8)), faceIndex: 1 }, { ...face('q', at(.9)), notPersonIds: ['m'] }];
+    expect(run(moreOf('m', named([[1, 0, 0]]), two, new Set(), people))).toBe('p+ p');
+  });
+  it('fără nicio amprentă de reper, nu inventează', () => expect(moreOf('m', new Map(), [face('p', at(.9))], new Set(), people)).toEqual([]));
+  it('„nu e om” se scrie pe față, dar nu pe un om numit', async () => {
+    h.analyses = [{ photoId: 'p', faces: [{ box, personId: null }, { box, personId: 'm' }] }];
+    await markNotHuman([{ photoId: 'p', faceIndex: 0 }, { photoId: 'p', faceIndex: 1 }]);
+    expect(h.analyses[0].faces.map(f => !!f.notHuman)).toEqual([true, false]);
   });
 });

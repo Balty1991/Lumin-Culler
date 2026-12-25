@@ -3,6 +3,7 @@
  * Persistence layer (IndexedDB via Dexie).
  * All heavy data (thumbnails, previews, embeddings, AI metadata) lives here, NOT in RAM.
  */
+import { faceKeepMiddleware } from './faceKeep';
 import { notSoMiddleware } from './notSo';
 import { photoVectorMiddleware } from './vectorStore';
 import Dexie, { type Table } from 'dexie';
@@ -1233,6 +1234,8 @@ export const db = new LuminDB();
 db.use(photoVectorMiddleware);
 // Ce a corectat omul pe o poză rămâne corectat la orice citire nouă (core/notSo.ts).
 db.use(notSoMiddleware);
+// O poză recitită nu-și pierde amprentele și numele fețelor (core/faceKeep.ts).
+db.use(faceKeepMiddleware);
 // O versiune nouă a bazei (după o actualizare) nu are voie să rămână blocată de conexiunea asta:
 // o închidem, iar următoarea deschidere merge pe versiunea nouă (Muse val 11, K3-7).
 db.on('versionchange', () => { db.close(); });

@@ -22,7 +22,7 @@ const CHILD_AXIS: readonly number[] = [
 export const CHILD_FACE = 0.4;
 
 /** Ce știm despre fața din care s-a făcut amprenta (FaceEmbedPlugin). */
-export interface FaceQuality { /** Latura feței, în pixeli. */ px: number; /** Întoarsă din profil: 0 = din față, 0,4 ≈ 28°. */ turn: number; /** Claritatea feței îndreptate. */ sharp: number }
+export interface FaceQuality { /** Latura feței, în pixeli. */ px: number; /** Întoarsă din profil: 0 = din față, 0,4 ≈ 28°. */ turn: number; /** Claritatea feței îndreptate. */ sharp: number; /** Lungimea amprentei brute: sub 7,8 modelul nu vede un om (pisică, mască, desen). */ norm?: number }
 
 const spaced = new WeakMap<readonly number[], Float32Array>();
 /** Amprenta fără partea comună copiilor, de lungime 1. Ținută minte pe amprentă. */
@@ -66,19 +66,25 @@ export function centre(list: readonly (readonly number[])[]): Float32Array {
 
 export interface GroupFace { photoId?: string; embedding: number[]; box?: readonly number[]; blinking?: boolean; unaligned?: boolean; quality?: FaceQuality | null }
 
-/** Mică, din profil, neclară, cu ochii închiși sau neîndreptată: nu începe un grup și nu dă nume. */
+/** Modelul nu recunoaște un om aici: animale, măști, jucării (nu toate păpușile). */
+export const noHuman = (q?: FaceQuality | null): boolean => q?.norm !== undefined && q.norm < 7.8;
+
+/** Foarte mică, din profil, neclară, cu ochii închiși sau neîndreptată: nu începe un grup și nu dă nume. */
 export function weakFace(f: GroupFace): boolean {
   if (f.blinking || f.unaligned) return true;
-  if (f.quality) return f.quality.px < 90 || f.quality.turn > 0.4 || f.quality.sharp < 60;
+  if (f.quality) return f.quality.px < 40 || f.quality.turn > 0.5 || f.quality.sharp < 12 || noHuman(f.quality);
   return !!f.box && f.box[2] * f.box[3] < 0.004;
 }
 
 /** Nicio față din grup nu e mai departe de atât (sub prag) de oricare alta: A≈B≈C nu mai leagă A de C. */
 const FARTHEST = 0.12;
+/**
+ * Prima pereche a unui grup cere puțin mai mult: doi străini care seamănă întâmplător sunt aproape mereu
+ * o pereche singură (măsurat: 12,3 → 4,3 fețe străine, fără să se piardă nimic din ai casei).
+ */
+const PAIR = 0.04;
 /** Două grupuri întregi se unesc doar când centrele lor sunt mult mai apropiate decât cere pragul. */
 const JOIN = 0.16;
-/** O față slabă intră într-un grup gata făcut doar când seamănă mai mult decât una bună. */
-const WEAK_EXTRA = 0.05;
 
 /**
  * Grupează fețele aceluiași om. Întâi fețele bune, cele mai mari întâi, măsurate cu centrul
@@ -98,11 +104,11 @@ export function groupFaces<T extends GroupFace>(faces: readonly T[], threshold: 
   let groups: G[] = [];
   for (const f of good) {
     const v = vec(f);
-    let best: G | null = null, top = threshold;
+    let best: G | null = null, top = -1;
     for (const g of groups) {
       if (g.sum.length !== v.length || clash(g, f)) continue;
       const s = near(v, g.sum);
-      if (s >= top && g.members.every(m => dot(v, vec(m)) >= threshold - FARTHEST)) { best = g; top = s; }
+      if (s > top && s >= threshold + (g.members.length === 1 ? PAIR : 0) && g.members.every(m => dot(v, vec(m)) >= threshold - FARTHEST)) { best = g; top = s; }
     }
     if (best) { best.members.push(f); add(best, f); if (f.photoId !== undefined) best.photos.add(f.photoId); } else groups.push(make([f]));
   }
@@ -131,7 +137,7 @@ export function groupFaces<T extends GroupFace>(faces: readonly T[], threshold: 
   for (const f of faces) {
     if (!weakFace(f)) continue;
     const v = vec(f);
-    let best: G | null = null, top = threshold + WEAK_EXTRA;
+    let best: G | null = null, top = threshold;
     for (const g of homes) { if (g.sum.length !== v.length || clash(g, f)) continue; const s = near(v, g.sum); if (s >= top) { best = g; top = s; } }
     if (best) { best.members.push(f); if (f.photoId !== undefined) best.photos.add(f.photoId); } else groups.push(make([f]));
   }
