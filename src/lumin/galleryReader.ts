@@ -557,6 +557,8 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       useLx.getState().setSampling(false);
       running = false;
       useLx.getState().setReader(null);
+      // Fețele mici amânate la prima privire se caută acum, în liniște.
+      if (!stopRequested) void import('./resumeFaces').then(m => m.resumePendingFaces()).catch(() => undefined);
     }
   }
 }

@@ -239,6 +239,8 @@ export interface PhotoView {
   negativeSpaceScore?: number;
   /** Fețele încă nu au fost căutate (doar lumina și claritatea) — vezi core/lightAnalysis.ts. */
   facesPending?: boolean;
+  /** Prima privire a amânat ceva: căutarea fețelor mici ('faces') sau doar postura ('pose'). Se reia în lumin/resumeFaces.ts. */
+  deepPending?: 'faces' | 'pose';
   groupEyesOpenRatio?: number;
   groupSmileRatio?: number;
   /** Fractie de fete cu o expresie stanjenitoare (gura deschisa fara zambet/surpriza reala) — vezi ContextEngine PRIOR_WEIGHTS. Folosit pentru badge-ul "Zambet fortat" pe thumbnail. */
@@ -1175,6 +1177,7 @@ export function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined,
     contextKey: analysis ? deriveContextKey(analysis, photo.genre) : 'detail',
     faceCount: analysis?.faceCount ?? 0,
     facesPending: facesNotMeasured(analysis) || undefined,
+    deepPending: analysis?.tilesPending ? 'faces' : analysis?.posePending ? 'pose' : undefined,
     mainFaceArea: analysis?.faces?.length ? Math.max(...analysis.faces.map(f => (f.box?.[2] ?? 0) * (f.box?.[3] ?? 0))) : undefined,
     avgEyeContact: analysis?.avgEyeContact,
     knownFaceCount: analysis?.knownFaceCount ?? 0,

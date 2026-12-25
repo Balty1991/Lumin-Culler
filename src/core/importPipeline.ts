@@ -1375,11 +1375,6 @@ export async function importFiles(
   /** Pozele singure (fără serie și fără semn de întrebare): analiza completă
       nu le e refuzată, doar amânată după import — vezi trecerea de la final. */
   const deferredSingletons: number[] = [];
-  /** Pozele a căror analiză completă de la prima privire a sărit postura (B3):
-      semnalul se completează la final, în fundal, printr-o rulare completă. */
-  const posePendingQueue: number[] = [];
-  /** La fel, pozele la care căutarea de fețe pe bucăți a fost amânată (B2). */
-  const tilesPendingQueue: number[] = [];
   let analysisWorked = false;
   let analysisFailures = 0;
   let facesOffSaid = false;
@@ -1414,13 +1409,9 @@ export async function importFiles(
       const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri, firstLookRun ? { skipPose: true, skipTiles: true } : undefined);
       const analysis: AnalysisRecord = { ...row.item.analysis, ...fresh, photoId: row.item.photo.id, facesPending: false };
       // O rulare completă chiar calculează postura și bucățile, deci marcajele de
-      // amânare nu supraviețuiesc în rezultat; o rulare de primă privire le
-      // notează pentru completarea din fundal.
+      // amânare nu supraviețuiesc în rezultat; la prima privire rămân scrise, ca
+      // lumin/resumeFaces.ts să știe ce are de completat.
       if (!firstLookRun) { delete analysis.posePending; delete analysis.tilesPending; }
-      else {
-        if (analysis.posePending) posePendingQueue.push(myIndex);
-        if (analysis.tilesPending) tilesPendingQueue.push(myIndex);
-      }
       const prediction = await contextEngine.predict(analysis, genre);
       analysis.aiScore = prediction.score;
       analysis.aiFactors = prediction.topFactors;
@@ -1947,37 +1938,27 @@ export async function importFiles(
       await upgradeIndex(i);
     }
   })();
-  // Semnalele amânate la prima privire — postura (B3) și căutarea de fețe pe
-  // bucăți (B2) — se completează aici, în fundal, cu o rulare completă a
-  // acelorași poze: una câte una, după liniștea omului, fără să țină importul
-  // pe loc. La final, rezultatul e identic cu o analiză completă obișnuită.
-  const deferredDeep = (async () => {
-    for (const i of [...posePendingQueue, ...tilesPendingQueue]) {
-      if (cancelToken?.cancelled) return;
-      if (import.meta.env.MODE !== 'test') await waitForUserIdle();
-      await upgradeIndex(i);
-    }
-  })();
+  // Semnalele amânate la prima privire — postura (B3) și căutarea de fețe pe bucăți (B2) — NU se mai
+  // completează aici: lista lor se citea înainte ca analizele să se termine, deci era mereu goală, iar pozele
+  // rămâneau pentru totdeauna cu fețele nevăzute (măsurat: 40 din 150). Marcajele stau în bază, iar
+  // lumin/resumeFaces.ts le reia după citire și la fiecare pornire.
   if (firstLook) {
     // Fundalul primei priviri (A1): întâi se golesc upgrade-urile și gruparea se
     // reface COMPLET (verdicte, jurnal, curățarea originalelor), abia apoi
-    // trecerile amânate de mai sus — ordinea lor față de grupare rămâne cea
+    // pozele singure de mai sus — ordinea lor față de grupare rămâne cea
     // clasică. În teste se așteaptă tot lanțul, deci rezultatul final observat
     // e identic cu fluxul obișnuit; în producție importul s-a întors deja.
     const finishFirstLook = (async () => {
       await Promise.all(upgrades);
       if (!cancelToken?.cancelled) await runGrouping(false);
       await deferredAnalysis;
-      await deferredDeep;
     })();
     if (import.meta.env.MODE === 'test') await finishFirstLook;
     else void finishFirstLook.catch(() => {});
   } else if (import.meta.env.MODE === 'test') {
     await deferredAnalysis;
-    await deferredDeep;
   } else {
     void deferredAnalysis.catch(() => {});
-    void deferredDeep.catch(() => {});
   }
   return groups;
 }
