@@ -60,6 +60,8 @@ export interface HashInput extends Partial<Omit<GroupCandidate, 'id'>> {
    * cadru cu cusur nu păstrează momentul când unul curat are scorul apropiat.
    */
   flawed?: boolean;
+  /** Mișcată sau îndoielnică — vezi photoVerdict.shaky. */
+  shaky?: boolean;
   /** Persoanele numite din poză: plasa de siguranță a seriilor (core/trustGuard.ts). */
   persons?: string[];
 }
@@ -779,7 +781,7 @@ export class HashCompareService {
           faceEdge: m.faceEdge,
           faceEdgeFine: m.faceEdgeFine,
           faceStreak: m.faceStreak,
-          frameEdge: m.frameEdge
+          frameEdge: m.frameEdge, sweepEdge: m.sweepEdge, sweepStreak: m.sweepStreak
         })), learnedWeight);
         for (const m of members) onUpdate?.({ photoId: m.id, groupId });
         groups.push({ groupId, memberIds: members.map(m => m.id), bestId });

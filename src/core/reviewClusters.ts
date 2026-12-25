@@ -63,6 +63,9 @@ export interface ClusterablePhoto {
   faceEdgeFine?: number;
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   /** Vezi cauza `noSubject` — aceleasi campuri pe care le citeste si motorul. */
   sceneTags?: string[];
   textCoverage?: number;

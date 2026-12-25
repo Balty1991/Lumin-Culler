@@ -341,6 +341,9 @@ export interface PhotoView {
   faceEdgeFine?: number;
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   /** Placeholder minuscul blurat, disponibil sincron — vezi PhotoRecord.lqip. Absent pe importuri vechi. */
   lqip?: string;
   /** Ajustari de baza non-destructive (expunere/contrast/...) — vezi core/imageAdjust.ts si PhotoRecord.edits. Absent = fara ajustari. */
@@ -1266,7 +1269,7 @@ export function toView(photo: PhotoRecord, raw: AnalysisRecord | undefined, defe
     faceEdge: analysis?.faceEdge,
     faceEdgeFine: analysis?.faceEdgeFine,
     faceStreak: analysis?.faceStreak,
-    frameEdge: analysis?.frameEdge,
+    frameEdge: analysis?.frameEdge, sweepEdge: analysis?.sweepEdge, sweepStreak: analysis?.sweepStreak,
     joy: analysis?.joy,
     reading: readFaces(analysis?.faces)
   };
@@ -4192,7 +4195,7 @@ export const useStore = create<AppState>((set, get) => ({
         faceEdge: a?.faceEdge,
         faceEdgeFine: a?.faceEdgeFine,
         faceStreak: a?.faceStreak,
-        frameEdge: a?.frameEdge,
+        frameEdge: a?.frameEdge, sweepEdge: a?.sweepEdge, sweepStreak: a?.sweepStreak,
         subjectInFocus: a?.subjectInFocus,
         highlightClipping: a?.highlightClipping,
         avgEyeContact: a?.avgEyeContact,

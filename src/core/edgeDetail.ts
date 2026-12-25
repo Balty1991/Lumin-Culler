@@ -55,6 +55,13 @@ export interface EdgeDetail {
   faceStreak?: number;
   /** Cele mai clare zone ale cadrului (al 90-lea percentil). */
   frameEdge?: number;
+  /**
+   * Tot cadrul deodată, fiecare zonă cu aceeași greutate: direcția cea mai ștearsă și cât de la fel sunt cele două.
+   * Când aparatul se mișcă, toate zonele pierd ACEEAȘI direcție, deci urma se vede și dacă fața a ieșit moale în
+   * ambele (raportat: copiii de pe canapea, mișcați, „Păstrată”). Texturile obișnuite se compensează între ele.
+   */
+  sweepEdge?: number;
+  sweepStreak?: number;
 }
 
 const round3 = (x: number): number => Math.round(x * 1000) / 1000;
@@ -133,7 +140,7 @@ function percentile(values: number[], p: number): number {
 }
 
 /** Zgomotul și cele mai clare zone, pe imaginea la jumătate. */
-export function frameEdges(gray: ArrayLike<number>, w: number, h: number): { noise: number; frameEdge?: number } {
+export function frameEdges(gray: ArrayLike<number>, w: number, h: number): { noise: number; frameEdge?: number; sweepEdge?: number; sweepStreak?: number } {
   const nx = Math.floor(w / EDGE_TILE), ny = Math.floor(h / EDGE_TILE);
   if (nx * ny < MIN_TILES) return { noise: 0 };
   const per = EDGE_TILE / COARSE;
@@ -157,13 +164,19 @@ export function frameEdges(gray: ArrayLike<number>, w: number, h: number): { noi
   }
   const noise = percentile(usable.length > 4 ? usable : noises, 0.2);
   const ratios: number[] = [];
+  const F = [0, 0, 0], C = [0, 0, 0];
   for (let i = 0; i < fine.length; i++) {
     const c = rough[i];
-    if (c[0] + c[1] > MIN_ENERGY + 3 * noise) ratios.push(edgeDirections(fine[i], c, noise)[0]);
+    const energy = c[0] + c[1];
+    if (energy <= MIN_ENERGY + 3 * noise) continue;
+    ratios.push(edgeDirections(fine[i], c, noise)[0]);
+    for (let k = 0; k < 3; k++) { F[k] += (fine[i][k] - (k < 2 ? noise : 0)) / energy; C[k] += c[k] / energy; }
   }
   if (ratios.length < MIN_TILES) return { noise };
   const frameEdge = percentile(ratios, 0.9);
-  return frameEdge < NOISE_EATEN ? { noise } : { noise, frameEdge: round3(frameEdge) };
+  if (frameEdge < NOISE_EATEN) return { noise };
+  const [weak, strong] = edgeDirections(F, C, 0);
+  return { noise, frameEdge: round3(frameEdge), sweepEdge: round3(weak), sweepStreak: round3(strong > 0 ? weak / strong : 1) };
 }
 
 /** Dreptunghiul feței, cu puțin păr și bărbie în jur, în pixeli. */
@@ -199,7 +212,7 @@ export function mainEdgeBoxes(boxes: readonly EdgeBox[]): EdgeBox[] {
  */
 export function edgeDetail(gray: ArrayLike<number>, w: number, h: number, boxes: readonly EdgeBox[]): EdgeDetail {
   const half = halve(gray, w, h);
-  const { noise, frameEdge } = frameEdges(half.gray, half.w, half.h);
+  const { noise, ...frame } = frameEdges(half.gray, half.w, half.h);
   let faceEdge: number | undefined, fine: number | undefined, streak = 1;
   for (const box of mainEdgeBoxes(boxes)) {
     const v = regionEdge(half.gray, half.w, faceRect(box, half.w, half.h), noise);
@@ -211,6 +224,6 @@ export function edgeDetail(gray: ArrayLike<number>, w: number, h: number, boxes:
   return {
     ...(faceEdge !== undefined ? { faceEdge: round3(faceEdge), faceStreak: round3(streak) } : {}),
     ...(fine !== undefined ? { faceEdgeFine: round3(fine) } : {}),
-    ...(frameEdge !== undefined ? { frameEdge } : {})
+    ...frame
   };
 }

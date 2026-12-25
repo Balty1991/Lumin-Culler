@@ -5,11 +5,13 @@
  * (raportat cu înregistrare: o captură din aplicația veche, cu o față pe ea, era coperta
  * cardului „58 de poze de văzut”, iar textul ei se suprapunea peste al aplicației).
  */
+import { steady, type BeautyInput } from './beauty';
+
 const SCREEN_NAME = /^(screenshot|screen_shot|screnshot|captura|capture_|scrn|screenrecord|screen_record)/i;
 const SCREEN_TAGS = /^(screenshot|document|meme|receipt|text)$/i;
 const TEXT_HEAVY = 0.08;
 
-export interface CoverInput { aside?: unknown; fileName?: string; sceneTags?: string[]; textCoverage?: number }
+export interface CoverInput extends Partial<BeautyInput> { aside?: unknown; fileName?: string; sceneTags?: string[]; textCoverage?: number }
 
 /** Un ecran fotografiat, un aparat, o hârtie: nu e o poză de familie, chiar dacă lângă ea e scris și „om”. */
 const SCREENY = /^(screenshot|document|meme|receipt|text|font|screen|monitor|computer|computer monitor|laptop|television|tv|display device|electronics|electronic device|gadget|technology|software|website|web page|multimedia|games|video game|gambling|slot machine|casino|number|diagram|map|poster|advertising|brand|logo|paper|book|newspaper|presentation|whiteboard)$/i;
@@ -41,5 +43,6 @@ export function coverable(p: CoverInput): boolean {
   if (/^cherrypic[-_]/i.test(base)) return false;
   if (p.sceneTags?.some(t => SCREEN_TAGS.test(t))) return false;
   if ((p.textCoverage ?? 0) >= TEXT_HEAVY) return false;
-  return true;
+  // Mișcată, chiar păstrată de om: mare, pe tot ecranul, se vede doar cusurul (raportat).
+  return steady({ aiScore: 0, ...p });
 }

@@ -34,6 +34,9 @@ export interface ReasonInput {
   faceEdgeFine?: number;
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   /** Cât din grup are ochii deschiși (0..1), când s-a măsurat. */
   groupEyesOpenRatio?: number;
   /** Numărate pe fețe (core/evidence.ts), mărimea celei mai mari fețe și descrierea scenei: dovezile. */

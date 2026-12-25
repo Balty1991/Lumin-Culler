@@ -27,11 +27,12 @@ object EdgeDetail {
 
     class Gray(val data: FloatArray, val w: Int, val h: Int)
 
-    data class Result(val faceEdge: Double?, val faceEdgeFine: Double?, val frameEdge: Double?, val faceStreak: Double?)
+    data class Result(val faceEdge: Double?, val faceEdgeFine: Double?, val frameEdge: Double?, val faceStreak: Double?, val sweepEdge: Double?, val sweepStreak: Double?)
 
     private class Tensor(val xx: Double, val yy: Double, val xy: Double)
 
-    class Frame(val noise: Double, val frameEdge: Double?)
+    /** `sweepEdge`, `sweepStreak`: urma de miscare a cadrului intreg, vezi edgeDetail.ts. */
+    class Frame(val noise: Double, val frameEdge: Double?, val sweepEdge: Double? = null, val sweepStreak: Double? = null)
 
     private fun round3(x: Double): Double = floor(x * 1000 + 0.5) / 1000
 
@@ -154,13 +155,26 @@ object EdgeDetail {
         }
         val noise = percentile(if (usable.size > 4) usable else noises, 0.2)
         val ratios = ArrayList<Double>(fine.size)
+        val sumF = DoubleArray(3)
+        val sumC = DoubleArray(3)
         for (i in fine.indices) {
             val c = rough[i]
-            if (c.xx + c.yy > MIN_ENERGY + 3 * noise) ratios.add(directions(fine[i], c, noise).weak)
+            val energy = c.xx + c.yy
+            if (energy <= MIN_ENERGY + 3 * noise) continue
+            val f = fine[i]
+            ratios.add(directions(f, c, noise).weak)
+            sumF[0] += (f.xx - noise) / energy
+            sumF[1] += (f.yy - noise) / energy
+            sumF[2] += f.xy / energy
+            sumC[0] += c.xx / energy
+            sumC[1] += c.yy / energy
+            sumC[2] += c.xy / energy
         }
         if (ratios.size < MIN_TILES) return Frame(noise, null)
         val edge = percentile(ratios, 0.9)
-        return Frame(noise, if (edge < NOISE_EATEN) null else round3(edge))
+        if (edge < NOISE_EATEN) return Frame(noise, null)
+        val sweep = directions(Tensor(sumF[0], sumF[1], sumF[2]), Tensor(sumC[0], sumC[1], sumC[2]), 0.0)
+        return Frame(noise, round3(edge), round3(sweep.weak), round3(if (sweep.strong > 0) sweep.weak / sweep.strong else 1.0))
     }
 
     /** [x0, y0, x1, y1] in pixeli: fata, cu putin par si barbie in jur. */
@@ -208,6 +222,6 @@ object EdgeDetail {
                 fine = regionEdge(crop, intArrayOf(0, 0, crop.w, crop.h), frame.noise)?.weak
             }
         }
-        return Result(face?.let { round3(it) }, fine?.let { round3(it) }, frame.frameEdge, face?.let { round3(streak) })
+        return Result(face?.let { round3(it) }, fine?.let { round3(it) }, frame.frameEdge, face?.let { round3(streak) }, frame.sweepEdge, frame.sweepStreak)
     }
 }

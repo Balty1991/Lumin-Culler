@@ -9,7 +9,7 @@
  * albumului era tortul mișcat; felicitarea lua cadrul în care tata clipește, deși seria avea unul bun).
  */
 import { asleepProven, blinkers, cryingSeen, type FaceReading } from '../core/evidence';
-import { blurDefect, type QualitySignals } from '../core/qualityJudge';
+import { blurDefect, cameraShake, doubtfulEdges, softEdges, type QualitySignals } from '../core/qualityJudge';
 
 export interface BeautyInput extends Partial<Omit<QualitySignals, 'sceneTags'>> {
   aesthetic?: number; aiScore: number; tasteP?: number; facesPending?: boolean;
@@ -21,6 +21,12 @@ export function blurry(p: BeautyInput): boolean {
   return p.sharpness !== undefined && blurDefect({ ...p, faceCount: p.faceCount ?? 0, sharpness: p.sharpness, exposure: p.exposure ?? 50 });
 }
 
+/** Destul de clară ca s-o pui mare: nici mișcată, nici îndoielnică. O dală mare arată exact cusurul ăsta. */
+export function steady(p: BeautyInput): boolean {
+  const q = { ...p, faceCount: p.faceCount ?? 0, sharpness: p.sharpness ?? 100, exposure: p.exposure ?? 50 };
+  return !blurry(p) && !softEdges(q) && !cameraShake(q) && !doubtfulEdges(q);
+}
+
 /** Cineva din prim-plan are ochii închiși. Un copil care doarme sau plânge nu e o greșeală de cadru. */
 export function eyesShut(p: BeautyInput): boolean {
   const seen = { ...p, faceCount: p.faceCount ?? 0 };
@@ -30,7 +36,7 @@ export function eyesShut(p: BeautyInput): boolean {
 
 /** Cât coboară cusurul pe scara 1–10: destul cât, dintre cadrele aceleiași clipe, să câștige cel curat. */
 export function flaw(p: BeautyInput): number {
-  return (blurry(p) ? 4 : 0) + (eyesShut(p) ? (p.allEyesOpen === false ? 2.5 : 1.75) : 0);
+  return (blurry(p) ? 4 : steady(p) ? 0 : 2) + (eyesShut(p) ? (p.allEyesOpen === false ? 2.5 : 1.75) : 0);
 }
 
 /** Curată de pus mare: clară, cu ochii deschiși. */

@@ -464,6 +464,9 @@ export interface AnalysisRecord {
   faceEdgeFine?: number;
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   /**
    * Luminanța sub care stau 99% din pixeli (0..100). O scenă de noapte cu
    * luminile aprinse are expunerea medie mică, dar luminile sus; o poză doar

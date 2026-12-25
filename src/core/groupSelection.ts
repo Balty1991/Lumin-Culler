@@ -49,6 +49,9 @@ export interface GroupCandidate {
   faceEdgeFine?: number;
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   /** Scorul dat de motorul invatat (0..100). Absent = se foloseste doar ierarhia fixa de mai jos. */
   aiScore?: number;
   /**
@@ -143,7 +146,7 @@ function fixedScore(c: GroupCandidate, rivalMoved = false): number {
   const judged = judgedSharpness({
     faceCount: c.faceCount, sharpness: c.sharpness, exposure: c.exposure, subjectInFocus: c.subjectInFocus,
     peakSharpness: c.peakSharpness, motionRatio: c.motionRatio, brightLevel: c.brightLevel,
-    faceEdge: c.faceEdge, faceEdgeFine: c.faceEdgeFine, faceStreak: c.faceStreak, frameEdge: c.frameEdge
+    faceEdge: c.faceEdge, faceEdgeFine: c.faceEdgeFine, faceStreak: c.faceStreak, frameEdge: c.frameEdge, sweepEdge: c.sweepEdge, sweepStreak: c.sweepStreak
   });
   // Subexpus (W2-2): judecata de claritate corectează după întuneric (bine pentru verdict), dar
   // între două cadre din aceeași rafală umfla cadrul întunecat — comparația o plafonează la ×1,25 din brut.

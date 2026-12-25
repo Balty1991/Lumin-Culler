@@ -36,6 +36,8 @@ export interface SeriesMember {
   aiDecided?: boolean;
   /** Are un cusur numit (vezi hasNamedDefect). Absent = fără cusur cunoscut. */
   flawed?: boolean;
+  /** Mișcată sau îndoielnică (photoVerdict.shaky): poate rămâne cadrul seriei, dar nu „păstrată” singură. */
+  shaky?: boolean;
   /** Amprenta vizuală, oamenii din cadru și persoanele numite: plasa de siguranță (core/trustGuard.ts). */
   hash?: string;
   faceCount?: number;
@@ -68,13 +70,15 @@ export function seriesVerdict(
     || (a.id === preferredId ? -1 : b.id === preferredId ? 1 : 0)
     || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   );
-  let keep = ranked[0];
+  // Un cadru mișcat nu ține seria cât există unul nemișcat, oricât de mare i-ar fi nota.
+  const steady = ranked.filter(m => !m.shaky);
+  let keep = (steady.length ? steady : ranked)[0];
   if (keep.flawed) {
-    const clean = ranked.find(m => !m.flawed && m.score >= keep.score - FLAW_MARGIN);
+    const clean = ranked.find(m => !m.flawed && !m.shaky && m.score >= keep.score - FLAW_MARGIN);
     if (clean) keep = clean;
   }
   const preferred = preferredId !== undefined ? ranked.find(m => m.id === preferredId) : undefined;
-  if (preferred && preferred !== keep && preferred.score >= keep.score - NOISE_MARGIN && (!preferred.flawed || keep.flawed)) {
+  if (preferred && preferred !== keep && preferred.score >= keep.score - NOISE_MARGIN && (!preferred.flawed || keep.flawed) && (!preferred.shaky || keep.shaky)) {
     keep = preferred;
   }
   const changes = new Map<string, PhotoStatus>();
@@ -83,7 +87,7 @@ export function seriesVerdict(
     // Celelalte cadre se scot doar când chiar rămâne unul păstrat. Altfel o serie întreagă
     // ajungea la „Nu păstrez”, cu cel mai bun cadru doar „de văzut” (raportat: o lună cu
     // fetița, 24 de poze, 0 păstrate). Cât cel mai bun e nesigur, fiecare rămâne cu verdictul ei.
-    const keepSelected = keep.score > thresholds.reject;
+    const keepSelected = keep.score > thresholds.reject && !keep.shaky;
     // Fără cadru păstrat, celelalte nu sunt împinse nicăieri: își păstrează verdictul lor.
     if (!keepSelected && m.id !== keep.id) continue;
     // Scoasă doar dacă e chiar o dublură a celei păstrate, cu aceiași oameni; altfel te întreb.
