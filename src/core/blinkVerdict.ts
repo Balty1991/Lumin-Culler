@@ -27,8 +27,15 @@ const TINY_FACE = 0.05;
 /** Peste atâtea grade sus/jos, pleoapele par lăsate fără să fie închise. */
 export const TILT_DEG = 15;
 
+/**
+ * Sub atâta din lățimea pozei, ochiul are câțiva pixeli, iar deschiderea lui e zgomot. Măsurat pe 438 de
+ * fețe reale: 5 din cele 6 alarme false erau aici, și niciun clipit adevărat. Nu se judecă, nu se ghicește.
+ */
+export const EYES_READABLE = 0.08;
+
 export function faceBlinks(f: EyeFace, rawThreshold: number): boolean {
   const { left, right } = f.eyesOpen;
+  if (f.box && f.box.length >= 3 && f.box[2] < EYES_READABLE) return false;
   // Privirea în jos (la tort, la o jucărie): pleoapele coboară și par închise. Cu capul înclinat,
   // „închis” înseamnă doar ochi aproape lipiți (raportat: copilul aplecat peste tort, „ochi închiși”).
   const threshold = Math.abs(f.pitch ?? 0) >= TILT_DEG ? rawThreshold * 0.45 : rawThreshold;

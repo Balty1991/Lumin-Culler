@@ -36,3 +36,12 @@ describe('privirea în jos', () => {
     expect(faceBlinks({ pitch: -25, eyesOpen: { left: 0.05, right: 0.05 } }, 0.5)).toBe(true);
   });
 });
+
+describe('ochii pe o față foarte mică nu se judecă', () => {
+  const shut = { left: 0, right: 0 };
+  it('sub 8% din poză nu e „ochi închiși”; peste, da', async () => {
+    const { faceBlinks } = await import('./blinkVerdict');
+    expect(faceBlinks({ eyesOpen: shut, box: [0.4, 0.4, 0.06, 0.08] } as Parameters<typeof faceBlinks>[0], 0.4)).toBe(false);
+    expect(faceBlinks({ eyesOpen: shut, box: [0.4, 0.4, 0.12, 0.15] } as Parameters<typeof faceBlinks>[0], 0.4)).toBe(true);
+  });
+});
