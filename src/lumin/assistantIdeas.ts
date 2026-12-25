@@ -4,6 +4,7 @@
  * „Ce am făcut pe 1 decembrie?”. Fiecare e pusă întâi căutării: apare doar dacă are răspuns, iar
  * coperta ei e chiar prima poză din răspuns. Se schimbă de la o zi la alta.
  */
+import { yieldToUi } from '../core/yieldToUi';
 import type { PhotoView } from '../state/store';
 import { baseLocale, intlTag } from '../i18n';
 import { answer } from './assistantBrain';
@@ -23,6 +24,22 @@ const SCENES: [RegExp, string, string][] = [
 const DAY = 86_400_000;
 
 export function assistantIdeas(all: readonly PhotoView[], locale: string, now = Date.now(), max = 4, ctx: SearchContext = {}): Idea[] {
+  const steps = ideaSteps(all, locale, now, max, ctx);
+  for (;;) { const s = steps.next(); if (s.done) return s.value; }
+}
+
+/** Aceleași întrebări, cu pauze pentru ecran între pași: la 20.000 de poze, deschiderea stătea peste o secundă. */
+export async function assistantIdeasLater(all: readonly PhotoView[], locale: string, now: number, max: number, ctx: SearchContext, alive: () => boolean): Promise<Idea[]> {
+  const steps = ideaSteps(all, locale, now, max, ctx);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+    await yieldToUi();
+    if (!alive()) return [];
+  }
+}
+
+function* ideaSteps(all: readonly PhotoView[], locale: string, now: number, max: number, ctx: SearchContext): Generator<void, Idea[]> {
   const photos = withoutHidden(all).filter(p => !p.aside && p.status !== 'rejected');
   const en = baseLocale(locale) === 'en';
   const turn = Math.floor(now / DAY);
@@ -31,7 +48,10 @@ export function assistantIdeas(all: readonly PhotoView[], locale: string, now = 
   const date = (t: number, year: boolean) => new Date(t).toLocaleDateString(intlTag(locale as never), { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
 
   const names = new Map<string, number>(), pairs = new Map<string, number>(), scenes = new Map<string, number>(), alone = new Map<number, number>();
+  yield;
+  let n = 0;
   for (const p of photos) {
+    if (++n % 3000 === 0) yield;
     const who = [...new Set(p.personNames ?? [])].sort();
     const seen = new Set<number>();
     for (const t of p.sceneTags ?? []) { const k = SCENES.findIndex(([re]) => re.test(t.toLowerCase())); if (k >= 0) seen.add(k); }
@@ -43,11 +63,13 @@ export function assistantIdeas(all: readonly PhotoView[], locale: string, now = 
   const scene = (k: number) => SCENES[k][en ? 2 : 1];
 
   const withScene = today(top(scenes), 4).map(k => { const [n, s] = k.split('\0'); return `${n} ${scene(Number(s))}`; });
+  yield;
   // Zilele pline, cu oameni: despre ele întreabă cineva „ce am făcut”.
   const days = today(groupDays(photos).filter(d => d.photos.length >= 3 && d.start < now - DAY)
     .map(d => ({ d, s: Math.min(12, d.photos.length) + 2 * Math.min(6, d.photos.filter(p => p.faceCount > 0).length) }))
-    .sort((a, b) => b.s - a.s || b.d.start - a.d.start), 3)
+    .sort((a, b) => b.s - a.s || b.d.start - a.d.start), 3).slice(0, 4) // se întreabă cel mult patru; scrisul datei costă la mii de zile
     .map(({ d }) => { const t = photoTime(d.photos[0]); const old = new Date(t).getFullYear() !== new Date(now).getFullYear(); return en ? `What did we do on ${date(t, old)}?` : `Ce am făcut pe ${date(t, old)}?`; });
+  yield;
   const together = today(top(pairs), 3).map(k => { const [a, b] = k.split('\0').sort((x, y) => names.get(y)! - names.get(x)!); return en ? `${a} and ${b} together` : `${a} și ${b} împreună`; });
   const lastTime = today([0, 1, 2, 5].filter(k => (alone.get(k) ?? 0) >= 2), 3).map(k => (en ? `When were we last ${scene(k)}?` : `Când am fost ultima dată ${scene(k)}?`));
   const lead = top(names)[0];
@@ -55,9 +77,10 @@ export function assistantIdeas(all: readonly PhotoView[], locale: string, now = 
 
   const out: Idea[] = [];
   const used = new Set<string>();
-  const add = (list: readonly string[]) => {
+  const add = function* (list: readonly string[]): Generator<void, void> {
     for (const q of list.slice(0, 3)) {
       if (out.length >= max || out.some(x => x.q === q)) return;
+      yield;
       const r = answer(q, photos, now, { ...ctx, locale });
       if ((r.kind !== 'results' && r.kind !== 'when') || r.photos.length < 2) continue;
       // O copertă nouă, cu oameni dacă sunt: patru întrebări cu aceeași poză nu invită pe nimeni.
@@ -69,7 +92,6 @@ export function assistantIdeas(all: readonly PhotoView[], locale: string, now = 
       return;
     }
   };
-  add(withScene); add(days); add(together); add(lastTime);
-  add(withScene.slice(1)); add(bestOf); add(days.slice(1));
+  for (const list of [withScene, days, together, lastTime, withScene.slice(1), bestOf, days.slice(1)]) yield* add(list);
   return out;
 }

@@ -10,7 +10,7 @@ import { Capacitor } from '@capacitor/core';
 import { takeInterruptedRestore, useStore } from '../state/store';
 import { onTodayLaunch, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, startOfDay, updateHomeWidget } from '../core/todayDigest';
 import { composeDailyAssistant, dailyAssistantCounts, localDayKey } from './dailyAssistant';
-import { onThisDay } from './momentAlbums';
+import { aroundDays, onThisDay } from './momentAlbums';
 import { framePicks, updateFrameWidget } from './frameWidget';
 import { intlTag } from '../i18n';
 import { maybeAskForReviewAfterWin } from '../state/reviewPrompt';
@@ -29,7 +29,7 @@ import { closeTopLayer } from './backLayer';
 import { readRitualDays } from '../core/ritualStreak';
 import { useLx, type LxTab } from './lxStore';
 import { LxActionsContext } from './context';
-import { groupDays } from './days';
+import { groupDays, photoTime } from './days';
 import { learnFromShare } from './signals';
 import { PaneActive, usePacedPhotos, visiblePhotos } from './useLxPhotos';
 import { autoBackupIfDue, markRestoreAsked, restorableBackup, setAutoBackup } from './autoBackup';
@@ -134,7 +134,8 @@ async function openMemoryAction(action: 'share_memory' | 'see_memory'): Promise<
 
 /** Pozele de „Acum un an” pentru următoarele 14 dimineți, alese ca pe Azi (păstrate, apoi scor). */
 function memoryPicks(): Record<string, { uri: string; years: number }> {
-  const photos = visiblePhotos();
+  // Întâi pozele din preajma celor 14 zile, din orice an: calendarul se ia de 14 ori doar pe ele.
+  const photos = aroundDays(visiblePhotos(), Date.now(), 14);
   const out: Record<string, { uri: string; years: number }> = {};
   for (let i = 0; i < 14; i++) {
     const at = Date.now() + i * 86_400_000;
@@ -425,7 +426,8 @@ export function LuminApp() {
   useEffect(() => {
     if (!booted) return;
     const timer = window.setTimeout(() => {
-      const day = groupDays(visiblePhotos()).find(d => d.start === startOfDay());
+      // Doar ultimele zile (cu fusul pozei): gruparea întregii galerii pentru ziua de azi ținea ecranul pe loc.
+      const day = groupDays(visiblePhotos().filter(p => photoTime(p) >= startOfDay() - 2 * 86_400_000)).find(d => d.start === startOfDay());
       const best = day && bestOfDay(day.kept);
       const subtitle = !day || day.photos.length === 0
         ? t(locale, 'lx.widget.empty')

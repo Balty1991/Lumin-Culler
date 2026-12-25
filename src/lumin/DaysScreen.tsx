@@ -88,7 +88,9 @@ function DaysInner({ when, setWhen }: { when: When; setWhen: (w: When) => void }
   const [scale, setScale] = useState<Scale>('all');
   const selecting = useSelection(s => s.active);
   const [person, setPerson] = useState<string | null>(null);
-  const days = useMemo(() => groupDays(photos), [photos]);
+  // Zilele, doar unde se văd: pe perete nu le arată nimeni, iar gruparea trece prin toată galeria.
+  const needDays = view !== 'wall' || openDay !== null;
+  const days = useMemo(() => (needDays ? groupDays(photos) : []), [photos, needDays]);
   const faceVersion = useLx(s => s.faceVersion);
   const { people } = usePeopleFaces(persons, faceVersion);
   const aside = useMemo(() => photos.filter(p => !!p.aside), [photos]);
@@ -160,12 +162,13 @@ function GalleryFilters({ when, setWhen }: { when: When; setWhen: (w: When) => v
   // (redesign C: un singur meniu — două meniuri „⋯” se deschideau unul peste altul, filmarea lui Alin).
   // „Zile” ține de „Poze” (vezi ScaleBar).
   const inMore = MORE_VIEWS.includes(view);
+  // Fila activă la vedere: „Capturi și documente” ieșea tăiată la marginea ecranului (raportat). Doar când
+  // se schimbă fila: la fiecare randare, așezarea întregului perete era măsurată din nou, pe loc.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => { bar.current?.querySelector<HTMLElement>('button.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [view]);
   return (
     <div className="lx-gal-tabs">
-      <div className="lx-seg scroll" role="tablist" ref={el => {
-        // Fila activă la vedere: „Capturi și documente” ieșea tăiată la marginea ecranului (raportat).
-        el?.querySelector<HTMLElement>('button.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-      }}>
+      <div className="lx-seg scroll" role="tablist" ref={bar}>
         {MAIN_VIEWS.map(v => (
           <button key={v} role="tab" aria-selected={view === v || (v === 'wall' && view === 'days')} className={view === v || (v === 'wall' && view === 'days') ? 'on' : ''}
             onClick={() => setView(v)}>
