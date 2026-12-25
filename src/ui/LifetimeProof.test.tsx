@@ -58,7 +58,7 @@ describe('cifrele aratate sunt cele numarate', () => {
     recordLifetimeSession({ imported: 100, autoDecided: 90 });
     render(<LifetimeProof locale="ro" premium={false} />);
 
-    expect(await screen.findByText(/300 de poze triate în 2 sesiuni/)).toBeInTheDocument();
+    expect(await screen.findByText(/Am citit 300 de poze/)).toBeInTheDocument();
     expect(screen.queryByText(/economisite până acum/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ritmul tău măsurat/)).not.toBeInTheDocument();
   });
@@ -108,7 +108,7 @@ describe('formularea urmeaza starea reala a abonamentului', () => {
     recordLifetimeSession({ imported: 50, autoDecided: 40 });
     recordLifetimeSession({ imported: 50, autoDecided: 40 });
     render(<LifetimeProof locale="en" premium={false} />);
-    expect(await screen.findByText(/100 photos culled across 2 sessions/)).toBeInTheDocument();
+    expect(await screen.findByText(/went through 100 photos/)).toBeInTheDocument();
   });
 });
 
@@ -121,7 +121,7 @@ describe('fara argumente slabe langa pret', () => {
     render(<LifetimeProof locale="ro" premium={false} />);
     await new Promise(r => setTimeout(r, 60));
     expect(screen.queryByText(/economisite/)).not.toBeInTheDocument();
-    expect(screen.getByText(/300 de poze triate/)).toBeInTheDocument();
+    expect(screen.getByText(/Am citit 300 de poze/)).toBeInTheDocument();
   });
 
   it('niciun procent de acord: singurul e cel din „copia ta”', async () => {
