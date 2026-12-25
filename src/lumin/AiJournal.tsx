@@ -19,7 +19,7 @@ import { syncPhotoStatuses } from './photoStatusSync';
  * Jurnalul e fundația autonomiei viitoare: întâi transparență, apoi încredere.
  */
 /** Poza lipsește (ștearsă, sau fapta n-are una anume): un semn, nu un pătrat gol. */
-const NoThumb = () => <span className="lx-journal-thumb empty" aria-hidden="true"><Icon name="square" size={20} /></span>;
+const NoThumb = () => <span className="lx-journal-thumb none" aria-hidden="true"><Icon name="square" size={20} /></span>;
 
 function JournalThumb({ photoId }: { photoId: string }) {
   const [url, setUrl] = useState<string | null>(null);
