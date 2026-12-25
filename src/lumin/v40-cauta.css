@@ -180,3 +180,9 @@ body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
 .rc .v40-person .lx-growth-strip .lx-wall-head { position: static; box-shadow: none; background: none; }
 .rc .v40-person .lx-growth-strip .lx-wall-head > span { font-size: 24px; }
 .v40-sheet > h3:has(+ .v40-make:empty) { display: none; }
+
+/* Ce se deschide din poza mare stă peste ea și când poza a fost deschisă din Asistent sau dintr-o foaie:
+   „Trimite” (scutul), editorul, capsula rămâneau ascunse sub poză și păreau butoane moarte. La fel povestea
+   pornită din Asistent. Ordinea din pagină spune cine a venit după cine. */
+body > .lx.lx-viewer ~ :is(.lx-enhance, .lx-cc, .v38-card, .v38-need, .v39-alb, .v39-copy, .v40-story, .v38-finale, .lx-sheet-wrap),
+body > .v40-ask ~ .v40-story { z-index: 1165 !important; }
