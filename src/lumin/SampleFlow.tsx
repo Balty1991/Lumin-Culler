@@ -1,4 +1,5 @@
-import { asleepProven, cryingSeen, smileProven, spokenTags } from '../core/evidence';
+import { asleepProven, cryingSeen, smileProven } from '../core/evidence';
+import { seenChips } from './seenChips';
 import { essentialMb } from './engines';
 import { noteTrainingInvite, trainingInvitedThisSession } from './trainInvite';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,7 +22,6 @@ import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { photoTime } from './days';
 import { intlTag, plural, t } from '../i18n';
-import { translateSceneTag } from '../core/sceneTagLabels';
 import { ENGINES, ESSENTIAL_ENGINES, useEngines } from './engines';
 import { useModelsState } from './aiModels';
 import { recordPair } from '../core/learning/pairs';
@@ -372,7 +372,7 @@ export function WorkModeOverlay() {
               {shown.faceCount > 0 && <span>{tr(plural(shown.faceCount, 'v38.pro.work.faces.one', 'v38.pro.work.faces.other'), { count: shown.faceCount })}</span>}
               {shown.reading && smileProven(shown) && <span>{tr('lx.work.chip.smile')}</span>}
               {shown.faceCount > 0 && !shown.allEyesOpen && !asleepProven(shown) && !cryingSeen(shown) && <span>{tr('lx.work.chip.eyes')}</span>}
-              {spokenTags(shown).filter(t => !/^(fun|leisure|event|skin|flesh)$/i.test(t)).slice(0, 2).map(t => <span key={t}>{translateSceneTag(t, locale)}</span>)}
+              {seenChips(shown, locale, [tr('lx.work.chip.smile')]).map(t => <span key={t}>{t}</span>)}
             </div>
           )}
           <h2 className={choosing ? 'v38p-h1 small' : 'v38p-h1'}>{choosing ? tr('v38.pro.work.pick')
