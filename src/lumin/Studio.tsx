@@ -154,7 +154,7 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
   const tr = useTr();
   const persons = useStore(s => s.persons);
   const faceVersion = useLx(s => s.faceVersion);
-  const { people } = usePeopleFaces(persons, faceVersion);
+  const { people, loading } = usePeopleFaces(persons, faceVersion);
   const sorted = useMemo(() => [...people].sort((a, b) => b.photoIds.length - a.photoIds.length), [people]);
   // Fără oameni numiți: duce direct acolo unde îi numești, nu doar spune unde e.
   if (!persons.length) return <NeedScreen need={{ what: 'names', have: 0, need: 1, ids: [], pending: 0, go: 'people' }} title={tr(toolTitle(toolId))} onClose={onClose} />;
@@ -166,8 +166,8 @@ function PersonPick({ toolId, onPick, onClose }: { toolId: ToolId; onPick: (name
         <span />
       </header>
       <div className="lx-fm-body">
-        <p className="lx-hint center">{sorted.length ? tr(toolId === 'kid' ? 'v39.kid.pick' : 'lx.studio.pickPerson') : tr('lx.studio.noPeople')}</p>
-        {!sorted.length && (
+        <p className="lx-hint center">{sorted.length ? tr(toolId === 'kid' ? 'v39.kid.pick' : 'lx.studio.pickPerson') : loading ? '' : tr('lx.studio.noPeople')}</p>
+        {!sorted.length && !loading && (
           <button className="lx-btn primary small lx-studio-goPeople" onClick={() => { onClose(); useLx.getState().setTab('days'); useLx.getState().setGalleryView('people'); }}>
             {tr('lx.studio.openPeople')}
           </button>

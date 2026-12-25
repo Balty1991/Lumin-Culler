@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { PaneActive } from './useLxPhotos';
-import { db, type AnalysisRecord, type KnownPerson } from '../core/db';
+import { db, type AnalysisRecord, type FaceInsight, type KnownPerson } from '../core/db';
+import { readFaces } from '../core/evidence';
 import type { FaceCluster } from '../core/faceClustering';
 import { MODEL as SFACE, SAME_PERSON, type FaceRef } from './faceIdentity';
 import { clusterFacesAsync } from '../core/faceClusterPool';
@@ -59,7 +60,17 @@ function looseFaces(analyses: { photoId: string; faces?: { personId: string | nu
   return out.sort((x, y) => y.box[2] * y.box[3] - x.box[2] * x.box[3]).slice(0, limit);
 }
 
-type PeopleFaces = { people: PersonFace[]; unknown: FaceCluster[]; loose: LooseFace[] };
+type PeopleFaces = { people: PersonFace[]; unknown: FaceCluster[]; loose: LooseFace[]; /** Încă se caută: „numește întâi câțiva oameni” ar fi fals. */ loading?: boolean };
+
+/**
+ * Cât de bună e o față ca portret al omului: mare, cu ochii deschiși, fără plâns, cu zâmbet. Înainte se lua prima
+ * poză găsită, deci Luca apărea peste tot plângând, iar Mia cu ochii închiși.
+ */
+export function portraitScore(f: Pick<FaceInsight, 'box' | 'smile' | 'isBlinking' | 'eyeContact' | 'mouthOpen' | 'emotion' | 'distress' | 'pitch' | 'eyesOpen'>): number {
+  const size = Math.min(1, Math.sqrt(Math.max(0, f.box[2] * f.box[3])) / 0.15);
+  const crying = (readFaces([f])?.crying ?? 0) > 0;
+  return size + (f.smile ?? 0) + 0.5 * (f.eyeContact ?? 0.5) - (f.isBlinking ? 1.5 : 0) - (crying ? 3 : 0);
+}
 
 /**
  * Un singur calcul pentru toate ecranele care arată oameni: cine cere aceleași persoane la
@@ -93,12 +104,14 @@ function computePeopleFaces(persons: readonly KnownPerson[], refresh: number): P
       const people: PersonFace[] = [];
     for (const person of persons) {
       const photoIds: string[] = [];
+      let top = 0;
       let first: { photoId: string; box: [number, number, number, number] } | null = null;
       for (const a of analyses) {
         const f = (a.faces ?? []).find(x => x.personId === person.id);
         if (!f) continue;
         photoIds.push(a.photoId);
-        if (!first) first = { photoId: a.photoId, box: f.box };
+        const score = portraitScore(f);
+        if (!first || score > top + 0.05) { first = { photoId: a.photoId, box: f.box }; top = score; }
       }
       const rep = first ?? readPersonFaces()[person.name];
       if (rep) people.push({ name: person.name, photoId: rep.photoId, box: rep.box, photoIds });
@@ -131,7 +144,7 @@ function computePeopleFaces(persons: readonly KnownPerson[], refresh: number): P
 }
 
 export function usePeopleFaces(persons: readonly KnownPerson[], refresh: number): PeopleFaces {
-  const [state, setState] = useState<PeopleFaces>({ people: [], unknown: [], loose: [] });
+  const [state, setState] = useState<PeopleFaces>({ people: [], unknown: [], loose: [], loading: true });
   // Un ecran ascuns (altă filă) nu recalculează; o face când e arătat din nou.
   const active = useContext(PaneActive);
   useEffect(() => {
