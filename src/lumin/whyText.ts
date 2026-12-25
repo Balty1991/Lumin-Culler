@@ -165,7 +165,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   if (loved) add(tr('lx.why.person', { name: loved.name, ofTen: loved.rate >= 1 ? 10 : Math.min(9, Math.round(loved.rate * 10)) }), loved.name, 'good');
   else if (keep && p.personNames.length) {
     const names = p.personNames.slice(0, 2).join(tr('lx.why.and'));
-    add(tr('lx.why.isPerson', { name: names }), names, 'info');
+    add(tr(p.personNames.length > 1 ? 'v40.test.arePeople' : 'lx.why.isPerson', { name: names }), names, 'info');
   }
 
   // 3. Gustul tău (doar cu model validat, doar când e limpede și în sensul verdictului).

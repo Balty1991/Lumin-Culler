@@ -1,3 +1,4 @@
+import { trashSummary } from './trashSummary';
 /**
  * state/store.ts
  * Managementul starii (Zustand) — separat de UI. Include fluxul de comparare
@@ -4621,7 +4622,7 @@ export const useStore = create<AppState>((set, get) => ({
     const skippedCount = picked.skippedCount + familyCount + asideCount;
     if (!deletable.length) {
       if (bulk && (familyCount > 0 || asideCount > 0)) {
-        set({ notice: t(locale, 'store.autopilot.summary', { trashed: 0, protected: familyCount, aside: asideCount }) });
+        set({ notice: trashSummary(locale, { trashed: 0, protected: familyCount, aside: asideCount }) });
       }
       return { deleted: 0, skipped: skippedCount, cancelled: false };
     }
@@ -4741,7 +4742,7 @@ export const useStore = create<AppState>((set, get) => ({
     clearThumbUrlCache();
 
     const totalSkipped = skippedCount + nativeSkippedCount;
-    const deletedNotice = t(locale, 'store.autopilot.summary', { trashed: ids.length, protected: familyCount, aside: asideCount });
+    const deletedNotice = trashSummary(locale, { trashed: ids.length, protected: familyCount, aside: asideCount });
     const skippedNotice = totalSkipped > 0 ? t(locale, 'store.deleteRejected.skippedPart', { skipped: totalSkipped }) : '';
     // Favoritele din galeria telefonului (inima) nu se șterg: trec înapoi la „Păstrate”.
     const favSet = new Set(result.favorites ?? []);
