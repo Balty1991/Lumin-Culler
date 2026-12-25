@@ -6,7 +6,7 @@
  */
 import { isMoment } from '../core/momentKind';
 import { PEOPLE_TAG } from '../core/contentNotes';
-import { cameraShake, judgedSharpness, lowKeyWithLights, softEdges } from '../core/qualityJudge';
+import { cameraShake, judgedSharpness, lowKeyWithLights, softEdges, unsureEdges } from '../core/qualityJudge';
 import { asleepProven, blinkers, closedCount, cryingSeen, expressionReadable, namedSubject, proven, smileProven, type FaceReading } from '../core/evidence';
 
 export interface ReasonInput {
@@ -29,6 +29,7 @@ export interface ReasonInput {
   brightLevel?: number;
   faceEdge?: number;
   faceEdgeFine?: number;
+  faceStreak?: number;
   frameEdge?: number;
   /** Cât din grup are ochii deschiși (0..1), când s-a măsurat. */
   groupEyesOpenRatio?: number;
@@ -99,7 +100,7 @@ export function reasonsFor(p: ReasonInput): Reason[] {
   // „Clară” lângă „prea întunecată” (Muse val 15, P1-3): în poza întunecată, lauda vine din claritatea brută,
   // nu din curba de peisaj — întunericul e chiar motivul pentru care nu se vede.
   const dark = p.exposure < 28 && !lowKeyWithLights(p);
-  if ((dark ? p.sharpness : sharp) >= 70 && !softEdges(p)) out.push({ key: 'lx.reason.sharp', tone: 'good' });
+  if ((dark ? p.sharpness : sharp) >= 70 && !softEdges(p) && !unsureEdges(p)) out.push({ key: 'lx.reason.sharp', tone: 'good' });
   // Lumina caldă din casă (bradul, sala de serbare) nu e „apus” (raportat cu video, 22 dec.).
   // Trei dovezi: culoarea caldă, ora știută și ceva care arată că e afară (iarna, la 4 după-amiaza, becul din casă e la fel de cald).
   if (p.goldenHourDetected && p.capturedAt !== undefined && p.capturedAtExact !== false && nearSunriseOrSunset(p.capturedAt)

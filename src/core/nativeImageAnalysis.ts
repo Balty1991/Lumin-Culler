@@ -24,6 +24,7 @@ export interface NativeImageAnalysisResult {
   /** Marginile feței și ale cadrului (EdgeDetail.kt, port al core/edgeDetail.ts). */
   faceEdge?: number;
   faceEdgeFine?: number;
+  faceStreak?: number;
   frameEdge?: number;
   horizonTiltDeg?: number;
   ruleOfThirds: number;

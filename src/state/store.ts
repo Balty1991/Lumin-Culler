@@ -334,6 +334,7 @@ export interface PhotoView {
   brightLevel?: number;
   faceEdge?: number;
   faceEdgeFine?: number;
+  faceStreak?: number;
   frameEdge?: number;
   /** Placeholder minuscul blurat, disponibil sincron — vezi PhotoRecord.lqip. Absent pe importuri vechi. */
   lqip?: string;
@@ -1254,6 +1255,7 @@ export function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined,
     brightLevel: analysis?.brightLevel,
     faceEdge: analysis?.faceEdge,
     faceEdgeFine: analysis?.faceEdgeFine,
+    faceStreak: analysis?.faceStreak,
     frameEdge: analysis?.frameEdge,
     joy: analysis?.joy,
     reading: readFaces(analysis?.faces)
@@ -4178,6 +4180,7 @@ export const useStore = create<AppState>((set, get) => ({
         brightLevel: a?.brightLevel,
         faceEdge: a?.faceEdge,
         faceEdgeFine: a?.faceEdgeFine,
+        faceStreak: a?.faceStreak,
         frameEdge: a?.frameEdge,
         subjectInFocus: a?.subjectInFocus,
         highlightClipping: a?.highlightClipping,

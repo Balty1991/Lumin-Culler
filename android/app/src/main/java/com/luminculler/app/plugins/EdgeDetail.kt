@@ -27,7 +27,7 @@ object EdgeDetail {
 
     class Gray(val data: FloatArray, val w: Int, val h: Int)
 
-    data class Result(val faceEdge: Double?, val faceEdgeFine: Double?, val frameEdge: Double?)
+    data class Result(val faceEdge: Double?, val faceEdgeFine: Double?, val frameEdge: Double?, val faceStreak: Double?)
 
     private class Tensor(val xx: Double, val yy: Double, val xy: Double)
 
@@ -109,7 +109,10 @@ object EdgeDetail {
         return if (n > 0) s / n / 36 else 0.0
     }
 
-    private fun weakestDirection(f: Tensor, c: Tensor, noise: Double): Double {
+    /** Raportul fin/grosier pe directia cea mai stearsa si pe cea mai clara. */
+    data class Directions(val weak: Double, val strong: Double)
+
+    private fun directions(f: Tensor, c: Tensor, noise: Double): Directions {
         val d = DELTA * (c.xx + c.yy) / 2 + 1e-6
         val fx = f.xx - noise + SHARP_RATIO * d
         val fy = f.yy - noise + SHARP_RATIO * d
@@ -118,7 +121,8 @@ object EdgeDetail {
         val a = cx * cy - c.xy * c.xy
         val b = -(fx * cy + fy * cx - 2 * f.xy * c.xy)
         val k = fx * fy - f.xy * f.xy
-        return max(0.0, (-b - sqrt(max(0.0, b * b - 4 * a * k))) / (2 * a))
+        val root = sqrt(max(0.0, b * b - 4 * a * k))
+        return Directions(max(0.0, (-b - root) / (2 * a)), max(0.0, (-b + root) / (2 * a)))
     }
 
     private fun percentile(values: List<Double>, p: Double): Double =
@@ -152,7 +156,7 @@ object EdgeDetail {
         val ratios = ArrayList<Double>(fine.size)
         for (i in fine.indices) {
             val c = rough[i]
-            if (c.xx + c.yy > MIN_ENERGY + 3 * noise) ratios.add(weakestDirection(fine[i], c, noise))
+            if (c.xx + c.yy > MIN_ENERGY + 3 * noise) ratios.add(directions(fine[i], c, noise).weak)
         }
         if (ratios.size < MIN_TILES) return Frame(noise, null)
         val edge = percentile(ratios, 0.9)
@@ -165,15 +169,15 @@ object EdgeDetail {
         min(w, floor((box.x + 1.1 * box.w) * w).toInt()), min(h, floor((box.y + 1.1 * box.h) * h).toInt())
     )
 
-    fun regionEdge(g: Gray, rect: IntArray, noise: Double): Double? {
+    fun regionEdge(g: Gray, rect: IntArray, noise: Double): Directions? {
         val (x0, y0, x1, y1) = rect
         if (min(x1 - x0, y1 - y0) < MIN_FACE_PX) return null
         val cw = (x1 - x0) / COARSE
         val ch = (y1 - y0) / COARSE
         val c = tensor(coarseOf(g, x0, y0, cw, ch), 0, 0, cw, ch)
         if (c.xx + c.yy <= MIN_ENERGY + 3 * noise) return null
-        val v = weakestDirection(tensor(g, x0, y0, x1, y1), c, noise)
-        return if (v < NOISE_EATEN) null else v
+        val v = directions(tensor(g, x0, y0, x1, y1), c, noise)
+        return if (v.weak < NOISE_EATEN) null else v
     }
 
     fun mainBoxes(boxes: List<ImageMath.FaceBox>): List<ImageMath.FaceBox> {
@@ -190,18 +194,20 @@ object EdgeDetail {
         val frame = frameEdges(half)
         var face: Double? = null
         var fine: Double? = null
+        var streak = 1.0
         for (box in mainBoxes(boxes)) {
             val v = regionEdge(half, faceRect(box, half.w, half.h), frame.noise) ?: continue
             val best = face
-            if (best != null && v <= best) continue
-            face = v
+            if (best != null && v.weak <= best) continue
+            face = v.weak
+            streak = v.weak / v.strong
             fine = null
             val rect = faceRect(box, fullW, fullH)
             if (frame.noise < FINE_MAX_NOISE && rect[2] > rect[0] && rect[3] > rect[1]) {
                 val crop = full(rect)
-                fine = regionEdge(crop, intArrayOf(0, 0, crop.w, crop.h), frame.noise)
+                fine = regionEdge(crop, intArrayOf(0, 0, crop.w, crop.h), frame.noise)?.weak
             }
         }
-        return Result(face?.let { round3(it) }, fine?.let { round3(it) }, frame.frameEdge)
+        return Result(face?.let { round3(it) }, fine?.let { round3(it) }, frame.frameEdge, face?.let { round3(streak) })
     }
 }

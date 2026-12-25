@@ -55,6 +55,8 @@ export interface QualitySignals {
   /** Marginile feței principale, la jumătate și la rezoluție întreagă, și ale cadrului (core/edgeDetail.ts). */
   faceEdge?: number;
   faceEdgeFine?: number;
+  /** Mișcarea șterge o singură direcție: mic = urmă pe față (core/edgeDetail.ts). */
+  faceStreak?: number;
   frameEdge?: number;
   /** Etichetele de scenă: un om fără față găsită (mișcat, din spate) tot om e. */
   sceneTags?: readonly string[];
@@ -99,15 +101,25 @@ const STREAK_MAX_SHARPNESS = 65;
  * (scripts/quality-eval/degrade.py; cifrele în edgeQuality.eval.fixture.json): o față clară stă aproape mereu peste 0,2, și cu zgomot de noapte, ceață
  * sau compresie de WhatsApp; mișcată cu 20 px la 1600 stă pe la 0,12.
  */
-const FACE_SOFT = 0.165;
-/** O urmă mai scurtă (12 px) se vede doar la rezoluție întreagă; se cere și la jumătate un semn. */
-const FACE_FINE_SOFT = 0.15;
-const FACE_FINE_AGREE = 0.21;
-/**
- * O mișcare și mai scurtă (6 px la 1600) lasă fața la 0,21–0,24: acolo mai cere un martor, urma într-o singură
- * direcție. Măsurat (4.0) pe cele 111 fețe clare și stricările lor: 6 px prinse 64 → 69, nicio poză clară în plus.
+/*
+ * Fața, recalibrată (25 dec.) pe 295 de poze reale cu oameni, etichetate cu ochiul, plus stricările de mai sus.
+ * Regula veche numea „neclare” 24 din 242 de poze clare: pielea netedă a unei fețe mari arată la fel ca marginile
+ * întinse. Acum mișcarea cere urma ei (o direcție ștearsă, cealaltă nu), iar lipsa de focus cere margini cu mult mai
+ * întinse. A numi neclară o poză clară cu copilul e mai rău decât a scăpa una ușor moale; ce rămâne între ele e
+ * „nu știu” (unsureEdges): nu se spune nici „clară”, nici „neclară”.
  */
-const FACE_STREAK = 0.25;
+/** Sub atât, întinsă în toate direcțiile, fără discuție. */
+const FACE_HOPELESS = 0.135;
+/** Fără focus: și la rezoluție întreagă marginile sunt întinse. */
+const FACE_BLUR = 0.18, FACE_BLUR_FINE = 0.115;
+/** Mișcată: urma pe față și marginile fine întinse. */
+const STREAK_FACE = 0.74, FACE_MOVED_FINE = 0.13;
+/** Mișcare mai scurtă (6–12 px la 1600): se vede și urma aparatului pe tot cadrul. */
+const FACE_SHORT_FINE = 0.15;
+/** Cu zgomot nu există scara fină: rămâne urma. */
+const FACE_MOVED_NOISY = 0.165;
+/** Zona „nu știu”. */
+const FACE_UNSURE = 0.165, FACE_UNSURE_FINE = 0.15, FACE_UNSURE_AGREE = 0.21;
 /** Fără față de judecat: nici cele mai clare zone din cadru nu sunt clare. */
 const FRAME_SOFT = 0.27;
 /** De aici în sus marginile sunt sigur ascuțite, chiar dacă poza are contrast mic (ceață, zăpadă). */
@@ -116,18 +128,29 @@ const FRAME_CRISP = 0.45;
 
 const measured = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
 
+type EdgeSignals = Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'motionRatio'>;
+
 /** Marginile spun „mișcată sau neclară”: întâi fața; fără ea, cele mai clare zone ale cadrului. */
-export function softEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge' | 'motionRatio'>): boolean {
-  if (measured(a.faceEdge)) {
-    return a.faceEdge < FACE_SOFT
-      || (measured(a.faceEdgeFine) && measured(a.motionRatio) && a.faceEdgeFine < FACE_FINE_SOFT && a.faceEdge < FACE_CRISP && a.motionRatio < FACE_STREAK)
-      || (measured(a.faceEdgeFine) && a.faceEdgeFine < FACE_FINE_SOFT && a.faceEdge < FACE_FINE_AGREE);
-  }
-  return measured(a.frameEdge) && a.frameEdge < FRAME_SOFT;
+export function softEdges(a: EdgeSignals): boolean {
+  if (!measured(a.faceEdge)) return measured(a.frameEdge) && a.frameEdge < FRAME_SOFT;
+  if (a.faceEdge < FACE_HOPELESS) return true;
+  const streak = measured(a.faceStreak) && a.faceStreak < STREAK_FACE;
+  if (!measured(a.faceEdgeFine)) return streak && a.faceEdge < FACE_MOVED_NOISY;
+  if (a.faceEdgeFine < FACE_BLUR_FINE && a.faceEdge < FACE_BLUR) return true;
+  if (a.faceEdge >= FACE_CRISP) return false;
+  // Pozele citite înainte de `faceStreak`: rămâne doar urma aparatului ca martor.
+  return (streak && a.faceEdgeFine < FACE_MOVED_FINE)
+    || ((streak || !measured(a.faceStreak)) && a.faceEdgeFine < FACE_SHORT_FINE && measured(a.motionRatio) && a.motionRatio < STREAK_RATIO);
+}
+
+/** Nici clară, nici neclară cu siguranță: despre claritate nu se spune nimic. */
+export function unsureEdges(a: EdgeSignals): boolean {
+  return measured(a.faceEdge) && !softEdges(a) && (a.faceEdge < FACE_UNSURE
+    || (measured(a.faceEdgeFine) && a.faceEdgeFine < FACE_UNSURE_FINE && a.faceEdge < FACE_UNSURE_AGREE));
 }
 
 /** Marginile spun sigur „clară”. */
-export function crispEdges(a: Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'frameEdge' | 'motionRatio'>): boolean {
+export function crispEdges(a: EdgeSignals): boolean {
   if (measured(a.faceEdge)) return a.faceEdge >= FACE_CRISP && !softEdges(a);
   return measured(a.frameEdge) && a.frameEdge >= FRAME_CRISP;
 }

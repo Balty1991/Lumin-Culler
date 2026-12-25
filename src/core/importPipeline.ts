@@ -818,6 +818,7 @@ export function toHashInput(id: string, dHash: string, a: AnalysisRecord, captur
     brightLevel: a.brightLevel,
     faceEdge: a.faceEdge,
     faceEdgeFine: a.faceEdgeFine,
+    faceStreak: a.faceStreak,
     frameEdge: a.frameEdge,
     flawed: hasNamedDefect(a),
     persons: Array.from(new Set(a.faces.map(f => f.personName).filter((n): n is string => !!n))),

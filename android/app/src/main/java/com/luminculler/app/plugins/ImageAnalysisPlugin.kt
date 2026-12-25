@@ -174,6 +174,7 @@ class ImageAnalysisPlugin : Plugin() {
         result.put("brightLevel", brightLevel)
         edges?.faceEdge?.let { result.put("faceEdge", it) }
         edges?.faceEdgeFine?.let { result.put("faceEdgeFine", it) }
+        edges?.faceStreak?.let { result.put("faceStreak", it) }
         edges?.frameEdge?.let { result.put("frameEdge", it) }
         horizonTiltDeg?.let { result.put("horizonTiltDeg", it) }
         result.put("ruleOfThirds", composition.ruleOfThirds)

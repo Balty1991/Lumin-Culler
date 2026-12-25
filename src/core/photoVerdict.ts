@@ -235,7 +235,7 @@ export function receivedGraphic(a: Partial<AnalysisRecord>): boolean {
     && a.cameraMake === undefined && a.cameraModel === undefined && a.exposureTime === undefined && a.iso === undefined;
 }
 
-type EdgeField = 'faceEdge' | 'faceEdgeFine' | 'frameEdge';
+type EdgeField = 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge';
 
 /** Sub atât, nici cele mai clare zone nu mai au detaliu: neclară fără discuție. */
 const FRAME_HOPELESS = 0.16;

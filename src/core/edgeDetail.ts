@@ -48,6 +48,11 @@ export interface EdgeDetail {
   faceEdge?: number;
   /** Aceeași față la rezoluție întreagă; absent când poza are zgomot. */
   faceEdgeFine?: number;
+  /**
+   * Cât de la fel sunt direcțiile pe față, 0..1: mișcarea șterge una singură (~0,6), pielea netedă și lipsa de
+   * focus le lasă pe amândouă la fel (~0,8–0,9). Fără el, o față mare și clară părea mișcată.
+   */
+  faceStreak?: number;
   /** Cele mai clare zone ale cadrului (al 90-lea percentil). */
   frameEdge?: number;
 }
@@ -110,15 +115,16 @@ function noiseOf(g: ArrayLike<number>, w: number, h: number, x0: number, y0: num
   return n ? s / n / 36 : 0;
 }
 
-/** Raportul fin/grosier pe direcția cea mai ștearsă. */
-export function weakestDirection(f: readonly number[], c: readonly number[], noise: number): number {
+/** Raportul fin/grosier pe direcția cea mai ștearsă și pe cea mai clară. */
+export function edgeDirections(f: readonly number[], c: readonly number[], noise: number): [number, number] {
   const d = DELTA * (c[0] + c[1]) / 2 + 1e-6;
   const fx = f[0] - noise + SHARP_RATIO * d, fy = f[1] - noise + SHARP_RATIO * d, fxy = f[2];
   const cx = c[0] + d, cy = c[1] + d, cxy = c[2];
   const A = cx * cy - cxy * cxy;
   const B = -(fx * cy + fy * cx - 2 * fxy * cxy);
   const K = fx * fy - fxy * fxy;
-  return Math.max(0, (-B - Math.sqrt(Math.max(0, B * B - 4 * A * K))) / (2 * A));
+  const root = Math.sqrt(Math.max(0, B * B - 4 * A * K));
+  return [Math.max(0, (-B - root) / (2 * A)), Math.max(0, (-B + root) / (2 * A))];
 }
 
 function percentile(values: number[], p: number): number {
@@ -153,7 +159,7 @@ export function frameEdges(gray: ArrayLike<number>, w: number, h: number): { noi
   const ratios: number[] = [];
   for (let i = 0; i < fine.length; i++) {
     const c = rough[i];
-    if (c[0] + c[1] > MIN_ENERGY + 3 * noise) ratios.push(weakestDirection(fine[i], c, noise));
+    if (c[0] + c[1] > MIN_ENERGY + 3 * noise) ratios.push(edgeDirections(fine[i], c, noise)[0]);
   }
   if (ratios.length < MIN_TILES) return { noise };
   const frameEdge = percentile(ratios, 0.9);
@@ -170,14 +176,14 @@ export function faceRect(box: EdgeBox, w: number, h: number): [number, number, n
 }
 
 /** Claritatea marginilor dintr-un dreptunghi; undefined = prea mic, neted sau plin de zgomot. */
-export function regionEdge(gray: ArrayLike<number>, w: number, rect: readonly number[], noise: number): number | undefined {
+export function regionEdge(gray: ArrayLike<number>, w: number, rect: readonly number[], noise: number): [number, number] | undefined {
   const [x0, y0, x1, y1] = rect;
   if (Math.min(x1 - x0, y1 - y0) < MIN_FACE_PX) return undefined;
   const cw = Math.floor((x1 - x0) / COARSE), ch = Math.floor((y1 - y0) / COARSE);
   const c = tensor(coarseOf(gray, w, x0, y0, cw, ch), cw, 0, 0, cw, ch);
   if (c[0] + c[1] <= MIN_ENERGY + 3 * noise) return undefined;
-  const v = weakestDirection(tensor(gray, w, x0, y0, x1, y1), c, noise);
-  return v < NOISE_EATEN ? undefined : v;
+  const v = edgeDirections(tensor(gray, w, x0, y0, x1, y1), c, noise);
+  return v[0] < NOISE_EATEN ? undefined : v;
 }
 
 /** Fețele după care se judecă poza: cele principale, nu trecătorii. */
@@ -194,15 +200,16 @@ export function mainEdgeBoxes(boxes: readonly EdgeBox[]): EdgeBox[] {
 export function edgeDetail(gray: ArrayLike<number>, w: number, h: number, boxes: readonly EdgeBox[]): EdgeDetail {
   const half = halve(gray, w, h);
   const { noise, frameEdge } = frameEdges(half.gray, half.w, half.h);
-  let faceEdge: number | undefined, fine: number | undefined;
+  let faceEdge: number | undefined, fine: number | undefined, streak = 1;
   for (const box of mainEdgeBoxes(boxes)) {
     const v = regionEdge(half.gray, half.w, faceRect(box, half.w, half.h), noise);
-    if (v === undefined || (faceEdge !== undefined && v <= faceEdge)) continue;
-    faceEdge = v;
-    fine = noise < FINE_MAX_NOISE ? regionEdge(gray, w, faceRect(box, w, h), noise) : undefined;
+    if (v === undefined || (faceEdge !== undefined && v[0] <= faceEdge)) continue;
+    faceEdge = v[0];
+    streak = v[0] / v[1];
+    fine = noise < FINE_MAX_NOISE ? regionEdge(gray, w, faceRect(box, w, h), noise)?.[0] : undefined;
   }
   return {
-    ...(faceEdge !== undefined ? { faceEdge: round3(faceEdge) } : {}),
+    ...(faceEdge !== undefined ? { faceEdge: round3(faceEdge), faceStreak: round3(streak) } : {}),
     ...(fine !== undefined ? { faceEdgeFine: round3(fine) } : {}),
     ...(frameEdge !== undefined ? { frameEdge } : {})
   };

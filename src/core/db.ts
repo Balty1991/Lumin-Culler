@@ -459,6 +459,7 @@ export interface AnalysisRecord {
    */
   faceEdge?: number;
   faceEdgeFine?: number;
+  faceStreak?: number;
   frameEdge?: number;
   /**
    * Luminanța sub care stau 99% din pixeli (0..100). O scenă de noapte cu

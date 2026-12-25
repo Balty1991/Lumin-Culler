@@ -739,6 +739,7 @@ export class HashCompareService {
           brightLevel: m.brightLevel,
           faceEdge: m.faceEdge,
           faceEdgeFine: m.faceEdgeFine,
+          faceStreak: m.faceStreak,
           frameEdge: m.frameEdge
         })), learnedWeight);
         for (const m of members) onUpdate?.({ photoId: m.id, groupId });
