@@ -20,7 +20,7 @@ export function patternGray(w: number, h: number, cell: number, len: number, noi
   return out;
 }
 
-/** Fișierul comun cu testul Kotlin: w h cell len noise seed | cutie | faceEdge faceEdgeFine frameEdge. */
+/** Fișierul comun cu testul Kotlin: w h cell len noise seed | cutie | faceEdge faceEdgeFine frameEdge faceStreak. */
 const cases = readFileSync('src/core/edgeDetail.parity.txt', 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(line => {
   const [spec, box, want] = line.split('|').map(p => p.trim().split(/\s+/).map(v => (v === '-' ? undefined : Number(v))));
   return { line, spec: spec as number[], box: box as number[], want };
@@ -30,7 +30,7 @@ describe('edgeDetail', () => {
   it.each(cases)('paritate cu Kotlin: $line', ({ spec, box, want }) => {
     const [w, h, cell, len, noise, seed] = spec;
     const e = edgeDetail(patternGray(w, h, cell, len, noise, seed), w, h, [box as unknown as EdgeBox]);
-    expect([e.faceEdge, e.faceEdgeFine, e.frameEdge]).toEqual(want);
+    expect([e.faceEdge, e.faceEdgeFine, e.frameEdge, e.faceStreak]).toEqual(want);
   });
 
   const box: EdgeBox = [0.3, 0.2, 0.3, 0.3];

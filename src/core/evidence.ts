@@ -10,7 +10,7 @@
 import type { FaceInsight } from './db';
 import { mainFaces, TILT_DEG } from './blinkVerdict';
 
-interface Tagged { sceneTags?: readonly string[]; aiDescription?: string }
+interface Tagged { sceneTags?: readonly string[]; aiDescription?: string; notSo?: readonly string[] }
 
 /** Ce se vede e un lucru făcut să semene: jucărie, statuie, desen, ecran, obiect cu un model pe el. */
 const FAKE_TAG = /\b(toy|plush|stuffed|teddy|doll|puppet|figurine|statue|sculpture|mannequin|snow globe|drawing|painting|illustration|cartoon|comics?|poster|mural|graffiti|tattoo|sticker|clock|screen|television|tv|monitor|laptop|computer|display|screenshot|meme|costume|mask|magazine|advertising|wallpaper|embroidery)\b/i;
@@ -125,7 +125,7 @@ export function readFaces(faces: readonly ReadFace[] | undefined): FaceReading |
     closedMain: main.length,
     openSure: faces.every(f => frontal(f, 0.4)),
     closedSure: main.every(f => frontal(f, 0.5)),
-    smiling: faces.filter(f => f.smile >= 0.6 && !cries(f)).length,
+    smiling: faces.filter(f => f.smile >= (f.mouthOpen === true ? 0.8 : 0.6) && !cries(f)).length,
     crying: faces.filter(cries).length,
     gaping: shut.filter(f => f.mouthOpen === true && f.smile < 0.4).length,
     mouthShut: shut.length > 0 && shut.every(f => f.mouthOpen === false && (f.emotion?.negative ?? 0) < 0.4)
@@ -170,6 +170,8 @@ export function smileProven(p: FaceSignals): 'clear' | 'soft' | null {
   const s = p.bestSmile ?? 0;
   if (cryingSeen(p) && (p.faceCount === 1 || (p.reading?.smiling ?? 0) === 0)) return null;
   if (gaping(p) && p.faceCount === 1) return null;
+  // 0,6–0,8 cu gura larg deschisă: pe pozele reale erau țipete și limba scoasă, nu zâmbete.
+  if (p.reading && s >= 0.6 && p.reading.smiling === 0) return null;
   if (s >= 0.6) return 'clear';
   const second = (p.joy ?? 0) >= 0.4 || (p.sceneTags ?? []).some(t => /^(smile|smiling|happy|laugh|laughing)$/i.test(t));
   return s >= 0.3 && second ? 'soft' : null;
@@ -184,6 +186,7 @@ const BED = /^(bed|pillow|blanket|crib|cradle|mattress|bedroom|linens|infant bed
  * Cere ochii închiși, nimic împotrivă, și fie descrierea care spune că doarme, fie două semne slabe.
  */
 export function asleepProven(p: FaceSignals): boolean {
+  if (p.notSo?.includes('sleep')) return false;
   if (p.faceCount <= 0 || p.allEyesOpen !== false || picturedFace(p) || cryingSeen(p) || gaping(p)) return false;
   const tags = p.sceneTags ?? [];
   if (tags.some(t => SLEEP_SEEN.test(t))) return true;
@@ -201,12 +204,18 @@ export function closedCount(p: { faceCount: number; reading?: FaceReading; group
   return p.groupEyesOpenRatio === undefined ? null : Math.round((1 - p.groupEyesOpenRatio) * p.faceCount);
 }
 
+const SCENE_WORDS: Record<string, RegExp> = {
+  sleep: /\b(sleep|asleep)/i, cry: /\bcry/i, smile: /\b(smil|laugh|happ)/i, eyes: /\beyes closed\b/i, blurry: /\bblur/i,
+  pet: /\b(cats?|kittens?|dogs?|pupp|horses?|rabbits?|animals?)\b/i, place: /\b(cake|christmas tree|beach|park|snow|restaurant|mountain|santa|wedding|concert|stage|party)\b/i
+};
 /**
  * Descrierea scenei vine de la un singur model. Când contrazice ce s-a măsurat pe față („doarme” cu ochii
  * deschiși, „zâmbește” la cineva care plânge), nu se citează.
  */
 export function sceneHolds(p: FaceSignals): boolean {
   const text = p.aiDescription ?? '';
+  // Ce a contrazis omul nu se întoarce prin descriere.
+  if (p.notSo?.some(k => SCENE_WORDS[k]?.test(text))) return false;
   if (!text || p.faceCount <= 0) return true;
   if (/\b(sleep|sleeps|sleeping|asleep)\b/i.test(text) && (p.allEyesOpen === true && p.faceCount === 1 || gaping(p) || cryingSeen(p))) return false;
   if (/\b(smil(e|es|ing)|laugh(s|ing)?|happy|happily)\b/i.test(text) && p.faceCount === 1 && ((p.reading?.crying ?? 0) > 0 || gaping(p) || (p.bestSmile ?? 1) < 0.1)) return false;

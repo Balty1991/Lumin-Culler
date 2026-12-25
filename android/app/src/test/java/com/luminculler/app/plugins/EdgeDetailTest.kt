@@ -46,6 +46,7 @@ class EdgeDetailTest {
             same(line, want[0], got.faceEdge)
             same(line, want[1], got.faceEdgeFine)
             same(line, want[2], got.frameEdge)
+            same(line, want[3], got.faceStreak)
         }
     }
 }

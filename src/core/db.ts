@@ -3,6 +3,7 @@
  * Persistence layer (IndexedDB via Dexie).
  * All heavy data (thumbnails, previews, embeddings, AI metadata) lives here, NOT in RAM.
  */
+import { notSoMiddleware } from './notSo';
 import { photoVectorMiddleware } from './vectorStore';
 import Dexie, { type Table } from 'dexie';
 import type { EditAdjustments } from './imageAdjust';
@@ -26,6 +27,8 @@ export type PhotoStatus = 'pending' | 'selected' | 'candidate' | 'rejected' | 'r
 
 export interface PhotoRecord {
   id: string;
+  /** Afirmațiile AI-ului pe care omul le-a contrazis pe poza asta (core/notSo.ts). */
+  notSo?: import('./notSo').NotSo[];
   /**
    * Statusul curent a fost pus de MOTOR, nu de om.
    *
@@ -459,6 +462,7 @@ export interface AnalysisRecord {
    */
   faceEdge?: number;
   faceEdgeFine?: number;
+  faceStreak?: number;
   frameEdge?: number;
   /**
    * Luminanța sub care stau 99% din pixeli (0..100). O scenă de noapte cu
@@ -1212,6 +1216,8 @@ export interface StageOneCacheRecord {
 export const db = new LuminDB();
 // Vectorii pozelor stau în tabela lor, transparent pentru restul codului (vezi core/vectorStore.ts).
 db.use(photoVectorMiddleware);
+// Ce a corectat omul pe o poză rămâne corectat la orice citire nouă (core/notSo.ts).
+db.use(notSoMiddleware);
 // O versiune nouă a bazei (după o actualizare) nu are voie să rămână blocată de conexiunea asta:
 // o închidem, iar următoarea deschidere merge pe versiunea nouă (Muse val 11, K3-7).
 db.on('versionchange', () => { db.close(); });

@@ -7,6 +7,7 @@
  *
  * Merge câte o poză, cu pauze, și stă cât timp rulează un import.
  */
+import { corrected } from '../core/notSo';
 import { db } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { clipAnalyze, prepareClip, refineTags, isClipPlatform } from '../core/clip/clipEngine';
@@ -125,7 +126,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         const clip = await clipAnalyze({ uri: photo.mediaUri, maxSide: 480 });
         if (!clip) { failed.add(id as string); await breathe(); continue; }
         const tags = refineTags(analysis.sceneTags, clip.embedding);
-        const next = { ...analysis, aesthetic: clip.aesthetic, clipEmbedding: clip.embedding, clipQuality: clip.quality, sceneTags: tags.length ? tags : undefined };
+        const next = corrected({ ...analysis, aesthetic: clip.aesthetic, clipEmbedding: clip.embedding, clipQuality: clip.quality, sceneTags: tags.length ? tags : undefined });
         const prediction = await contextEngine.predict(next, photo.genre);
         next.aiScore = prediction.score;
         next.aiFactors = prediction.topFactors;
@@ -354,7 +355,7 @@ async function deepPass(): Promise<void> {
     await waitForUserIdle();
     const photo = await db.photos.get(a.photoId);
     if (!photo?.mediaUri) { skip.add(a.photoId); done++; continue; }
-    const next = { ...a };
+    let next = { ...a };
     let changed = false;
     if (wantsExpression(a)) {
       const read = (await capped(joyOf(photo.mediaUri, a.faces.map(f => f.box as number[])), 30_000)) ?? null;
@@ -379,6 +380,7 @@ async function deepPass(): Promise<void> {
       if (t) { next.aiDescriptionTr = t; next.aiDescriptionLang = trLang; changed = true; }
     }
     if (changed) {
+      next = corrected(next);
       if (cryingIn(next)) crying++;
       const prediction = await contextEngine.predict(next, photo.genre);
       next.aiScore = prediction.score;

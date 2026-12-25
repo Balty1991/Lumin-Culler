@@ -1,5 +1,5 @@
 import { BLUR_SEVERE, reasonsFor, type ReasonInput } from './reasons';
-import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights, softEdges } from '../core/qualityJudge';
+import { DEFECT_SHARPNESS, NIGHT_BRIGHT_LEVEL, cameraShake, judgedSharpness, lowKeyWithLights, softEdges, unsureEdges } from '../core/qualityJudge';
 import { cryingSeen, expressionReadable, kidsSeen, namedSubject, picturedFace, proven, provenPlace, realPet, sceneHolds, smileProven } from '../core/evidence';
 import { exposureDefect } from '../core/qualityJudge';
 import { BAD_NOTES, PEOPLE_TAG, type ContentNote } from '../core/contentNotes';
@@ -95,7 +95,7 @@ const RECEIPT_TAG = /^receipt$/i;
  */
 const FACTOR_PROOF: Record<string, { up?: (p: WhySignals) => boolean; down?: (p: WhySignals) => boolean }> = {
   // În poza întunecată, lauda de claritate cere claritatea brută, ca în reasons.ts (Muse val 15, N5).
-  sharpness: { up: p => judgedSharpness(p) >= 60 && (!(p.exposure < 28 && !lowKeyWithLights(p)) || p.sharpness >= 70), down: p => judgedSharpness(p) < DEFECT_SHARPNESS },
+  sharpness: { up: p => judgedSharpness(p) >= 60 && !unsureEdges(p) && (!(p.exposure < 28 && !lowKeyWithLights(p)) || p.sharpness >= 70), down: p => judgedSharpness(p) < DEFECT_SHARPNESS },
   exposureBalance: { up: p => p.exposure >= 38 && p.exposure <= 68, down: p => exposureDefect(p) !== null },
   compositionScore: { up: p => p.faceCount > 0 && (p.ruleOfThirds ?? 0) >= 0.7, down: p => p.faceCount > 0 && (p.ruleOfThirds ?? 1) <= 0.25 },
   subjectProminence: { up: p => (p.mainFaceArea ?? 0) >= 0.03, down: p => p.faceCount > 0 && (p.mainFaceArea ?? 1) < 0.005 },

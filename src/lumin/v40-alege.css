@@ -1,0 +1,24 @@
+/* 4.0 · „Nu e așa?”: ce a spus AI-ul, rând cu rând */
+.rc .v38s-notso { flex: none; min-width: 48px; height: 48px; margin-left: auto; padding: 0 6px; pointer-events: auto; border: 0; background: none; color: #cfc4b8; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; }
+/* Lângă „Nu e așa?”, comutarea pozei rămâne doar cu semnul ei: trei texte nu încap pe un rând la 360. */
+.rc .v38s-notso + .v38s-fit small { display: none; }
+/* Poza rămâne la vedere: despre ea e vorba. */
+html:root:root .lx.rc.lx-sheet-wrap.v40-not { background: rgb(0 0 0 / .32); z-index: 1200; }
+.rc.v40-not .lx-sheet { background: var(--rc-card, var(--surface)); color: var(--rc-ink, inherit); padding: 20px 20px calc(20px + var(--safe-bottom, 0px)); gap: 8px; }
+.v40-not header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rc.v40-not h2 { margin: 0; font: 560 23px/1.2 var(--rc-font-display); }
+.v40-not-x { flex: none; width: 48px; height: 48px; margin-right: -10px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
+.v40-not ul { list-style: none; margin: 0; padding: 0; }
+.v40-not li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); font-size: 16.5px; line-height: 1.3; }
+.v40-not li > span { min-width: 0; overflow-wrap: anywhere; }
+.v40-not li.done > span { text-decoration: line-through; opacity: .6; }
+.v40-not li em { flex: none; font-style: normal; font-size: 14.5px; font-weight: 600; opacity: .75; }
+.v40-not li button, .v40-not-verdict button { flex: none; min-height: 48px; padding: 0 16px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 650; }
+.v40-not-verdict { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; }
+.v40-not-verdict button { flex: 1; }
+.v40-not button:disabled { opacity: .5; }
+.v40-not small, .v40-not p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; opacity: .78; }
+.v40-not-open { min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; opacity: .82; }
+/* Scris mărit: verdictul, întrebarea și semnul de mărire încap tot pe un rând. */
+html:is([data-text-scale], [data-sysfont-large]) .rc .v38s-notso { padding: 0; font-size: 13px; }
+html:is([data-text-scale], [data-sysfont-large]) .rc .v38s-verdict-row { gap: 4px; }

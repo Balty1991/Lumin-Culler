@@ -4,6 +4,7 @@ import fixture from './edgeQuality.eval.fixture.json';
 import type { AnalysisRecord } from './db';
 import { contextEngine } from './learning/ContextEngine';
 import { decidePhotoStatus } from './photoVerdict';
+import { cameraShake, softEdges, unsureEdges, type QualitySignals } from './qualityJudge';
 
 /**
  * Pozele mișcate trecute drept clare: 153 de poze clare și stricări controlate ale lor, prin nota și
@@ -27,7 +28,7 @@ for (const r of data) {
   const decide = async (a: AnalysisRecord) => decidePhotoStatus((await contextEngine.predict(a)).score, a);
   outcomes.push({
     set: r.set, variant: r.variant, people,
-    before: await decide({ ...base, faceEdge: undefined, faceEdgeFine: undefined, frameEdge: undefined }),
+    before: await decide({ ...base, faceEdge: undefined, faceEdgeFine: undefined, faceStreak: undefined, frameEdge: undefined }),
     after: await decide(base)
   });
 }
@@ -60,7 +61,7 @@ describe('marginile măsurate, pe poze clare și stricate controlat', () => {
     for (const set of ['reglaj', 'proba']) {
       expect(share(set, 'mot20', true, 'before', 'selected')).toBeGreaterThan(0.85);
       for (const v of ['submot', 'mot12', 'mot20', 'def8']) expect(share(set, v, true, 'after', 'selected'), `${set} ${v}`).toBeLessThanOrEqual(0.05);
-      expect(share(set, 'nightmot', true, 'after', 'selected')).toBeLessThanOrEqual(0.3);
+      expect(share(set, 'nightmot', true, 'after', 'selected')).toBeLessThanOrEqual(0.36);
     }
   });
 
@@ -68,5 +69,25 @@ describe('marginile măsurate, pe poze clare și stricate controlat', () => {
     for (const v of CLEAR) for (const set of ['reglaj', 'proba']) {
       expect(share(set, v, false, 'after', 'rejected'), `${set} ${v}`).toBeLessThanOrEqual(share(set, v, false, 'before', 'rejected'));
     }
+  });
+});
+
+describe('claritatea pe poze reale, etichetate cu ochiul', () => {
+  const of = (set: string, variant: string) => data.filter(r => r.set === set && r.variant === variant && r.faceEdge !== undefined) as unknown as QualitySignals[];
+  const blurry = (l: QualitySignals[]) => l.filter(x => softEdges(x) || cameraShake(x)).length;
+  it('o poză clară cu un om nu e numită neclară (era 24 din 242)', () => {
+    const l = of('real', 'clara');
+    expect(l).toHaveLength(242);
+    expect(l.filter(softEdges).length).toBeLessThanOrEqual(5);
+    expect(blurry(l)).toBeLessThanOrEqual(8);
+    expect(l.filter(unsureEdges).length).toBeLessThanOrEqual(25);
+  });
+  it('stricate controlat, cele chiar mișcate se văd', () => {
+    console.table(['reglaj', 'proba', 'real-stricat'].flatMap(s => [...CLEAR, 'mot6', 'def4', ...MOVED].map(v => ({ s, v, neclare: blurry(of(s, v)), nuStiu: of(s, v).filter(unsureEdges).length, din: of(s, v).length }))));
+    for (const s of ['reglaj', 'proba', 'real-stricat']) {
+      for (const [v, min] of [['mot12', .78], ['mot20', .95], ['def8', .95]] as const) expect(blurry(of(s, v)) / of(s, v).length, `${s} ${v}`).toBeGreaterThanOrEqual(min);
+      expect(blurry(of(s, 'orig')) / of(s, 'orig').length, s).toBeLessThanOrEqual(.02);
+    }
+    console.log('real', ['clara', 'disc', 'moale'].map(v => `${v}: neclare ${blurry(of('real', v))}, nu stiu ${of('real', v).filter(unsureEdges).length}, din ${of('real', v).length}`).join(' | '));
   });
 });

@@ -818,6 +818,7 @@ export function toHashInput(id: string, dHash: string, a: AnalysisRecord, captur
     brightLevel: a.brightLevel,
     faceEdge: a.faceEdge,
     faceEdgeFine: a.faceEdgeFine,
+    faceStreak: a.faceStreak,
     frameEdge: a.frameEdge,
     flawed: hasNamedDefect(a),
     persons: Array.from(new Set(a.faces.map(f => f.personName).filter((n): n is string => !!n))),
@@ -1811,7 +1812,8 @@ export async function importFiles(
     if (existingUngrouped.length) {
       const analyses = await db.analyses.bulkGet(existingUngrouped.map(p => p.id));
       existingHashes = existingUngrouped
-        .map((p, i) => { const a = analyses[i]; return a ? toHashInput(p.id, p.dHash, a, p.capturedAt) : null; })
+        // „Nu e o serie”: o poză scoasă de om dintr-o serie nu mai intră în alta.
+        .map((p, i) => { const a = analyses[i]; return a && !p.notSo?.includes('series') ? toHashInput(p.id, p.dHash, a, p.capturedAt) : null; })
         .filter((h): h is HashInput => h !== null);
     }
     existingHashesCache = existingHashes;
