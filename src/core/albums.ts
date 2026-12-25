@@ -195,7 +195,7 @@ export function buildAlbums(photos: readonly AlbumPhoto[], locale: 'ro' | 'en' =
 
   for (const photo of photos) {
     const kind = photo.aside === 'document' ? 'document'
-      : photo.aside === 'screenshot' ? 'screenshot'
+      : photo.aside === 'screenshot' || photo.aside === 'received' ? 'screenshot'
         : classifyPhoto(inboxOf(photo));
     if (kind === 'screenshot') {
       screenshots.push(photo.id);

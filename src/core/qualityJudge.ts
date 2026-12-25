@@ -58,6 +58,9 @@ export interface QualitySignals {
   /** Mișcarea șterge o singură direcție: mic = urmă pe față (core/edgeDetail.ts). */
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   /** Etichetele de scenă: un om fără față găsită (mișcat, din spate) tot om e. */
   sceneTags?: readonly string[];
 }
@@ -128,12 +131,28 @@ const FRAME_SOFT_FACE = 0.205;
 const FACE_CRISP = 0.24;
 const FRAME_CRISP = 0.45;
 
+/**
+ * Tot cadrul a pierdut aceeași direcție: aparatul s-a mișcat (pe miniatură se vede cu ochiul). Măsurat pe 242 de poze
+ * clare cu oameni și pe cele patru mișcate de probă: 4 din 4 prinse, nicio alarmă în plus. O față sigur ascuțită
+ * înseamnă că s-a mișcat doar fundalul. Se cere și urma de pe imaginea mică (`motionRatio`): fără ea, poate fi un
+ * gard sau niște dungi, deci se întreabă.
+ */
+const SWEPT = 0.25, SWEPT_STREAK = 0.58, SWEPT_RATIO = 0.3;
+/** Aproape de urma de mai sus: nu e sigur mișcată, dar nici de păstrat fără să întreb. */
+const SWEPT_ASK = 0.27, SWEPT_ASK_STREAK = 0.6;
+/** Sub atât, nici cele mai clare zone nu contrazic o față moale. */
+const FRAME_MOVED = 0.36;
+
 const measured = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
 
-type EdgeSignals = Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'motionRatio'> & { faceCount?: number };
+type EdgeSignals = Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'sweepEdge' | 'sweepStreak' | 'motionRatio'> & { faceCount?: number };
+
+const sweptUnder = (a: EdgeSignals, edge: number, streak: number): boolean =>
+  measured(a.sweepEdge) && measured(a.sweepStreak) && a.sweepEdge < edge && a.sweepStreak < streak && !(measured(a.faceEdge) && a.faceEdge >= FACE_CRISP);
 
 /** Marginile spun „mișcată sau neclară”: întâi fața; fără ea, cele mai clare zone ale cadrului. */
 export function softEdges(a: EdgeSignals): boolean {
+  if (sweptUnder(a, SWEPT, SWEPT_STREAK) && (a.motionRatio ?? 0) < SWEPT_RATIO) return true;
   // Față în poză, dar nemăsurată (zgomot): cadrul o poate acuza doar când nici haina, nici părul nu au margini.
   if (!measured(a.faceEdge)) return measured(a.frameEdge) && a.frameEdge < ((a.faceCount ?? 0) > 0 ? FRAME_SOFT_FACE : FRAME_SOFT);
   const streak = measured(a.faceStreak) && a.faceStreak < STREAK_FACE;
@@ -155,6 +174,14 @@ export function unsureEdges(a: EdgeSignals): boolean {
     || (measured(a.faceEdgeFine) && a.faceEdgeFine < FACE_UNSURE_FINE && a.faceEdge < FACE_UNSURE_AGREE));
 }
 
+/**
+ * Semnalele se contrazic: poate fi mișcată, poate nu. Nu se numește neclară, dar nici nu se păstrează singură și nu
+ * ajunge copertă sau dală mare: se întreabă.
+ */
+export function doubtfulEdges(a: EdgeSignals): boolean {
+  return !softEdges(a) && (sweptUnder(a, SWEPT_ASK, SWEPT_ASK_STREAK) || (unsureEdges(a) && measured(a.frameEdge) && a.frameEdge < FRAME_MOVED));
+}
+
 /** Marginile spun sigur „clară”. */
 export function crispEdges(a: EdgeSignals): boolean {
   if (measured(a.faceEdge)) return a.faceEdge >= FACE_CRISP && !softEdges(a);
@@ -168,7 +195,9 @@ export function cameraShake(a: QualitySignals): boolean {
   const soft = softEdges(a);
   // Fața e clară față de fundal: aparatul a stat, s-a mișcat (eventual) fundalul. Comparația e doar cu
   // fundalul, deci nu mai apără o față măsurată mișcată: când se mișcă tot cadrul, ea iese tot „în focus”.
-  if (a.faceCount > 0 && a.subjectInFocus === true && !soft) return false;
+  // Nici când marginile feței și ale cadrului sunt amândouă moi: urma aparatului le explică pe toate (canapeaua mișcată).
+  const bothSoft = measured(a.faceEdge) && a.faceEdge < FACE_UNSURE_AGREE && measured(a.frameEdge) && a.frameEdge < FRAME_MOVED;
+  if (a.faceCount > 0 && a.subjectInFocus === true && !soft && !bothSoft) return false;
   return a.motionRatio < STREAK_RATIO && (soft || a.sharpness < STREAK_MAX_SHARPNESS);
 }
 

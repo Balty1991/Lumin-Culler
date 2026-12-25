@@ -103,7 +103,7 @@ export function autopilotKeeps(p: { personNames?: readonly string[] | null; asid
   // niciodată, iar cardul de curățenie revenea mereu (auditul pe persoane).
   if (p.aiDecided === false) return null;
   if ((p.personNames?.length ?? 0) > 0) return 'family';
-  if (p.aside === 'document' || p.aside === 'screenshot') return 'aside';
+  if (p.aside === 'document' || p.aside === 'screenshot' || p.aside === 'received') return 'aside';
   return null;
 }
 

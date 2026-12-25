@@ -42,6 +42,13 @@ describe('seriesVerdict', () => {
     expect(Object.fromEntries(out.changes)).toEqual({ b: 'review' });
   });
 
+  it('un cadru mișcat nu ține seria și nu e păstrat singur, oricât de mare i-ar fi nota', () => {
+    const m = (id: string, score: number, shaky: boolean) => ({ id, score, status: 'review' as const, hash: H, faceCount: 1, shaky });
+    expect(seriesVerdict([m('miscata', 96, true), m('clara', 70, false)], T, 'miscata')?.keepId).toBe('clara');
+    // Toate mișcate: rămân de decis.
+    const all = seriesVerdict([m('a', 96, true), m('b', 90, true)], T);
+    expect([...(all?.changes ?? [])].filter(([, s]) => s === 'selected')).toEqual([]);
+  });
   it('o poză singură nu e serie', () => {
     expect(seriesVerdict([{ hash: H, id: 'a', score: 50, status: 'review' }], T)).toBeNull();
   });

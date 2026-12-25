@@ -15,14 +15,14 @@ const none = { loved: [] };
 describe('explainWhy', () => {
   it('păstrată de AI: zâmbește, are ochii deschiși și seamănă cu pozele tale', () => {
     const r = explainWhy({ ...base, sharpness: 60, tasteP: 0.9 }, none, tr);
-    expect(r.sentence).toBe('Am păstrat-o: seamănă cu pozele pe care le păstrezi tu, zâmbește, are ochii deschiși și lumina e echilibrată, fără zone arse.');
-    expect(r.chips.map(c => c.label)).toEqual(['gustul tău', 'zâmbet', 'ochi deschiși']);
+    expect(r.sentence).toBe('Am păstrat-o: seamănă cu pozele pe care le păstrezi tu și zâmbește.');
+    expect(r.chips.map(c => c.label)).toEqual(['gustul tău', 'zâmbet']);
     expect(r.keep).toBe(true);
   });
 
   it('motivele personale vin primele: omul la care ții, apoi gustul', () => {
     const r = explainWhy({ ...base, personNames: ['Ina'], tasteP: 0.8 }, { loved: [{ name: 'Ina', rate: 0.9 }] }, tr);
-    expect(r.sentence).toMatch(/^Am păstrat-o: e Ina — păstrezi 9 din 10 poze cu Ina, seamănă cu pozele pe care le păstrezi tu, zâmbește/);
+    expect(r.sentence).toMatch(/^Am păstrat-o: e Ina — păstrezi 9 din 10 poze cu Ina, seamănă cu pozele pe care le păstrezi tu(,| și) zâmbește/);
     expect(r.chips[0]).toEqual({ label: 'Ina', tone: 'good' });
     expect(r.chips).toHaveLength(3);
   });
@@ -63,7 +63,7 @@ describe('explainWhy', () => {
   it('nu pretinde zâmbet sau ochi deschiși fără fețe', () => {
     const r = explainWhy({ ...base, faceCount: 0, bestSmile: 0, allEyesOpen: false }, none, tr);
     expect(r.sentence).not.toMatch(/zâmb|ochi/);
-    expect(r.sentence).toBe('Am păstrat-o: e clară și lumina e echilibrată, fără zone arse.');
+    expect(r.sentence).toBe('Am păstrat-o: e clară și bine luminată.');
   });
 
   it('subiect clar pe fundal estompat nu e „mișcată”', () => {
@@ -161,7 +161,7 @@ describe('motivele din conținut, fără dubluri și fără contradicții', () =
 
   it('spune concret ce e în poză, iar „genul de poză pe care o păstrezi” vine la urmă (raportat: text standard)', () => {
     const r = explainWhy({ ...base, sceneTags: ['christmas tree', 'child'], ruleOfThirds: 0.8, avgEyeContact: 0.7 }, { loved: [], keptSubject: true }, tr);
-    expect(r.sentence.startsWith('Am păstrat-o: e lângă bradul de Crăciun')).toBe(true);
+    expect(r.sentence.startsWith('Am păstrat-o: zâmbește spre aparat, lângă bradul de Crăciun')).toBe(true);
     expect(r.sentence).not.toMatch(/^Am păstrat-o: e genul de poză/);
   });
 });

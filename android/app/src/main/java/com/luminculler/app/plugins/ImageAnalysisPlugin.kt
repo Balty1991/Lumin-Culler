@@ -175,6 +175,8 @@ class ImageAnalysisPlugin : Plugin() {
         edges?.faceEdge?.let { result.put("faceEdge", it) }
         edges?.faceEdgeFine?.let { result.put("faceEdgeFine", it) }
         edges?.faceStreak?.let { result.put("faceStreak", it) }
+        edges?.sweepEdge?.let { result.put("sweepEdge", it) }
+        edges?.sweepStreak?.let { result.put("sweepStreak", it) }
         edges?.frameEdge?.let { result.put("frameEdge", it) }
         horizonTiltDeg?.let { result.put("horizonTiltDeg", it) }
         result.put("ruleOfThirds", composition.ruleOfThirds)

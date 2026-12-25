@@ -16,6 +16,7 @@
 import { cryingIn } from './evidence';
 import type { AnalysisRecord, PhotoRecord, PhotoStatus } from './db';
 import { decidePhotoStatus, hasNamedDefect } from './importPipeline';
+import { shaky } from './photoVerdict';
 import { seriesVerdict, type SeriesMember } from './seriesVerdict';
 import { facesNotMeasured } from './lightAnalysis';
 import { pickBestInGroup } from './groupSelection';
@@ -67,6 +68,7 @@ export function redecideLibrary(items: readonly RedecideItem[], thresholds: Thre
       status: next.get(m.record.id) ?? m.record.status,
       aiDecided: m.locked ? false : true,
       flawed: hasNamedDefect(m.analysis),
+      shaky: shaky(m.analysis),
       hash: m.record.dHash,
       faceCount: m.analysis.faceCount,
       crying: cryingIn(m.analysis),

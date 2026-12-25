@@ -30,7 +30,7 @@ export interface EnrichInput {
   analysis: AnalysisRecord;
   file: File;
   mediaUri?: string;
-  aside?: 'document' | 'screenshot';
+  aside?: 'document' | 'screenshot' | 'received';
 }
 
 export interface KnownFaceRef {

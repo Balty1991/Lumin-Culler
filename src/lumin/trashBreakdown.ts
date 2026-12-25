@@ -26,7 +26,7 @@ export interface TrashPhoto extends ReasonInput {
 export function trashKind(p: TrashPhoto): TrashKind {
   // Ce a scos omul e alegerea lui: nu-i mai explicăm motivul motorului.
   if (p.aiDecided === false) return 'yours';
-  if (p.aside === 'document' || p.aside === 'screenshot') return 'aside';
+  if (p.aside === 'document' || p.aside === 'screenshot' || p.aside === 'received') return 'aside';
   const bad = reasonsFor(p).find(r => r.tone === 'bad')?.key;
   if (bad === 'lx.reason.blurry' || bad === 'lx.reason.blurSevere') return 'blurry';
   if (bad === 'lx.reason.eyesClosed' || bad === 'lx.reason.eyesMinor') return 'eyesClosed';

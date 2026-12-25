@@ -233,7 +233,8 @@ export interface PhotoRecord {
    * Statusul rămâne `review` (nu e o decizie de păstrat/respins), dar
    * `isReviewQueue` nu le numără la „De verificat”.
    */
-  aside?: 'document' | 'screenshot';
+  /** `received` = felicitare sau meme primit (core/received.ts). */
+  aside?: 'document' | 'screenshot' | 'received';
 }
 
 export type ColorLabel = 'none' | 'red' | 'yellow' | 'green' | 'blue' | 'purple';
@@ -464,6 +465,9 @@ export interface AnalysisRecord {
   faceEdgeFine?: number;
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   /**
    * Luminanța sub care stau 99% din pixeli (0..100). O scenă de noapte cu
    * luminile aprinse are expunerea medie mică, dar luminile sus; o poză doar
@@ -592,6 +596,8 @@ export interface AnalysisRecord {
    * fara sa fie marcate distinct. Absent pe web/PWA (pipeline-ul JS nu are OCR).
    */
   textCoverage?: number;
+  /** S-a căutat deja text mare pe ea (lumin/receivedPass.ts). */
+  receivedChecked?: boolean;
   /**
    * TEXTUL citit de OCR, nu doar cat la suta din cadru acopera — vezi
    * core/photoText.ts pentru de ce merita pastrat si cat.

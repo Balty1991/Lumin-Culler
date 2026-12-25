@@ -32,7 +32,7 @@ import { wholeFile } from './lazyFile';
 import { quickDuplicateScan, type QuickScanResult } from './quickDuplicateScan';
 import { hashBatchSuspects } from './importHashBackfill';
 import { recordAiActivity } from './aiJournal';
-import { decidePhotoStatus, hasNamedDefect } from './photoVerdict';
+import { decidePhotoStatus, hasNamedDefect, shaky } from './photoVerdict';
 export {
   TEXT_DOMINANT_THRESHOLD, GOOD_PEOPLE_MARGIN, hasNoRecognizableSubject,
   DEFECT_EYES_OPEN_RATIO, hasNamedDefect, defectConfirmed, decidePhotoStatus,
@@ -819,8 +819,9 @@ export function toHashInput(id: string, dHash: string, a: AnalysisRecord, captur
     faceEdge: a.faceEdge,
     faceEdgeFine: a.faceEdgeFine,
     faceStreak: a.faceStreak,
-    frameEdge: a.frameEdge,
+    frameEdge: a.frameEdge, sweepEdge: a.sweepEdge, sweepStreak: a.sweepStreak,
     flawed: hasNamedDefect(a),
+    shaky: shaky(a),
     persons: Array.from(new Set(a.faces.map(f => f.personName).filter((n): n is string => !!n))),
     faceEmbeddings: a.faces.map(f => f.embedding).filter((e): e is number[] => !!e && e.length > 0),
     imageEmbedding: a.imageEmbedding,
@@ -1850,9 +1851,9 @@ export async function importFiles(
   // multiplica cu marimea burst-ului.
   const demotedIds: string[] = [];
   const scoreById = new Map<string, number>();
-  const flawedById = new Map<string, boolean>();
+  const flawedById = new Map<string, boolean>(), shakyById = new Map<string, boolean>();
   const guardById = new Map<string, { hash?: string; faceCount?: number; persons?: string[]; clipEmbedding?: number[] }>();
-  for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); guardById.set(h.id, { hash: h.hash, faceCount: h.faceCount, persons: h.persons, clipEmbedding: h.clipEmbedding }); }
+  for (const h of [...hashes, ...existingHashes]) { scoreById.set(h.id, h.score ?? 0); flawedById.set(h.id, !!h.flawed); shakyById.set(h.id, !!h.shaky); guardById.set(h.id, { hash: h.hash, faceCount: h.faceCount, persons: h.persons, clipEmbedding: h.clipEmbedding }); }
   const memberIdSet = new Set<string>();
   for (const g of groupResults) {
     // Din fiecare serie rămâne doar poza cu scorul cel mai mare. Vezi core/seriesVerdict.ts.
@@ -1860,7 +1861,7 @@ export async function importFiles(
     const outcome = provisional || g.memberIds.some(id => unread.has(id)) ? null : seriesVerdict(
       g.memberIds.flatMap(id => {
         const rec = recordById.get(id);
-        return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided, flawed: flawedById.get(id), ...guardById.get(id) }] : [];
+        return rec ? [{ id, score: scoreById.get(id) ?? 0, status: rec.status, aiDecided: rec.aiDecided, flawed: flawedById.get(id), shaky: shakyById.get(id), ...guardById.get(id) }] : [];
       }),
       thresholds,
       g.bestId

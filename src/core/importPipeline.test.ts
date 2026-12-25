@@ -41,7 +41,8 @@ describe('toHashInput', () => {
       persons: [],
       colorHarmonyScore: undefined,
       // fără cusur numit: claritate 77, expunere 52, ochii deschiși
-      flawed: false
+      flawed: false,
+      shaky: false
     });
   });
 

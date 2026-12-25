@@ -115,29 +115,55 @@ const FACTOR_PROOF: Record<string, { up?: (p: WhySignals) => boolean; down?: (p:
   leadingLines: { up: p => p.leadingLinesDetected === true }
 };
 
-/** Ce spune puțin la o poză de grup, unde încap două lucruri: rămâne doar dacă nu e nimic mai bun. */
-const GROUP_FILLER = ['lx.why.lightBalanced', 'lx.why.framed', 'lx.reason.sharp.why', 'lx.why.nightLights', 'v40.alege.kid'];
-const GROUP_FACES = ['lx.note.lookingAtCamera', 'lx.why.eyeContact', 'lx.why.softSmile', 'lx.why2.smileOne', 'lx.note.smiling', 'lx.reason.smile.why',
+/** Ce spune puțin la o poză cu oameni: rămâne doar dacă nu e nimic mai bun. */
+const FILLER = ['lx.why.framed', 'lx.why.nightLights', 'v40.alege.kid', 'v40.alege.clearLit', 'lx.reason.sharp.why', 'v40.alege.lit'];
+const FACE_WORDS = ['lx.note.lookingAtCamera', 'lx.why.eyeContact', 'lx.why.softSmile', 'lx.why2.smileOne', 'lx.note.smiling', 'lx.reason.smile.why',
   'lx.note.closeUp', 'lx.note.wholeFrame', 'lx.reason.eyesAll.why', 'lx.reason.eyesOpen.why', 'lx.reason.moment.why'];
+
+/** „E clară” și „lumina e echilibrată, fără zone arse” se spun împreună, pe scurt: „e clară și bine luminată”. */
+function joinQuality(parts: Part[], tr: Tr): 'both' | 'clear' | 'lit' | null {
+  const sharp = parts.findIndex(x => x.text === tr('lx.reason.sharp.why')), lit = parts.findIndex(x => x.text === tr('lx.why.lightBalanced'));
+  if (lit < 0) return sharp < 0 ? null : 'clear';
+  if (sharp < 0) { parts[lit] = { ...parts[lit], text: tr('v40.alege.lit') }; return 'lit'; }
+  parts[sharp] = { ...parts[sharp], text: tr('v40.alege.clearLit') };
+  parts.splice(lit, 1);
+  return 'both';
+}
+
 /**
- * Oamenii dintr-o poză de grup, într-un singur motiv: „toți se uită la aparat și zâmbesc”. „Toți” de la trei fețe în
- * sus; la două, fără „amândoi”: detectorul poate vedea doi din patru (raportat). Zâmbetul câtorva se spune ca atare.
+ * De ce merită păstrată o poză cu oameni, într-o propoziție pe care ai spune-o cu voce tare. „Unul dintre ei zâmbește”
+ * la o mamă și o fetiță care râd amândouă era fals (mama e din profil) și nu spunea de ce s-o păstrezi (raportat).
+ * Se numără doar când toate fețele găsite sunt spre aparat și zâmbesc; altfel se spune ce e sigur: un moment vesel.
  */
-function groupVoice(parts: Part[], p: WhySignals, smile: 'clear' | 'soft' | null, readable: boolean, tr: Tr): void {
-  const faces = new Set(GROUP_FACES.map(k => tr(k))), filler = new Set(GROUP_FILLER.map(k => tr(k)));
-  const eyes = tr('lx.reason.eyesAll.why'), hadEyes = parts.some(x => x.text === eyes);
-  const at = parts.findIndex(x => faces.has(x.text));
-  const r = p.reading, n = p.faceCount, all = n > 2 ? 'all' : 'two';
-  const smiles = !readable || !r ? (readable && smile ? 1 : 0) : r.smiling, facing = readable && r ? r.facing : 0;
-  const say = smiles === n && facing === n ? `v40.alege.grp.both.${all}` : smiles === n ? `v40.alege.grp.smile.${all}` : smiles > 1 ? 'v40.alege.smileMany'
-    : facing === n ? `v40.alege.grp.look.${all}` : smiles === 1 ? 'v40.alege.grp.one' : hadEyes ? 'lx.reason.eyesAll.why' : '';
-  const chip = parts.find(x => faces.has(x.text) && x.chip.label)?.chip ?? { label: '', tone: 'good' as const };
-  const rest = parts.filter(x => !faces.has(x.text));
-  const strong = rest.filter(x => !filler.has(x.text)), weak = rest.filter(x => filler.has(x.text));
-  const before = strong.filter(x => at < 0 || parts.indexOf(x) < at), after = strong.filter(x => !before.includes(x));
-  // „…și zâmbesc și e clară”: un al doilea lucru fără greutate doar lungește propoziția.
-  if (say && say !== 'lx.reason.eyesAll.why') weak.length = 0;
-  parts.splice(0, parts.length, ...before, ...(say ? [{ text: tr(say), chip: smiles && chip.label ? { ...chip, label: tr('lx.reason.smile') } : chip }] : []), ...after, ...weak);
+function peopleVoice(parts: Part[], p: WhySignals, smile: 'clear' | 'soft' | null, readable: boolean, place: string | null, crying: boolean, flawed: boolean, tr: Tr): void {
+  const quality = joinQuality(parts, tr);
+  const faces = new Set(FACE_WORDS.map(k => tr(k))), filler = new Set(FILLER.map(k => tr(k)));
+  const placeText = place ? tr(place === 'folk' && p.faceCount === 1 ? 'v40.alege.folkOne' : `lx.why.place.${place}`) : '';
+  const chip = parts.find(x => faces.has(x.text) && x.chip.label)?.chip;
+  const kindOf = tr('lx.why.subject');
+  const rest = parts.filter(x => !faces.has(x.text) && !filler.has(x.text) && x.text !== placeText && x.text !== kindOf);
+  const usual = rest.length ? [] : parts.filter(x => x.text === kindOf);
+  const r = p.reading, n = p.faceCount;
+  const smiles = r ? r.smiling : smile === 'clear' ? 1 : 0;
+  const facing = r ? r.facing : (p.avgEyeContact ?? 0) >= 0.6 && p.allEyesOpen ? n : 0;
+  const group = n > 1;
+  const joy = group ? smiles > 0 : smile !== null;
+  const every = joy && facing === n && (!group || smiles === n);
+  const kind = !readable || crying ? '' : every ? 'smileAt' : joy && group ? 'happy' : joy ? 'smile' : facing === n ? 'look' : '';
+  if (!kind) {
+    const own = parts.filter(x => x.text === placeText), weak = parts.filter(x => filler.has(x.text) && (x.text !== tr('v40.alege.kid') || parts.length === 1));
+    const eyes = r && r.closed === 0 && r.openSure && n > 2 ? parts.filter(x => x.text === tr('lx.reason.eyesAll.why')) : [];
+    // „Se vede tortul, e clară și bine luminată”: cel mult două lucruri și starea pozei.
+    parts.splice(0, parts.length, ...rest.slice(0, 2), ...own, ...eyes, ...(flawed && rest.length + own.length ? [] : weak), ...usual);
+    return;
+  }
+  const form = kind === 'smile' || !group ? 'one' : n > 2 ? 'all' : 'two';
+  // După un nume, „sunt Mia și Ana, într-un moment vesel”.
+  let text = kind === 'happy' ? tr(rest.length ? 'v40.alege.m.inHappy' : 'v40.alege.m.happy') : tr(`v40.alege.m.${kind}.${form}`);
+  if (place && rest.length < 2) text += `${kind === 'happy' ? '' : ','} ${tr(`v40.alege.at.${place === 'folk' && !group ? 'folkOne' : place}`)}`;
+  if (quality && !flawed && !rest.length && (kind === 'happy' || !place)) text += tr(`v40.alege.q.${kind === 'happy' ? 'moment' : 'photo'}.${quality}`);
+  const label = joy ? tr('lx.reason.smile') : chip?.label ?? '';
+  parts.splice(0, parts.length, ...rest.slice(0, 2), { text, chip: { label, tone: 'good' } }, ...usual);
 }
 
 export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
@@ -205,9 +231,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // 4. Seria: păstrată pentru că e cel mai reușit cadru.
   if (keep && k.bestOfSeries) add(tr('lx.why2.bestOfSeries'), tr('lx.reason.best'), 'good');
 
+  const place = keep ? provenPlace(p) : null;
   // 4b. Unde / la ce prilej, din etichete: „lângă bradul de Crăciun”, „la restaurant”.
   if (keep) {
-    const place = provenPlace(p);
     if (place) add(tr(place === 'folk' && p.faceCount === 1 ? 'v40.alege.folkOne' : `lx.why.place.${place}`), '', 'info');
     // Copiii, mai mulți în cadru: spus ce se vede, nu doar „e clară” (raportat: copiii cu Moș Crăciun).
     // „Copiii” doar când descrierea îi spune la plural: eticheta „child” e la fel la o mamă cu un copil.
@@ -287,10 +313,12 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     : flawReason ? { text: reasonText(flawReason.key), label: flawReason.key === 'lx.reason.blurry' && !moved ? tr('v40.alege.soft') : tr(flawReason.key) }
       : tilted ? { text: tr('lx.whyDown.horizonLevel'), label: '' }
         : mildDark ? { text: tr('lx.why.mildDark'), label: '' } : undefined;
-  // La mai mulți oameni, „cineva… cineva…” era o listă de senzori: un singur lucru despre ei, cum l-ar spune un om.
-  if (keep && p.faceCount > 1) groupVoice(parts, p, smile, readable && !severe, tr);
+  // „Cineva… cineva…” sau „e cu fața spre aparat, zâmbește, are ochii deschiși” erau liste de senzori.
+  const people = keep && p.faceCount > 0 && !picturedFace(p);
+  if (people) peopleVoice(parts, p, smile, readable && !severe, place, crying, !!flaw, tr);
+  else if (keep) joinQuality(parts, tr);
   // Poza păstrată primește până la 4 lucruri concrete (raportat: „nu explică compoziția, conținutul”).
-  const top = parts.slice(0, keep && p.faceCount > 1 ? (flaw ? 1 : 2) : flaw ? (keep ? 3 : 2) : (keep ? 4 : 3));
+  const top = parts.slice(0, people ? (flaw ? 2 : 3) : flaw ? (keep ? 3 : 2) : (keep ? 4 : 3));
   // Fără un motiv „mare”: ce anume a tras scorul în jos (sau în sus), spus concret — nu
   // „nu iese în evidență” (raportat: „să spună de ce a respins: conținutul, poziția, contextul”).
   // Om în poză, fără un motiv anume: nu cusururi tehnice ca orizontul, ci momentul (raportat).
@@ -316,8 +344,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     // Cu oameni în poză, „nu are un subiect clar” ar fi fals: spus cinstit, fără cusur inventat.
     // Și când fața e prea mică pentru detector, dar etichetele văd un copil/om (raportat cu video:
     // fetița lângă brad, în picioare, „nu are un subiect clar”).
-    const people = p.faceCount > 0 || allNotes.includes('peopleFar') || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
-    top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : people || namedSubject(p) ? 'lx.why.peopleFallbackDrop' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
+    const someone = p.faceCount > 0 || allNotes.includes('peopleFar') || (p.sceneTags ?? []).some(t => PEOPLE_TAG.test(t));
+    top.push({ text: tr(keep ? 'lx.why.fallbackKeep' : someone || namedSubject(p) ? 'lx.why.peopleFallbackDrop' : 'lx.why.fallbackDrop'), chip: { label: '', tone: 'info' } });
   }
   const seenLine = (): string => {
     const scene = sceneHolds(p) ? sceneLine(k.scene) : '';
@@ -335,7 +363,9 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     return { sentence: `${seenLine()}${tr('lx.why.unsureLead')}: ${tr(peopleSeen ? 'lx.why.unsurePeople' : 'v40.alege.unsurePlain')}.`, chips: [], keep };
   }
   const texts = top.map(x => x.text);
-  const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${texts.some(x => x.includes(tr('lx.why.and'))) && p.faceCount > 1 ? ', ' : tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];
+// „E Ada, zâmbește spre aparat”: după un motiv cu verb, al doilea se leagă cu virgulă dacă are deja un „și” în el.
+  const and = tr('lx.why.and');
+  const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${(people || texts.includes(tr('v40.alege.clearLit'))) && texts.some(x => x.includes(and) || x.startsWith(tr('v40.alege.m.inHappy'))) ? ', ' : and}${texts[texts.length - 1]}` : texts[0];
   // Fără nimic bun de spus, „arată bine, deși e prea întunecată” se contrazice (Z4): doar cusurul, cinstit.
   const core = flaw
     ? (texts.length ? `${lead}: ${list}, ${tr('lx.why.though')} ${flaw.text}.` : `${lead}, ${tr('lx.why.though')} ${flaw.text}.`)

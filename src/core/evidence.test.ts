@@ -130,7 +130,7 @@ describe('fețele măsurate pe pozele de probă', () => {
     expect(say([face({ isBlinking: true, eyeContact: .49 })], { aiScore: 36 })).toContain('privirea e în jos');
   });
   it('unul râde, altul plânge, înainte să treacă FER+', () => { expect(say([mia, plange])).toMatch(/^Unul râde, altul plânge/); });
-  it('grupul: toți zâmbesc, numărați', () => { expect(say([mia, mia, mia])).toContain('toți se uită la aparat și zâmbesc'); });
+  it('grupul: toți zâmbesc, numărați', () => { expect(say([mia, mia, mia])).toContain('toți zâmbesc spre aparat'); });
   it('trecătorul din fundal care clipește nu e cusurul pozei', () => {
     expect(say([mia, face({ box: [.8, .4, .05, .06], isBlinking: true })], { allEyesOpen: false })).not.toMatch(/închiși|clipește/);
   });
@@ -149,11 +149,15 @@ describe('raportat de pe telefon, 25 dec.', () => {
   });
   it('la mai mulți oameni: un motiv citeț, cel mult două lucruri, niciun „cineva… cineva…”', () => {
     const more = { highlightClipping: .001, ruleOfThirds: .9, avgEyeContact: .9, contentNotes: ['smiling', 'lookingAtCamera', 'closeUp'] as never };
-    expect(say([papa(), papa(), papa()], more)).toBe('Cred că ai păstra-o: toți se uită la aparat și zâmbesc.');
-    expect(say([papa(), papa()], more)).toBe('Cred că ai păstra-o: se uită la aparat și zâmbesc.');
-    expect(say([papa(), papa({ smile: 0 })], more)).toBe('Cred că ai păstra-o: se uită la aparat.');
-    expect(say([papa(), papa({ smile: 0, eyeContact: .1 })], more)).toBe('Cred că ai păstra-o: unul dintre ei zâmbește.');
-    expect(say([papa(), papa(), papa()], { ...more, sceneTags: ['christmas tree'] })).toBe('Cred că ai păstra-o: e lângă bradul de Crăciun, toți se uită la aparat și zâmbesc.');
+    expect(say([papa(), papa(), papa()], more)).toBe('Cred că ai păstra-o: toți zâmbesc spre aparat, iar lumina e bună.');
+    expect(say([papa(), papa()], more)).toBe('Cred că ai păstra-o: zâmbesc spre aparat, iar lumina e bună.');
+    expect(say([papa({ smile: 0 }), papa({ smile: 0 })], more)).toBe('Cred că ai păstra-o: se uită spre aparat, iar poza e clară și bine luminată.');
+    expect(say([papa(), papa(), papa()], { ...more, sceneTags: ['christmas tree'] })).toBe('Cred că ai păstra-o: toți zâmbesc spre aparat, lângă bradul de Crăciun.');
+    // Raportat: mama e din profil, fetița râde. „Unul dintre ei zâmbește” era fals și nu spunea de ce s-o păstrezi.
+    const mama = papa({ smile: .55, eyeContact: 0 }), clear = { ...more, sharpness: 90 };
+    expect(say([mama, papa({ eyeContact: .14 })], clear)).toBe('Cred că ai păstra-o: e un moment vesel, clar și bine luminat.');
+    expect(say([mama, papa({ eyeContact: .14 })], { ...clear, personNames: ['Mia', 'Ana'] })).toBe('Cred că ai păstra-o: sunt Mia și Ana, într-un moment vesel.');
+    expect(say([mama, papa(), papa({ smile: 0 })], clear)).not.toMatch(/unul|mai mulți|toți/);
     for (const n of [2, 3, 4]) expect(say(Array.from({ length: n }, () => papa()), more)).not.toMatch(/cineva|amândoi/);
   });
 });

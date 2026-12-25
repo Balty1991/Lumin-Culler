@@ -4,6 +4,7 @@ import fixture from './edgeQuality.eval.fixture.json';
 import type { AnalysisRecord } from './db';
 import { contextEngine } from './learning/ContextEngine';
 import { decidePhotoStatus } from './photoVerdict';
+import { steady } from '../lumin/beauty';
 import { cameraShake, judgedSharpness, softEdges, unsureEdges, type QualitySignals } from './qualityJudge';
 
 /**
@@ -28,7 +29,7 @@ for (const r of data) {
   const decide = async (a: AnalysisRecord) => decidePhotoStatus((await contextEngine.predict(a)).score, a);
   outcomes.push({
     set: r.set, variant: r.variant, people,
-    before: await decide({ ...base, faceEdge: undefined, faceEdgeFine: undefined, faceStreak: undefined, frameEdge: undefined }),
+    before: await decide({ ...base, faceEdge: undefined, faceEdgeFine: undefined, faceStreak: undefined, frameEdge: undefined, sweepEdge: undefined, sweepStreak: undefined }),
     after: await decide(base)
   });
 }
@@ -61,7 +62,7 @@ describe('marginile măsurate, pe poze clare și stricate controlat', () => {
     for (const set of ['reglaj', 'proba']) {
       expect(share(set, 'mot20', true, 'before', 'selected')).toBeGreaterThan(0.85);
       for (const v of ['submot', 'mot12', 'mot20', 'def8']) expect(share(set, v, true, 'after', 'selected'), `${set} ${v}`).toBeLessThanOrEqual(0.05);
-      expect(share(set, 'nightmot', true, 'after', 'selected')).toBeLessThanOrEqual(0.36);
+      expect(share(set, 'nightmot', true, 'after', 'selected')).toBeLessThanOrEqual(0.25);
     }
   });
 
@@ -90,6 +91,18 @@ describe('claritatea pe poze reale, etichetate cu ochiul', () => {
     }
     console.log('real', ['clara', 'disc', 'moale'].map(v => `${v}: neclare ${blurry(of('real', v))}, nu stiu ${of('real', v).filter(unsureEdges).length}, din ${of('real', v).length}`).join(' | '));
   });
+});
+
+it('poza mișcată pe care o vezi pe miniatură nu e păstrată singură; vecinele ei clare rămân clare', () => {
+  // Raportat: doi copii pe canapea, mișcați, „Păstrată: toți au ochii deschiși”, mare în galerie. Cifra veche era 59–100.
+  const of = (variant: string) => data.filter(r => r.set === 'proba-telefon' && r.variant === variant) as unknown as (QualitySignals & { image: number })[];
+  const moved = of('miscata');
+  expect(moved).toHaveLength(4);
+  for (const m of moved) {
+    expect(softEdges(m) || cameraShake(m), String(m.image)).toBe(true);
+    expect(steady({ aiScore: 96, ...m, sceneTags: undefined }), String(m.image)).toBe(false);
+  }
+  expect(of('clara').filter(x => softEdges(x) || cameraShake(x))).toEqual([]);
 });
 
 it('cu o față măsurată, cifra veche a cadrului nu mai spune „neclară” (era 20 din 242 de poze reale clare)', () => {

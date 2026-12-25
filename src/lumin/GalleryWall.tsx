@@ -1,4 +1,4 @@
-import { byShow } from './beauty';
+import { byShow, steady } from './beauty';
 import { useCoverFit } from './coverFit';
 import { NotSoSheet } from './NotSoSheet';
 import { useLayerA11y } from '../ui/useLayerA11y';
@@ -138,7 +138,8 @@ export function computeSpans(list: readonly PhotoView[], density: Density): ('bi
     const p = list[i];
     const left = list.length - i - 1;
     let span: 'big' | 'tall' | '' = '';
-    if (need === 0) {
+    if (need === 0 && !steady(p)) { /* mișcată: rămâne mică, locul mare îl ia următoarea */ }
+    else if (need === 0) {
       if (density === 2) {
         // Pe două coloane, o poză înaltă lasă o coloană × 2 rânduri: 2 mici.
         if (p.status === 'selected' && i % 3 === 0 && left >= 2) { span = 'tall'; need = 2; }
@@ -720,7 +721,7 @@ const MonthSection = memo(function MonthSection({ month: m, covers, density, cel
   const { hero, rest, spans, kept } = useMemo(() => {
     // Coperta lunii: doar dintre pozele păstrate, cu oamenii înaintea obiectelor
     // (raportat: „cea mai bună din lună” era un fierbător, într-o lună cu 0 păstrate).
-    const hero = covers ? m.items.filter(x => x.p.status === 'selected' && !x.p.aside).sort((a, b) =>
+    const hero = covers ? m.items.filter(x => x.p.status === 'selected' && !x.p.aside && steady(x.p)).sort((a, b) =>
       Number((b.p.faceCount ?? 0) > 0) - Number((a.p.faceCount ?? 0) > 0) || Number(!!a.p.facesPending) - Number(!!b.p.facesPending) || byShow(a.p, b.p))[0] : undefined;
     const rest = hero ? m.items.filter(x => x !== hero) : m.items;
     return { hero, rest, spans: computeSpans(rest.map(x => x.p), density), kept: m.items.filter(x => x.p.status === 'selected').length };

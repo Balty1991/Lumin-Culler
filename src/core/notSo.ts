@@ -40,7 +40,7 @@ export function applyNotSo<T extends Partial<AnalysisRecord>>(a: T, list: readon
     if (re && out.sceneTags) { const tags = out.sceneTags.filter(t => !re.test(t)); out.sceneTags = tags.length ? tags : undefined; }
     if (k === 'blurry') {
       out.sharpness = Math.max(out.sharpness ?? 0, CLEAR_ENOUGH);
-      for (const key of ['faceEdge', 'faceEdgeFine', 'faceStreak', 'frameEdge', 'motionRatio', 'peakSharpness'] as const) delete out[key];
+      for (const key of ['faceEdge', 'faceEdgeFine', 'faceStreak', 'frameEdge', 'sweepEdge', 'sweepStreak', 'motionRatio', 'peakSharpness'] as const) delete out[key];
       if (out.subjectInFocus === false) delete out.subjectInFocus;
     } else if (k === 'eyes') {
       faces(f => ({ ...f, isBlinking: false, eyesOpen: { left: 1, right: 1 } }));

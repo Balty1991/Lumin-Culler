@@ -26,6 +26,9 @@ export interface NativeImageAnalysisResult {
   faceEdgeFine?: number;
   faceStreak?: number;
   frameEdge?: number;
+  /** Urma de mișcare a cadrului întreg (core/edgeDetail.ts). */
+  sweepEdge?: number;
+  sweepStreak?: number;
   horizonTiltDeg?: number;
   ruleOfThirds: number;
   headroom: number;
