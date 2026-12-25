@@ -33,8 +33,6 @@ export const dict: Record<string, string> = {
   "premium.lifetime.headPhotos": "{count} Fotos bisher aussortiert",
   "premium.lifetime.basis": "bei deinem gemessenen Tempo von {pace} s pro Entscheidung",
   "premium.lifetime.agreement": "Bei {count} Entscheidungen, die du selbst getroffen hast, hatte die Engine in {percent} % der Fälle dasselbe vorgeschlagen.",
-  "premium.lifetime.tally": "{count} Fotos in {sessions} Sitzungen aussortiert, ohne etwas zu bezahlen",
-  "premium.lifetime.tally.premium": "{count} Fotos in {sessions} Sitzungen aussortiert, seit du angefangen hast",
   "premium.plans.title": "Wähle deinen Tarif",
   "premium.renewal.monthly": "Das Abo verlängert sich automatisch für {price} pro Monat, bis du es in Google Play → Menü → Abos kündigst. Die Kündigung stoppt die Verlängerung; der bereits bezahlte Zeitraum bleibt bis zum Ende aktiv.",
   "premium.renewal.yearly": "Das Abo verlängert sich automatisch für {price} pro Jahr, bis du es in Google Play → Menü → Abos kündigst. Die Kündigung stoppt die Verlängerung; der bereits bezahlte Zeitraum bleibt bis zum Ende aktiv.",

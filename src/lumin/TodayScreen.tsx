@@ -87,6 +87,8 @@ export function TodayScreen() {
   const sorting = useLx(s => s.sortIds !== null);
   const reader = useLx(s => s.reader);
   const readerResult = useLx(s => s.readerResult);
+  // Citit după ce se închide ecranul de lucru, unde s-a aflat că telefonul n-are poze.
+  const noPhotos = useLx(s => !s.workMode && lastReaderBlock() === 'empty');
   const sampling = useLx(s => s.sampling);
   const liveSample = useLx(s => s.sampleResult);
   const native = isNativeMediaLibraryAvailable();
@@ -182,7 +184,7 @@ export function TodayScreen() {
       }
       case 'empty':
         // Citirea a găsit telefonul fără poze: „o galerie plină de povești” ar fi fals.
-        if (native && !reader && lastReaderBlock() === 'empty') return { title: tr('v40.test.noPhotos'), sub: tr('lx.work.block.empty'), cta: { label: tr('v38.azi.empty.cta'), go: () => void resumeGalleryReader() } };
+        if (native && !reader && !working && noPhotos) return { title: tr('v40.test.noPhotos'), sub: tr('lx.work.block.empty'), cta: { label: tr('v38.azi.empty.cta'), go: () => void resumeGalleryReader() } };
         if (native) return {
           title: glimpse ? tr('v38.azi.empty.found', { count: glimpse.total }) : tr('v38.azi.empty.title'),
           accent: tr('v38.azi.empty.accent'),

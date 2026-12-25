@@ -33,8 +33,6 @@ export const dict: Record<string, string> = {
   "premium.lifetime.headPhotos": "{count} fotos elegidas hasta ahora",
   "premium.lifetime.basis": "a tu ritmo medido de {pace} s por decisión",
   "premium.lifetime.agreement": "De las {count} decisiones que tomaste tú, el motor había propuesto lo mismo el {percent}% de las veces.",
-  "premium.lifetime.tally": "{count} fotos elegidas en {sessions} sesiones, sin pagar nada",
-  "premium.lifetime.tally.premium": "{count} fotos elegidas en {sessions} sesiones desde que empezaste",
   "premium.plans.title": "Elige tu plan",
   "premium.renewal.monthly": "La suscripción se renueva automáticamente por {price} cada mes hasta que la canceles en Google Play → Menú → Suscripciones. Cancelar detiene la renovación; el periodo ya pagado sigue activo hasta el final.",
   "premium.renewal.yearly": "La suscripción se renueva automáticamente por {price} cada año hasta que la canceles en Google Play → Menú → Suscripciones. Cancelar detiene la renovación; el periodo ya pagado sigue activo hasta el final.",
