@@ -5,6 +5,14 @@
  * ca sa ramana usor de gasit sursa unui text la nevoie.
  */
 export const ro = {
+  // ── 4.0.2: mesajul cu „Anulează”, pagina unui om cu puține poze ──
+  'v402.undo.photo': "Am mutat o poză în coș",
+  'v402.undo.photos': "Am mutat {countDe} poze în coș",
+  'v402.undo.video': "Am mutat un clip în coș",
+  'v402.om.one': "O singură poză, deocamdată",
+  'v402.om.few': "{count} poze, deocamdată",
+  'v402.om.next': "Când găsesc fața asta și în alte poze, le pun aici. De la trei poze îți fac și filmul.",
+  'v402.om.open': "Deschide poza",
   // ── 4.0.1: Curățenie ──
   'v401.clean.count.one': "O poză de scos",
   'v401.clean.count': "{countDe} poze de scos",
@@ -92,7 +100,7 @@ export const ro = {
   'v40.who.left': "Încă {countDe} de întrebat.",
   'v40.who.done': "{name}: {countDe} poze găsite.",
   'v40.loose.title': "Alte fețe",
-  'v40.loose.sub': "Atinge toate fețele aceluiași om, apoi spune‑mi cine\u00a0e",
+  'v40.loose.sub': "Alege fețele aceluiași om și numește-l",
   'v40.links.sub': "Vezi pozele în care apar doi oameni împreună",
   'v40.links.pair': "{a} și {b}",
   'v40.check.title': "Verifică fețele",

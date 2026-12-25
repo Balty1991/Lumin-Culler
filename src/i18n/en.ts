@@ -8,6 +8,14 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  // ── 4.0.2: the “Undo” message, a person with few photos ──
+  'v402.undo.photo': "Moved one photo to the bin",
+  'v402.undo.photos': "Moved {count} photos to the bin",
+  'v402.undo.video': "Moved one video to the bin",
+  'v402.om.one': "Just one photo so far",
+  'v402.om.few': "{count} photos so far",
+  'v402.om.next': "When I find this face in more photos, I'll put them here. From three photos on, you get a film too.",
+  'v402.om.open': "Open the photo",
   // ── 4.0.1: Cleanup ──
   'v401.clean.count.one': "One photo to clear",
   'v401.clean.count': "{count} photos to clear",
@@ -95,7 +103,7 @@ export const en: Record<TranslationKey, string> = {
   'v40.who.left': "{count} more to ask.",
   'v40.who.done': "{name}: {count} photos found.",
   'v40.loose.title': "Other faces",
-  'v40.loose.sub': "Tap every face of the same person, then tell me who\u00a0it\u00a0is",
+  'v40.loose.sub': "Pick one person's faces and name them",
   'v40.links.sub': "See the photos where two people are together",
   'v40.links.pair': "{a} and {b}",
   'v40.check.title': "Check the faces",

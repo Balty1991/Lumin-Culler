@@ -330,7 +330,13 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
         <div><h1>{name}</h1><p>{[count, since && story.pair ? tr('v40.om.since', { month: since }) : '', age(Date.now())].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ')}</p></div>
       </header>
 
-      <PersonStory name={name} list={story.reel} count={count} onView={() => view(story.reel)} />
+      {list.length < MIN_STORY ? (
+        <section className="v402-few">
+          <h2>{list.length === 1 ? tr('v402.om.one') : tr('v402.om.few', { count: list.length })}</h2>
+          <p>{tr('v402.om.next')}</p>
+          {list.length === 1 && <button className="lx-btn ghost" onClick={() => view(list)}>{tr('v402.om.open')}</button>}
+        </section>
+      ) : <PersonStory name={name} list={story.reel} count={count} onView={() => view(story.reel)} />}
 
       {story.pair && !grown && (
         <section className="v40-then">
@@ -372,7 +378,8 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
         </section>
       )}
 
-      <section className="v40-chapter">
+      {/* O singură poză e deja sus, mare: încă o dată, mică, pe un ecran gol, nu spunea nimic. */}
+      {list.length > 1 && <section className="v40-chapter">
         <h2>{tr('v40.om.all')}</h2>
         {list.length >= 8 && (
           <div className="lx-seg small" role="tablist">
@@ -381,13 +388,15 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
           </div>
         )}
         {byMonth ? <PersonMonths name={name} list={list} bday={bday} /> : <PersonGrid list={list} />}
-      </section>
+      </section>}
 
       {more && <PersonMore name={name} list={list} people={people} onClose={() => { setMore(false); setBdayAt(n => n + 1); }} onFix={() => { setMore(false); setEditing(true); }} />}
     </div>
   );
 }
 
+/** Sub atâtea poze nu e nici film, nici „cele mai frumoase”: se spune ce urmează, fără un buton mare în gol. */
+const MIN_STORY = 3;
 function PersonStory({ name, list, count, onView }: { name: string; list: PhotoView[]; count: string; onView: () => void }) {
   const tr = useTr();
   if (!list.length) return null;
