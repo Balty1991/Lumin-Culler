@@ -112,7 +112,7 @@ export function ShadowMode() {
           </div>
           {/* Verdictul se dă văzând pozele: la duplicate, întâi copia care rămâne. */}
           <button className="v40c-prop-pics" aria-label={tr('lx.shadow.see')} onClick={() => useLx.getState().openViewer(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds)}>
-            {(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds).slice(0, 4).map(id => <Thumb key={id} id={id} />)}
+            {(p.keeperId ? [p.keeperId, ...p.photoIds] : p.photoIds).slice(0, 3).map(id => <Thumb key={id} id={id} />)}
             <span aria-hidden="true">{tr('lx.shadow.see')} ›</span>
           </button>
           <div className="lx-shadow-prop-actions">
