@@ -231,7 +231,7 @@ function applySettings(settings: BackupSettings): void {
 }
 
 export function backupFileName(): string {
-  return `lumin-culler-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  return `cherrypic-copie-${new Date().toISOString().slice(0, 10)}.json`;
 }
 
 export async function buildBackup(): Promise<BackupData> {

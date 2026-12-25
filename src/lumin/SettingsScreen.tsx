@@ -28,7 +28,7 @@ import { useLx } from './lxStore';
 import { refreshModels, useModelsState } from './aiModels';
 import { downloadAllEngines, enginesFor, downloadEngine, engineReady, refreshEngines, useEngines } from './engines';
 import { useTr } from './context';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { readAutonomy } from './twin';
 import './v38-galerie.css';
 import './v40-cauta.css';
@@ -229,6 +229,7 @@ export function SettingsScreen() {
                 <span><b>{tr('lx.settings.backup')}</b><small>{tr('lx.settings.backupSub')}</small></span>
                 <span className="lx-chev" aria-hidden="true">›</span>
               </button>
+              <RestoreFileRow />
               <button className="lx-row button" onClick={() => setLicOpen(true)}>
                 <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
                 <span className="lx-chev" aria-hidden="true">›</span>
@@ -456,6 +457,25 @@ function PeopleAlbumsAutoRow() {
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.phone.peopleAuto')}</b><small>{tr('lx.phone.peopleAutoSub')}</small></span>
       <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
+    </button>
+  );
+}
+
+/** Drumul înapoi al copiei de mai sus: se putea salva „pentru un telefon nou”, dar niciun ecran nu o putea citi. */
+function RestoreFileRow() {
+  const tr = useTr();
+  const askConfirm = useStore(s => s.askConfirm);
+  const input = useRef<HTMLInputElement>(null);
+  const picked = async (file?: File) => {
+    if (input.current) input.current.value = '';
+    if (!file || !(await askConfirm(tr('v40.test.restore.ask'), { confirmLabel: tr('lx.autoBackup.restoreGo') }))) return;
+    await useStore.getState().importBackupFile(file);
+  };
+  return (
+    <button className="lx-row button" onClick={() => input.current?.click()}>
+      <span><b>{tr('v40.test.restore')}</b><small>{tr('v40.test.restore.sub')}</small></span>
+      <span className="lx-chev" aria-hidden="true">›</span>
+      <input ref={input} type="file" accept="application/json,.json" hidden data-restore onClick={e => e.stopPropagation()} onChange={e => void picked(e.target.files?.[0])} />
     </button>
   );
 }
