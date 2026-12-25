@@ -84,7 +84,7 @@ export function proposalKey(category: ShadowCategory, photoIds: string[]): strin
 }
 
 export interface ShadowPhotoInput extends DuplicateCandidate {
-  aside?: 'document' | 'screenshot';
+  aside?: 'document' | 'screenshot' | 'received';
   capturedAt?: number;
 }
 

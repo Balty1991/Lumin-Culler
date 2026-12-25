@@ -316,6 +316,7 @@ export interface PhotoView {
   sceneTags?: string[];
   /** Fractiune din cadru acoperita de text OCR (doar Android nativ) — vezi AnalysisRecord.textCoverage si core/documentShield.ts. */
   textCoverage?: number;
+  receivedChecked?: boolean;
   /**
    * Textul CITIT din poza (OCR, doar Android nativ) — vezi core/photoText.ts.
    * Intra in cautare ca orice alt camp de text al pozei; nu pleaca nicaieri.
@@ -1260,6 +1261,7 @@ export function toView(photo: PhotoRecord, raw: AnalysisRecord | undefined, defe
     sceneSemantic: analysis?.sceneSemantic,
     sceneTags: analysis?.sceneTags,
     textCoverage: analysis?.textCoverage,
+    receivedChecked: analysis?.receivedChecked,
     ocrText: analysis?.ocrText,
     highlightClipping: analysis?.highlightClipping,
     shadowClipping: analysis?.shadowClipping,

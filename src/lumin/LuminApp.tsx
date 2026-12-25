@@ -533,6 +533,7 @@ export function LuminApp() {
       void (async () => {
         const faces = await import('./resumeFaces');
         await faces.resumePendingFaces(40).catch(() => 0);
+        await import('./receivedPass').then(m => m.receivedPass()).catch(() => 0);
         const clip = await import('./clipBackfill');
         clip.watchImportsForClip();
         await clip.startClipBackfill().catch(() => undefined);

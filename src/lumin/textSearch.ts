@@ -337,7 +337,7 @@ function searchTerms<P extends SearchablePhoto>(photos: readonly P[], terms: str
  * „Ada” arăta analizele medicale cu numele ei amestecate printre poze.
  */
 export function isTextOnlyMatch(p: SearchablePhoto, query: string): boolean {
-  if (p.aside === 'document' || p.aside === 'screenshot') return true;
+  if (p.aside === 'document' || p.aside === 'screenshot' || p.aside === 'received') return true;
   const terms = words(query);
   if (!terms.length || !p.ocrText) return false;
   const ocr = fold(p.ocrText.slice(0, 400));

@@ -206,6 +206,8 @@ export const ro = {
   'v40.alege.at.party': "la petrecere",
   'v40.alege.at.folk': "în costume populare",
   'v40.alege.at.folkOne': "în costum popular",
+  'lx.reason.aside.received': "felicitare sau imagine primită",
+  'lx.why2.aside.received': "e o felicitare sau o glumă primită, nu o poză făcută de tine",
   'v40.alege.twinSame': "e aproape la fel cu cea aleasă, iar una ajunge",
   'v40.alege.tiedDrop': "E aproape la fel cu cea aleasă. Ajunge una.",
   'v40.alege.not.open': "Nu e așa?",

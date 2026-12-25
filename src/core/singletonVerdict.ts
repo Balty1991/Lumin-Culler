@@ -32,7 +32,7 @@ export const PAPER_DOCUMENT_MIN = 0.62;
 const CLOSE_SHARPNESS = 8;
 const CLOSE_EXPOSURE = 4;
 
-export type PhotoAside = 'document' | 'screenshot';
+export type PhotoAside = 'document' | 'screenshot' | 'received';
 
 export interface IsolateSignals {
   fileName: string;
@@ -204,6 +204,6 @@ export function decideIsolate(s: IsolateSignals): IsolateDecision {
 
 /** Coada de triaj. Documentele și capturile stau deoparte, nu în „De verificat”. */
 export function isReviewQueue(photo: { status: string; aside?: PhotoAside | string }): boolean {
-  if (photo.aside === 'document' || photo.aside === 'screenshot') return false;
+  if (photo.aside === 'document' || photo.aside === 'screenshot' || photo.aside === 'received') return false;
   return photo.status === 'pending' || photo.status === 'review';
 }
