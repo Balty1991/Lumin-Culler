@@ -9,6 +9,7 @@
  * O poză odată, doar cu aplicația pe ecran și fără import în curs; păstratele și cele recente întâi.
  */
 import { db } from '../core/db';
+import { corrected } from '../core/notSo';
 import { analysisPool } from '../core/workerPool';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { applyStrictness, deriveThresholds } from '../core/scoreThresholds';
@@ -55,7 +56,7 @@ export async function resumePendingFaces(limit = RESUME_LIMIT): Promise<number> 
         // Rândul de acum, nu cel de dinaintea analizei: CLIP sau descrierea au putut scrie între timp.
         const [now, latest] = await Promise.all([db.photos.get(id), db.analyses.get(id)]);
         if (!now || !latest) continue;
-        const analysis = { ...latest, ...fresh, photoId: id, facesPending: false };
+        const analysis = corrected({ ...latest, ...fresh, photoId: id, facesPending: false });
         const prediction = await contextEngine.predict(analysis, now.genre);
         analysis.aiScore = prediction.score;
         analysis.aiFactors = prediction.topFactors;

@@ -37,6 +37,7 @@ export interface ReasonInput {
   reading?: FaceReading;
   mainFaceArea?: number;
   aiDescription?: string;
+  notSo?: readonly string[];
   groupAwkwardRatio?: number;
   /** `false` = ora e a fișierului, nu a pozei. */
   capturedAtExact?: boolean;

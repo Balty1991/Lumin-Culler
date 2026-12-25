@@ -31,6 +31,7 @@
  * difere intre browsere (modelul ContextEngine, cold-start intr-un browser
  * nou, scoreaza altfel decat unul deja antrenat in celalalt).
  */
+import { isNotSo, setNotSo, type NotSo } from './notSo';
 import { db, type KnownPerson, type ContextModelRecord, type PhotoRecord, type EmbeddingMemoryRecord, type TagMemoryRecord, type AiJournalRecord, type CollectionRecord, type TrashedRecord } from './db';
 import { contextEngine } from './learning/ContextEngine';
 import { analysisPool } from './workerPool';
@@ -63,6 +64,8 @@ export interface BackupPhotoDecision {
    * AI-ului și se pierdea la prima recalculare. Absent la copiile vechi: acolo nu se poate ști.
    */
   aiDecided?: boolean;
+  /** Ce a contrazis omul din spusele AI-ului (core/notSo.ts). Absent la copiile vechi. */
+  notSo?: NotSo[];
 }
 
 /**
@@ -250,8 +253,8 @@ export async function buildBackup(): Promise<BackupData> {
   // doar pozele cu o decizie reala (status diferit de "pending") sau cu rating —
   // restul (poze inca nedecise) nu au nimic de "restaurat"
   const photoDecisions: BackupPhotoDecision[] = photos
-    .filter(p => p.status !== 'pending' || (p.rating ?? 0) > 0)
-    .map(p => ({ fileName: p.fileName, capturedAt: p.capturedAt, status: p.status, rating: p.rating, aiDecided: p.aiDecided }));
+    .filter(p => p.status !== 'pending' || (p.rating ?? 0) > 0 || !!p.notSo?.length)
+    .map(p => ({ fileName: p.fileName, capturedAt: p.capturedAt, status: p.status, rating: p.rating, aiDecided: p.aiDecided, ...(p.notSo?.length ? { notSo: p.notSo } : {}) }));
 
   // Secțiunile v3: toate se leagă de poze prin amprentă (nume + data capturii).
   const byId = new Map(photos.map(p => [p.id, p]));
@@ -603,6 +606,19 @@ export async function restoreBackup(data: BackupData): Promise<RestoreResult> {
     for (const g of byChange.values()) {
       for (let i = 0; i < g.ids.length; i += 1000) {
         await db.photos.where(':id').anyOf(g.ids.slice(i, i + 1000)).modify({ status: g.status, rating: g.rating, ...(g.aiDecided === undefined ? {} : { aiDecided: g.aiDecided }) });
+      }
+    }
+
+    for (const d of decisions) {
+      const notSo = Array.isArray(d.notSo) ? d.notSo.filter(isNotSo) : [];
+      if (!notSo.length) continue;
+      for (const match of byFingerprint.get(fingerprint(d)) ?? []) {
+        const all = [...new Set([...(match.notSo ?? []), ...notSo])];
+        setNotSo(match.id, all);
+        await db.photos.update(match.id, { notSo: all, ...(all.includes('series') ? { groupId: '' } : {}) });
+        // Rescrisă, analiza trece prin corecții (stratul din core/notSo.ts).
+        const analysis = await db.analyses.get(match.id);
+        if (analysis) await db.analyses.put(analysis);
       }
     }
 

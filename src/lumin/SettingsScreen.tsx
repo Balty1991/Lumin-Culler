@@ -1,3 +1,4 @@
+import { fixCountsLine } from './notSoFix';
 import { playUrl } from './shareCards';
 import { jankSummary } from '../core/jankLog';
 import { Icon } from './icons';
@@ -320,6 +321,7 @@ async function sendReport(): Promise<void> {
     nu_azi: s.photos.filter(p => p.status === 'rejected').length,
     fete_numite: s.photos.filter(p => p.personNames.length > 0).length,
     cloud: cloudEnabled() ? 'pornit' : 'oprit',
+    corectii_ai: fixCountsLine(),
     citire_oprita: readerStopped() ? 'da' : 'nu',
     blocaje: jankSummary()
   });

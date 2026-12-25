@@ -3,6 +3,7 @@
  * Managementul starii (Zustand) — separat de UI. Include fluxul de comparare
  * a seriilor: alegi cea mai buna poza dintr-un grup de cadre similare.
  */
+import { applyNotSo, loadNotSo } from '../core/notSo';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { blurDefect } from '../core/qualityJudge';
 import { recordBlurOutcome } from '../core/defectTolerance';
@@ -184,6 +185,8 @@ export type DialogRequest =
 
 export interface PhotoView {
   id: string;
+  /** Ce a contrazis omul din spusele AI-ului (core/notSo.ts). */
+  notSo?: import('../core/notSo').NotSo[];
   fileName: string;
   /** Momentul importului in aplicatie (nu data capturii — vezi capturedAt), folosit pentru raportul de sesiune. */
   importedAt: number;
@@ -1150,13 +1153,16 @@ function bestMatchPerName(faces: AnalysisRecord['faces']): { name: string; simil
   return Array.from(best, ([name, similarity]) => ({ name, similarity }));
 }
 
-export function toView(photo: PhotoRecord, analysis: AnalysisRecord | undefined, deferClip = false): PhotoView {
+export function toView(photo: PhotoRecord, raw: AnalysisRecord | undefined, deferClip = false): PhotoView {
+  // O analiză abia calculată, încă nescrisă, nu aduce înapoi ce a corectat omul.
+  const analysis = raw && applyNotSo(raw, photo.notSo ?? []);
   // Vectorul CLIP nu mai e în rândul citit la pornire (core/vectorStore.ts): coada ține doar id-ul,
   // iar settlePeopleInFrame citește vectorii direct din tabela lor, pe felii.
   if (deferClip && analysis && analysis.faceCount === 0 && !analysis.faces?.length
     && !(analysis.sceneTags ?? []).some(t => PEOPLE_TAG.test(t))) peopleClipQueue.push(photo.id);
   return {
     id: photo.id,
+    notSo: photo.notSo,
     fileName: photo.fileName,
     importedAt: photo.importedAt,
     capturedAtExact: photo.capturedAtExact,
@@ -1284,6 +1290,7 @@ async function reloadPhotoViewsInner(): Promise<PhotoView[]> {
     last = page[page.length - 1].photoId;
     await yieldToUi();
   }
+  loadNotSo(photos);
   peopleClipQueue = [];
   const gen = ++peopleClipGen;
   const views: PhotoView[] = [];

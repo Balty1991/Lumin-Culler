@@ -1,3 +1,5 @@
+import { NotSoSheet } from './NotSoSheet';
+import { leanOf } from './notSoFix';
 import { framesOf } from './seriesIndex';
 import { cryingSeen } from '../core/evidence';
 import { learningNow } from './learning';
@@ -80,6 +82,8 @@ export function SwipeSort() {
   const close = useLx(s => s.closeSort);
   const ritual = useLx(s => s.sortRitual);
   const [whyOpen, setWhyOpen] = useState(false);
+  /** „Nu e așa?” deschisă pentru poza asta. */
+  const [notSo, setNotSo] = useState<string | null>(null);
   const showTimer = useLx(s => s.sortTimer);
   // Cronometrul ritualului: 60 s, fără presiune — după minut doar spune că a trecut.
   const [elapsed, setElapsed] = useState(0);
@@ -749,6 +753,11 @@ export function SwipeSort() {
           </div>
         )}
 
+        {notSo === shown.id && (
+          <NotSoSheet photo={shown} sentence={personalWhy(shown, tiedLoser ? { ...why, groupBest: undefined } : why, tr)} onClose={() => setNotSo(null)}
+            onVerdict={keep => { if (shown.id === current.id) decide(keep); else void setStatus(shown.id, keep ? 'selected' : 'rejected'); }}
+            onFixed={id => setAiView(m => new Map(m).set(id, leanOf(useStore.getState().photos.find(p => p.id === id))))} />
+        )}
         {/* Verdictul și motivul nu se mișcă odată cu poza trasă; de pe ele se poate trage la fel. */}
         <div className="v38s-ai" {...dragProps} onPointerUp={() => { endDrag(); }}>
           <div className="v38s-verdict-row">
@@ -757,6 +766,9 @@ export function SwipeSort() {
               {/* Scorul brut doar în build-urile de test, și numit (raportat: „nu înțelegi ce e numărul”). */}
               {devUnlimitedAvailable && <small className="lx-dev-score">{tr('lx.sort.devScore', { score: Math.round(shown.aiScore) })}</small>}
             </span>
+            {pending === null && !flying && (
+              <button type="button" className="v38s-notso" onClick={() => { if (Date.now() - draggedAt.current > 350) setNotSo(shown.id); }}>{tr('v40.alege.not.open')}</button>
+            )}
             {/* Aceeași comutare ca atingerea pozei, dar la vedere și pentru TalkBack. */}
             {fit?.canToggle && (
               <button type="button" className="v38s-fit" onClick={toggleFit} aria-label={tr(fit.mode === 'fill' ? 'v38.sort.whole' : 'v38.sort.fill')}>

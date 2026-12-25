@@ -1,3 +1,4 @@
+import { NotSoSheet } from './NotSoSheet';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { useHoldAnalysis } from './useHoldAnalysis';
 import { recordTwinDecision } from './twin';
@@ -913,6 +914,7 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
     return best && best.aiScore >= p.aiScore ? best : null;
   });
   // „De ce?”: propoziția și etichetele, din aceleași semnale (whyText.ts).
+  const [notSo, setNotSo] = useState(false);
   const whyNow = useMemo(() => personalWhyFull(p, why, tr, twin), [p, why, tr, twin]);
   const start = useRef<{ x: number; y: number; dx: number; dy: number; at: number; axis?: 'x' | 'y' } | null>(null);
   const [dir, setDir] = useState<'next' | 'prev' | null>(null);
@@ -1209,12 +1211,14 @@ export function Viewer({ list, index, onIndex, onClose, onSimilar }: {
         </div>
       </div>
 
+      {notSo && <NotSoSheet photo={p} sentence={whyNow.sentence} onVerdict={decide} onClose={() => setNotSo(false)} />}
       {details && (
         <section className="v38-vsheet" aria-label={tr('lx.viewer.moreInfo')}
           onPointerDown={e => { sheetY.current = e.currentTarget.scrollTop <= 0 ? e.clientY : null; }}
           onPointerUp={e => { if (sheetY.current !== null && e.clientY - sheetY.current > 48) setDetails(false); sheetY.current = null; }}>
           <button className="v38-vhandle" data-back onClick={() => setDetails(false)} aria-expanded aria-label={tr('lx.viewer.lessInfo')}><i aria-hidden="true" /></button>
           <p className="v38-vfull">{whyNow.sentence}</p>
+          <button type="button" className="v40-not-open" onClick={() => setNotSo(true)}>{tr('v40.alege.not.open')}</button>
           <div className="lx-chips">
             <span className={`lx-chip ${p.status === 'selected' ? 'good' : p.status === 'rejected' ? 'bad' : 'info'}`}>{tr(`lx.wall.state.${state}`)}</span>
             {/* Scorul brut („AI 57”) nu-i spune nimic unui om nou: doar în build-urile de test. */}
