@@ -89,7 +89,7 @@ export function FirstLook({ photos, sampling, guessCount, onGuess, onClose }: {
         <SeeBig ids={(series ? [series.best, ...series.others] : data.best).map(p => p.id)} id={shown.id} />
         <div className="v38p-top">
           <span className="v38p-topline">{tr(sampling ? 'lx.sample.eyebrow' : 'lx.work.done')}</span>
-          <button className="v38p-round" onClick={onClose} aria-label={tr('lx.work.see')}><Icon name="x" size={22} /></button>
+          <button className="v38p-round" data-back onClick={onClose} aria-label={tr('lx.work.see')}><Icon name="x" size={22} /></button>
         </div>
         <div className="v38p-over">
           <div className="v38p-verdict-row">

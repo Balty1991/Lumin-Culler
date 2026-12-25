@@ -232,9 +232,23 @@ function roNumbers(str: string, params: Record<string, string | number>): string
   });
 }
 
+/** Engleza, la 1: „1 photos · 1 kept” → „1 photo · 1 kept”, cu verbul de după el. Doar când textul n-are forma lui de singular. */
+const EN_ONE: Record<string, string> = {
+  photos: 'photo', pictures: 'picture', days: 'day', faces: 'face', videos: 'video', clips: 'clip', copies: 'copy', months: 'month', pages: 'page', duplicates: 'duplicate',
+  screenshots: 'screenshot', documents: 'document', choices: 'choice', picks: 'pick', people: 'person', moments: 'moment', lessons: 'lesson', decisions: 'decision', groups: 'group',
+  minutes: 'minute', years: 'year', hours: 'hour', seconds: 'second', sessions: 'session', shots: 'shot', files: 'file', albums: 'album', frames: 'frame', errors: 'error'
+};
+const EN_NOUNS = new RegExp(`\\{(\\w+)\\} ((?:(?:extra|new|more|blurry|rejected|kept|best|similar|look-alike|other|saved|private) ){0,2})(${Object.keys(EN_ONE).join('|')})\\b(?: (are|were|have|wait)\\b)?`, 'g');
+const EN_VERB: Record<string, string> = { are: 'is', were: 'was', have: 'has', wait: 'waits' };
+function enNumbers(str: string, params: Record<string, string | number>): string {
+  return str.replace(EN_NOUNS, (whole, name: string, adj: string, noun: string, verb?: string) =>
+    params[name === 'countDe' ? 'count' : name] === 1 ? `1 ${adj}${EN_ONE[noun]}${verb ? ` ${EN_VERB[verb]}` : ''}` : whole);
+}
+
 export function t(locale: Locale, key: string, params?: Record<string, string | number>): string {
   let str = DICTS[locale]?.[key] ?? (locale !== 'ro' ? DICTS.en[key] : undefined) ?? DICTS.ro[key] ?? key;
   if (params && locale === 'ro') str = roNumbers(str, params);
+  if (params && locale === 'en') str = enNumbers(str, params);
   if (params) {
     const count = params.count;
     if (typeof count === 'number') {

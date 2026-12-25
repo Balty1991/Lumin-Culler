@@ -202,7 +202,7 @@ export function TasteQuiz() {
         {summary === null ? (
           <>
             <header className="tq-top">
-              <button className="tq-x" onClick={close} aria-label={tr('taste.skip')}><XIcon /></button>
+              <button className="tq-x" data-back onClick={close} aria-label={tr('taste.skip')}><XIcon /></button>
               <span className="rc-count">{tr('taste.kickerAgain', { n: index + 1, total: pairs.length })}</span>
               <span />
             </header>
@@ -246,7 +246,7 @@ export function TasteQuiz() {
         ) : (
           <section className="tq-done">
             <header className="tq-top">
-              <button className="tq-x" onClick={leave} aria-label={tr('app.toast.close')}><XIcon /></button>
+              <button className="tq-x" data-back onClick={leave} aria-label={tr('app.toast.close')}><XIcon /></button>
               <span className="rc-count">{tr('taste.done.kicker')}</span>
               <span />
             </header>

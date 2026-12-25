@@ -27,7 +27,7 @@ import { PhotoHero, useGlimpse, WallHero, type HeroCopy } from './TodayHero';
 import { QuietList, useQuietItems } from './TodayQuiet';
 import { StoryStrip, useStories } from './TodayStories';
 import { useReaderYielding } from './readerYield';
-import { continueOnLowBattery, continueWithoutTraining, readerStarted, readerStopped, resumeGalleryReader, stopGalleryReader, storedSampleResult } from './galleryReader';
+import { continueOnLowBattery, continueWithoutTraining, lastReaderBlock, readerStarted, readerStopped, resumeGalleryReader, stopGalleryReader, storedSampleResult } from './galleryReader';
 import { buildCoverage, useGalleryMonths } from './coverage';
 import { onThisDay } from './momentAlbums';
 import { readTwin } from './twin';
@@ -181,6 +181,8 @@ export function TodayScreen() {
         };
       }
       case 'empty':
+        // Citirea a găsit telefonul fără poze: „o galerie plină de povești” ar fi fals.
+        if (native && !reader && lastReaderBlock() === 'empty') return { title: tr('v40.test.noPhotos'), sub: tr('lx.work.block.empty'), cta: { label: tr('v38.azi.empty.cta'), go: () => void resumeGalleryReader() } };
         if (native) return {
           title: glimpse ? tr('v38.azi.empty.found', { count: glimpse.total }) : tr('v38.azi.empty.title'),
           accent: tr('v38.azi.empty.accent'),
