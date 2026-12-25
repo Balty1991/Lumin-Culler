@@ -684,6 +684,8 @@ export interface AnalysisRecord {
    * Absent = doar pe poza întreagă. „Trimite protejat” nu mai caută ce s-a căutat deja.
    */
   facesSearched?: 2 | 3;
+  /** Cu ce generație de măsurători s-a citit poza (MEASURE_VERSION). Absent = înainte de 4.0. */
+  measured?: number;
 }
 
 /**

@@ -540,6 +540,7 @@ export function LuminApp() {
         clip.watchImportsForClip();
         await clip.startClipBackfill().catch(() => undefined);
         if (await faces.resumePendingFaces().catch(() => 0)) void learnFaces();
+        if (await faces.rereadOldPhotos().catch(() => 0)) void learnFaces();
       })().catch(() => undefined);
       // Lumi Cloud (doar dacă omul l-a pornit): a doua părere pe pozele rămase nesigure.
       const c = await superviseUnsure();

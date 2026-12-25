@@ -12,6 +12,16 @@ import type { AnalysisRecord } from './db';
  * Doar prima citire, fără fețe căutate? Rândurile salvate înainte de `facesPending` se recunosc după
  * ce le lipsește: nicio față și nicio etichetă. După reluare rămâne `false` scris, deci nu se reiau la nesfârșit.
  */
+/**
+ * Generația măsurătorilor de pe telefon. Crește când o poză trebuie recitită ca verdictul să fie cel de azi:
+ * 4 = fețele căutate pe bucăți și mișcarea măsurată pe față și pe tot cadrul (4.0). Cine actualizează
+ * aplicația păstra altfel pentru totdeauna greșelile vechi (văzut: o poză mișcată pe felicitare).
+ */
+export const MEASURE_VERSION = 4;
+/** Citită cu măsurătorile vechi? `sweepEdge` există doar din 4.0.2, deci și fără marcaj poza e la zi. */
+export const readLongAgo = (a: { measured?: number; sweepEdge?: number; facesPending?: boolean }): boolean =>
+  !a.facesPending && a.sweepEdge === undefined && (a.measured ?? 0) < MEASURE_VERSION;
+
 export function facesNotMeasured(a: Pick<AnalysisRecord, 'faceCount' | 'sceneTags' | 'facesPending'> | undefined): boolean {
   if (!a) return false;
   return a.facesPending ?? (a.faceCount === 0 && !a.sceneTags?.length);

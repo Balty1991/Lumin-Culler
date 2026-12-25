@@ -102,7 +102,7 @@ import { safeToDropForDuplicate } from '../core/trustGuard';
 import { userMarked } from '../core/autonomy';
 import { PILOT, recordAiActivity } from '../core/aiJournal';
 import { addPilotToday, noteProven, pilotMayTouch, readPilotSkip, samePeople, type PilotPick } from '../core/pilot';
-import { facesNotMeasured } from '../core/lightAnalysis';
+import { facesNotMeasured, readLongAgo } from '../core/lightAnalysis';
 import { hasLife } from '../core/life';
 import { noteProUse } from '../core/proUse';
 import { claimPaywall, markActivation, setPaywallContext } from '../lumin/paywallMoment';
@@ -243,6 +243,8 @@ export interface PhotoView {
   facesPending?: boolean;
   /** Prima privire a amânat ceva: căutarea fețelor mici ('faces') sau doar postura ('pose'). Se reia în lumin/resumeFaces.ts. */
   deepPending?: 'faces' | 'pose';
+  /** Citită cu o versiune veche a măsurătorilor: se recitește în liniște (lumin/resumeFaces.ts). */
+  oldRead?: boolean;
   groupEyesOpenRatio?: number;
   groupSmileRatio?: number;
   /** Fractie de fete cu o expresie stanjenitoare (gura deschisa fara zambet/surpriza reala) — vezi ContextEngine PRIOR_WEIGHTS. Folosit pentru badge-ul "Zambet fortat" pe thumbnail. */
@@ -1190,6 +1192,7 @@ export function toView(photo: PhotoRecord, raw: AnalysisRecord | undefined, defe
     contextKey: analysis ? deriveContextKey(analysis, photo.genre) : 'detail',
     faceCount: analysis?.faceCount ?? 0,
     facesPending: facesNotMeasured(analysis) || undefined,
+    ...(analysis && photo.mediaUri && readLongAgo(analysis) ? { oldRead: true } : {}),
     deepPending: analysis?.tilesPending ? 'faces' : analysis?.posePending ? 'pose' : undefined,
     mainFaceArea: analysis?.faces?.length ? Math.max(...analysis.faces.map(f => (f.box?.[2] ?? 0) * (f.box?.[3] ?? 0))) : undefined,
     avgEyeContact: analysis?.avgEyeContact,

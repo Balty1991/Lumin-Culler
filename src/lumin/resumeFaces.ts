@@ -12,7 +12,8 @@
  */
 import { db } from '../core/db';
 import { corrected } from '../core/notSo';
-import { facesNotMeasured } from '../core/lightAnalysis';
+import { blurry } from './beauty';
+import { MEASURE_VERSION, facesNotMeasured, readLongAgo } from '../core/lightAnalysis';
 import { analysisPool } from '../core/workerPool';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { applyStrictness, deriveThresholds } from '../core/scoreThresholds';
@@ -38,13 +39,35 @@ export function pendingFaces(photos: readonly PhotoView[], limit = RESUME_LIMIT)
     .slice(0, limit).map(p => p.id);
 }
 
+/** Pozele citite cu o versiune veche: păstratele întâi (ele ajung pe coperte și felicitări), apoi cele mai noi. */
+export function oldReads(photos: readonly PhotoView[], limit: number): string[] {
+  return photos.filter(p => p.oldRead && !p.aside && !!p.mediaUri && p.status !== 'rejected')
+    .sort((a, b) => Number(b.status === 'selected') - Number(a.status === 'selected') || (b.capturedAt ?? b.importedAt) - (a.capturedAt ?? a.importedAt))
+    .slice(0, limit).map(p => p.id);
+}
+/** Câte poze vechi se recitesc la o deschidere: mai multe doar la încărcat, deloc sub jumătate de baterie. */
+export const REREAD_CHARGING = 400, REREAD_BATTERY = 60, REREAD_MIN_LEVEL = 0.5;
+
+/** După o actualizare: pozele vechi primesc măsurătorile de azi, câte puțin, fără să se vadă și fără mesaje. */
+export async function rereadOldPhotos(): Promise<number> {
+  if (!useStore.getState().photos.some(p => p.oldRead)) return 0;
+  const { batteryState } = await import('./galleryReader');
+  const { charging, level } = await batteryState();
+  if (!charging && level < REREAD_MIN_LEVEL) return 0;
+  return run(oldReads(useStore.getState().photos, charging ? REREAD_CHARGING : REREAD_BATTERY), true);
+}
+
 export async function resumePendingFaces(limit = RESUME_LIMIT): Promise<number> {
+  return run(pendingFaces(useStore.getState().photos, limit), false);
+}
+
+async function run(ids: readonly string[], old4: boolean): Promise<number> {
   if (running || !analysisPool.analyzesFromUri()) return 0;
-  const ids = pendingFaces(useStore.getState().photos, limit);
   if (!ids.length) return 0;
   running = true;
   let done = 0;
   let failedInARow = 0;
+  const gone: string[] = [];
   try {
     const thresholds = applyStrictness(deriveThresholds(await readLibraryScores()), readCullingStrictness());
     for (const id of ids) {
@@ -53,17 +76,19 @@ export async function resumePendingFaces(limit = RESUME_LIMIT): Promise<number> 
       // Importul are lista lui; în fundal sistemul oricum ne oprește la mijloc.
       if (document.visibilityState !== 'visible' || (progress && progress.phase !== 'finalizat')) break;
       const [photo, old] = await Promise.all([db.photos.get(id), db.analyses.get(id)]);
-      if (!photo?.mediaUri || !old || !(facesNotMeasured(old) || old.tilesPending || old.posePending)) continue;
+      if (!photo?.mediaUri || !old || !(old4 ? readLongAgo(old) : facesNotMeasured(old) || old.tilesPending || old.posePending)) continue;
       try {
         const size = { width: photo.width, height: photo.height, close: () => undefined } as unknown as ImageBitmap;
         // Doar postura lipsește: doar ea se măsoară, nu încă o analiză întreagă.
-        const fresh = facesNotMeasured(old) || old.tilesPending
+        const fresh = old4 || facesNotMeasured(old) || old.tilesPending
           ? await analysisPool.analyze(id, size, photo.mediaUri)
           : await analysisPool.measureBody(photo.mediaUri);
         // Rândul de acum, nu cel de dinaintea analizei: CLIP sau descrierea au putut scrie între timp.
         const [now, latest] = await Promise.all([db.photos.get(id), db.analyses.get(id)]);
         if (!now || !latest) continue;
-        const analysis = corrected({ ...latest, ...fresh, photoId: id, facesPending: false, tilesPending: undefined, posePending: undefined });
+        const analysis = corrected({ ...latest, ...fresh, photoId: id, facesPending: false, tilesPending: undefined, posePending: undefined,
+          // Etichetele curățate de CLIP și textul citit rămân: recitirea e pentru fețe și claritate.
+          ...(old4 ? { sceneTags: latest.sceneTags, sceneSemantic: latest.sceneSemantic, measured: MEASURE_VERSION } : {}) });
         const prediction = await contextEngine.predict(analysis, now.genre);
         analysis.aiScore = prediction.score;
         analysis.aiFactors = prediction.topFactors;
@@ -71,16 +96,23 @@ export async function resumePendingFaces(limit = RESUME_LIMIT): Promise<number> 
         analysis.aiPersonalDelta = prediction.personalDelta;
         await db.analyses.put(analysis);
         // Ce a hotărât omul și verdictul seriilor rămân.
-        const status = lockedFromAutoDecision(now) || now.groupId || now.aside ? now.status : decidePhotoStatus(prediction.score, analysis, thresholds);
+        // La recitire, galeria omului nu se resortează: o păstrată a AI-ului coboară la „de hotărât” doar dacă se vede mișcată.
+        const status = lockedFromAutoDecision(now) || now.groupId || now.aside ? now.status
+          : old4 ? (now.status === 'selected' && blurry(toView(now, analysis)) ? 'review' : now.status)
+          : decidePhotoStatus(prediction.score, analysis, thresholds);
         if (status !== now.status) await db.photos.update(id, { status });
-        const view = toView({ ...now, status }, analysis);
+        // Din bază: acolo fețele și-au păstrat numele date de om (core/faceKeep.ts).
+        const view = toView({ ...now, status }, await db.analyses.get(id) ?? analysis);
         useStore.setState(s => ({ photos: s.photos.map(p => (p.id === id ? view : p)) }));
         done++;
         failedInARow = 0;
+        // Motorul merge, deci pozele care au picat înainte chiar lipsesc din telefon: nu se mai încearcă la fiecare pornire.
+        for (const f of gone.splice(0)) await db.analyses.update(f, { measured: MEASURE_VERSION }).catch(() => 0);
       } catch {
         // Poza ștearsă din galerie sau motorul oprit: rămâne în așteptare, nu blochează restul.
-        if (++failedInARow < 5) continue;
-        if (!done) useStore.getState().setNotice(t(useStore.getState().locale, 'calitate.facesOff'));
+        if (old4) gone.push(id);
+        if (++failedInARow < (old4 ? 25 : 5)) continue;
+        if (!done && !old4) useStore.getState().setNotice(t(useStore.getState().locale, 'calitate.facesOff'));
         break;
       }
     }

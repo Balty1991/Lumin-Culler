@@ -39,6 +39,7 @@ import { classifyScene } from './sceneClassifier';
 import { detectFacesNative, type NativeFaceBoundingBox, type NativeFaceDetectionResult, type NativeFaceResult } from './nativeFaceDetection';
 import { analyzeImageNative } from './nativeImageAnalysis';
 import { labelImageNative } from './nativeImageLabeling';
+import { MEASURE_VERSION } from './lightAnalysis';
 import { clipAnalyze, refineTags } from './clip/clipEngine';
 import { analyzeFaceMeshNative, facesMayBeMissing, mergeFaceMesh, type NativeFaceMeshResult, type NativeFaceMeshInsight } from './nativeFaceMesh';
 import { detectTextNative } from './nativeTextRecognition';
@@ -909,6 +910,7 @@ export async function analyzeNative(
     ...(imageEmbedding ? { imageEmbedding } : {}),
     ...(body ? { bodyCroppedAtEdge: body.cropped, bodyWhole: body.whole } : {}),
     ...(poseSkipped ? { posePending: true } : {}),
+    measured: MEASURE_VERSION,
     ...(facesSearched ? { facesSearched } : {}),
     ...(tilesSkipped ? { tilesPending: true } : {})
   };
