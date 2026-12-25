@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { PhotoView } from '../state/store';
+import { useStore, type PhotoView } from '../state/store';
 import { firstLookOf, guessOutcome, pickGuessIds, rememberGuess, seriesEdge } from './lookData';
 import { facePosition } from './FacePhoto';
 import { shortReason } from './FirstLook';
@@ -66,6 +66,19 @@ describe('Cele 6 alegeri', () => {
     const after = pool.map(p => p.id === 'k1' ? { ...p, aiDecided: false }
       : p.id === 'd1' ? { ...p, aiDecided: false, status: 'selected' as const } : p);
     expect(guessOutcome(after)).toEqual({ hits: 1, total: 2 });
+  });
+
+  it('șase confirmate din șase rămân șase și după ce trei pleacă la coș; o anulare se scade', () => {
+    const ids = pickGuessIds(pool);
+    useStore.setState({ photos: pool });
+    rememberGuess(pool, ids);
+    const told = pool.map(p => (ids.includes(p.id) ? { ...p, aiDecided: false, status: p.id.startsWith('k') ? 'selected' as const : 'rejected' as const } : p));
+    // Hotărâte în sortare, apoi mutate în coș înainte să se redeschidă ecranul cu rezultatul.
+    useStore.setState({ photos: told });
+    useStore.setState({ photos: told.filter(p => p.status !== 'rejected') });
+    expect(guessOutcome(useStore.getState().photos)).toEqual({ hits: 6, total: 6 });
+    useStore.setState({ photos: told.filter(p => p.status !== 'rejected').map(p => (p.id === ids[0] ? pool.find(x => x.id === p.id)! : p)) });
+    expect(guessOutcome(useStore.getState().photos)).toEqual({ hits: 5, total: 5 });
   });
 });
 

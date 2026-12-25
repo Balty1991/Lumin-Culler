@@ -5,7 +5,7 @@
  */
 import { offScreen } from './coverable';
 import { byShow } from './beauty';
-import { seriesLeader, type PhotoView } from '../state/store';
+import { seriesLeader, useStore, type PhotoView } from '../state/store';
 import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
 import { safeSeriesExtra } from '../core/trustGuard';
 import { twinEdge } from './why';
@@ -153,24 +153,52 @@ export function pickGuessIds(photos: readonly PhotoView[]): string[] {
 
 const RUN_KEY = 'v38.pro.guessRun';
 
+/** `ai` = ce credea AI-ul înainte; `told` = ce a hotărât omul (a păstrat-o?), scris în clipa în care a hotărât. */
+interface GuessRun { ai: Record<string, boolean>; told: Record<string, boolean> }
+function readRun(): GuessRun | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as GuessRun | Record<string, boolean> | null;
+    if (!v || typeof v !== 'object') return null;
+    // Până la 4.0.1 se ținea doar părerea AI-ului.
+    return typeof v.ai === 'object' ? { ai: v.ai, told: (v as GuessRun).told ?? {} } : { ai: v as Record<string, boolean>, told: {} };
+  } catch { return null; }
+}
+const writeRun = (r: GuessRun) => { try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch { /* fără stocare */ } };
+
+/**
+ * Scrie hotărârile omului când le ia. Se numărau din pozele rămase: după 6 confirmate din 6 și 3 mutate în coș,
+ * ecranul spunea „Te-am nimerit la 3 din 3” (raportat). O poză ștearsă rămâne numărată; una anulată, nu.
+ */
+function settleGuess(photos: readonly PhotoView[]): GuessRun | null {
+  const run = readRun();
+  if (!run) return null;
+  let changed = false;
+  for (const p of photos) {
+    if (!(p.id in run.ai)) continue;
+    const decided = p.aiDecided === false && (p.status === 'selected' || p.status === 'rejected');
+    if (decided && !(p.id in run.told)) { run.told[p.id] = p.status === 'selected'; changed = true; }
+    else if (!decided && p.id in run.told) { delete run.told[p.id]; changed = true; }
+  }
+  if (changed) writeRun(run);
+  return run;
+}
+
+let watching: (() => void) | null = null;
 /** Părerea AI-ului dinaintea verificării, ca rezultatul să se compare cu ea, nu cu ce a devenit poza. */
 export function rememberGuess(photos: readonly PhotoView[], ids: readonly string[]): void {
   const set = new Set(ids);
   const ai: Record<string, boolean> = {};
   for (const p of photos) if (set.has(p.id)) ai[p.id] = aiWouldKeep(p);
-  try { localStorage.setItem(RUN_KEY, JSON.stringify(ai)); } catch { /* fără stocare */ }
+  writeRun({ ai, told: {} });
+  watching?.();
+  // Hotărârea se prinde înainte ca poza să plece la coș, oricare ecran ar fi deschis.
+  let last: readonly PhotoView[] = [];
+  watching = useStore.subscribe(s => { if (s.photos !== last) { last = s.photos; settleGuess(last); } });
 }
 
 /** Câte dintre alegerile verificate au fost la fel. `null` = încă n-a verificat nimic. */
 export function guessOutcome(photos: readonly PhotoView[]): { hits: number; total: number } | null {
-  let ai: Record<string, boolean>;
-  try { ai = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null') as Record<string, boolean>; } catch { return null; }
-  if (!ai || typeof ai !== 'object') return null;
-  let hits = 0, total = 0;
-  for (const p of photos) {
-    if (!(p.id in ai) || p.aiDecided !== false || (p.status !== 'selected' && p.status !== 'rejected')) continue;
-    total++;
-    if (ai[p.id] === (p.status === 'selected')) hits++;
-  }
-  return total ? { hits, total } : null;
+  const run = settleGuess(photos);
+  const told = Object.entries(run?.told ?? {});
+  return run && told.length ? { hits: told.filter(([id, kept]) => run.ai[id] === kept).length, total: told.length } : null;
 }
