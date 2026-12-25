@@ -12,7 +12,7 @@ import { BLURRY_SHARPNESS } from '../state/batchOps';
 import { baseLocale } from '../i18n';
 import { photoTime } from './days';
 import { beautyScore } from './beauty';
-import { coverable } from './coverable';
+import { ownPhoto } from './coverable';
 import { applyFilters, parseQuery, type ParsedQuery } from './assistantQuery';
 import { COLOR_TERMS, colorWords, fold, MONTHS_EN, MONTHS_RO, STOP } from './textSearch';
 import { conceptKeys, conceptOf, kinOf, nearest, PHRASES, sameWord } from './searchWords';
@@ -384,7 +384,7 @@ export const spoiled = (p: PhotoView): boolean => (p.sharpness < BLURRY_SHARPNES
 
 /** Felicitare, meme, reclamă sau altă imagine primită: nu e o poză făcută de om. */
 export function sentImage(p: PhotoView): boolean {
-  if (p.aside || !coverable(p)) return true;
+  if (p.aside || !ownPhoto(p)) return true;
   return !p.cameraMake && !p.faceCount && (p.sceneTags ?? []).some(t => /^(font|text|logo|poster|banner|illustration|cartoon|graphics?|greeting card|calligraphy|graphic design)$/i.test(t));
 }
 /** Cine e în poză: oamenii numiți, apoi alți oameni, apoi locuri și lucruri, la urmă imaginile primite. */

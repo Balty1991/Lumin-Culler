@@ -2,7 +2,7 @@ import { registerPlugin, Capacitor } from '@capacitor/core';
 import { db } from '../core/db';
 import { waitForUserIdle } from '../core/userIdle';
 import { useStore } from '../state/store';
-import { coverable } from './coverable';
+import { ownPhoto } from './coverable';
 import { clusterByMeanSimilarity } from '../core/sfaceClustering';
 import { centre, childLevel, CHILD_FACE, dot, faceVec, groupFaces, likeness, noHuman, weakFace, type FaceQuality } from '../core/faceSpace';
 import { eachAnalysis, filterAnalyses } from '../core/photoVectors';
@@ -54,7 +54,7 @@ const SAME_DAY_NAME = 0.46;
  * ele sunt de pe un ecran (raportat: coperta „CHERRYPIC” și „Compar cu Andrei” în albumul unui copil).
  */
 function asidePhotoIds(): Set<string> {
-  return new Set(useStore.getState().photos.filter(p => p.aside || !coverable(p)).map(p => p.id));
+  return new Set(useStore.getState().photos.filter(p => p.aside || !ownPhoto(p)).map(p => p.id));
 }
 const DAY_MS = 86_400_000;
 

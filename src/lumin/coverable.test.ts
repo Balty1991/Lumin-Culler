@@ -32,3 +32,14 @@ describe('showable: ce poate sta pe tot ecranul la prima citire', () => {
     expect(showable({ ...p, faceCount: 1, exposure: 4 })).toBe(false);
   });
 });
+
+describe('ownPhoto', () => {
+  it('o poză mișcată nu e copertă, dar oamenii din ea rămân ai omului', async () => {
+    const { ownPhoto } = await import('./coverable');
+    const { steady } = await import('./beauty');
+    const moved = { fileName: 'IMG_1.jpg', faceCount: 2, sharpness: 5, faceEdge: 0.05, faceEdgeFine: 0.05, frameEdge: 0.05 };
+    expect(ownPhoto(moved)).toBe(true);
+    expect(coverable(moved)).toBe(steady({ aiScore: 0, ...moved }));
+    expect(ownPhoto({ ...moved, aside: 'screenshot' })).toBe(false);
+  });
+});
