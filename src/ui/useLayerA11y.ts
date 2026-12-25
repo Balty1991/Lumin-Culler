@@ -10,13 +10,27 @@ const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), in
  *
  * Ref-callback, nu efect: un strat își poate schimba elementul rădăcină (seria → seria mare),
  * iar fiecare element nou primește același tratament.
+ *
+ * Un `ref={el => …}` scris pe loc e o funcție nouă la fiecare redesenare, deci React cheamă ref(null), apoi
+ * ref(același element). Tratat ca un strat nou, vizualizatorul își lua focusul înapoi la fiecare redesenare: câmpul
+ * din „Scot numele…” îl pierdea exact când se ridica tastatura, iar tastatura se închidea singură (raportat cu
+ * filmare). De aceea plecarea se face abia dacă elementul chiar nu se întoarce în aceeași clipă.
  */
 export function useLayerA11y<T extends HTMLElement>(): (el: T | null) => void {
   const cleanup = useRef<(() => void) | null>(null);
+  const at = useRef<T | null>(null);
+  const leaving = useRef(false);
   return useCallback((el: T | null) => {
+    if (!el) {
+      leaving.current = true;
+      queueMicrotask(() => { if (leaving.current) { leaving.current = false; at.current = null; cleanup.current?.(); cleanup.current = null; } });
+      return;
+    }
+    leaving.current = false;
+    if (el === at.current) return;
     cleanup.current?.();
     cleanup.current = null;
-    if (!el) return;
+    at.current = el;
     const before = document.activeElement as HTMLElement | null;
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
     el.focus({ preventScroll: true });

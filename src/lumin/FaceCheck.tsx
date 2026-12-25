@@ -1,6 +1,6 @@
 /**
  * lumin/FaceCheck.tsx
- * „E Ami?” — verificare rapidă a fețelor numite de aplicație, cele mai nesigure întâi.
+ * „E Ada?” — verificare rapidă a fețelor numite de aplicație, cele mai nesigure întâi.
  * Da = fața devine reper (recunoașterea învață); Nu = iese din album și nu mai e pusă
  * la omul ăsta. Raportat de mai multe ori: „încă încurcă persoanele”.
  */

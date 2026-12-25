@@ -46,9 +46,9 @@ describe('generateXMPSidecar', () => {
   });
 
   it('writes each keyword as an rdf:li inside dc:subject/rdf:Bag', () => {
-    const xmp = generateXMPSidecar('selected', 3, ['Ami', 'Portret copil']);
+    const xmp = generateXMPSidecar('selected', 3, ['Ada', 'Portret copil']);
     expect(xmp).toContain('<dc:subject>');
-    expect(xmp).toContain('<rdf:li>Ami</rdf:li>');
+    expect(xmp).toContain('<rdf:li>Ada</rdf:li>');
     expect(xmp).toContain('<rdf:li>Portret copil</rdf:li>');
   });
 
@@ -131,16 +131,16 @@ describe('deriveSeriesKeyword', () => {
 
 describe('deriveXmpKeywords', () => {
   it('includes known person names', () => {
-    expect(deriveXmpKeywords(['Ami', 'Radu'], undefined)).toEqual(['Ami', 'Radu']);
+    expect(deriveXmpKeywords(['Ada', 'Radu'], undefined)).toEqual(['Ada', 'Radu']);
   });
 
   it('appends the Romanian scene label when recognized', () => {
     expect(deriveXmpKeywords([], 'child_portrait')).toEqual(['Portret copil']);
-    expect(deriveXmpKeywords(['Ami'], 'family_group')).toEqual(['Ami', 'Grup familie']);
+    expect(deriveXmpKeywords(['Ada'], 'family_group')).toEqual(['Ada', 'Grup familie']);
   });
 
   it('ignores an unrecognized scene semantic', () => {
-    expect(deriveXmpKeywords(['Ami'], 'something_unknown')).toEqual(['Ami']);
+    expect(deriveXmpKeywords(['Ada'], 'something_unknown')).toEqual(['Ada']);
   });
 });
 

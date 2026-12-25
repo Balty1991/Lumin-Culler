@@ -521,6 +521,10 @@ const SCENE_PALETTE_DELTA = 0.18;
  */
 const CLIP_SCENE_VETO = 0.78;
 
+function clipConfirms(a: HashInput, b: HashInput): boolean {
+  return !!a.clipEmbedding?.length && !!b.clipEmbedding?.length && cosineSimilarity(a.clipEmbedding, b.clipEmbedding) >= CLIP_MATCH_THRESHOLD;
+}
+
 function clipContradicts(a: HashInput, b: HashInput): boolean {
   if (!a.clipEmbedding?.length || !b.clipEmbedding?.length) return false;
   return cosineSimilarity(a.clipEmbedding, b.clipEmbedding) < CLIP_SCENE_VETO;
@@ -606,6 +610,36 @@ function fitsSeries(photo: HashInput, members: readonly HashInput[]): boolean {
   return alike * 2 >= judge.length;
 }
 
+/** Fără o oră a capturii care să dovedească ceva, amprenta singură trebuie să fie mult mai aproape. */
+const NO_TIME_THRESHOLD = 8;
+/** De la atâtea poze în același minut, ora se verifică: chiar e o rafală, sau au fost copiate împreună? */
+const CROWD_MIN = 4;
+const MINUTE = 60_000;
+
+/**
+ * Orele care nu dovedesc nimic. Pozele copiate sau primite împreună primesc toate aceeași oră (raportat: „23 decembrie,
+ * 17:11” pe toate; fetița de pe patinoar și tortul, „aproape la fel”), uneori și în EXIF. Într-o rafală adevărată
+ * cadrele din același minut seamănă între ele; aici cele mai multe perechi sunt cât două poze oarecare.
+ */
+export function timeProvesNothing(photos: readonly Pick<HashInput, 'id' | 'hash' | 'capturedAt' | 'capturedAtExact'>[]): Set<string> {
+  const minutes = new Map<number, typeof photos[number][]>();
+  for (const p of photos) {
+    if (p.capturedAt === undefined || p.capturedAtExact === false) continue;
+    const k = Math.floor(p.capturedAt / MINUTE), l = minutes.get(k);
+    if (l) l.push(p); else minutes.set(k, [p]);
+  }
+  const out = new Set<string>();
+  for (const l of minutes.values()) {
+    if (l.length < CROWD_MIN) continue;
+    // Cel mult 40 de poze comparate: ajunge ca să se vadă dacă seamănă.
+    const probe = l.slice(0, 40);
+    let far = 0, all = 0;
+    for (let i = 0; i < probe.length; i++) for (let j = i + 1; j < probe.length; j++) { all++; if (hammingDistance(probe[i].hash, probe[j].hash) > TIME_CLOSE_SIMILARITY_THRESHOLD) far++; }
+    if (far * 2 > all) for (const p of l) out.add(p.id);
+  }
+  return out;
+}
+
 export class HashCompareService {
   /**
    * Grupeaza pozele dupa similaritatea dHash (clustering greedy cu "seed" —
@@ -618,13 +652,15 @@ export class HashCompareService {
    * cadre similare, nu orice poza izolata.
    */
   async groupPhotos(
-    photos: HashInput[],
+    input: HashInput[],
     onUpdate?: (update: GroupUpdate) => void,
     /** Cat de mult sa cantareasca scorul invatat la alegerea celui mai bun cadru — vezi ContextEngine.learnedWeight(). 0 = doar ierarhia fixa, ca inainte. */
     learnedWeight = 0
   ): Promise<{ groups: GroupResult[]; totalGroups: number; motive?: MotiveGrupare }> {
     const motive = motiveGoale();
     const buckets: Bucket[] = [];
+    const crowded = timeProvesNothing(input);
+    const photos = crowded.size ? input.map(p => (crowded.has(p.id) ? { ...p, capturedAtExact: false } : p)) : input;
     // Indexul tine FIECARE cadru, nu doar seed-ul seriei (BK-tree, distanta
     // Hamming) — plan 2.3.3 ("algoritmi optimizati... LSH"): exact, nu
     // aproximativ ca LSH clasic. Vezi comentariul lung de la `matches` mai jos
@@ -665,7 +701,10 @@ export class HashCompareService {
           //    ...dar nu peste scene sau zile diferite: amprenta de 64 de biți a două portrete cu
           //    copilul în centru ieșea „aproape la fel” (raportat: la școală vs. în parc, toamna).
           //    Doar copiile aproape identice (≤4 biți) trec oricum.
-          if (distance <= SIMILARITY_THRESHOLD && (distance <= 4 || (!sceneContradicts(photo, m.photo) && !farApartInTime(photo, m.photo)))) { acceptate.add(m.bucket); motive.legatVizual++; continue; }
+          //    Când ora nu dovedește nimic (din fișier, sau aceeași pe zeci de poze), se cere mult mai aproape,
+          //    ori CLIP care vede aceeași scenă.
+          const timed = photo.capturedAtExact !== false && m.photo.capturedAtExact !== false;
+          if (distance <= SIMILARITY_THRESHOLD && (timed || distance <= NO_TIME_THRESHOLD || clipConfirms(photo, m.photo)) && (distance <= 4 || (!sceneContradicts(photo, m.photo) && !farApartInTime(photo, m.photo)))) { acceptate.add(m.bucket); motive.legatVizual++; continue; }
           // 2. rafala: prag relaxat, dar doar la cateva zeci de secunde distanta
           if (distance <= TIME_CLOSE_SIMILARITY_THRESHOLD && closeInTimeTo(photo, m.photo, BURST_WINDOW_MS) && !clipContradicts(photo, m.photo)
             && fitsSeries(photo, buckets[m.bucket].members)

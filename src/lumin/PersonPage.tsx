@@ -33,6 +33,7 @@ import { appCaption } from './shareCards';
 import { StoryButton } from './Story';
 import { Thumb } from './Thumb';
 import { usePaged } from './usePaged';
+import { countOf } from './WhoIsThis';
 
 /**
  * lumin/PersonPage.tsx
@@ -147,7 +148,7 @@ function FindPersonButton({ name, count }: { name: string; count: number }) {
       await autoNameFaces().catch(() => 0);
       useLx.getState().bumpFaces();
       const ask = (await suggestFaces(new Set(), 50).catch(() => [])).filter(f => f.name === name).length;
-      const now = useStore.getState().photos.filter(p => p.personNames.includes(name)).length;
+      const now = countOf(name);
       const more = Math.max(0, now - count);
       useStore.getState().setNotice(tr(ask ? 'lx.people.found' : more ? 'v40.om.found' : 'v40.om.foundNone', { name, more, ask }));
     } finally { setBusy(null); }
@@ -291,9 +292,14 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
   const date = (at: number) => new Date(at).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' });
   const age = (at: number) => { const a = bday ? ageAt(bday, at) : null; return a ? tr(a.years > 0 ? (a.months > 0 ? 'v40.om.ageYm' : 'v40.om.ageY') : 'v40.om.ageM', { years: a.years, months: a.months }) : ''; };
 
+  const me = people.find(p => p.name === name);
   const story = useMemo(() => {
     const good = list.filter(clear);
-    const cover = [...(good.length ? good : list)].sort((a, b) => Number(b.faceCount === 1) - Number(a.faceCount === 1) || Number(kept(b)) - Number(kept(a)) || (b.mainFaceArea ?? 0) - (a.mainFaceArea ?? 0) || beautyScore(b) - beautyScore(a))[0];
+    // Coperta: portretul lui cel mai limpede, de preferat singur în poză. Înainte era fața cea mai mare
+    // din poză, oricui i-ar fi fost (raportat: pe pagina „Ada”, alt copil).
+    const rank = new Map((me?.best ?? []).map((id, i) => [id, i]));
+    const at = (p: PhotoView) => (rank.get(p.id) ?? 99) + (p.faceCount === 1 ? 0 : 3) + (kept(p) ? 0 : 1) + (clear(p) ? 0 : 20);
+    const cover = [...(good.length ? good : list)].sort((a, b) => at(a) - at(b) || beautyScore(b) - beautyScore(a))[0];
     const dated = good.filter(p => p.capturedAt !== undefined).sort((a, b) => a.capturedAt! - b.capturedAt!);
     const first = dated[0], last = dated[dated.length - 1];
     // Sub trei luni între ele, „atunci” și „acum” arată la fel.
@@ -304,14 +310,13 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
     // Filmul: câte una din fiecare zi plină și marginile, în ordinea timpului.
     const reel = [...new Set([...(pair ?? []), ...days.map(d => d.cover), ...[...good].filter(kept).sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 12)])].sort((a, b) => photoTime(a) - photoTime(b)).slice(0, 15);
     return { cover, first, last, pair, days, reel };
-  }, [list]);
+  }, [list, me]);
   // Banda „Cum a crescut” (câte o poză pe an) spune deja „atunci” și „acum”.
   const grown = useMemo(() => growthTimeline(list, bday).length > 0, [list, bday]);
   const near = useMemo(() => {
-    const me = people.find(p => p.name === name);
     return !me ? [] : personLinks([...people]).filter(l => l.a === name || l.b === name).slice(0, 6)
       .map(l => ({ who: people.find(p => p.name === (l.a === name ? l.b : l.a))!, ids: l.ids })).filter(x => x.who);
-  }, [people, name]);
+  }, [people, name, me]);
   const since = story.first ? new Date(story.first.capturedAt!).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' }) : '';
 
   if (editing) return <FixPhotos name={name} list={list} people={people} onDone={emptied => { setEditing(false); if (emptied) onRenamed(null); }} />;
@@ -339,7 +344,7 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
         </section>
       )}
       <GrowthStrip name={name} list={list} />
-      <KidRow name={name} list={list} />
+      <KidRow name={name} list={list} child={me?.child} />
 
       {story.days.length > 1 && (
         <section className="v40-chapter">
@@ -464,7 +469,7 @@ function FixPhotos({ name, list, people, onDone }: { name: string; list: PhotoVi
     setBusy(true);
     try {
       // Și fețele puse de aplicație care seamănă cu cele respinse, nu doar cele atinse
-      // (raportat: o altă fetiță blondă rămânea în albumul „Ami” după „Nu e Ami”).
+      // (raportat: o altă fetiță blondă rămânea în albumul „Ada” după „Nu e Ada”).
       const more = newName ? [] : await import('./faceIdentity').then(m => m.photosLikeRejected(name, [...picked])).catch(() => [] as string[]);
       await correctPersonFaces(name, [...new Set([...picked, ...more])], newName);
       useLx.getState().bumpFaces();
@@ -540,6 +545,7 @@ function PersonMore({ name, list, people, onClose, onFix }: { name: string; list
         <h3>{tr('v40.om.about')}</h3>
         <div className="v38-rows">
           <BirthdayRow name={name} />
+          <KidRow name={name} list={list} child={people.find(p => p.name === name)?.child} menu />
         </div>
         <GroupRow name={name} />
         <h3>{tr('v40.om.wrong')}</h3>

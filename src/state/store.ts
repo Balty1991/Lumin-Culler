@@ -5,7 +5,6 @@ import { trashSummary } from './trashSummary';
  * a seriilor: alegi cea mai buna poza dintr-un grup de cadre similare.
  */
 import { applyNotSo, loadNotSo } from '../core/notSo';
-import { devUnlimitedAvailable } from '../core/entitlement';
 import { blurDefect } from '../core/qualityJudge';
 import { recordBlurOutcome } from '../core/defectTolerance';
 import { hamming64 } from '../core/dhash';
@@ -947,7 +946,8 @@ interface AppState {
   forgetGonePhotos: (ids: string[]) => Promise<number>;
   /** Scoate din serie pozele care nu sunt chiar aproape la fel cu cea păstrată (vezi mai jos). */
   dissolveWeakSeries: () => Promise<number>;
-  rescorePhotos: () => Promise<{ total: number; changed: number }>;
+  /** `asked`: omul a cerut-o anume; altfel e o recalculare din fundal și nu spune nimic. */
+  rescorePhotos: (opts?: { asked?: boolean }) => Promise<{ total: number; changed: number }>;
   /** Un răspuns din „Învață-mă” (ui/TasteQuiz.tsx): doar învățare, nu schimbă statusul pozelor. */
   learnTastePair: (aId: string, bId: string, answer: TasteAnswer) => Promise<void>;
   /** Pe care ar păstra-o AI-ul (personal și generic) — întrebat ÎNAINTE de răspuns. Vezi core/tasteScore.ts. */
@@ -4553,7 +4553,7 @@ export const useStore = create<AppState>((set, get) => ({
     return soft.length;
   },
 
-  rescorePhotos: async () => {
+  rescorePhotos: async opts => {
     const locale = get().locale;
     const photos = get().photos;
     // Aceleasi praguri pentru toata biblioteca, calculate o data — vezi
@@ -4618,8 +4618,9 @@ export const useStore = create<AppState>((set, get) => ({
       batchHistory: changes.length
         ? pushBatchHistory(state.batchHistory, makeBatchEvent(t(locale, 'store.batchEvent.rescore', { count: changes.length }), changes))
         : state.batchHistory,
-      // Cifra tehnică doar în build-urile de test (raportat: „Re-analizate 24 de poze — 24 au schimbat starea” nu spune nimic unui om).
-      notice: quotaError ? quotaNotice(locale) : devUnlimitedAvailable ? t(locale, 'store.rescore.notice', { total: photos.length, changed: changes.length }) : state.notice
+      // Doar când omul a cerut-o, pe înțelesul lui (raportat de două ori: „Re-analizate 151 de poze — 19 au
+      // schimbat starea”, apărut singur, pe o instalare nouă).
+      notice: quotaError ? quotaNotice(locale) : opts?.asked ? t(locale, changes.length ? 'v401.rescore.done' : 'v401.rescore.same', { count: photos.length, changed: changes.length }) : state.notice
     }));
     await get().applyMoments();
     return { total: photos.length, changed: changes.length };
@@ -6126,7 +6127,7 @@ export const useStore = create<AppState>((set, get) => ({
       default: base = photosVisible;
     }
     // filtru dupa persoana cunoscuta — combinabil cu orice alt filtru de mai sus
-    // (ex. "Selectate" + "Ami" = pozele selectate in care apare Ami), nu un
+    // (ex. "Selectate" + "Ada" = pozele selectate in care apare Ada), nu un
     // FilterKey fix (persoanele sunt dinamice, inrolate de utilizator)
     if (personFilter) base = base.filter(p => p.personNames.includes(personFilter));
     // filtru dupa eticheta de culoare — combinabil cu restul, la fel ca personFilter

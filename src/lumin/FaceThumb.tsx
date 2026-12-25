@@ -24,7 +24,7 @@ export function FaceThumb({ photoId, box, size = 72, className, sourceSize = SOU
   box: [number, number, number, number];
   size?: number;
   className?: string;
-  /** Mărimea pozei clare din care se decupează; o față singură, mare (verificarea „E Ami?”), cere 1440. */
+  /** Mărimea pozei clare din care se decupează; o față singură, mare (verificarea „E Ada?”), cere 1440. */
   sourceSize?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

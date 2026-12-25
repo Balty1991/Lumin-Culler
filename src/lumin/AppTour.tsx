@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { useLx, type LxTab } from './lxStore';
 import { useTr } from './context';
 import { Orb } from './Orb';
-import { markTourDone } from './tour';
 import { analysisPool } from '../core/workerPool';
 
 /**
@@ -59,7 +58,7 @@ export function AppTour({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('resize', measure);
   }, [step.dock]);
 
-  const close = () => { markTourDone(); setTab('today'); onClose(); };
+  const close = () => { setTab('today'); onClose(); };
   const next = () => (last ? close() : setI(i + 1));
 
   useEffect(() => {

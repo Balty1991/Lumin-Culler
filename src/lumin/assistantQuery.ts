@@ -107,7 +107,7 @@ export function applyFilters(photos: readonly PhotoView[], p: ParsedQuery): Phot
   });
 }
 
-/** Distanța de editare, mică: „Amy” → „Ami”, „Mya” → „Mia”. */
+/** Distanța de editare, mică: „Ady” → „Ada”, „Mya” → „Mia”. */
 function close(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false;
   const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);

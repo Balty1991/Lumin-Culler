@@ -88,6 +88,8 @@ export interface FaceReading {
   /** Câte fețe au ochii închiși. */
   closed: number;
   smiling: number;
+  /** Câte fețe sunt spre aparat, cu ochii deschiși. */
+  facing: number;
   crying: number;
   /** Ochi închiși și gura larg deschisă, fără zâmbet: plâns sau căscat. Nu e somn; ce anume e, nu se știe. */
   gaping: number;
@@ -108,11 +110,12 @@ type ReadFace = Pick<FaceInsight, 'box' | 'smile' | 'isBlinking' | 'mouthOpen' |
 const DISTRESS = 0.5;
 /**
  * Plânge: FER+ vede supărare ȘI geometria feței o susține. Unul singur se înșală (cască, vorbește, strâmbă). Până
- * trece FER+, ajung toate trei deodată: ochi strânși, gură larg deschisă, sprâncene și colțuri trase. Pe 246 de
- * fețe de probă, combinația a apărut o singură dată: la copilul care chiar plângea.
+ * trece FER+, ajung toate trei deodată: ochi strânși, gură larg deschisă, sprâncene trase, fără zâmbet. Pragurile sunt
+ * luate cu modelul de pe telefon (raportat: Luca plângând, „cineva are ochii închiși”): el dă plânsului ochi 0,
+ * gură 0,39, zâmbet 0,25, sprâncene 0,72. Din 496 de fețe, doar a lui le are pe toate.
  */
 function cries(f: ReadFace): boolean {
-  if (f.isBlinking && f.mouthOpen === true && f.smile < 0.2 && (f.emotion?.negative ?? 0) >= 0.5) return true;
+  if (f.isBlinking && f.mouthOpen === true && f.smile < 0.4 && (f.emotion?.negative ?? 0) >= 0.25) return true;
   return (f.distress ?? 0) >= DISTRESS && f.smile < 0.5 && (f.mouthOpen === true || (f.emotion?.negative ?? 0) >= 0.4);
 }
 export function readFaces(faces: readonly ReadFace[] | undefined): FaceReading | undefined {
@@ -126,6 +129,7 @@ export function readFaces(faces: readonly ReadFace[] | undefined): FaceReading |
     openSure: faces.every(f => frontal(f, 0.4)),
     closedSure: main.every(f => frontal(f, 0.5)),
     smiling: faces.filter(f => f.smile >= (f.mouthOpen === true ? 0.8 : 0.6) && !cries(f)).length,
+    facing: faces.filter(f => !f.isBlinking && (f.eyeContact ?? 0) >= 0.6).length,
     crying: faces.filter(cries).length,
     gaping: shut.filter(f => f.mouthOpen === true && f.smile < 0.4).length,
     mouthShut: shut.length > 0 && shut.every(f => f.mouthOpen === false && (f.emotion?.negative ?? 0) < 0.4)

@@ -66,7 +66,7 @@ describe('reparații care trebuie să rămână legate', () => {
     }
     expect(src('./ui/FirstRun.tsx')).not.toContain('className="recommended"');
   });
-  it('„Nu e X” scoate și fețele asemănătoare puse de aplicație (albumul Ami)', () => {
+  it('„Nu e X” scoate și fețele asemănătoare puse de aplicație (albumul Ada)', () => {
     expect(src('./lumin/PersonPage.tsx')).toContain('photosLikeRejected(');
   });
   it('analiza completă a pozelor singure cedează cât omul atinge ecranul (T4)', () => {

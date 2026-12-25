@@ -53,6 +53,21 @@ describe('ecranul Azi', () => {
     expect(screen.getByText('Ziua pe larg')).toBeTruthy();
   });
 
+  it('„0 păstrate, vezi care și de ce” nu se arată: nici singur, nici lângă alte cifre', () => {
+    const openMore = (c: HTMLElement) => { const m = c.querySelector('details')!; m.open = true; fireEvent(m, new Event('toggle')); };
+    useStore.setState({ photos: ['a', 'b', 'c'].map(id => p(id, { status: 'review' })) });
+    const some = render(<TodayScreen />);
+    openMore(some.container);
+    expect(some.container.querySelector('.lx-today-break')!.textContent).toBe('3 de decis Vezi care și de ce ›');
+    some.unmount();
+    // Ziua are doar o captură de ecran: nicio poză de văzut.
+    useStore.setState({ photos: [p('s', { aside: 'screenshot', status: 'review' }), p('t', { aside: 'screenshot' })] });
+    const none = render(<TodayScreen />);
+    openMore(none.container);
+    expect(screen.getByText('Ziua pe larg')).toBeTruthy();
+    expect(none.container.textContent).not.toMatch(/0 păstrate/);
+  });
+
   it('fără poze: cere pozele, fără „Mai multe” gol', () => {
     const { container } = render(<TodayScreen />);
     expect(screen.getByText('Adaugă poze')).toBeTruthy();

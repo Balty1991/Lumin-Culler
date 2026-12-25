@@ -432,9 +432,16 @@ public class MainActivity extends BridgeActivity {
             }
             final int topPx = Math.round(top / density);
             final int bottomPx = Math.round(bottom / density);
+            // Tastatura si toata fereastra, in px CSS. Pagina socoteste singura cat din ea e chiar acoperit
+            // (src/lumin/keyboard.ts): pe unele telefoane SystemBars micsoreaza WebView-ul, pe altele nu.
+            // De la AndroidX: pe API 28-29 tipul ime() nu exista in WindowInsets.
+            final int imePx = Math.round(androidx.core.view.WindowInsetsCompat.toWindowInsetsCompat(insets, view)
+                .getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom / density);
+            final int windowPx = Math.round(getWindow().getDecorView().getHeight() / density);
             view.post(() -> webView.evaluateJavascript(
                 "document.documentElement.style.setProperty('--safe-top','" + topPx + "px');"
-              + "document.documentElement.style.setProperty('--safe-bottom','" + bottomPx + "px');",
+              + "document.documentElement.style.setProperty('--safe-bottom','" + bottomPx + "px');"
+              + "window.dispatchEvent(new CustomEvent('cp-ime',{detail:{ime:" + imePx + ",windowHeight:" + windowPx + "}}));",
                 null));
             return insets;
         });

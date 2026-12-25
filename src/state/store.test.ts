@@ -273,7 +273,7 @@ function makeFaceWithEmbedding(embedding: number[] | undefined, personId: string
 }
 
 function makePerson(embeddings: number[][]): KnownPerson {
-  return { id: 'ami-id', name: 'Ami', embeddings, updatedAt: 0 };
+  return { id: 'ada-id', name: 'Ada', embeddings, updatedAt: 0 };
 }
 
 function makeAnalysis(faces: FaceInsight[]): AnalysisRecord {
@@ -293,7 +293,7 @@ function makeAnalysis(faces: FaceInsight[]): AnalysisRecord {
 // din relabelAnalyses (care atinge Dexie), testabila fara IndexedDB reala.
 describe('relabelFaces', () => {
   it('clears personId/personName for a face whose person was deleted (mapped to null)', () => {
-    const analysis = makeAnalysis([makeFace('person-a', 'Ami'), makeFace(null, null)]);
+    const analysis = makeAnalysis([makeFace('person-a', 'Ada'), makeFace(null, null)]);
     const changed = relabelFaces(analysis, new Map([['person-a', null]]));
     expect(changed).toBe(true);
     expect(analysis.faces[0].personId).toBeNull();
@@ -303,11 +303,11 @@ describe('relabelFaces', () => {
   });
 
   it('relabels a face to the merged identity when its old person was absorbed into another', () => {
-    const analysis = makeAnalysis([makeFace('old-id', 'Ami (dublura)')]);
-    const changed = relabelFaces(analysis, new Map([['old-id', { id: 'survivor-id', name: 'Ami' }]]));
+    const analysis = makeAnalysis([makeFace('old-id', 'Ada (dublura)')]);
+    const changed = relabelFaces(analysis, new Map([['old-id', { id: 'survivor-id', name: 'Ada' }]]));
     expect(changed).toBe(true);
     expect(analysis.faces[0].personId).toBe('survivor-id');
-    expect(analysis.faces[0].personName).toBe('Ami');
+    expect(analysis.faces[0].personName).toBe('Ada');
     expect(analysis.knownFaceCount).toBe(1);
     expect(analysis.strangerCount).toBe(0);
   });
@@ -337,8 +337,8 @@ describe('matchFacesToPerson', () => {
     const analysis = makeAnalysis([makeFaceWithEmbedding([1, 0])]);
     const changed = matchFacesToPerson(analysis, makePerson([[1, 0]]));
     expect(changed).toBe(true);
-    expect(analysis.faces[0].personId).toBe('ami-id');
-    expect(analysis.faces[0].personName).toBe('Ami');
+    expect(analysis.faces[0].personId).toBe('ada-id');
+    expect(analysis.faces[0].personName).toBe('Ada');
     expect(analysis.faces[0].similarity).toBe(1);
     expect(analysis.knownFaceCount).toBe(1);
     expect(analysis.strangerCount).toBe(0);
@@ -411,11 +411,11 @@ describe('selectMergedEmbeddings', () => {
 describe('secondaryFiltered', () => {
   it('applies the person filter, unlike raw photos', () => {
     const photos = [
-      { ...makePhoto(0), personNames: ['Ami'] },
-      { ...makePhoto(5), personNames: ['Ami'] },
+      { ...makePhoto(0), personNames: ['Ada'] },
+      { ...makePhoto(5), personNames: ['Ada'] },
       { ...makePhoto(1), personNames: ['Sotia'] }
     ];
-    useStore.setState({ photos, personFilter: 'Ami', colorLabelFilter: null, sceneTagFilter: null, cameraFilter: null, projectFilter: null, searchText: '', dateFrom: null, dateTo: null, minRating: 0 });
+    useStore.setState({ photos, personFilter: 'Ada', colorLabelFilter: null, sceneTagFilter: null, cameraFilter: null, projectFilter: null, searchText: '', dateFrom: null, dateTo: null, minRating: 0 });
     const result = useStore.getState().secondaryFiltered();
     expect(result.map(p => p.id).sort()).toEqual(['p0', 'p5']);
   });
@@ -429,10 +429,10 @@ describe('secondaryFiltered', () => {
 
   it('combines multiple secondary filters (AND), matching filtered()', () => {
     const photos = [
-      { ...makePhoto(0), personNames: ['Ami'], rating: 5 },
-      { ...makePhoto(5), personNames: ['Ami'], rating: 1 }
+      { ...makePhoto(0), personNames: ['Ada'], rating: 5 },
+      { ...makePhoto(5), personNames: ['Ada'], rating: 1 }
     ];
-    useStore.setState({ photos, personFilter: 'Ami', minRating: 3, colorLabelFilter: null, sceneTagFilter: null, cameraFilter: null, projectFilter: null, searchText: '', dateFrom: null, dateTo: null });
+    useStore.setState({ photos, personFilter: 'Ada', minRating: 3, colorLabelFilter: null, sceneTagFilter: null, cameraFilter: null, projectFilter: null, searchText: '', dateFrom: null, dateTo: null });
     const result = useStore.getState().secondaryFiltered();
     expect(result.map(p => p.id)).toEqual(['p0']);
   });
@@ -785,11 +785,11 @@ describe('saved filter presets', () => {
   });
 
   it('salveaza si persista snapshot-ul filtrelor curente sub numele dat', () => {
-    useStore.setState({ personFilter: 'Ami', colorLabelFilter: 'red', minRating: 4, searchText: 'plaja' });
+    useStore.setState({ personFilter: 'Ada', colorLabelFilter: 'red', minRating: 4, searchText: 'plaja' });
 
     const result = useStore.getState().saveCurrentFiltersAsPreset('  Preferate  ');
 
-    expect(result).toMatchObject({ name: 'Preferate', personFilter: 'Ami', colorLabelFilter: 'red', minRating: 4, searchText: 'plaja' });
+    expect(result).toMatchObject({ name: 'Preferate', personFilter: 'Ada', colorLabelFilter: 'red', minRating: 4, searchText: 'plaja' });
     expect(useStore.getState().savedFilters).toHaveLength(1);
     expect(readSavedFilters()).toHaveLength(1); // persistat in localStorage, nu doar in memorie
   });
@@ -827,7 +827,7 @@ describe('clearAllFilters', () => {
   it('reseteaza toate filtrele combinabile, dar NU atinge filtrul principal de status', () => {
     useStore.setState({
       filter: 'selected',
-      personFilter: 'Ami',
+      personFilter: 'Ada',
       colorLabelFilter: 'red',
       sceneTagFilter: 'dog',
       cameraFilter: 'Canon EOS R5',
@@ -1213,7 +1213,7 @@ describe('exportul nu lasa niciodata toast-ul de progres agatat pe ecran', () =>
 
   it('exportCollection inlocuieste "Se exporta..." cu mesajul de anulare', async () => {
     exportOriginalFilesMock.mockResolvedValue(cancelledResult);
-    const collection = { id: 'col-1', name: 'Ami', createdAt: Date.now(), memberIds: ['p1'] };
+    const collection = { id: 'col-1', name: 'Ada', createdAt: Date.now(), memberIds: ['p1'] };
     useStore.setState({
       photos: [{ ...makePhoto(0), id: 'p1', status: 'review' } as PhotoView],
       collections: [collection]

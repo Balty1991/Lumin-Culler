@@ -152,7 +152,7 @@ export function BatchOpsPanel() {
     if (!ok) return;
     setBusy(true);
     try {
-      await rescorePhotos();
+      await rescorePhotos({ asked: true });
     } catch (err) {
       setNotice(tr('batch.operationFailed', { error: String(err) }));
     } finally {

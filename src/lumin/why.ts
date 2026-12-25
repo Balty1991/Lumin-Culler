@@ -10,7 +10,7 @@ import { explainWhy, type WhyResult, type WhySignals } from './whyText';
 /**
  * lumin/why.ts
  * De ce ar păstra-o omul, spus ca o propoziție către el, nu ca etichete:
- * „Am păstrat-o: e Angi — păstrezi 9 din 10 poze cu Angi, zâmbește și e clară.”
+ * „Am păstrat-o: e Ina — păstrezi 9 din 10 poze cu Ina, zâmbește și e clară.”
  * Aici se adună ce știe Lumi (oamenii la care ții, subiectele pe care le păstrezi,
  * seriile); textul îl scrie funcția pură din whyText.ts.
  */
@@ -58,6 +58,8 @@ let cachedSubjects: string[] | null = null;
 const GENERIC = new Set(['person', 'people', 'face', 'smile', 'fun', 'selfie', 'skin', 'hair', 'eyelash', 'clothing', 'sleeve', 'jacket', 'happy', 'child', 'baby']);
 /** Cu cât trebuie să fie mai clar celălalt cadru ca să spunem „mai clară”, nu doar „mai reușită”. */
 const SHARPER_BY = 10;
+/** Note mai apropiate de atât: cele două cadre sunt la fel de bune. */
+const SAME_SCORE = 3;
 
 /** Ce știe Lumi despre gustul omului (subiectele se citesc o dată, apoi din memorie). */
 export function useWhyContext(): WhyContext {
@@ -91,7 +93,7 @@ export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boo
   const inSeries = !!p.groupId && (ctx.groupSize?.get(p.groupId) ?? 0) > 1;
   const best = inSeries && p.groupId ? ctx.groupBest?.get(p.groupId) : undefined;
   const bestSharp = inSeries && p.groupId ? ctx.groupBestSharp?.get(p.groupId) : undefined;
-  let betterTwin: { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean } | null = null;
+  let betterTwin: { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean; same?: boolean } | null = null;
   if (twin && typeof twin === 'object') betterTwin = twinEdge(p, twin);
   else if (twin) betterTwin = { sharper: false };
   // Din serie, doar unde verdictul e deja „n-ai păstra-o” (nu contrazice eticheta AI-ului).
@@ -99,7 +101,7 @@ export function personalWhyFull(p: WhyPhoto, ctx: WhyContext, tr: Tr, twin?: boo
   // grup, „din 2 poze aproape la fel”, explicată cu „nu are un subiect clar”).
   else if (best !== undefined && ((p.status === 'rejected' && p.aiDecided !== false) || (best > p.aiScore + 3 && p.status !== 'selected' && p.aiScore < 50))) {
     const face = p.groupId ? ctx.groupBestFace?.get(p.groupId) : undefined;
-    betterTwin = bestSharp !== undefined ? twinEdge(p, { sharpness: bestSharp, ...face }) : { sharper: false };
+    betterTwin = bestSharp !== undefined ? { ...twinEdge(p, { sharpness: bestSharp, ...face }), ...(best <= p.aiScore + SAME_SCORE ? { same: true } : {}) } : { sharper: false, ...(best <= p.aiScore + SAME_SCORE ? { same: true } : {}) };
   }
   // „Genul de poză pe care o păstrezi” doar pe subiecte care spun ceva
   // (nu „persoană”, „zâmbet”, prezente pe orice poză).

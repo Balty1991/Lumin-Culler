@@ -210,7 +210,7 @@ async function saveViaNativeShare(name: string, blob: Blob): Promise<{ cancelled
   const data = await blobToBase64(blob);
   const written = await withTimeout(
     // recursive: true — bug real gasit pe device: numele primit aici poate contine
-    // subfolderul de grupare ("Ami/IMG_0001.jpg", vezi exportOriginalFiles), iar
+    // subfolderul de grupare ("Ada/IMG_0001.jpg", vezi exportOriginalFiles), iar
     // Filesystem.writeFile respinge implicit (recursive=false, verificat in sursa
     // plugin-ului: FilesystemErrors.missingParentDirectories) cand folderul parinte
     // nu exista deja in Cache. Efectul: exportul UNEI SINGURE poze — cazul cel mai

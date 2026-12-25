@@ -22,7 +22,7 @@
 :root .rc .v38-clean-ov :is(.v38-eyebrow, .v38-lead) { color: var(--rc-dim); }
 
 /* ── Galeria: numele lunii nu mai stă sub „Ani · Luni · Zile · Toate” ── */
-:root .rc .lx-hero-tile.v38-cover { height: clamp(280px, calc(100svh - 358px), 520px); }
+:root .rc .lx-hero-tile.v38-cover { height: var(--cover-h, clamp(240px, calc(100svh - 358px - var(--safe-top, 0px) - var(--safe-bottom, 0px)), 520px)); }
 .rc .v38-cover-text b { font-size: clamp(32px, 10vw, 42px); }
 :root .rc .lx-events { margin-inline: -18px; padding-inline: 18px; max-width: none; gap: 12px; scroll-snap-type: x proximity; scroll-padding: 18px; }
 :root .rc .lx-event { border-radius: 22px; scroll-snap-align: start; }
@@ -35,14 +35,14 @@
 /* ── Mesajele scurte: lipite de bară, pe toată lățimea, ca parte din ea ──
    O pastilă plutitoare stătea peste rânduri și butoane, cu text pe jumătate acoperit. */
 :root .rc .lx-toast, :root .lx-toast {
-  left: 0; right: 0; bottom: calc(64px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); transform: none;
+  left: 0; right: 0; bottom: calc(var(--dock-h, 64px) + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); transform: none;
   width: auto; max-width: none; padding: 12px 22px; border: 0; border-radius: 0; box-shadow: none;
   background: #1d1714; color: #f6efe5; font-size: 14.5px; line-height: 1.35; animation: v40c-up .22s cubic-bezier(.2, .8, .2, 1);
 }
 :root:not([data-theme="light"]) .rc .lx-toast { background: #efe6da; color: #1d1714; }
 :root .rc .lx-toast.error { background: #a3122a; color: #fff; }
-/* Cât se vede mesajul, scara de timp urcă deasupra lui. */
-body:has(.lx-toast) .rc .v38-scale { bottom: calc(132px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+/* Cât se vede mesajul, scara de timp lasă locul: ridicată, stătea peste numele lunii. */
+body:has(.lx-toast) .rc .v38-scale { visibility: hidden; }
 /* Peste un ecran deschis nu e bară: mesajul stă pe rândul titlului, între butoane, nu peste butonul mare. */
 :root body:has([aria-modal="true"]) .lx-toast, :root .rc .lx-toast.top {
   top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 12px); bottom: auto; left: 76px; right: 76px; margin-inline: auto; width: fit-content;
@@ -188,19 +188,20 @@ html:root .rc.rc .lx-wall-head { box-shadow: none; }
 html:root .rc.rc .lx-notperson { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 14.5px; }
 
 /* ── Text mare: totul e mărit cu pagina, deci ce trebuie să încapă se micșorează aici ── */
-html[data-text-scale]:root .rc .lx-hero-tile.v38-cover { height: 200px; }
+html[data-text-scale]:root .rc .lx-hero-tile.v38-cover { height: var(--cover-h, 200px); }
 html[data-text-scale] .rc .lx-studio-people:has(> :nth-child(4):last-child) :is(canvas, .lx-face-img) { width: 100px !important; height: 100px !important; }
 html[data-text-scale] .rc.rc .lx-studio-people :is(canvas, .lx-face-img) { max-width: 100px; max-height: 100px; }
 html[data-text-scale] .rc .lx-joy-mhead b { font-size: 17px; white-space: nowrap; }
-html[data-text-scale]:root .rc .lx-toast { bottom: calc(56px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
+/* Doar înălțimea barei se schimbă; o regulă pentru `bottom` aici bătea `bottom: auto` de peste foi, iar mesajul se întindea cât ecranul. */
+html[data-text-scale] { --dock-h: 56px; }
 html[data-text-scale] .rc:is(.lx-fm, .lx-joy, .lx-links, .lx-look, .lx-paper) > .lx-viewer-top > .lx-viewer-date { font-size: 19px; }
 /* Unde rândul de sus are și un cuvânt în dreapta („Mai târziu”, „Salvează”), mesajul stă sub el. */
-:root body:has(:is(.fr, .v38-card)[aria-modal="true"]) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 68px); left: 22px; right: 22px; }
+html[data-text-scale]:root body:has([aria-modal="true"]):not(:has(.lx-sheet-wrap)) .lx-toast, :root body:has(:is(.fr, .v38-card, .lx-cc)[aria-modal="true"]) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 68px); left: 22px; right: 22px; }
 html:root .rc .v38p-round, html:root .rc .v38p-round:is(:focus, :focus-visible) { border-radius: 50%; box-shadow: none; }
 .rc .v38p-fr-photos .v38p-points { margin-block: 10px auto; row-gap: 26px; }
 /* Micile titluri de deasupra unui rând: propoziții, nu majuscule răsfirate. */
 html:root .rc.rc .lx-eyebrow { font-family: var(--rc-font); font-size: 14px; letter-spacing: 0; text-transform: none; }
-:root body:has(.fr[aria-modal="true"]) .lx-toast { top: auto; bottom: calc(100px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); animation-name: v40c-up; }
+html:root body:has(.fr[aria-modal="true"]):not(:has(.lx-sheet-wrap)) .lx-toast.lx-toast { top: auto; bottom: calc(100px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); animation-name: v40c-up; }
 
 /* ── Golurile: același limbaj peste tot, titlu serif la stânga și un singur buton mare ── */
 html:root .rc.rc .lx-empty-card { align-items: flex-start; text-align: left; gap: 12px; padding: 28px 0 12px; margin: 0; border: 0; background: none; box-shadow: none; }
@@ -216,3 +217,64 @@ html:root .rc.rc .lx-empty:not(.small)::before { display: none; }
 .rc .v38-ai-block .v40-none { padding-top: 0; }
 .rc .v38-ai-block .v40-none h2 { font-size: 22px; }
 .rc .v38-clean-calm { padding-bottom: 20px; }
+
+/* ══ 4.0.1: ce s-a văzut pe telefonul adevărat ══ */
+
+/* ── Tastatura deschisă (lumin/keyboard.ts) ── */
+html.kb { --safe-bottom: 0px !important; }
+html.kb :is(.lx-dock, .lx-dock-scrim, .v38-scale, .lx-gear) { display: none !important; }
+/* Loc de derulat: altfel ultimul câmp din pagină n-are cum urca. */
+html.kb .lx-tabpane:not([hidden]) { padding-bottom: calc(var(--kb, 0px) + 40svh); }
+/* Tastatura stă peste pagină: straturile se opresc deasupra ei. */
+html.kb-over body :is(.lx-sheet-wrap, .lx-enhance, .lx-cc, .v40-ask, .v38-card, .v39-alb, .v39-pick, .v38-need, .v39-copy, .detail.confirm-layer) { bottom: var(--kb) !important; height: auto !important; }
+html.kb body:not(:has([aria-modal="true"])) .lx-toast { bottom: var(--kb, 0px) !important; }
+
+/* ── Foile: conținutul nu mai trece pe sub butoanele telefonului ──
+   Marginea de jos, plină, e a foii; spațiul din interior nu se mai adună încă o dată. */
+.lx-sheet-wrap.rc, .v38-viewer.rc { --under: var(--safe-bottom, env(safe-area-inset-bottom, 0px)); }
+html:root .lx-sheet-wrap.rc > .lx-sheet { --safe-bottom: 0px; border-bottom: var(--under) solid var(--rc-surface); }
+html:root .v38-viewer.rc > .v38-vsheet { --safe-bottom: 0px; border-bottom: var(--under) solid var(--rc-surface); animation-name: v40c-rise; }
+/* Urcă plină, nu prin transparență: textul foii se citea amestecat cu cel de sub ea. */
+@keyframes v40c-rise { from { transform: translateY(100%); } }
+.lx .confirm-layer .confirm-dialog { padding-bottom: 20px; }
+
+/* Mesajul de sus și foaia nu se mai ating: cât se vede, foaia înaltă se oprește sub el. */
+html:root body:has(.lx-toast) .lx-sheet-wrap.rc > .lx-sheet { max-height: calc(100% - var(--safe-top, env(safe-area-inset-top, 0px)) - 84px); }
+:root body:has(.lx-sheet-wrap) .lx-toast { left: 16px; right: 16px; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 10px); }
+
+/* ── Umbra de sus, cât să se citească pe zăpadă și pe perete alb ── */
+.rc .lx-sort.v38s > .v38s-top { padding-bottom: 64px; background: linear-gradient(rgb(11 8 7 / .74), rgb(11 8 7 / .56) 52%, rgb(11 8 7 / 0)); }
+.rc .v38p-look-hero > .v38p-top::before, .rc .v38p-screen > .v38p-top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(var(--safe-top, 0px) + 128px); pointer-events: none; background: linear-gradient(rgb(12 9 7 / .72), rgb(12 9 7 / .5) 55%, transparent); }
+.rc .v38p-topline { text-shadow: 0 1px 6px rgb(0 0 0 / .55); }
+
+/* ── Trimite protejat ── */
+.rc .lx-shield-info .lx-spinner { flex: none; display: inline-block; border-radius: 50%; border: 2.5px solid rgb(246 239 229 / .24); border-top-color: #f6efe5; animation: lx-spin .9s linear infinite; }
+
+/* ── Curățenie fără nicio poză de arătat: titlul stă pe fundalul temei ── */
+:root .rc .v38-clean.over:not(:has(.v38-clean-bg)) > .lx-head .lx-title { color: var(--rc-ink); }
+:root .rc .v38-clean-hero:not(:has(.v38-clean-bg)) { padding-top: calc(72px + var(--safe-top, env(safe-area-inset-top, 0px))); }
+:root .rc .v38-clean-hero:not(:has(.v38-clean-bg)) .v38-clean-shade { display: none; }
+@media (prefers-reduced-motion: reduce) { html:root .v38-viewer.rc > .v38-vsheet { animation: none; } }
+html:root .rc .confirm-layer .confirm-dialog { background: var(--rc-surface); border: 0; border-radius: 24px; }
+
+/* Butonul lipit al unei foi: o bară plină până în margine, cu ultimul rând terminat deasupra ei. */
+.lx-sheet-wrap.rc .v401-foot { position: sticky; bottom: -24px; z-index: 2; margin: 8px -16px -24px; padding: 12px 16px 24px; background: var(--rc-surface); border-top: 1px solid var(--rc-hair); }
+.lx-sheet-wrap.rc .v401-foot .lx-btn { width: 100%; margin: 0; }
+
+/* ── Primele secunde ale citirii: rame goale, calde, care se umplu ── */
+html:root[data-palette] .lx.rc.rc.v38p-screen:has(> .v401-prints) { background: radial-gradient(120% 60% at 50% 24%, #3a2a22, #1b1310 58%, #0c0907); }
+.v401-prints { --w: min(150px, calc(19svh / var(--v38z, 1)), 38vw); position: absolute; left: 0; right: 0; top: calc(var(--safe-top, 0px) + 64px); height: calc(46svh / var(--v38z, 1)); }
+.v401-prints > span { position: absolute; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.22); margin: calc(var(--w) * -.61) 0 0 calc(var(--w) * -.5); box-sizing: border-box; display: grid; place-items: center; overflow: hidden; border: 8px solid #f6efe5; border-bottom-width: 30px; border-radius: 6px; background: #d9c9b6; color: #8a7564; box-shadow: 0 18px 34px -18px rgb(0 0 0 / .8); }
+.v401-prints > span:nth-child(1) { transform: translate(-56%, 7%) rotate(-9deg); }
+.v401-prints > span:nth-child(2) { transform: translate(56%, 4%) rotate(8deg); }
+.v401-prints > span:nth-child(3) { transform: translateY(-5%) rotate(-1.5deg); color: #c92f47; }
+.v401-prints :is(img, canvas, .lx-thumb-empty) { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; animation: v401-fill .42s ease-out both; }
+.v401-prints svg { grid-area: 1 / 1; }
+@keyframes v401-fill { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .v401-prints * { animation: none !important; } }
+.v401-prints ~ .v38p-shade { opacity: 0; }
+html[data-text-scale] .v401-prints { --w: min(120px, calc(15svh / var(--v38z, 1))); height: calc(33svh / var(--v38z, 1)); }
+/* Textul mare are nevoie de tot ecranul când apar și cifrele: rămâne doar fundalul cald. */
+html[data-text-scale] .v38p-screen:has(.v38p-found) > .v401-prints { visibility: hidden; }
+/* O foaie lasă mereu să se vadă, umbrit, de unde s-a deschis. */
+html:root[data-palette] .lx.rc.rc.lx-sheet-wrap { background: rgb(0 0 0 / .6); }

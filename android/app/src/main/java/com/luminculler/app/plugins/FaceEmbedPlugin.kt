@@ -24,6 +24,7 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.luminculler.app.ReleasableModel
 import java.nio.FloatBuffer
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -123,7 +124,7 @@ class FaceEmbedPlugin : Plugin() {
      * șablonului SFace. Fără asta, o față înclinată sau culcată dădea altă amprentă decât aceeași
      * față dreaptă, iar oameni diferiți ajungeau sub același nume. Null dacă nu se găsesc punctele.
      */
-    private fun alignedFace(photo: Bitmap, box: DoubleArray): Bitmap? {
+    private fun alignedFace(photo: Bitmap, box: DoubleArray): Pair<Bitmap, Float>? {
         val w = photo.width.toDouble()
         val h = photo.height.toDouble()
         val cx = (box[0] + box[2] / 2) * w
@@ -189,21 +190,45 @@ class FaceEmbedPlugin : Plugin() {
         val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(region, m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         if (region !== photo) region.recycle()
-        return out
+        // Cât e de întoarsă: unde cade nasul față de mijlocul ochilor, pe linia lor (0 = din față).
+        val ex = src[2] - src[0]; val ey = src[3] - src[1]
+        val eyes = (ex * ex + ey * ey).takeIf { it > 0f } ?: 1f
+        val turn = abs(((noseX - (src[0] + src[2]) / 2) * ex + (noseY - (src[1] + src[3]) / 2) * ey) / eyes)
+        return out to turn
     }
 
-    /** Amprenta și dacă a fost făcută pe fața îndreptată (true) sau pe decupajul simplu (false). */
+    /**
+     * Claritatea feței îndreptate: varianța laplacianului pe mijlocul ei, fără părul și fundalul de pe
+     * margini. Aceeași măsură cu care au fost alese pragurile (docs/EVAL_IDENTITATE.md).
+     */
+    private fun sharpness(face: Bitmap): Double {
+        val px = IntArray(SIZE * SIZE)
+        face.getPixels(px, 0, SIZE, 0, 0, SIZE, SIZE)
+        fun gray(x: Int, y: Int): Double { val p = px[y * SIZE + x]; return ((p shr 16) and 0xFF) * 0.299 + ((p shr 8) and 0xFF) * 0.587 + (p and 0xFF) * 0.114 }
+        var sum = 0.0; var sq = 0.0; var n = 0
+        for (y in 21..98) for (x in 21..90) {
+            val l = 4 * gray(x, y) - gray(x - 1, y) - gray(x + 1, y) - gray(x, y - 1) - gray(x, y + 1)
+            sum += l; sq += l * l; n++
+        }
+        val mean = sum / n
+        return sq / n - mean * mean
+    }
+
+    /** `turn` negativ: fața n-a putut fi îndreptată (decupaj simplu). `side`: latura ei, în pixelii pozei citite. */
+    private class Prepared(val face: Bitmap, val turn: Float, val side: Double) { val aligned get() = turn >= 0f }
+
     /**
      * Pregătește fața de 112×112 pentru amprentă: îndreptată după trăsături
      * când se poate (true), altfel decuparea simplă în jurul cutiei (false);
      * null dacă fața nu se poate pregăti (prea mică). Bitmap-ul returnat e al
      * apelantului — el îl eliberează după inferență.
      */
-    private fun prepareFace(photo: Bitmap, box: DoubleArray): Pair<Bitmap, Boolean>? {
+    private fun prepareFace(photo: Bitmap, box: DoubleArray): Prepared? {
         val aligned = runCatching { alignedFace(photo, box) }.getOrNull()
-        if (aligned != null) return aligned to true
         val w = photo.width.toDouble()
         val h = photo.height.toDouble()
+        val own = max(box[2] * w, box[3] * h)
+        if (aligned != null) return Prepared(aligned.first, aligned.second, own)
         val cx = (box[0] + box[2] / 2) * w
         val cy = (box[1] + box[3] / 2) * h
         val side = max(box[2] * w, box[3] * h) * 1.15
@@ -215,7 +240,7 @@ class FaceEmbedPlugin : Plugin() {
         val crop = Bitmap.createBitmap(photo, left.roundToInt(), top.roundToInt(), cw, ch)
         val face = Bitmap.createScaledBitmap(crop, SIZE, SIZE, true)
         if (crop !== photo && crop !== face) crop.recycle()
-        return face to false
+        return Prepared(face, -1f, own)
     }
 
     /** Vectorul brut al modelului, adus la lungime 1 (amprentele se compară prin cosinus). */
@@ -300,34 +325,38 @@ class FaceEmbedPlugin : Plugin() {
             val photo = decode(Uri.parse(uri), maxSide) ?: run { call.reject("Poza nu s-a putut citi"); return@ruleaza }
             val result = JSArray()
             val alignedFlags = JSArray()
+            val quality = JSArray()
             try {
                 // Mai întâi se pregătesc toate fețele, apoi o singură inferență
                 // pentru toată poza (vezi embedBatch). Fețele care nu se pot
                 // pregăti rămân cu amprentă goală, ca înainte.
-                val prepared = ArrayList<Pair<Bitmap, Boolean>?>(boxes.length())
+                val prepared = ArrayList<Prepared?>(boxes.length())
                 for (i in 0 until boxes.length()) {
                     val b = boxes.getJSONArray(i)
                     val box = DoubleArray(4) { b.getDouble(it) }
                     prepared.add(runCatching { prepareFace(photo, box) }.getOrNull())
                 }
-                val vecs = embedBatch(prepared.mapNotNull { it?.first })
+                val vecs = embedBatch(prepared.mapNotNull { it?.face })
                 var v = 0
                 for (p in prepared) {
                     val arr = JSArray()
                     if (p == null) {
                         alignedFlags.put(false)
+                        quality.put(org.json.JSONObject.NULL)
                     } else {
                         vecs.getOrNull(v++)?.forEach { arr.put(it.toDouble()) }
-                        alignedFlags.put(p.second)
+                        alignedFlags.put(p.aligned)
+                        quality.put(JSObject().put("px", p.side.roundToInt()).put("turn", (max(0f, p.turn) * 1000).roundToInt() / 1000.0).put("sharp", sharpness(p.face).roundToInt()))
                     }
                     result.put(arr)
                 }
-                prepared.forEach { it?.first?.recycle() }
+                prepared.forEach { it?.face?.recycle() }
             } finally {
                 photo.recycle()
             }
             // `aligned`: proveniența fiecărei amprente; cele nealiniate nu devin repere de numire.
-            call.resolve(JSObject().put("embeddings", result).put("aligned", alignedFlags))
+            // `quality`: mărimea, întoarcerea și claritatea feței; o față slabă nu începe un grup (core/faceSpace.ts).
+            call.resolve(JSObject().put("embeddings", result).put("aligned", alignedFlags).put("quality", quality))
         }
     }
 }

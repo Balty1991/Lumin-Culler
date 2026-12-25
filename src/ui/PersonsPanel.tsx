@@ -9,7 +9,7 @@ import { UserCheckIcon, TrashIcon, XIcon, DownloadIcon, UploadIcon, LayersIcon, 
 import { canEnrollAnotherPersonFree, FREE_ENROLLED_PERSONS } from '../core/entitlement';
 import { t, plural } from '../i18n';
 
-/** Inrolare persoane cunoscute (ex. Ami, sotia): nume + 1-4 poze de referinta. */
+/** Inrolare persoane cunoscute (ex. Ada, sotia): nume + 1-4 poze de referinta. */
 export function PersonsPanel() {
   const open = useStore(s => s.personsOpen);
   const protectedPersons = useStore(s => s.protectedPersons);

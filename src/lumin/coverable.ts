@@ -11,6 +11,27 @@ const TEXT_HEAVY = 0.08;
 
 export interface CoverInput { aside?: unknown; fileName?: string; sceneTags?: string[]; textCoverage?: number }
 
+/** Un ecran fotografiat, un aparat, o hârtie: nu e o poză de familie, chiar dacă lângă ea e scris și „om”. */
+const SCREENY = /^(screenshot|document|meme|receipt|text|font|screen|monitor|computer|computer monitor|laptop|television|tv|display device|electronics|electronic device|gadget|technology|software|website|web page|multimedia|games|video game|gambling|slot machine|casino|number|diagram|map|poster|advertising|brand|logo|paper|book|newspaper|presentation|whiteboard)$/i;
+const PLACE = /^(beach|sea|ocean|coast|lake|river|waterfall|mountain|hill|valley|snow|forest|landscape|sunset|sunrise|field|meadow|garden|park|city|cityscape|town|village|street|skyline|castle|church|bridge|island|desert|camping|picnic|christmas tree|fireworks|flower)$/i;
+
+export interface ShowInput extends CoverInput {
+  status?: string; facesPending?: boolean; faceCount?: number; personNames?: readonly string[]; cameraMake?: string; exposure?: number;
+}
+/** Clasată, și nu un ecran, un document sau un joc. */
+export const offScreen = (p: ShowInput): boolean => !p.facesPending && coverable(p) && !p.sceneTags?.some(t => SCREENY.test(t));
+/**
+ * Poate sta pe tot ecranul cât se citește galeria? Doar ce e dovedit deja: oameni, sau un loc fotografiat cu un
+ * aparat. O captură cu păcănele și un calculator de la serviciu au stat acolo pentru că încă nu erau clasate
+ * (raportat cu filmare): ce nu se știe ce e, nu se arată.
+ */
+export function showable(p: ShowInput): boolean {
+  if (p.status === 'rejected' || !offScreen(p)) return false;
+  if (p.exposure !== undefined && p.exposure < 15) return false;
+  if ((p.personNames?.length ?? 0) > 0 || (p.faceCount ?? 0) > 0) return true;
+  return !!p.cameraMake && !!p.sceneTags?.some(t => PLACE.test(t));
+}
+
 export function coverable(p: CoverInput): boolean {
   if (p.aside) return false;
   const base = (p.fileName ?? '').split(/[\\/]/).pop() ?? '';

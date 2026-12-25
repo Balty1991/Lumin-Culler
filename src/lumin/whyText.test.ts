@@ -21,9 +21,9 @@ describe('explainWhy', () => {
   });
 
   it('motivele personale vin primele: omul la care ții, apoi gustul', () => {
-    const r = explainWhy({ ...base, personNames: ['Angi'], tasteP: 0.8 }, { loved: [{ name: 'Angi', rate: 0.9 }] }, tr);
-    expect(r.sentence).toMatch(/^Am păstrat-o: e Angi — păstrezi 9 din 10 poze cu Angi, seamănă cu pozele pe care le păstrezi tu, zâmbește/);
-    expect(r.chips[0]).toEqual({ label: 'Angi', tone: 'good' });
+    const r = explainWhy({ ...base, personNames: ['Ina'], tasteP: 0.8 }, { loved: [{ name: 'Ina', rate: 0.9 }] }, tr);
+    expect(r.sentence).toMatch(/^Am păstrat-o: e Ina — păstrezi 9 din 10 poze cu Ina, seamănă cu pozele pe care le păstrezi tu, zâmbește/);
+    expect(r.chips[0]).toEqual({ label: 'Ina', tone: 'good' });
     expect(r.chips).toHaveLength(3);
   });
 
@@ -91,7 +91,7 @@ describe('explainWhy', () => {
   });
 
   it('are text în engleză pentru toate cheile folosite', () => {
-    const r = explainWhy({ ...base, tasteP: 0.9, personNames: ['Angi'] }, { loved: [], bestOfSeries: true }, trOf(en as Record<string, string>));
+    const r = explainWhy({ ...base, tasteP: 0.9, personNames: ['Ina'] }, { loved: [], bestOfSeries: true }, trOf(en as Record<string, string>));
     expect(r.sentence).not.toContain('!');
     expect(r.sentence).toMatch(/^I kept it: /);
   });
@@ -177,7 +177,7 @@ describe('reasonOnly: motivul de pe cardul de sortare', () => {
     expect(reasonOnly('Am păstrat-o: zâmbește, deși e mișcată.', tr)).toBe('Zâmbește, deși e mișcată.');
   });
   it('la „Nu sunt sigur” fără cusur, spune ce nu știe', () => {
-    expect(reasonOnly('Cred că ai păstra-o: e clară.', tr, true)).toBe('Nu știu încă dacă păstrezi poze ca asta. E clară.');
+    expect(reasonOnly('Cred că ai păstra-o: e clară.', tr, true)).toBe('E clară. Încă îți învăț gustul.');
   });
   it('ce a ales omul rămâne spus', () => {
     expect(reasonOnly('Ai păstrat-o: zâmbește.', tr)).toBe('Ai păstrat-o: zâmbește.');

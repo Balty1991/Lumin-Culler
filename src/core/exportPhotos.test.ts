@@ -92,8 +92,8 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
     originalFiles.set('p2', fakeFile('b.jpg'));
     originalFiles.set('p3', fakeFile('c.jpg'));
     const result = await exportOriginalFiles([
-      { id: 'p1', fileName: 'a.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
-      { id: 'p2', fileName: 'b.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
+      { id: 'p1', fileName: 'a.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
+      { id: 'p2', fileName: 'b.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
       { id: 'p3', fileName: 'c.jpg', personNames: [], faceCount: 0, strangerCount: 0, sceneType: 'landscape' }
     ]);
     expect(result.exported).toBe(3);
@@ -126,11 +126,11 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
     originalFiles.set('p1', fakeFile('a.jpg'));
     originalFiles.set('p2', fakeFile('b.jpg'));
     await exportOriginalFiles([
-      { id: 'p1', fileName: 'a.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
+      { id: 'p1', fileName: 'a.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
       { id: 'p2', fileName: 'b.jpg', personNames: [], faceCount: 0, strangerCount: 0, sceneType: 'landscape' }
     ]);
     const entries = downloadZip.mock.calls[0][1];
-    expect(entries.some(e => e.path === 'Ami/a.jpg')).toBe(true);
+    expect(entries.some(e => e.path === 'Ada/a.jpg')).toBe(true);
     expect(entries.some(e => e.path === 'Peisaje/b.jpg')).toBe(true);
   });
 
@@ -147,14 +147,14 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
   // Cerinta directa a utilizatorului, dupa ce a vazut prima varianta pe device:
   // un folder personalizat pe care l-a creat SI l-a numit el e o alegere
   // explicita, mai puternica decat orice categorie dedusa de aplicatie —
-  // exportul lui trebuie sa produca EXACT acel folder pe disc, nu "Ami"/
+  // exportul lui trebuie sa produca EXACT acel folder pe disc, nu "Ada"/
   // "Necunoscuti"/"Peisaje" derivate din persoana/scena.
   describe('folderName (export de folder personalizat)', () => {
     it('pune toate pozele in folderul denumit de utilizator, nu in cele derivate din persoana/scena', async () => {
       originalFiles.set('p1', fakeFile('a.jpg'));
       originalFiles.set('p2', fakeFile('b.jpg'));
       const result = await exportOriginalFiles([
-        { id: 'p1', fileName: 'a.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
+        { id: 'p1', fileName: 'a.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
         { id: 'p2', fileName: 'b.jpg', personNames: [], faceCount: 0, strangerCount: 0, sceneType: 'landscape' }
       ], { folderName: 'Vacanta 2026' });
 
@@ -166,11 +166,11 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
     it('se aplica si pe calea unui singur fisier (cazul raportat: folder cu o poza)', async () => {
       originalFiles.set('p1', fakeFile('IMG_0001.jpg'));
       const result = await exportOriginalFiles([
-        { id: 'p1', fileName: 'IMG_0001.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' }
-      ], { folderName: 'Ami' });
+        { id: 'p1', fileName: 'IMG_0001.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' }
+      ], { folderName: 'Ada' });
 
       expect(result.exported).toBe(1);
-      expect(downloadBlob.mock.calls[0][0]).toBe('Ami/IMG_0001.jpg');
+      expect(downloadBlob.mock.calls[0][0]).toBe('Ada/IMG_0001.jpg');
     });
 
     it('curata separatorii de path din numele dat de utilizator, ca sa nu creeze niveluri neintentionate', async () => {
@@ -185,22 +185,22 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
     it('fara folderName, gruparea pe persoana/scena ramane neschimbata (exportul selectiei)', async () => {
       originalFiles.set('p1', fakeFile('a.jpg'));
       await exportOriginalFiles([
-        { id: 'p1', fileName: 'a.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' }
+        { id: 'p1', fileName: 'a.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' }
       ]);
 
-      expect(downloadBlob.mock.calls[0][0]).toBe('Ami/a.jpg');
+      expect(downloadBlob.mock.calls[0][0]).toBe('Ada/a.jpg');
     });
 
     it('deduplicarea numelor ramane per folder de destinatie, nu se pierde cand toate pozele intra in acelasi folder', async () => {
       originalFiles.set('p1', fakeFile('IMG_0001.jpg'));
       originalFiles.set('p2', fakeFile('IMG_0001.jpg'));
       await exportOriginalFiles([
-        { id: 'p1', fileName: 'IMG_0001.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
+        { id: 'p1', fileName: 'IMG_0001.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
         { id: 'p2', fileName: 'IMG_0001.jpg', personNames: [], faceCount: 0, strangerCount: 0, sceneType: 'landscape' }
-      ], { folderName: 'Ami' });
+      ], { folderName: 'Ada' });
 
       const entries = downloadZip.mock.calls[0][1];
-      expect(entries.map(e => e.path).sort()).toEqual(['Ami/IMG_0001 (2).jpg', 'Ami/IMG_0001.jpg']);
+      expect(entries.map(e => e.path).sort()).toEqual(['Ada/IMG_0001 (2).jpg', 'Ada/IMG_0001.jpg']);
     });
   });
 
@@ -244,11 +244,11 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
     originalFiles.set('p1', fakeFile('IMG_0001.jpg'));
     originalFiles.set('p2', fakeFile('IMG_0001.jpg'));
     await exportOriginalFiles([
-      { id: 'p1', fileName: 'IMG_0001.jpg', personNames: ['Ami'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
+      { id: 'p1', fileName: 'IMG_0001.jpg', personNames: ['Ada'], faceCount: 1, strangerCount: 0, sceneType: 'portrait' },
       { id: 'p2', fileName: 'IMG_0001.jpg', personNames: [], faceCount: 0, strangerCount: 0, sceneType: 'landscape' }
     ]);
     const entries = downloadZip.mock.calls[0][1];
-    expect(entries.map(e => e.path).sort()).toEqual(['Ami/IMG_0001.jpg', 'Peisaje/IMG_0001.jpg']);
+    expect(entries.map(e => e.path).sort()).toEqual(['Ada/IMG_0001.jpg', 'Peisaje/IMG_0001.jpg']);
   });
 
   it('cu renameTemplate, redenumeste fiecare fisier din zip dupa sablon si numeroteaza secvential', async () => {
@@ -292,9 +292,9 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
 
   it('folderLabel vorbeste limba ceruta si in afara etichetei de scena', () => {
     const baza = { faceCount: 0, strangerCount: 0, sceneType: 'portrait' };
-    expect(folderLabel({ ...baza, personNames: ['Ami', 'Eu'] }, 'en')).toBe('Ami and Eu');
-    expect(folderLabel({ ...baza, personNames: ['Ami', 'Eu'] }, 'ro')).toBe('Ami și Eu');
-    expect(folderLabel({ ...baza, personNames: ['Ami'], strangerCount: 2 }, 'en')).toBe('Ami and others');
+    expect(folderLabel({ ...baza, personNames: ['Ada', 'Eu'] }, 'en')).toBe('Ada and Eu');
+    expect(folderLabel({ ...baza, personNames: ['Ada', 'Eu'] }, 'ro')).toBe('Ada și Eu');
+    expect(folderLabel({ ...baza, personNames: ['Ada'], strangerCount: 2 }, 'en')).toBe('Ada and others');
     expect(folderLabel({ ...baza, personNames: [], faceCount: 2 }, 'en')).toBe('Unknown people');
     expect(folderLabel({ ...baza, personNames: [], sceneType: 'landscape' }, 'en')).toBe('Landscapes');
     expect(folderLabel({ ...baza, personNames: [] }, 'en')).toBe('Details');
@@ -536,27 +536,27 @@ describe('exportOriginalFiles (fallback fara File System Access API)', () => {
 
 describe('computeGroupPersonUnion', () => {
   it('unites person names recognized anywhere in the same burst/series (groupId)', () => {
-    // bug real: cadrul p1 a ratat-o pe Angi (unghi/miscare), dar p2 din ACEEASI
+    // bug real: cadrul p1 a ratat-o pe Ina (unghi/miscare), dar p2 din ACEEASI
     // serie a recunoscut-o clar pe amandoua — unirea trebuie sa reflecte asta
     const union = computeGroupPersonUnion([
-      { groupId: 'g1', personNames: ['Ami'] },
-      { groupId: 'g1', personNames: ['Ami', 'Angi'] },
-      { groupId: 'g1', personNames: ['Angi'] }
+      { groupId: 'g1', personNames: ['Ada'] },
+      { groupId: 'g1', personNames: ['Ada', 'Ina'] },
+      { groupId: 'g1', personNames: ['Ina'] }
     ]);
-    expect(union.get('g1')?.sort()).toEqual(['Ami', 'Angi']);
+    expect(union.get('g1')?.sort()).toEqual(['Ada', 'Ina']);
   });
 
   it('keeps separate groups independent', () => {
     const union = computeGroupPersonUnion([
-      { groupId: 'g1', personNames: ['Ami'] },
-      { groupId: 'g2', personNames: ['Angi'] }
+      { groupId: 'g1', personNames: ['Ada'] },
+      { groupId: 'g2', personNames: ['Ina'] }
     ]);
-    expect(union.get('g1')).toEqual(['Ami']);
-    expect(union.get('g2')).toEqual(['Angi']);
+    expect(union.get('g1')).toEqual(['Ada']);
+    expect(union.get('g2')).toEqual(['Ina']);
   });
 
   it('ignores photos without a groupId (not part of any series)', () => {
-    const union = computeGroupPersonUnion([{ personNames: ['Ami'] }]);
+    const union = computeGroupPersonUnion([{ personNames: ['Ada'] }]);
     expect(union.size).toBe(0);
   });
 });

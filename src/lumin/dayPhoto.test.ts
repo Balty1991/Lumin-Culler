@@ -66,7 +66,7 @@ describe('pickDayPhoto', () => {
 
   it('bonusul pentru oameni numiți poate întoarce câștigătorul (criteriul existent)', () => {
     const plain = photo({ id: 'plain', capturedAt: at(0), aesthetic: 5.5 });
-    const withPerson = photo({ id: 'person', capturedAt: at(0), aesthetic: 5, personNames: ['Ami'] });
+    const withPerson = photo({ id: 'person', capturedAt: at(0), aesthetic: 5, personNames: ['Ada'] });
     expect(pickDayPhoto([plain, withPerson], NOW)?.photo.id).toBe('person');
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { plural } from '../i18n';
 import { useStore } from '../state/store';
 import { pilotRules } from './autoSort';
@@ -35,27 +35,34 @@ export function learningFrom(o: { lessons: number; pilotMissing: number; percent
 
 /** Ultima numărătoare, ca textele care se scriu fără să aștepte baza să spună același număr. */
 let lessons: number | null = null;
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+/**
+ * Numărul de alegeri, împărțit de toți: cardul de antrenament și rândul „AI-ul tău” îl citeau separat, la momente
+ * diferite, și scriau pe același ecran „Încă 24” și „Încă 20” (raportat).
+ */
+export const useLessons = (): number | null => useSyncExternalStore(subscribe, () => lessons);
 export function learningAt(count: number): Learning {
   const pilotOn = readAutonomy() === 'all' && !useStore.getState().premiumLocked;
   return learningFrom({ lessons: count, pilotMissing: pilotOn ? pilotRules().missing : 0, percent: readTwin().percent });
 }
 export const learningNow = (): Learning | null => (lessons === null ? null : learningAt(lessons));
 export async function refreshLearning(): Promise<Learning> {
-  lessons = await countLessons();
+  const n = await countLessons();
+  if (n !== lessons) { lessons = n; for (const fn of listeners) fn(); }
   return learningNow()!;
 }
 
 /** Se recitește la deschidere, după fiecare sortare închisă și după fiecare hotărâre. */
 export function useLearning(): Learning | null {
-  const [, again] = useState(0);
+  useLessons();
   const sorting = useLx(s => s.sortIds !== null);
   const photos = useStore(s => s.photos);
   useEffect(() => {
     if (sorting) return;
-    let alive = true;
     // Cât se citește galeria, pozele se schimbă de multe ori pe secundă: se numără o dată, după ce se liniștesc.
-    const timer = window.setTimeout(() => void refreshLearning().then(() => { if (alive) again(n => n + 1); }), lessons === null ? 0 : 500);
-    return () => { alive = false; window.clearTimeout(timer); };
+    const timer = window.setTimeout(() => void refreshLearning(), lessons === null ? 0 : 500);
+    return () => window.clearTimeout(timer);
   }, [sorting, photos]);
   return learningNow();
 }

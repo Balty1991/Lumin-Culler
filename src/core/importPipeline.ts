@@ -1811,7 +1811,7 @@ export async function importFiles(
       const analyses = await db.analyses.bulkGet(existingUngrouped.map(p => p.id));
       existingHashes = existingUngrouped
         // „Nu e o serie”: o poză scoasă de om dintr-o serie nu mai intră în alta.
-        .map((p, i) => { const a = analyses[i]; return a && !p.notSo?.includes('series') ? toHashInput(p.id, p.dHash, a, p.capturedAt) : null; })
+        .map((p, i) => { const a = analyses[i]; return a && !p.notSo?.includes('series') ? toHashInput(p.id, p.dHash, a, p.capturedAt, p.capturedAtExact) : null; })
         .filter((h): h is HashInput => h !== null);
     }
     existingHashesCache = existingHashes;

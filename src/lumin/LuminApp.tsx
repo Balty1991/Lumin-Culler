@@ -4,7 +4,7 @@ import { allowGalleryPrompt } from '../core/nativeMediaLibrary';
 import { startJankLog } from '../core/jankLog';
 import { useReaderYielding } from './readerYield';
 import { WorkModeOverlay } from './SampleFlow';
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { takeInterruptedRestore, useStore } from '../state/store';
@@ -31,6 +31,7 @@ import { useLx, type LxTab } from './lxStore';
 import { LxActionsContext } from './context';
 import { groupDays, photoTime } from './days';
 import { learnFromShare } from './signals';
+import { readyScreen, waitScreen, type ReadyScreen } from './readyScreen';
 import { PaneActive, usePacedPhotos, visiblePhotos } from './useLxPhotos';
 import { autoBackupIfDue, markRestoreAsked, restorableBackup, setAutoBackup } from './autoBackup';
 import { superviseUnsure } from './cloud';
@@ -50,19 +51,20 @@ import { useModernPhone } from './modernPhone';
 import { Orb } from './Orb';
 import { UndoBar } from './UndoBar';
 import { TrashPreviewHost } from './TrashPreview';
-import { tourDone, tourDue } from './tour';
+import { watchKeyboard } from './keyboard';
 import { haptic } from '../core/device';
 import './lumin.css';
 import '../design/system.css';
 import './v40-critic.css';
+import './v401-pane.css';
 
 // Doar Azi se încarcă la pornire; restul ecranelor, la prima deschidere (pornire mai rapidă).
 const SharedCompare = lazy(() => import('./SharedCompare').then(m => ({ default: m.SharedCompare })));
-const DaysScreen = memo(lazy(() => import('./DaysScreen').then(m => ({ default: m.DaysScreen }))));
-const StudioTab = memo(lazy(() => import('./Studio').then(m => ({ default: m.StudioTab }))));
-const CleanScreen = memo(lazy(() => import('./CleanScreen').then(m => ({ default: m.CleanScreen }))));
-const SettingsScreen = memo(lazy(() => import('./SettingsScreen').then(m => ({ default: m.SettingsScreen }))));
-const AiPage = memo(lazy(() => import('./AiPage').then(m => ({ default: m.AiPage }))));
+const DaysScreen = readyScreen(() => import('./DaysScreen').then(m => m.DaysScreen));
+const StudioTab = readyScreen(() => import('./Studio').then(m => m.StudioTab));
+const CleanScreen = readyScreen(() => import('./CleanScreen').then(m => m.CleanScreen));
+const SettingsScreen = readyScreen(() => import('./SettingsScreen').then(m => m.SettingsScreen));
+const AiPage = readyScreen(() => import('./AiPage').then(m => m.AiPage));
 import { GearIcon } from './PageHead';
 import { Icon } from './icons';
 import { signalAppReady } from '../core/device';
@@ -188,6 +190,8 @@ async function openDayAction(action: 'share_pod' | 'see_day'): Promise<void> {
   void learnFromShare([best]);
 }
 
+const SCREENS: Partial<Record<LxTab, ReadyScreen>> = { days: DaysScreen, clean: CleanScreen, brain: StudioTab, ai: AiPage, settings: SettingsScreen };
+
 function ScreenWait() {
   return (
     <div className="lx-loading small" aria-busy="true">
@@ -270,12 +274,23 @@ export function LuminApp() {
   // ca prima atingere să nu mai aștepte descărcarea și citirea lui.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const load = () => { void import('./DaysScreen'); void import('./Studio'); void import('./SettingsScreen'); void import('./AiPage'); void import('./CleanScreen'); void import('./SwipeSort'); void import('./Assistant'); void import('./StoryPlay'); };
+      const load = () => { for (const screen of Object.values(SCREENS)) void screen.load().catch(() => undefined); void import('./SwipeSort'); void import('./Assistant'); void import('./StoryPlay'); };
       const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       if (ric) ric(load, { timeout: 2000 }); else load();
     }, 2500);
     return () => window.clearTimeout(timer);
   }, []);
+  // Fila care se vede. La prima deschidere, cea veche rămâne pe ecran până e gata cea nouă: altfel, între
+  // atingere și primele poze era un ecran negru gol, ~0,2 s (filmare, 25 dec.). Bara răspunde pe loc.
+  const lastPane = useRef(tab);
+  const pane = visited.has(tab) ? tab : lastPane.current;
+  useEffect(() => { lastPane.current = pane; }, [pane]);
+  useEffect(() => {
+    if (visited.has(tab)) return;
+    let alive = true;
+    void waitScreen(SCREENS[tab]).then(() => { if (alive) startTransition(() => setVisited(v => (v.has(tab) ? v : new Set(v).add(tab)))); });
+    return () => { alive = false; };
+  }, [tab, visited]);
   const scrolls = useRef<Partial<Record<LxTab, number>>>({});
   const shownTab = useRef(tab);
   // Locul din pagină se citește ÎNAINTE ca fila să se schimbe: după, pagina veche e deja ascunsă,
@@ -285,17 +300,16 @@ export function LuminApp() {
     if (s.tab !== prev.tab) scrolls.current[prev.tab] = pageScroller().scrollTop;
   }), []);
   useLayoutEffect(() => {
-    if (shownTab.current === tab) return;
-    shownTab.current = tab;
-    setVisited(v => (v.has(tab) ? v : new Set(v).add(tab)));
-    const top = scrolls.current[tab] ?? 0;
+    if (shownTab.current === pane) return;
+    shownTab.current = pane;
+    const top = scrolls.current[pane] ?? 0;
     const place = () => { for (const el of [document.scrollingElement, document.body]) el?.scrollTo({ top, behavior: 'instant' }); };
     // Pe loc, înainte de desenare (altfel se vedea o clipă capătul paginii), apoi încă o dată,
     // pentru filele care își termină așezarea abia la cadrul următor.
     place();
     const id = requestAnimationFrame(place);
     return () => cancelAnimationFrame(id);
-  }, [tab]);
+  }, [pane]);
   const tapTab = (id: LxTab) => {
     if (tab !== id) { haptic('tick'); setTab(id); return; }
     // Fila pe care ești deja: înapoi sus (și din ziua deschisă, la listă).
@@ -305,6 +319,7 @@ export function LuminApp() {
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, key, params);
   const shared = useLx(s => s.shared);
   useAutoThemeWatch();
+  useEffect(watchKeyboard, []);
   useModernPhone(booted, runImport);
   // „Azi” desenat (două cadre după pornire): cireașa sistemului poate pleca (MainActivity).
   useEffect(() => {
@@ -623,18 +638,6 @@ export function LuminApp() {
     }
   }), [runImport]);
 
-  // Turul scurt: după ce pașii de început s-au închis, galeria are poze și omul a
-  // terminat prima sortare (sau a doua zi). Vezi tourDue. Așteaptă cât e deschis alt dialog (antrenament, confirmări).
-  const hasPhotos = photos.length > 0;
-  useEffect(() => {
-    if (!booted || !welcomeSeen || !hasPhotos || sortOpen || tourDone() || !tourDue(readRitualDays().length)) return;
-    const id = window.setInterval(() => {
-      if (document.querySelector('[aria-modal="true"]')) return;
-      window.clearInterval(id);
-      if (!tourDone()) useLx.getState().setTourOpen(true);
-    }, 1500);
-    return () => window.clearInterval(id);
-  }, [booted, welcomeSeen, hasPhotos, sortOpen]);
   const reader = useLx(s => s.reader);
   const busy = !!progress && progress.phase !== 'finalizat';
 
@@ -650,12 +653,12 @@ export function LuminApp() {
             {booted && <PhotosAccessNotice />}
             {/* Ecranele vizitate rămân montate, ascunse: schimbarea din meniu nu le mai
                 reconstruiește (raportat: „la schimbarea prin meniu merge sacadat”). */}
-            {visited.has('today') && <div className="lx-tabpane" hidden={tab !== 'today'}><PaneActive.Provider value={tab === 'today' && !overlayOpen}><TodayPane /></PaneActive.Provider></div>}
-            {visited.has('days') && <div className="lx-tabpane" hidden={tab !== 'days'}><PaneActive.Provider value={tab === 'days' && !overlayOpen}><Suspense fallback={<ScreenWait />}><DaysScreen /></Suspense></PaneActive.Provider></div>}
-            {visited.has('clean') && <div className="lx-tabpane" hidden={tab !== 'clean'}><PaneActive.Provider value={tab === 'clean' && !overlayOpen}><Suspense fallback={<ScreenWait />}><CleanScreen /></Suspense></PaneActive.Provider></div>}
-            {visited.has('brain') && <div className="lx-tabpane" hidden={tab !== 'brain'}><PaneActive.Provider value={tab === 'brain' && !overlayOpen}><Suspense fallback={<ScreenWait />}><StudioTab /></Suspense></PaneActive.Provider></div>}
-            {visited.has('ai') && <div className="lx-tabpane" hidden={tab !== 'ai'}><PaneActive.Provider value={tab === 'ai' && !overlayOpen}><Suspense fallback={<ScreenWait />}><AiPage /></Suspense></PaneActive.Provider></div>}
-            {visited.has('settings') && <div className="lx-tabpane" hidden={tab !== 'settings'}><PaneActive.Provider value={tab === 'settings' && !overlayOpen}><Suspense fallback={<ScreenWait />}><SettingsScreen /></Suspense></PaneActive.Provider></div>}
+            {visited.has('today') && <div className="lx-tabpane" hidden={pane !== 'today'}><PaneActive.Provider value={pane === 'today' && !overlayOpen}><TodayPane /></PaneActive.Provider></div>}
+            {visited.has('days') && <div className="lx-tabpane" hidden={pane !== 'days'}><PaneActive.Provider value={pane === 'days' && !overlayOpen}><Suspense fallback={<ScreenWait />}><DaysScreen /></Suspense></PaneActive.Provider></div>}
+            {visited.has('clean') && <div className="lx-tabpane" hidden={pane !== 'clean'}><PaneActive.Provider value={pane === 'clean' && !overlayOpen}><Suspense fallback={<ScreenWait />}><CleanScreen /></Suspense></PaneActive.Provider></div>}
+            {visited.has('brain') && <div className="lx-tabpane" hidden={pane !== 'brain'}><PaneActive.Provider value={pane === 'brain' && !overlayOpen}><Suspense fallback={<ScreenWait />}><StudioTab /></Suspense></PaneActive.Provider></div>}
+            {visited.has('ai') && <div className="lx-tabpane" hidden={pane !== 'ai'}><PaneActive.Provider value={pane === 'ai' && !overlayOpen}><Suspense fallback={<ScreenWait />}><AiPage /></Suspense></PaneActive.Provider></div>}
+            {visited.has('settings') && <div className="lx-tabpane" hidden={pane !== 'settings'}><PaneActive.Provider value={pane === 'settings' && !overlayOpen}><Suspense fallback={<ScreenWait />}><SettingsScreen /></Suspense></PaneActive.Provider></div>}
           </main>
         )}
 

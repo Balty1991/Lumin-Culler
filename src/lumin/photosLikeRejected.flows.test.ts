@@ -35,19 +35,19 @@ import { photosLikeRejected } from './faceIdentity';
 
 const M = 'sface2'; // embeddingModel: fără el, fețele nu intră deloc în calcul
 const face = (over: Record<string, unknown>) => ({
-  box: [0, 0, 0.2, 0.2], personId: 'ami', personName: 'Ami', embeddingModel: M, ...over
+  box: [0, 0, 0.2, 0.2], personId: 'ada', personName: 'Ada', embeddingModel: M, ...over
 });
 
 beforeEach(() => {
-  h.persons = [{ id: 'ami', name: 'Ami' }];
+  h.persons = [{ id: 'ada', name: 'Ada' }];
   h.analyses = [
     // Reperul: fața numită de OM — rămâne, orice ar fi.
     { photoId: 'reper', faces: [face({ embedding: [1, 0, 0] })] },
-    // Poza respinsă de om prin „Nu e Ami": fața ei devine măsura „celălalt copil".
+    // Poza respinsă de om prin „Nu e Ada": fața ei devine măsura „celălalt copil".
     { photoId: 'respinsa', faces: [face({ embedding: [0, 1, 0], autoNamed: true })] },
     // Candidat care seamănă clar cu respinsa, nu cu reperul → pleacă și el.
     { photoId: 'asemanatoare', faces: [face({ embedding: [0.05, 0.98, 0], autoNamed: true })] },
-    // Candidat care seamănă cu reperul (Ami adevărată) → rămâne.
+    // Candidat care seamănă cu reperul (Ada adevărată) → rămâne.
     { photoId: 'adevarata', faces: [face({ embedding: [0.99, 0.05, 0], similarity: 0.9 })] },
     // Candidat între cei doi, fără câștigător clar → rămâne (prudență).
     { photoId: 'nehotarata', faces: [face({ embedding: [0.7, 0.7, 0], autoNamed: true })] }
@@ -56,11 +56,11 @@ beforeEach(() => {
 
 describe('photosLikeRejected', () => {
   it('scoate doar pozele puse de aplicație care seamănă cu cea respinsă', async () => {
-    await expect(photosLikeRejected('Ami', ['respinsa'])).resolves.toEqual(['asemanatoare']);
+    await expect(photosLikeRejected('Ada', ['respinsa'])).resolves.toEqual(['asemanatoare']);
   });
 
   it('fără poze respinse nu scoate nimic', async () => {
-    await expect(photosLikeRejected('Ami', [])).resolves.toEqual([]);
+    await expect(photosLikeRejected('Ada', [])).resolves.toEqual([]);
   });
 
   it('o persoană inexistentă nu scoate nimic', async () => {
@@ -69,14 +69,14 @@ describe('photosLikeRejected', () => {
 
   it('fețele fără amprenta modelului curent nu intră în calcul', async () => {
     h.analyses.push({ photoId: 'model-vechi', faces: [face({ embedding: [0.05, 0.98, 0], autoNamed: true, embeddingModel: 'sface' })] });
-    await expect(photosLikeRejected('Ami', ['respinsa'])).resolves.toEqual(['asemanatoare']);
+    await expect(photosLikeRejected('Ada', ['respinsa'])).resolves.toEqual(['asemanatoare']);
   });
 
   it('un reper numit de om care seamănă cu respinsa protejează candidatul: numele omului câștigă', async () => {
-    // Dacă omul a numit „Ami" o față aproape identică cu cea respinsă, fețele
+    // Dacă omul a numit „Ada" o față aproape identică cu cea respinsă, fețele
     // puse de aplicație care seamănă cu AMÂNDOUĂ nu mai au un câștigător clar —
     // funcția nu le scoate (reperul numit de om definește persoana).
     h.analyses.push({ photoId: 'numita-de-om', faces: [face({ embedding: [0.02, 0.99, 0] })] });
-    await expect(photosLikeRejected('Ami', ['respinsa'])).resolves.toEqual([]);
+    await expect(photosLikeRejected('Ada', ['respinsa'])).resolves.toEqual([]);
   });
 });

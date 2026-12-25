@@ -182,19 +182,19 @@ describe('downloadBlob — Android nativ (Capacitor Filesystem + Share)', () => 
   });
 
   // Bug real: exportul UNEI SINGURE poze trimite aici un nume care contine
-  // subfolderul de grupare ("Ami/IMG_0001.jpg", vezi exportOriginalFiles), iar
+  // subfolderul de grupare ("Ada/IMG_0001.jpg", vezi exportOriginalFiles), iar
   // Filesystem.writeFile respinge implicit (recursive=false) cand folderul
   // parinte nu exista in Cache — deci exportul unei singure poze esua MEREU pe
   // Android, desi exportul .zip (nume plat) mergea.
   it('cere crearea recursiva a folderului parinte cand numele contine un subfolder de grupare', async () => {
     isNativePlatform.mockReturnValue(true);
-    writeFile.mockResolvedValue({ uri: 'file:///cache/Ami/IMG_0001.jpg' });
+    writeFile.mockResolvedValue({ uri: 'file:///cache/Ada/IMG_0001.jpg' });
     share.mockResolvedValue({ activityType: 'com.example.files' });
 
-    const result = await downloadBlob('Ami/IMG_0001.jpg', new Blob(['x']));
+    const result = await downloadBlob('Ada/IMG_0001.jpg', new Blob(['x']));
 
     expect(result).toEqual({ cancelled: false });
-    expect(writeFile).toHaveBeenCalledWith(expect.objectContaining({ path: 'Ami/IMG_0001.jpg', recursive: true }));
+    expect(writeFile).toHaveBeenCalledWith(expect.objectContaining({ path: 'Ada/IMG_0001.jpg', recursive: true }));
   });
 
   it('raporteaza anulare (nu succes) cand utilizatorul inchide foaia de partajare fara sa aleaga nimic', async () => {
@@ -263,8 +263,8 @@ describe('downloadZip', () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
     await downloadZip('test-export.zip', [
-      { path: 'Ami/a.jpg', data: new Blob(['poza-a']) },
-      { path: 'Ami/b.jpg', data: new Blob(['poza-b']) },
+      { path: 'Ada/a.jpg', data: new Blob(['poza-a']) },
+      { path: 'Ada/b.jpg', data: new Blob(['poza-b']) },
       { path: 'Necunoscuti/c.jpg', data: new Blob(['poza-c']) }
     ]);
 

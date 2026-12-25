@@ -114,7 +114,7 @@ describe('AnalysisPool native mode (Capacitor Android)', () => {
     const { AnalysisPool } = await import('./workerPool');
     const pool = new AnalysisPool();
     await pool.init();
-    await pool.setKnownPersons([{ id: 'ami-id', name: 'Ami', embeddings: [[1, 0]], updatedAt: 0 }]);
+    await pool.setKnownPersons([{ id: 'ada-id', name: 'Ada', embeddings: [[1, 0]], updatedAt: 0 }]);
 
     const fakeRecord = { photoId: 'p1', faces: [], faceCount: 0 };
     analyzeNativeMock.mockResolvedValueOnce(fakeRecord);
@@ -123,7 +123,7 @@ describe('AnalysisPool native mode (Capacitor Android)', () => {
 
     const [, , recognize, knownPersons] = analyzeNativeMock.mock.calls[0];
     expect(recognize).toBeUndefined();
-    expect(knownPersons).toEqual([{ id: 'ami-id', name: 'Ami', embeddings: [[1, 0]], updatedAt: 0 }]);
+    expect(knownPersons).toEqual([{ id: 'ada-id', name: 'Ada', embeddings: [[1, 0]], updatedAt: 0 }]);
   });
 
   it('caps concurrent analyze() calls at the adaptive native concurrency limit', async () => {

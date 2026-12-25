@@ -13,7 +13,7 @@ Commitul `1f21a6c` („gruparea fețelor în worker”) a rescris `src/lumin/fac
 de la o **copie veche** a fișierului. Este copia veche pe care o menționezi chiar tu în predare
 („conectorul mi-a returnat întâi o copie veche”).
 
-**Efect:** au dispărut `alsoRejected` și `photosLikeRejected`, adică „Nu e Ami” cu ștergerea
+**Efect:** au dispărut `alsoRejected` și `photosLikeRejected`, adică „Nu e Ada” cu ștergerea
 fețelor asemănătoare (`50543da`), iar:
 - `tsc` pica: `DaysScreen.tsx` chema o funcție care nu mai exista;
 - testul `faceIdentity` pica;

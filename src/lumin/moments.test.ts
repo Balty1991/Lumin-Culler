@@ -14,7 +14,7 @@ describe('moments', () => {
   });
 
   it('beenHere: poza de azi, lângă una de acum 2 ani din același loc', () => {
-    const old = ph(730, { gpsLatitude: 44.4268, gpsLongitude: 26.1025, personNames: ['Ami'] });
+    const old = ph(730, { gpsLatitude: 44.4268, gpsLongitude: 26.1025, personNames: ['Ada'] });
     const far = ph(730, { gpsLatitude: 45.0, gpsLongitude: 26.0 });
     const now = ph(0, { gpsLatitude: 44.4269, gpsLongitude: 26.1026 });
     const out = beenHere([old, far, now], NOW);
@@ -24,16 +24,16 @@ describe('moments', () => {
   });
 
   it('firstsOf: prima zăpadă și primul tort, în ordinea timpului', () => {
-    const a = ph(400, { personNames: ['Ami'], aiDescription: 'a child playing in the snow' });
-    const b = ph(300, { personNames: ['Ami'], aiDescription: 'a girl in the snow' });
-    const c = ph(200, { personNames: ['Ami'], aiDescription: 'a girl with a birthday cake' });
+    const a = ph(400, { personNames: ['Ada'], aiDescription: 'a child playing in the snow' });
+    const b = ph(300, { personNames: ['Ada'], aiDescription: 'a girl in the snow' });
+    const c = ph(200, { personNames: ['Ada'], aiDescription: 'a girl with a birthday cake' });
     const d = ph(100, { personNames: ['Tata'], aiDescription: 'a man on a boat' });
-    const e = ph(50, { personNames: ['Ami'], sceneTags: ['horse'] });
-    const out = firstsOf([a, b, c, d, e], 'Ami');
+    const e = ph(50, { personNames: ['Ada'], sceneTags: ['horse'] });
+    const out = firstsOf([a, b, c, d, e], 'Ada');
     expect(out.map(f => f.key)).toEqual(['snow', 'cake']);
     expect(out[0].photo.id).toBe(a.id);
     // „Nu e bine” pe prima zăpadă: următoarea poză cu zăpadă.
-    expect(firstsOf([a, b, c], 'Ami', { snow: [a.id] })[0].photo.id).toBe(b.id);
+    expect(firstsOf([a, b, c], 'Ada', { snow: [a.id] })[0].photo.id).toBe(b.id);
   });
 
   it('yearDays: cea mai bună poză pe zi, doar din anul ales', () => {

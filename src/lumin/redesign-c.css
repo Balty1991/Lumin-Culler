@@ -686,7 +686,6 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 .rc .rc-filter-sheet .lx-wall-seg { width: 100%; }
 .rc .rc-filter-aside { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .rc .rc-filter-aside small { color: var(--rc-dim); font-size: 12px; }
-.rc .rc-filter-done { margin-top: 8px; }
 .rc .lx-wall-sizes { display: flex; gap: 8px; }
 /* Foaia „Filtre” e portalată cu clasa rc (ca să primească variabilele): fundalul
    ei de umbră nu e fundalul ecranului. */
@@ -778,7 +777,6 @@ html:root[data-palette] .rc :is(.lx-pro, .lx-pro-badge, .premium-chip, .brand-pr
 /* Foaia „Filtre” e mai lungă decât 80% din ecran pe telefon: „Gata” rămâne lipit jos,
    vizibil fără derulare (în filmare era tăiat de bara telefonului). */
 .rc .rc-filter-sheet { max-height: 86dvh; }
-.rc .rc-filter-sheet .rc-filter-done { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -14px 18px 4px var(--rc-surface); }
 
 /* ── ETAPA 1: Pro ────────────────────────────────────────────────────────
    O poză a omului sus; beneficiile ca listă scurtă cu bife; planurile ca trei
@@ -961,7 +959,7 @@ html[data-text-scale] .rc .rc-gal-title { flex: 1 1 0; min-width: 0; font-size: 
 .rc details.lx-person-tools > summary { font-size: 15px; font-family: inherit; }
 .rc details.lx-person-tools[open] { display: flex; flex-direction: column; gap: 8px; }
 .rc .lx-person-make { margin: 14px 0 6px; }
-/* Grilă pe două coloane, totul la vedere (raportat cu captură: „Cu cine seamănă Angi?” ieșea din ecran
+/* Grilă pe două coloane, totul la vedere (raportat cu captură: „Cu cine seamănă Ina?” ieșea din ecran
    în rândul derulat). Textele lungi trec pe două rânduri în buton, nu ies din el. */
 .rc .lx-person-make .lx-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; padding-bottom: 4px; }
 .rc .lx-person-make .lx-chips > * { width: 100%; min-width: 0; min-height: 48px; height: auto; margin: 0; padding: 8px 12px; white-space: normal; line-height: 1.25; text-align: center; justify-content: center; }

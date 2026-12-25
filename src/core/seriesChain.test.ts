@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './seriesChain.fixture.json';
-import { HashCompareService, type HashInput } from '../workers/hashCompare.worker';
+import { HashCompareService, timeProvesNothing, type HashInput } from '../workers/hashCompare.worker';
 import { splitSeries } from './seriesSplit';
 
 /**
@@ -51,5 +51,21 @@ describe('seriile nu se înlănțuie peste scene', () => {
       expect(m.first.precision, `${gap} s`).toBeGreaterThan(.35);
       expect(m.afterClip.precision).toBe(1);
     }
+  });
+});
+
+describe('ora care nu dovedește nimic', () => {
+  const alone = rows.filter(r => !r.id.includes('~') && !/^C30/.test(r.id));
+  const at = (exact: boolean | undefined, faces: boolean) => alone.map(o => ({ id: o.id, hash: o.hash, score: 70, capturedAt: 1.7e12, capturedAtExact: exact, dominantColors: o.pal, sharpness: 80, exposure: 50,
+    faceCount: o.people.length, faceEmbeddings: faces ? [...o.people].map(c => Array.from({ length: 30 }, (_, i) => (i === c.charCodeAt(0) - 65 ? 1 : .01))) : [] }) as HashInput);
+  it('41 de poze diferite copiate în aceeași clipă: nicio serie (erau 8, cu patinoarul lângă tort)', async () => {
+    for (const exact of [true, false, undefined]) for (const faces of [true, false]) {
+      expect((await new HashCompareService().groupPhotos(at(exact, faces))).groups, `${exact} ${faces}`).toEqual([]);
+    }
+  });
+  it('o rafală adevărată din același minut rămâne serie', async () => {
+    const burst = rows.filter(r => r.scene === 'B14').map((r, i) => ({ id: r.id, hash: r.hash, score: 70, capturedAt: 1.7e12 + i * 900, capturedAtExact: true, faceCount: 0, sharpness: 80, exposure: 50 }) as HashInput);
+    expect(timeProvesNothing(burst).size).toBe(0);
+    expect((await new HashCompareService().groupPhotos(burst)).groups[0]?.memberIds.length).toBeGreaterThanOrEqual(3);
   });
 });

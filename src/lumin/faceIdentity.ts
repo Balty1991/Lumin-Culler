@@ -4,6 +4,7 @@ import { waitForUserIdle } from '../core/userIdle';
 import { useStore } from '../state/store';
 import { coverable } from './coverable';
 import { clusterByMeanSimilarity } from '../core/sfaceClustering';
+import { centre, childLevel, CHILD_FACE, dot, faceVec, groupFaces, likeness, weakFace, type FaceQuality } from '../core/faceSpace';
 import { eachAnalysis, filterAnalyses } from '../core/photoVectors';
 
 /**
@@ -18,7 +19,7 @@ import { eachAnalysis, filterAnalyses } from '../core/photoVectors';
  * (`embeddingModel: 'sface2'`), ca să nu se amestece cu amprentele altui model.
  */
 interface FaceEmbedApi {
-  embedFaces(options: { uri: string; boxes: [number, number, number, number][] }): Promise<{ embeddings: number[][]; aligned?: boolean[] }>;
+  embedFaces(options: { uri: string; boxes: [number, number, number, number][] }): Promise<{ embeddings: number[][]; aligned?: boolean[]; quality?: (FaceQuality | null)[] }>;
 }
 const FaceEmbed = registerPlugin<FaceEmbedApi>('FaceEmbed');
 
@@ -26,12 +27,14 @@ const FaceEmbed = registerPlugin<FaceEmbedApi>('FaceEmbed');
 // Amprentele „sface” (fără îndreptare) amestecau oamenii (raportat 10 dec.: „încurcă persoanele
 // foarte mult”); se refac toate, iar numele puse de aplicație cu ele se pun din nou.
 export const MODEL = 'sface2';
-/** Două fețe la peste atât (cosinus) sunt, foarte probabil, același om. */
-export const SAME_PERSON = 0.42;
+/**
+ * Pragurile, măsurate pe 424 de fețe reale și pe o familie-test (docs/EVAL_IDENTITATE.md), pentru
+ * asemănarea din core/faceSpace.ts. Mai bine doi „Ada” de unit decât doi copii amestecați.
+ */
+/** Același om, la grupare: 3 perechi de copii diferiți din 1.000 trec, nu 216. */
+export const SAME_PERSON = 0.44;
 /** Recunoașterea automată cere mai mult: un nume greșit e mai rău decât niciunul. */
-export const AUTO_NAME = 0.56;
-/** Sub atât din cadru, fața e prea mică pentru un nume pus automat. */
-const AUTO_NAME_MIN_AREA = 0.004;
+export const AUTO_NAME = 0.5;
 const AUTO_MARGIN = 0.08;
 /**
  * Fețe prea mici dau amprente nesigure. Coborât de la 0,004: în pozele „în larg”
@@ -45,9 +48,7 @@ const MIN_FACE_AREA = 0.0008;
  * cineva recunoscut sigur în aceeași zi primește numele — fotografiile unei
  * ieșiri au de obicei aceiași oameni, iar fețele mici nu ating pragul strict.
  */
-// Ridicat de la 0,42 la 0,46 (raportat cu capturi: doi adulți puși la copilul lor —
-// părinții seamănă cu copilul destul cât să treacă pragul de „seamănă”).
-const SAME_DAY_NAME = 0.5;
+const SAME_DAY_NAME = 0.46;
 /**
  * Capturile de ecran, documentele și cardurile făcute de Cherrypic nu intră la oameni: fețele din
  * ele sunt de pe un ecran (raportat: coperta „CHERRYPIC” și „Compar cu Andrei” în albumul unui copil).
@@ -58,7 +59,7 @@ function asidePhotoIds(): Set<string> {
 const DAY_MS = 86_400_000;
 
 /** `aligned`: amprenta făcută pe fața îndreptată (false = decupaj simplu, punctele feței negăsite). */
-type Face = { aligned?: boolean; box: [number, number, number, number]; isBlinking?: boolean; personId: string | null; personName?: string | null; embedding?: number[]; embeddingModel?: string; notPersonIds?: string[]; autoNamed?: boolean; similarity?: number };
+type Face = { aligned?: boolean; quality?: FaceQuality | null; confirmed?: boolean; box: [number, number, number, number]; isBlinking?: boolean; personId: string | null; personName?: string | null; embedding?: number[]; embeddingModel?: string; notPersonIds?: string[]; autoNamed?: boolean; similarity?: number };
 
 export function canEmbedFaces(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('FaceEmbed');
@@ -71,7 +72,7 @@ export function cosine(a: readonly number[], b: readonly number[]): number {
   return na && nb ? dot / Math.sqrt(na * nb) : 0;
 }
 
-export interface FaceRef { photoId: string; faceIndex: number; box: [number, number, number, number]; embedding: number[]; notPersonIds?: string[]; /** Ochi închiși la analiză: amprentă nesigură, fără nume automat. */ blinking?: boolean; /** Fața n-a putut fi îndreptată: fără nume automat (o poate numi omul). */ unaligned?: boolean }
+export interface FaceRef { photoId: string; faceIndex: number; box: [number, number, number, number]; embedding: number[]; notPersonIds?: string[]; /** Ochi închiși la analiză: amprentă nesigură, fără nume automat. */ blinking?: boolean; /** Fața n-a putut fi îndreptată: fără nume automat (o poate numi omul). */ unaligned?: boolean; quality?: FaceQuality | null }
 
 /** Grupare simplă: fiecare față intră în grupul cu media cea mai apropiată, peste prag. */
 export function clusterFaces(faces: readonly FaceRef[], threshold = SAME_PERSON): FaceRef[][] {
@@ -93,35 +94,42 @@ async function photoDays(): Promise<Map<string, number>> {
   return out;
 }
 
-export async function readSfaceFaces(): Promise<{ named: Map<string, number[][]>; unnamed: FaceRef[]; namedDays: Set<string> }> {
+export async function readSfaceFaces(): Promise<{ named: Map<string, number[][]>; unnamed: FaceRef[]; namedDays: Set<string>; /** „om:poză” unde omul are deja o față. */ taken: Set<string> }> {
   const named = new Map<string, number[][]>();
+  const poor = new Map<string, number[][]>();
+  const taken = new Set<string>();
   const unnamed: FaceRef[] = [];
   const namedPhotos: { personId: string; photoId: string }[] = [];
   // Una câte una, nu toată baza în memorie dintr-odată (cu mii de poze, zeci de MB).
   await eachAnalysis(a => {
     (a.faces as Face[] | undefined ?? []).forEach((f, faceIndex) => {
+      if (f.personId) taken.add(`${f.personId}:${a.photoId}`);
       if (f.embeddingModel !== MODEL || !f.embedding?.length) return;
       if (f.personId) {
         // Reper devine doar fața numită de om. Cele recunoscute de aplicație (autoNamed, sau cu
         // scor de potrivire de la import) nu: altfel o greșeală le atrage pe următoarele.
         // Nici amprentele nealiniate (fața neîndreptată): nu se compară cu cele aliniate (audit P1-3).
         if (f.autoNamed || f.similarity !== undefined || f.aligned === false) return;
-        const list = named.get(f.personId) ?? [];
-        list.push(f.embedding);
-        named.set(f.personId, list);
+        // O față slabă e reper doar când omul n-are alta.
+        const into = weakFace({ embedding: f.embedding, box: f.box, blinking: f.isBlinking, quality: f.quality }) ? poor : named;
+        into.set(f.personId, [...(into.get(f.personId) ?? []), f.embedding]);
         namedPhotos.push({ personId: f.personId, photoId: a.photoId });
       } else {
-        unnamed.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding, notPersonIds: f.notPersonIds, blinking: !!f.isBlinking, unaligned: f.aligned === false });
+        unnamed.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding, notPersonIds: f.notPersonIds, blinking: !!f.isBlinking, unaligned: f.aligned === false, quality: f.quality });
       }
     });
   });
+  for (const [id, list] of poor) if (!named.has(id)) named.set(id, list);
   let namedDays = new Set<string>();
   if (namedPhotos.length) {
     const dayOf = await photoDays();
     namedDays = new Set(namedPhotos.flatMap(n => { const d = dayOf.get(n.photoId); return d === undefined ? [] : [`${n.personId}:${d}`]; }));
   }
-  return { named, unnamed, namedDays };
+  return { named, unnamed, namedDays, taken };
 }
+
+/** Fără amprentă încă sau cu una făcută înainte să notăm cât de bine se vede fața. */
+const unread = (f: Face) => f.box[2] * f.box[3] >= MIN_FACE_AREA && (f.embeddingModel !== MODEL || (!!f.embedding?.length && f.quality === undefined));
 
 let running: Promise<number> | null = null;
 
@@ -137,14 +145,14 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
     // Doar analizele cu fețe încă fără amprentă: nu toată baza în memorie (cu mii de
     // poze ținea zeci de MB și se repeta la fiecare ~200 de poze citite).
     const todo = await filterAnalyses(a => !!uri.get(a.photoId) && (a.faces as Face[] | undefined ?? [])
-      .some(f => f.embeddingModel !== MODEL && f.box[2] * f.box[3] >= MIN_FACE_AREA));
+      .some(unread));
     let made = 0;
     let cleared = 0;
     for (let i = 0; i < todo.length; i++) {
       await waitForUserIdle(4000);
       const a = todo[i];
       const faces = a.faces as Face[];
-      const idx = faces.map((f, k) => (f.embeddingModel !== MODEL && f.box[2] * f.box[3] >= MIN_FACE_AREA ? k : -1)).filter(k => k >= 0);
+      const idx = faces.map((f, k) => (unread(f) ? k : -1)).filter(k => k >= 0);
       try {
         const r = await FaceEmbed.embedFaces({ uri: uri.get(a.photoId)!, boxes: idx.map(k => faces[k].box) });
         idx.forEach((k, j) => {
@@ -155,7 +163,7 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
           // din nou (autoNameFaces) cu amprenta nouă. Numele puse de om rămân.
           const appNamed = !!f.personId && (f.autoNamed || f.similarity !== undefined);
           faces[k] = {
-            ...f, embedding: e?.length ? e : undefined, embeddingModel: MODEL, aligned: r.aligned?.[j] !== false,
+            ...f, embedding: e?.length ? e : undefined, embeddingModel: MODEL, aligned: r.aligned?.[j] !== false, quality: r.quality?.[j] ?? null,
             ...(appNamed ? { personId: null, personName: null, autoNamed: undefined, similarity: undefined } : {})
           };
           if (appNamed) cleared++;
@@ -194,7 +202,7 @@ export function outlierFaces(embeddings: readonly (readonly number[])[], below =
   const out: number[] = [];
   embeddings.forEach((e, i) => {
     let sum = 0;
-    embeddings.forEach((o, j) => { if (j !== i) sum += cosine(e as number[], o as number[]); });
+    embeddings.forEach((o, j) => { if (j !== i) sum += likeness(e, o); });
     if (sum / (embeddings.length - 1) < below) out.push(i);
   });
   // Dacă jumătate ar fi „în plus”, grupul e prea amestecat ca să știm care e omul: nu se atinge.
@@ -240,48 +248,49 @@ async function pruneMixedPeople(): Promise<number> {
   return n;
 }
 
-interface PersonModel { id: string; name: string; sum: number[]; exemplars: number[][] }
+interface PersonModel { id: string; name: string; centre: Float32Array; exemplars: Float32Array[] }
 
-function personModels(named: Map<string, number[][]>, persons: readonly { id: string; name: string }[]): PersonModel[] {
-  return [...named.entries()].map(([id, list]) => {
-    const sum = new Array(list[0].length).fill(0);
-    for (const e of list) for (let i = 0; i < e.length; i++) sum[i] += e[i];
-    return { id, name: persons.find(p => p.id === id)?.name ?? '', sum, exemplars: list };
-  }).filter(c => !!c.name);
+export function personModels(named: Map<string, number[][]>, persons: readonly { id: string; name: string }[]): PersonModel[] {
+  return [...named.entries()].map(([id, list]) => ({ id, name: persons.find(p => p.id === id)?.name ?? '', centre: centre(list), exemplars: list.map(faceVec) })).filter(c => !!c.name);
 }
 
 /**
- * Cât seamănă fața cu fiecare om numit, cel mai probabil întâi. Media fețelor
- * lui (centroidul) prinde omul „obișnuit”; cele mai apropiate două poze ale lui
- * prind schimbările — un copil care crește, ochelari, barbă, profil — pe care
- * media le-ar pierde. „Nu e el/ea”, spus de om, scoate persoana din candidați.
+ * Cât seamănă fața cu fiecare om numit, cel mai probabil întâi. Centrul fețelor lui prinde omul
+ * „obișnuit”; cele mai apropiate două poze ale lui prind schimbările — un copil care crește,
+ * ochelari, barbă — pe care media le-ar pierde. „Nu e el/ea”, spus de om, scoate persoana.
  */
 export function scoreFace(f: Pick<FaceRef, 'embedding' | 'notPersonIds'>, models: readonly PersonModel[]): { c: PersonModel; s: number }[] {
+  const v = faceVec(f.embedding);
   return models.filter(c => !f.notPersonIds?.includes(c.id)).map(c => {
-    const centroid = cosine(f.embedding, c.sum);
-    const near = c.exemplars.map(e => cosine(f.embedding, e)).sort((a, b) => b - a);
-    const exemplar = near.length >= 2 ? (near[0] + near[1]) / 2 - 0.03 : -1;
-    return { c, s: Math.max(centroid, exemplar) };
+    const near = c.exemplars.map(e => dot(v, e)).sort((a, b) => b - a);
+    return { c, s: Math.max(dot(v, c.centre), near.length >= 2 ? (near[0] + near[1]) / 2 - 0.03 : -1) };
   }).sort((x, y) => y.s - x.s);
 }
 
-/** Sub pragul de recunoaștere sigură, dar aproape: Cherrypic întreabă „E tot Ami?”. */
-const ASK_FROM = 0.38;
+/** Omul e copil mic? Hotărăște mijlocul fețelor lui bune, nu o singură poză. */
+export function looksLikeChild(embeddings: readonly (readonly number[])[]): boolean {
+  if (embeddings.length < 2) return false;
+  const l = embeddings.map(childLevel).sort((a, b) => a - b);
+  return l[l.length >> 1] >= CHILD_FACE;
+}
+
+/** Sub pragul de recunoaștere sigură, dar aproape: Cherrypic întreabă „E tot Ada?”. */
+const ASK_FROM = 0.44;
 
 export interface FaceSuggestion { name: string; face: FaceRef; score: number }
 
 /** Fețele nesigure, cele mai probabile întâi, fără cele la care omul a răspuns deja. */
 export async function suggestFaces(skip: ReadonlySet<string>, limit = 6): Promise<FaceSuggestion[]> {
-  const { named, unnamed } = await readSfaceFaces();
+  const { named, unnamed, taken } = await readSfaceFaces();
   if (!named.size || !unnamed.length) return [];
   const models = personModels(named, useStore.getState().persons);
   const out: FaceSuggestion[] = [];
   const aside = asidePhotoIds();
   for (const f of unnamed) {
     if (aside.has(f.photoId)) continue;
-    if (skip.has(`${f.photoId}:${f.faceIndex}`) || f.box[2] * f.box[3] < 0.01) continue;
+    if (skip.has(`${f.photoId}:${f.faceIndex}`) || f.box[2] * f.box[3] < 0.01 || weakFace(f)) continue;
     const [best, second] = scoreFace(f, models);
-    if (!best || best.s < ASK_FROM || best.s >= AUTO_NAME || (second && best.s - second.s < AUTO_MARGIN / 2)) continue;
+    if (!best || best.s < ASK_FROM || best.s >= AUTO_NAME || (second && best.s - second.s < AUTO_MARGIN / 2) || taken.has(`${best.c.id}:${f.photoId}`)) continue;
     out.push({ name: best.c.name, face: f, score: best.s });
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
@@ -292,26 +301,31 @@ export async function suggestFaces(skip: ReadonlySet<string>, limit = 6): Promis
  * Întoarce câte fețe au fost recunoscute.
  */
 export async function autoNameFaces(): Promise<number> {
-  const { named, unnamed, namedDays } = await readSfaceFaces();
+  const { named, unnamed, namedDays, taken } = await readSfaceFaces();
   if (!named.size || !unnamed.length) return 0;
   const persons = useStore.getState().persons;
   const centroids = personModels(named, persons);
   const dayOf = await photoDays();
-  const byName = new Map<string, FaceRef[]>();
+  const sure: { f: FaceRef; name: string; id: string; s: number }[] = [];
   const aside = asidePhotoIds();
   for (const f of unnamed) {
     if (aside.has(f.photoId)) continue;
-    // Fețe cu ochii închiși sau foarte mici (sub ~0,4% din cadru): amprenta e nesigură,
-    // deci nu primesc nume automat; omul le poate numi, iar gruparea le folosește în continuare.
-    if (f.blinking || f.unaligned || f.box[2] * f.box[3] < AUTO_NAME_MIN_AREA) continue;
+    // Mică, din profil, neclară sau cu ochii închiși: amprenta e nesigură, deci fără nume automat.
+    if (weakFace(f)) continue;
     const [best, second] = scoreFace(f, centroids);
     if (!best || (second && best.s - second.s < AUTO_MARGIN)) continue;
     const day = dayOf.get(f.photoId);
     const sameDay = day !== undefined && namedDays.has(`${best.c.id}:${day}`);
     if (best.s < (sameDay ? SAME_DAY_NAME : AUTO_NAME)) continue;
-    const list = byName.get(best.c.name) ?? [];
-    list.push(f);
-    byName.set(best.c.name, list);
+    sure.push({ f, name: best.c.name, id: best.c.id, s: best.s });
+  }
+  // Un om apare o singură dată într-o poză: dintre două fețe care îi seamănă, doar cea mai apropiată.
+  const byName = new Map<string, FaceRef[]>();
+  for (const x of sure.sort((a, b) => b.s - a.s)) {
+    const at = `${x.id}:${x.f.photoId}`;
+    if (taken.has(at)) continue;
+    taken.add(at);
+    byName.set(x.name, [...(byName.get(x.name) ?? []), x.f]);
   }
   let total = 0;
   for (const [name, faces] of byName) {
@@ -322,9 +336,9 @@ export async function autoNameFaces(): Promise<number> {
 }
 
 /**
- * „Nu e Ami” pe câteva fețe: celelalte fețe numite de aplicație (nu de om) care seamănă
- * clar mai mult cu cele respinse decât cu fețele lui Ami numite de om pleacă odată cu ele
- * (raportat 11 dec.: o altă fetiță blondă, de 11 ori în albumul lui Ami, aleasă una câte una).
+ * „Nu e Ada” pe câteva fețe: celelalte fețe numite de aplicație (nu de om) care seamănă
+ * clar mai mult cu cele respinse decât cu fețele lui Ada numite de om pleacă odată cu ele
+ * (raportat 11 dec.: o altă fetiță blondă, de 11 ori în albumul lui Ada, aleasă una câte una).
  * Funcție pură; întoarce pozițiile candidaților de scos.
  */
 export function alsoRejected(
@@ -335,7 +349,7 @@ export function alsoRejected(
 ): number[] {
   if (!rejected.length) return [];
   const best = (e: readonly number[], set: readonly (readonly number[])[]) =>
-    set.reduce((m, x) => Math.max(m, cosine(e as number[], x as number[])), -1);
+    set.reduce((m, x) => Math.max(m, likeness(e, x)), -1);
   const out: number[] = [];
   candidates.forEach((c, i) => {
     const r = best(c, rejected);
@@ -364,7 +378,7 @@ export async function photosLikeRejected(personName: string, rejectedPhotoIds: r
 }
 
 /** Peste atât (cosinus) față de poza aleasă de om, fața rămâne în album la curățare. */
-export const KEEP_LIKE = 0.45;
+export const KEEP_LIKE = 0.3;
 /**
  * „Păstrează doar ce seamănă cu poza asta”: omul alege o poză sigură cu persoana, iar aici
  * se întorc pozele din album în care fața etichetată cu numele ei NU seamănă cu cea aleasă.
@@ -389,12 +403,12 @@ export function unlikeReference(ref: readonly number[], byPhoto: ReadonlyMap<str
   const out: string[] = [];
   for (const [photoId, list] of byPhoto) {
     if (photoId === refPhotoId) continue;
-    if (list.every(e => cosine(ref as number[], e as number[]) < threshold)) out.push(photoId);
+    if (list.every(e => likeness(ref, e) < threshold)) out.push(photoId);
   }
   return out;
 }
 
-/** O față numită de aplicație, de confirmat de om („E Ami?”). */
+/** O față numită de aplicație, de confirmat de om („E Ada?”). */
 export interface UnsureFace { photoId: string; faceIndex: number; box: [number, number, number, number]; similarity: number }
 
 /**
@@ -405,6 +419,18 @@ export interface UnsureFace { photoId: string; faceIndex: number; box: [number, 
 export async function unsureFaces(personName: string, limit = 20): Promise<UnsureFace[]> {
   const out: UnsureFace[] = [];
   const key = personName.trim().toLowerCase();
+  // Și fețele puse de om dintr-un grup amestecat (făcut cu pragurile vechi): cele care nu seamănă cu
+  // grosul albumului se întreabă, nu se scot singure. Un „Da” le lasă în pace pentru totdeauna.
+  const own: { photoId: string; faceIndex: number; box: Face['box']; embedding: number[]; confirmed?: boolean }[] = [];
+  await eachAnalysis(a => {
+    (a.faces as Face[] | undefined ?? []).forEach((f, faceIndex) => {
+      if ((f.personName ?? '').trim().toLowerCase() === key && f.embeddingModel === MODEL && f.embedding?.length && !f.autoNamed && f.similarity === undefined) own.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding, confirmed: f.confirmed });
+    });
+  });
+  if (own.length >= 4) {
+    const home = centre(groupFaces(own, SAME_PERSON)[0].map(x => x.embedding));
+    for (const x of own) { const s = dot(faceVec(x.embedding), home); if (!x.confirmed && s < KEEP_LIKE) out.push({ photoId: x.photoId, faceIndex: x.faceIndex, box: x.box, similarity: s }); }
+  }
   await eachAnalysis(a => {
     a.faces.forEach((f, faceIndex) => {
       // „Numită de aplicație” are două forme, iar verificarea trebuie să le vadă pe amândouă:
@@ -425,8 +451,9 @@ export async function unsureFaces(personName: string, limit = 20): Promise<Unsur
 export async function confirmFace(photoId: string, faceIndex: number): Promise<void> {
   await db.transaction('rw', db.analyses, async () => {
     const a = await db.analyses.get(photoId);
-    const f = a?.faces[faceIndex] as ({ autoNamed?: boolean; similarity?: number } | undefined);
+    const f = a?.faces[faceIndex] as ({ autoNamed?: boolean; similarity?: number; confirmed?: boolean } | undefined);
     if (!a || !f) return;
+    f.confirmed = true;
     delete f.autoNamed;
     delete f.similarity;
     await db.analyses.put(a);

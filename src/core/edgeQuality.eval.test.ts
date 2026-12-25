@@ -4,7 +4,7 @@ import fixture from './edgeQuality.eval.fixture.json';
 import type { AnalysisRecord } from './db';
 import { contextEngine } from './learning/ContextEngine';
 import { decidePhotoStatus } from './photoVerdict';
-import { cameraShake, softEdges, unsureEdges, type QualitySignals } from './qualityJudge';
+import { cameraShake, judgedSharpness, softEdges, unsureEdges, type QualitySignals } from './qualityJudge';
 
 /**
  * Pozele mișcate trecute drept clare: 153 de poze clare și stricări controlate ale lor, prin nota și
@@ -90,4 +90,14 @@ describe('claritatea pe poze reale, etichetate cu ochiul', () => {
     }
     console.log('real', ['clara', 'disc', 'moale'].map(v => `${v}: neclare ${blurry(of('real', v))}, nu stiu ${of('real', v).filter(unsureEdges).length}, din ${of('real', v).length}`).join(' | '));
   });
+});
+
+it('cu o față măsurată, cifra veche a cadrului nu mai spune „neclară” (era 20 din 242 de poze reale clare)', () => {
+  const l = data.filter(r => r.set === 'real' && r.variant === 'clara') as unknown as QualitySignals[];
+  expect(l.filter(x => judgedSharpness(x) < 40 || softEdges(x) || cameraShake(x)).length).toBeLessThanOrEqual(6);
+  // Mod portret: fața netedă, hainele ascuțite, fundalul topit.
+  const portrait = { faceCount: 2, sharpness: 24, exposure: 45, motionRatio: .45, subjectInFocus: true, faceEdge: .15, faceEdgeFine: .11, faceStreak: .86, frameEdge: .6 };
+  expect(softEdges(portrait)).toBe(false);
+  expect(judgedSharpness(portrait)).toBeGreaterThanOrEqual(40);
+  expect(softEdges({ ...portrait, frameEdge: .2 })).toBe(true);
 });

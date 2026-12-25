@@ -47,12 +47,12 @@ describe('backup v3 — dus-întors complet (telefon vechi → telefon nou)', ()
 
   it('readuce persoanele, deciziile, corecțiile de fețe, colecția, jurnalul și coșul', async () => {
     // ── Telefonul vechi: starea reală din care se face copia ──────────────
-    await db.persons.put({ id: 'a1', name: 'Ami', embeddings: [[1, 2, 3]], updatedAt: 1 });
+    await db.persons.put({ id: 'a1', name: 'Ada', embeddings: [[1, 2, 3]], updatedAt: 1 });
     await db.photos.put(makePhoto({ id: 'VECHI-1', fileName: 'IMG_0001.jpg', capturedAt: 1000, status: 'selected', rating: 4 }));
     await db.photos.put(makePhoto({ id: 'VECHI-2', fileName: 'IMG_0002.jpg', capturedAt: 2000, status: 'pending' }));
     await db.analyses.put(analysis('VECHI-1', [
-      face({ personId: 'a1', personName: 'Ami' }),   // fața numită Ami
-      face({ notPersonIds: ['a1'] })                  // fața respinsă: „Nu e Ami"
+      face({ personId: 'a1', personName: 'Ada' }),   // fața numită Ada
+      face({ notPersonIds: ['a1'] })                  // fața respinsă: „Nu e Ada"
     ]));
     await db.analyses.put(analysis('VECHI-2', []));
     await db.collections.put({ id: 'c1', name: 'Vacanță', createdAt: 500, memberIds: ['VECHI-1'] });
@@ -84,7 +84,7 @@ describe('backup v3 — dus-întors complet (telefon vechi → telefon nou)', ()
     // Persoana a revenit, cu numele ei.
     const persons = await db.persons.toArray();
     expect(persons).toHaveLength(1);
-    expect(persons[0]).toMatchObject({ id: 'a1', name: 'Ami' });
+    expect(persons[0]).toMatchObject({ id: 'a1', name: 'Ada' });
 
     // Decizia omului a revenit pe poza cu același nume+dată, sub noul id.
     expect(await db.photos.get('NOU-1')).toMatchObject({ status: 'selected', rating: 4 });
@@ -92,7 +92,7 @@ describe('backup v3 — dus-întors complet (telefon vechi → telefon nou)', ()
 
     // Corecțiile de fețe au revenit pe fețele cu aceiași indici.
     const restored = await db.analyses.get('NOU-1');
-    expect(restored?.faces[0]).toMatchObject({ personId: 'a1', personName: 'Ami' });
+    expect(restored?.faces[0]).toMatchObject({ personId: 'a1', personName: 'Ada' });
     expect(restored?.faces[1].notPersonIds).toEqual(['a1']);
 
     // Colecția a revenit, cu membrul arătând spre NOUL id al pozei.

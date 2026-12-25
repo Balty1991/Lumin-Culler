@@ -10,7 +10,7 @@ import { Icon } from './icons';
 import { useLx } from './lxStore';
 import { PERSON_GROUPS, readPersonGroups, type PersonGroup } from './personGroups';
 import { PickPerson } from './PersonPage';
-import { PeopleQuestions } from './WhoIsThis';
+import { countOf, PeopleQuestions } from './WhoIsThis';
 
 const key = (f: LooseFace) => `${f.photoId}#${f.faceIndex}`;
 
@@ -51,7 +51,7 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
       await enrollFaceCluster(value, faces.map(f => ({ photoId: f.photoId, faceIndex: f.faceIndex, embedding: [] })));
       if (!people.some(p => p.name === value)) rememberPersonFace(value, faces[0]);
       await autoNameFaces().catch(() => 0);
-      setNotice(tr('v40.who.done', { name: value, count: Math.max(1, useStore.getState().photos.filter(p => p.personNames.includes(value)).length) }));
+      setNotice(tr('v40.who.done', { name: value, count: Math.max(1, countOf(value)) }));
       setPicked(new Map());
     } finally { setBusy(false); setRefresh(n => n + 1); }
   };

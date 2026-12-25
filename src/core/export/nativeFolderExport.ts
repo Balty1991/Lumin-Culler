@@ -6,7 +6,7 @@
  *
  * Cerinta directa a utilizatorului ("la export folder, salveaza doar poza, nu si
  * folderul creat"): foaia de partajare nativa preda UN SINGUR fisier aplicatiei
- * care il primeste, deci prefixul de folder ("Ami/IMG_0001.jpg") era aruncat, iar
+ * care il primeste, deci prefixul de folder ("Ada/IMG_0001.jpg") era aruncat, iar
  * gruparea pe persoane/scena supravietuia doar in arhiva .zip a exporturilor cu
  * mai multe poze. Cu SAF, Android se comporta ca desktop-ul: utilizatorul alege
  * destinatia si pozele ajung direct in subfoldere reale.

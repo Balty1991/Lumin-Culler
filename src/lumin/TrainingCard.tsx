@@ -3,7 +3,7 @@ import { useStore } from '../state/store';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { useLxPhotos } from './useLxPhotos';
-import { learningAt } from './learning';
+import { learningAt, refreshLearning, useLearning, useLessons } from './learning';
 import { readPairs } from '../core/learning/pairs';
 import { MIN_LESSONS, countLessons, redecideIfJustTrained, trainable, typicalTrainingSample } from './trainingGate';
 
@@ -25,16 +25,16 @@ export function useTraining(enabled = true): Training | null {
   const setNotice = useStore(s => s.setNotice);
   const openSort = useLx(s => s.openSort);
   const sorting = useLx(s => s.sortIds !== null);
-  const [lessons, setLessons] = useState<number | null>(null);
+  useLearning();
+  const lessons = useLessons();
   const [pairs, setPairs] = useState(0);
 
   // Recitit după fiecare sortare închisă: poate tocmai s-a atins pragul.
   useEffect(() => {
     if (sorting || !enabled) return;
     let alive = true;
-    void countLessons().then(async n => {
+    void Promise.all([countLessons(), refreshLearning()]).then(async ([n]) => {
       if (!alive) return;
-      setLessons(n);
       // L1-8: perechile alese (ecranul de lucru, „Care e mai bună?”) se văd separat — pragul rămâne pe corecții.
       setPairs(readPairs().length);
       if (n >= MIN_LESSONS && await redecideIfJustTrained()) setNotice(tr('lx.train.done'));

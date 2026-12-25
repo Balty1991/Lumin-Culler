@@ -38,10 +38,10 @@ describe('searchPhotos', () => {
 describe('potriviri doar din textul citit', () => {
   const base = { id: 'x', fileName: 'a.jpg', importedAt: 0, personNames: [] as string[], faceCount: 0 };
   it('un buletin de analize cu numele în text e „document”', () => {
-    expect(isTextOnlyMatch({ ...base, ocrText: 'Buletin analize Pacient: Ami Maria' }, 'Ami')).toBe(true);
+    expect(isTextOnlyMatch({ ...base, ocrText: 'Buletin analize Pacient: Ada Maria' }, 'Ada')).toBe(true);
   });
   it('poza cu persoana numită nu e „document”', () => {
-    expect(isTextOnlyMatch({ ...base, personNames: ['Ami'], faceCount: 1 }, 'Ami')).toBe(false);
+    expect(isTextOnlyMatch({ ...base, personNames: ['Ada'], faceCount: 1 }, 'Ada')).toBe(false);
   });
   it('documentele puse deoparte sunt mereu „document”', () => {
     expect(isTextOnlyMatch({ ...base, aside: 'document' }, 'bon')).toBe(true);

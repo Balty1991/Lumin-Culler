@@ -53,7 +53,7 @@ export interface WhyKnowledge {
   /** Subiectul pozei e printre cele pe care omul le păstrează des. */
   keptSubject?: boolean;
   /** În aceeași serie e un cadru mai reușit; `sharper` doar când e chiar mai clar. */
-  betterTwin?: { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean } | null;
+  betterTwin?: { sharper: boolean; slight?: boolean; eyes?: boolean; smile?: boolean; same?: boolean } | null;
   /** E cel mai reușit cadru dintr-o serie de cel puțin două. */
   bestOfSeries?: boolean;
   /** Ce vede în poză, în cuvinte (Florence-2, în limba omului): spus întâi, ca de un om. */
@@ -115,6 +115,31 @@ const FACTOR_PROOF: Record<string, { up?: (p: WhySignals) => boolean; down?: (p:
   leadingLines: { up: p => p.leadingLinesDetected === true }
 };
 
+/** Ce spune puțin la o poză de grup, unde încap două lucruri: rămâne doar dacă nu e nimic mai bun. */
+const GROUP_FILLER = ['lx.why.lightBalanced', 'lx.why.framed', 'lx.reason.sharp.why', 'lx.why.nightLights', 'v40.alege.kid'];
+const GROUP_FACES = ['lx.note.lookingAtCamera', 'lx.why.eyeContact', 'lx.why.softSmile', 'lx.why2.smileOne', 'lx.note.smiling', 'lx.reason.smile.why',
+  'lx.note.closeUp', 'lx.note.wholeFrame', 'lx.reason.eyesAll.why', 'lx.reason.eyesOpen.why', 'lx.reason.moment.why'];
+/**
+ * Oamenii dintr-o poză de grup, într-un singur motiv: „toți se uită la aparat și zâmbesc”. „Toți” de la trei fețe în
+ * sus; la două, fără „amândoi”: detectorul poate vedea doi din patru (raportat). Zâmbetul câtorva se spune ca atare.
+ */
+function groupVoice(parts: Part[], p: WhySignals, smile: 'clear' | 'soft' | null, readable: boolean, tr: Tr): void {
+  const faces = new Set(GROUP_FACES.map(k => tr(k))), filler = new Set(GROUP_FILLER.map(k => tr(k)));
+  const eyes = tr('lx.reason.eyesAll.why'), hadEyes = parts.some(x => x.text === eyes);
+  const at = parts.findIndex(x => faces.has(x.text));
+  const r = p.reading, n = p.faceCount, all = n > 2 ? 'all' : 'two';
+  const smiles = !readable || !r ? (readable && smile ? 1 : 0) : r.smiling, facing = readable && r ? r.facing : 0;
+  const say = smiles === n && facing === n ? `v40.alege.grp.both.${all}` : smiles === n ? `v40.alege.grp.smile.${all}` : smiles > 1 ? 'v40.alege.smileMany'
+    : facing === n ? `v40.alege.grp.look.${all}` : smiles === 1 ? 'v40.alege.grp.one' : hadEyes ? 'lx.reason.eyesAll.why' : '';
+  const chip = parts.find(x => faces.has(x.text) && x.chip.label)?.chip ?? { label: '', tone: 'good' as const };
+  const rest = parts.filter(x => !faces.has(x.text));
+  const strong = rest.filter(x => !filler.has(x.text)), weak = rest.filter(x => filler.has(x.text));
+  const before = strong.filter(x => at < 0 || parts.indexOf(x) < at), after = strong.filter(x => !before.includes(x));
+  // „…și zâmbesc și e clară”: un al doilea lucru fără greutate doar lungește propoziția.
+  if (say && say !== 'lx.reason.eyesAll.why') weak.length = 0;
+  parts.splice(0, parts.length, ...before, ...(say ? [{ text: tr(say), chip: smiles && chip.label ? { ...chip, label: tr('lx.reason.smile') } : chip }] : []), ...after, ...weak);
+}
+
 export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Documentele și capturile nu sunt amintiri: asta e tot motivul, spus scurt.
   if (p.aside) {
@@ -156,11 +181,13 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     const edge = k.betterTwin.eyes ? 'eyes' : k.betterTwin.sharper ? 'sharper' : k.betterTwin.smile ? 'smile' : k.betterTwin.slight ? 'slightlySharper' : 'better';
     // La mai mulți oameni, „în care are ochii deschiși” nu spunea cine.
     const many = p.faceCount > 1 && (edge === 'eyes' || edge === 'smile');
-    add(tr(many ? `v40.test.twin.${edge}` : `lx.why2.twin.${edge}`), tr('lx.why2.chip.twin'), 'bad');
+    // La fel de bună ca aleasa: nu are cusur și nici nu e mai slabă, doar că ajunge una.
+    if (edge === 'better' && k.betterTwin.same) add(tr('v40.alege.twinSame'), tr('lx.why2.chip.twin'), 'bad');
+    else add(tr(many ? `v40.test.twin.${edge}` : `lx.why2.twin.${edge}`), tr('lx.why2.chip.twin'), 'bad');
   }
 
   // 2. Oamenii: cei la care ții, cu cifra ta; altfel doar numele, dacă îl știm.
-  // Doar ca motiv de păstrare: „Am pus-o la Nu păstrez: e Ami” spunea pe dos (raportat).
+  // Doar ca motiv de păstrare: „Am pus-o la Nu păstrez: e Ada” spunea pe dos (raportat).
   const loved = keep ? k.loved.find(l => p.personNames.includes(l.name)) : undefined;
   if (loved) add(tr('lx.why.person', { name: loved.name, ofTen: loved.rate >= 1 ? 10 : Math.min(9, Math.round(loved.rate * 10)) }), loved.name, 'good');
   else if (keep && p.personNames.length) {
@@ -260,8 +287,10 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     : flawReason ? { text: reasonText(flawReason.key), label: flawReason.key === 'lx.reason.blurry' && !moved ? tr('v40.alege.soft') : tr(flawReason.key) }
       : tilted ? { text: tr('lx.whyDown.horizonLevel'), label: '' }
         : mildDark ? { text: tr('lx.why.mildDark'), label: '' } : undefined;
+  // La mai mulți oameni, „cineva… cineva…” era o listă de senzori: un singur lucru despre ei, cum l-ar spune un om.
+  if (keep && p.faceCount > 1) groupVoice(parts, p, smile, readable && !severe, tr);
   // Poza păstrată primește până la 4 lucruri concrete (raportat: „nu explică compoziția, conținutul”).
-  const top = parts.slice(0, flaw ? (keep ? 3 : 2) : (keep ? 4 : 3));
+  const top = parts.slice(0, keep && p.faceCount > 1 ? (flaw ? 1 : 2) : flaw ? (keep ? 3 : 2) : (keep ? 4 : 3));
   // Fără un motiv „mare”: ce anume a tras scorul în jos (sau în sus), spus concret — nu
   // „nu iese în evidență” (raportat: „să spună de ce a respins: conținutul, poziția, contextul”).
   // Om în poză, fără un motiv anume: nu cusururi tehnice ca orizontul, ci momentul (raportat).
@@ -305,20 +334,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   if (!decided && !keep && top.length === 1 && top[0].text === tr('lx.why.peopleFallbackDrop')) {
     return { sentence: `${seenLine()}${tr('lx.why.unsureLead')}: ${tr(peopleSeen ? 'lx.why.unsurePeople' : 'v40.alege.unsurePlain')}.`, chips: [], keep };
   }
-  // „Sunt copiii, privește spre aparat, zâmbește”: la mai mulți oameni, verbul la singular nu se potrivea,
-  // iar „privesc” ar fi fost mai mult decât s-a măsurat (doar fața principală).
-  const many: Record<string, string> = p.faceCount > 1 ? {
-    [tr('lx.note.lookingAtCamera')]: tr('v39.fix.many.look'), [tr('lx.why.eyeContact')]: tr('v39.fix.many.look'),
-    [tr('lx.why.softSmile')]: tr('v39.fix.many.smile'), [tr('lx.why2.smileOne')]: tr('v39.fix.many.smile')
-  } : {};
-  // Câți zâmbesc, numărați pe fețe: „toți zâmbesc” e motivul adevărat al unei poze de grup, nu „cineva zâmbește”.
-  const smiling = readable ? p.reading?.smiling ?? 0 : 0;
-  if (p.faceCount > 1 && smiling >= 2) {
-    const all = tr(smiling === p.faceCount ? (smiling === 2 ? 'v40.alege.smileBoth' : 'v40.alege.smileAll') : 'v40.alege.smileMany');
-    for (const k of ['lx.note.smiling', 'lx.why.softSmile', 'lx.why2.smileOne', 'lx.reason.smile.why']) many[tr(k)] = all;
-  }
-  const texts = [...new Set(top.map(x => many[x.text] ?? x.text))];
-  const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];
+  const texts = top.map(x => x.text);
+  const list = texts.length > 1 ? `${texts.slice(0, -1).join(', ')}${texts.some(x => x.includes(tr('lx.why.and'))) && p.faceCount > 1 ? ', ' : tr('lx.why.and')}${texts[texts.length - 1]}` : texts[0];
   // Fără nimic bun de spus, „arată bine, deși e prea întunecată” se contrazice (Z4): doar cusurul, cinstit.
   const core = flaw
     ? (texts.length ? `${lead}: ${list}, ${tr('lx.why.though')} ${flaw.text}.` : `${lead}, ${tr('lx.why.though')} ${flaw.text}.`)
@@ -353,7 +370,7 @@ export function reasonOnly(sentence: string, tr: Tr, doubt = false): string {
     if (cut > 0) rest = `${rest.slice(cut + though.length).replace(/\.$/, '')}, ${tr('v39.om.why.but')} ${rest.slice(0, cut)}.`;
     // Fără niciun cusur, „E clară.” sub „Nu sunt sigur” nu spunea de ce nu sunt sigur.
     else if (doubt && KEPT_LEADS.has(key) && ![tr('lx.why2.taste.like'), tr('lx.why.subject')].some(s => rest.includes(s))) {
-      return `${sentence.slice(0, at)}${tr('v39.om.why.newTaste')} ${rest.charAt(0).toUpperCase()}${rest.slice(1)}`;
+      return `${sentence.slice(0, at)}${rest.charAt(0).toUpperCase()}${rest.slice(1)} ${tr('v39.om.why.newTaste')}`;
     }
     return sentence.slice(0, at) + rest.charAt(0).toUpperCase() + rest.slice(1);
   }

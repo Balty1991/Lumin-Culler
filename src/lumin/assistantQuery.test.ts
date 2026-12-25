@@ -27,29 +27,29 @@ describe('ce înțelege asistentul', () => {
     expect(parseQuery('cu ochii închiși', now).quality).toBe('eyesClosed');
   });
   it('numele cu o greșeală', () => {
-    expect(fixNames('amy la mare', ['Ami'])).toBe('ami la mare');
+    expect(fixNames('ady la mare', ['Ada'])).toBe('ada la mare');
   });
   it('cereri întregi', () => {
     const photos = [
-      p('ieri-ami', 1, { personNames: ['Ami'], status: 'selected' }),
+      p('ieri-ada', 1, { personNames: ['Ada'], status: 'selected' }),
       p('ieri-mancare', 1, { sceneTags: ['Food'] }),
-      p('veche-ami', 30, { personNames: ['Ami'] }),
+      p('veche-ada', 30, { personNames: ['Ada'] }),
       p('neclara', 2, { sharpness: 10 })
     ];
-    const r1 = answer('pozele cu Amy de ieri', photos, now);
-    expect(r1.kind === 'results' && r1.photos.map(x => x.id)).toEqual(['ieri-ami']);
+    const r1 = answer('pozele cu Ady de ieri', photos, now);
+    expect(r1.kind === 'results' && r1.photos.map(x => x.id)).toEqual(['ieri-ada']);
     const r2 = answer('arată-mi pozele neclare', photos, now);
     expect(r2.kind === 'results' && r2.photos.map(x => x.id)).toEqual(['neclara']);
     const r3 = answer('geacă roșie', [p('g', 1, { sceneTags: ['Jacket'], dominantColors: ['#2255ee'] } as Partial<PhotoView>)], now);
     expect(r3.kind).toBe('none');
-    expect(applyFilters(photos, parseQuery('păstrate', now)).map(x => x.id)).toEqual(['ieri-ami']);
+    expect(applyFilters(photos, parseQuery('păstrate', now)).map(x => x.id)).toEqual(['ieri-ada']);
   });
 });
 
 describe('asistentul face Reel', () => {
-  it('„fă un reel cu Ami” caută pozele cu Ami și le face Reel', () => {
-    const photos = [p('a1', 1, { personNames: ['Ami'] }), p('a2', 2, { personNames: ['Ami'] }), p('x', 1, { sceneTags: ['Food'] })];
-    const r = answer('fă-mi un reel cu Ami', photos, now);
+  it('„fă un reel cu Ada” caută pozele cu Ada și le face Reel', () => {
+    const photos = [p('a1', 1, { personNames: ['Ada'] }), p('a2', 2, { personNames: ['Ada'] }), p('x', 1, { sceneTags: ['Food'] })];
+    const r = answer('fă-mi un reel cu Ada', photos, now);
     expect(r.kind).toBe('reel');
     expect(r.kind === 'reel' && [...r.ids].sort()).toEqual(['a1', 'a2']);
   });

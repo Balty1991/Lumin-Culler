@@ -29,8 +29,7 @@ import { FirstLook, ProHintLink, SeeBig, SeriesStrip, useLook, useLookReason } f
 import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData';
 import { readPct } from './readFindings';
 import { FacePhoto } from './FacePhoto';
-import { coverable } from './coverable';
-import { GalleryGlimpse } from './GalleryGlimpse';
+import { offScreen, showable } from './coverable';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
 
 /** Lista goală, cu identitate stabilă: altfel memourile s-ar recalcula la fiecare randare. */
@@ -287,8 +286,13 @@ export function WorkModeOverlay() {
   // Poza de pe fundal stă destul cât să fie privită, nu clipește la fiecare poză citită.
   // Fără capturi, documente sau jocuri: e primul ecran pe care îl vede omul (raportat cu filmare).
   // Întâi una pe care AI-ul n-o scoate: un buzunar fotografiat din greșeală nu e o primă impresie.
-  const showable = useMemo(() => [...live.real].reverse().find(p => p.status !== 'rejected' && coverable(p)), [live]);
-  const shown = useHeld(showable, HOLD_PHOTO_MS);
+  const good = useMemo(() => live.real.filter(showable), [live]);
+  const held = useHeld(good[good.length - 1], HOLD_PHOTO_MS);
+  // Poza ținută pe ecran se judecă din nou la fiecare veste: clasată între timp drept captură, pleacă pe loc.
+  const shown = held && good.find(p => p.id === held.id);
+  // Primele secunde: rame goale care se umplu cu primele poze bune, nu un ecran negru care pare blocat. De la a treia, poza ia tot ecranul.
+  const full = good.length >= FRAMES ? shown : undefined;
+  const pairPool = useMemo(() => live.real.filter(offScreen), [live]);
   const [pairsFinished, setPairsFinished] = useState(false);
   // La o nouă deschidere perechile pornesc de la 1/3.
   useEffect(() => { if (!open) setPairsFinished(false); }, [open]);
@@ -296,7 +300,7 @@ export function WorkModeOverlay() {
   // Cât întreabă „care îți place mai mult?”, totul încape pe ecran fără derulare (raportat).
   // Perechile încep devreme (de la 6 poze, nu 12: apăreau abia la 69%) și rămân și după ce citirea
   // s-a terminat, până la cele 3 alegeri (raportat: „doar 2 selecții”, citirea se terminase).
-  const pairsOn = !preparing && live.real.length >= 6 && !(finished && pairsFinished);
+  const pairsOn = !preparing && pairPool.length >= 6 && !(finished && pairsFinished);
   const choosing = pairsOn && !pairsFinished;
   const done = reader?.done ?? 0;
   const total = reader?.total ?? 0;
@@ -344,9 +348,12 @@ export function WorkModeOverlay() {
   ];
   return createPortal(
     <div className="lx rc v38p-screen" role="dialog" aria-modal="true" aria-label={tr('lx.work.title')}>
-      {shown
-        ? <FacePhoto key={shown.id} photo={shown} usable={.6} className="v38p-fade" />
-        : !finished && !block && <GalleryGlimpse />}
+      {full && <FacePhoto key={full.id} photo={full} usable={.6} className="v38p-fade" />}
+      {!full && !choosing && (
+        <div className="v401-prints" aria-hidden="true">
+          {[1, 2, 0].map(i => <span key={i}>{good[i] ? <Thumb key={good[i].id} id={good[i].id} lqip={good[i].lqip} edits={good[i].edits} /> : <Icon name={i === 0 ? 'heart' : i === 1 ? 'clock' : 'smile'} size={26} />}</span>)}
+        </div>
+      )}
       <span className={choosing ? 'v38p-shade deep' : 'v38p-shade'} aria-hidden="true" />
       <div className="v38p-work">
         <div className="v38p-work-top">
@@ -360,7 +367,7 @@ export function WorkModeOverlay() {
           </div>
         </div>
         <div className="v38p-over">
-          {!choosing && shown && !finished && (
+          {!choosing && full && shown && !finished && (
             <div className="v38p-seen" key={shown.id} aria-live="polite">
               {shown.faceCount > 0 && <span>{tr(plural(shown.faceCount, 'v38.pro.work.faces.one', 'v38.pro.work.faces.other'), { count: shown.faceCount })}</span>}
               {shown.reading && smileProven(shown) && <span>{tr('lx.work.chip.smile')}</span>}
@@ -409,7 +416,7 @@ export function WorkModeOverlay() {
               <button className="v38p-link" onClick={continueWithoutTraining}>{tr('lx.trainPause.skip')}</button>
             </div>
           )}
-          {pairsOn && <TastePairs pool={live.real} onDone={() => setPairsFinished(true)} />}
+          {pairsOn && <TastePairs pool={pairPool} onDone={() => setPairsFinished(true)} />}
           <button data-back className={finished && !choosing ? 'v38p-cta' : 'v38p-link'} onClick={() => (finished && choosing ? setPairsFinished(true) : close())}>{finished ? tr('lx.work.see') : tr('lx.work.useApp')}</button>
         </div>
       </div>
@@ -420,6 +427,7 @@ export function WorkModeOverlay() {
 
 /** Cât stă o poză pe fundal în timpul citirii. */
 const HOLD_PHOTO_MS = 2600;
+const FRAMES = 3;
 /** Ultima valoare, schimbată cel mult o dată la `ms`: citirea aduce câteva poze pe secundă. */
 function useHeld<T extends { id: string }>(value: T | undefined, ms: number): T | undefined {
   const [held, setHeld] = useState(value);

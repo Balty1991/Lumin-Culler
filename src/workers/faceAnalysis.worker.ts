@@ -1049,7 +1049,7 @@ export class FaceAnalysisService {
     return ACCELERATED_BACKENDS.includes(this.backend);
   }
 
-  /** Enrollment data: reference embeddings for user / Ami / soția, from db.persons. */
+  /** Enrollment data: reference embeddings for user / Ada / soția, from db.persons. */
   setKnownPersons(persons: KnownPerson[]): void {
     this.known = persons;
   }

@@ -36,8 +36,8 @@ describe('nativeFolderExport (adaptor SAF -> LocalDirHandle)', () => {
     isNativePlatform.mockReturnValue(true);
     isPluginAvailable.mockReturnValue(true);
     pickDirectory.mockResolvedValue({ cancelled: false, treeUri: 'content://tree/primary', rootDocUri: 'content://tree/primary/doc/root' });
-    ensureDirectory.mockResolvedValue({ docUri: 'content://tree/primary/doc/Ami' });
-    writeFile.mockResolvedValue({ uri: 'content://tree/primary/doc/Ami/IMG_0001.jpg' });
+    ensureDirectory.mockResolvedValue({ docUri: 'content://tree/primary/doc/Ada' });
+    writeFile.mockResolvedValue({ uri: 'content://tree/primary/doc/Ada/IMG_0001.jpg' });
   });
 
   it('nu se declara disponibil pe web (fara Capacitor nativ)', () => {
@@ -53,7 +53,7 @@ describe('nativeFolderExport (adaptor SAF -> LocalDirHandle)', () => {
   it('creeaza subfolderul si scrie fisierul in el — folderul de grupare ajunge REAL pe disc', async () => {
     const dir = await pickNativeDirectory();
 
-    const sub = await dir.getDirectoryHandle('Ami', { create: true });
+    const sub = await dir.getDirectoryHandle('Ada', { create: true });
     const handle = await sub.getFileHandle('IMG_0001.jpg', { create: true });
     const writable = await handle.createWritable();
     await writable.write(new File(['continut'], 'IMG_0001.jpg', { type: 'image/jpeg' }));
@@ -62,12 +62,12 @@ describe('nativeFolderExport (adaptor SAF -> LocalDirHandle)', () => {
     expect(ensureDirectory).toHaveBeenCalledWith({
       treeUri: 'content://tree/primary',
       parentDocUri: 'content://tree/primary/doc/root',
-      name: 'Ami'
+      name: 'Ada'
     });
     // fisierul e scris in DOCUMENTUL subfolderului, nu in radacina destinatiei
     expect(writeFile).toHaveBeenCalledTimes(1);
     expect(writeFile.mock.calls[0][0]).toMatchObject({
-      parentDocUri: 'content://tree/primary/doc/Ami',
+      parentDocUri: 'content://tree/primary/doc/Ada',
       name: 'IMG_0001.jpg',
       mime: 'image/jpeg'
     });

@@ -334,7 +334,7 @@ function searchTerms<P extends SearchablePhoto>(photos: readonly P[], terms: str
 /**
  * O potrivire „doar din text”: poza e un document/captură, sau cuvântul apare doar în
  * textul citit din ea (OCR), nu în oameni, etichete sau descriere. Raportat: căutarea
- * „Ami” arăta analizele medicale cu numele ei amestecate printre poze.
+ * „Ada” arăta analizele medicale cu numele ei amestecate printre poze.
  */
 export function isTextOnlyMatch(p: SearchablePhoto, query: string): boolean {
   if (p.aside === 'document' || p.aside === 'screenshot') return true;

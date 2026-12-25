@@ -14,6 +14,7 @@ vi.mock('./lxStore', () => {
 vi.mock('./context', () => ({ useTr: () => (k: string) => k }));
 vi.mock('./faces', () => ({ usePeopleFaces: () => ({ people: [], unknown: [], loose: [] }) }));
 vi.mock('./faceIdentity', () => ({ autoNameFaces: async () => 0, markNotPerson: async () => {}, suggestFaces: async () => [] }));
+vi.mock('./useLxPhotos', () => ({ visiblePhotos: () => [] }));
 vi.mock('./FaceThumb', () => ({ FaceThumb: () => null }));
 import { snoozeRecord } from './WhoIsThis';
 

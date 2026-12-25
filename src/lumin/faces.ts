@@ -1,9 +1,10 @@
-import { useContext, useEffect, useState } from 'react';
-import { PaneActive } from './useLxPhotos';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { PaneActive, useLxPhotos } from './useLxPhotos';
 import { db, type AnalysisRecord, type FaceInsight, type KnownPerson } from '../core/db';
 import { readFaces } from '../core/evidence';
 import type { FaceCluster } from '../core/faceClustering';
-import { MODEL as SFACE, SAME_PERSON, type FaceRef } from './faceIdentity';
+import { weakFace, type FaceQuality } from '../core/faceSpace';
+import { looksLikeChild, MODEL as SFACE, SAME_PERSON, type FaceRef } from './faceIdentity';
 import { clusterFacesAsync } from '../core/faceClusterPool';
 
 export interface PersonFace {
@@ -12,6 +13,10 @@ export interface PersonFace {
   photoId: string;
   box: [number, number, number, number];
   photoIds: string[];
+  /** Cele mai bune portrete ale lui, prima = fața de pe cerc. */
+  best?: string[];
+  /** Fețele lui sunt de copil mic (lumin/faceIdentity.ts: looksLikeChild). */
+  child?: boolean;
 }
 
 /**
@@ -66,10 +71,19 @@ type PeopleFaces = { people: PersonFace[]; unknown: FaceCluster[]; loose: LooseF
  * Cât de bună e o față ca portret al omului: mare, cu ochii deschiși, fără plâns, cu zâmbet. Înainte se lua prima
  * poză găsită, deci Luca apărea peste tot plângând, iar Mia cu ochii închiși.
  */
-export function portraitScore(f: Pick<FaceInsight, 'box' | 'smile' | 'isBlinking' | 'eyeContact' | 'mouthOpen' | 'emotion' | 'distress' | 'pitch' | 'eyesOpen'>): number {
+export function portraitScore(f: Pick<FaceInsight, 'box' | 'smile' | 'isBlinking' | 'eyeContact' | 'mouthOpen' | 'emotion' | 'distress' | 'pitch' | 'eyesOpen'> & { quality?: FaceQuality | null }, others: readonly (readonly number[])[] = []): number {
   const size = Math.min(1, Math.sqrt(Math.max(0, f.box[2] * f.box[3])) / 0.15);
   const crying = (readFaces([f])?.crying ?? 0) > 0;
-  return size + (f.smile ?? 0) + 0.5 * (f.eyeContact ?? 0.5) - (f.isBlinking ? 1.5 : 0) - (crying ? 3 : 0);
+  const q = f.quality;
+  // Neclară sau din profil: cercul mare de la „Cine e?” arăta o pată (raportat cu filmare).
+  const seen = !q ? 0 : (q.sharp < 60 ? -2.5 : Math.min(0.8, q.sharp / 400)) + (q.px < 120 ? -1.5 : 0) - 1.5 * q.turn;
+  return size + (f.smile ?? 0) + 0.5 * (f.eyeContact ?? 0.5) + seen - (f.isBlinking ? 1.5 : 0) - (crying ? 3 : 0) - (crowded(f.box, others) ? 1 : 0);
+}
+
+/** Altcineva intră în cercul decupat în jurul feței: nu se mai înțelege la cine se referă. */
+export function crowded(box: readonly number[], others: readonly (readonly number[])[]): boolean {
+  const cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+  return others.some(o => o !== box && Math.abs(o[0] + o[2] / 2 - cx) < box[2] * 0.62 + o[2] * 0.35 && Math.abs(o[1] + o[3] / 2 - cy) < box[3] * 0.62 + o[3] * 0.35 && o[2] > box[2] * 0.3);
 }
 
 /**
@@ -104,34 +118,40 @@ function computePeopleFaces(persons: readonly KnownPerson[], refresh: number): P
       const people: PersonFace[] = [];
     for (const person of persons) {
       const photoIds: string[] = [];
-      let top = 0;
-      let first: { photoId: string; box: [number, number, number, number] } | null = null;
+      const shots: { photoId: string; box: PersonFace['box']; s: number }[] = [];
+      const prints: number[][] = [];
       for (const a of analyses) {
-        const f = (a.faces ?? []).find(x => x.personId === person.id);
+        const f = (a.faces ?? []).find(x => x.personId === person.id) as (FaceInsight & { quality?: FaceQuality | null; embeddingModel?: string }) | undefined;
         if (!f) continue;
         photoIds.push(a.photoId);
-        const score = portraitScore(f);
-        if (!first || score > top + 0.05) { first = { photoId: a.photoId, box: f.box }; top = score; }
+        shots.push({ photoId: a.photoId, box: f.box, s: portraitScore(f, a.faces.map(x => x.box)) });
+        if (f.embeddingModel === SFACE && f.embedding?.length) prints.push(f.embedding);
       }
-      const rep = first ?? readPersonFaces()[person.name];
-      if (rep) people.push({ name: person.name, photoId: rep.photoId, box: rep.box, photoIds });
+      shots.sort((x, y) => y.s - x.s);
+      const rep = shots[0] ?? readPersonFaces()[person.name];
+      if (rep) people.push({ name: person.name, photoId: rep.photoId, box: rep.box, photoIds, best: shots.slice(0, 12).map(x => x.photoId), child: looksLikeChild(prints) });
     }
     // Fețele cu amprentă SFace se grupează după asemănare (lumin/faceIdentity.ts):
     // grupurile de 2+ sunt „Cine e? (N poze)”, restul rămân de ales cu mâna.
-    type F = { personId: string | null; box: [number, number, number, number]; embedding?: number[]; embeddingModel?: string };
+    type F = { personId: string | null; box: [number, number, number, number]; embedding?: number[]; embeddingModel?: string; quality?: FaceQuality | null; isBlinking?: boolean; aligned?: boolean };
+    const portrait = new Map<string, number>();
     const isSface = (f: F) => !f.personId && f.embeddingModel === SFACE && !!f.embedding?.length;
     const sface: FaceRef[] = [];
     const plain = analyses.map(a => {
       const faces = (a.faces ?? []) as F[];
-      faces.forEach((f, faceIndex) => { if (isSface(f)) sface.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding! }); });
+      faces.forEach((f, faceIndex) => { if (!isSface(f)) return;
+        portrait.set(`${a.photoId}:${faceIndex}`, portraitScore(a.faces[faceIndex], a.faces.map(x => x.box)));
+        sface.push({ photoId: a.photoId, faceIndex, box: f.box, embedding: f.embedding!, quality: f.quality, blinking: !!f.isBlinking, unaligned: f.aligned === false });
+      });
       // cele grupate nu mai apar și ca fețe de ales cu mâna
       return { photoId: a.photoId, faces: faces.map(f => (isSface(f) ? { ...f, personId: '__grouped' } : f)) };
     });
     const groups = await clusterFacesAsync(sface, SAME_PERSON);
     const unknown: FaceCluster[] = groups.filter(g => g.length >= 2).slice(0, 12).map(g => ({
-      members: g.map(f => ({ photoId: f.photoId, fileName: '', faceIndex: f.faceIndex, box: f.box, embedding: f.embedding }))
+      // Prima e fața de pe carte: cea mai limpede și mai singură.
+      members: [...g].sort((x, y) => (portrait.get(`${y.photoId}:${y.faceIndex}`) ?? 0) - (portrait.get(`${x.photoId}:${x.faceIndex}`) ?? 0)).map(f => ({ photoId: f.photoId, fileName: '', faceIndex: f.faceIndex, box: f.box, embedding: f.embedding }))
     }));
-    const singles: LooseFace[] = groups.filter(g => g.length === 1).map(g => ({ photoId: g[0].photoId, faceIndex: g[0].faceIndex, box: g[0].box }));
+    const singles: LooseFace[] = groups.filter(g => g.length === 1).sort((x, y) => Number(weakFace(x[0])) - Number(weakFace(y[0]))).map(g => ({ photoId: g[0].photoId, faceIndex: g[0].faceIndex, box: g[0].box }));
     return {
       people: people.sort((a, b) => b.photoIds.length - a.photoIds.length),
       unknown,
@@ -153,7 +173,20 @@ export function usePeopleFaces(persons: readonly KnownPerson[], refresh: number)
     void computePeopleFaces(persons, refresh).then(r => { if (alive) setState(r); }).catch(() => {});
     return () => { alive = false; };
   }, [persons, refresh, active]);
-  return state;
+  // Aceleași poze peste tot: fără cele puse deoparte, ascunse sau din afara datei alese. Altfel lista spunea
+  // „23 de poze”, iar pagina omului 22 (raportat cu filmare).
+  const visible = useLxPhotos();
+  return useMemo(() => {
+    const ok = new Set(visible.filter(p => !p.aside).map(p => p.id));
+    const keep = (l: readonly string[]) => l.filter(id => ok.has(id));
+    return {
+      ...state,
+      people: state.people.map(p => ({ ...p, photoIds: keep(p.photoIds), best: keep(p.best ?? []) })).filter((p, i) => p.photoIds.length > 0 || !state.people[i].photoIds.length)
+        .sort((a, b) => b.photoIds.length - a.photoIds.length),
+      unknown: state.unknown.map(c => ({ ...c, members: c.members.filter(m => ok.has(m.photoId)) })).filter(c => c.members.length > 1),
+      loose: state.loose.filter(f => ok.has(f.photoId))
+    };
+  }, [state, visible]);
 }
 
 /** Fața dintr-o poză, decupată larg, ca fișier — pentru a numi pe cineva din ea (addPerson). */

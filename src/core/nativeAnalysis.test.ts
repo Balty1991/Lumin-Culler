@@ -294,7 +294,7 @@ describe('analyzeNative', () => {
   // header-ul fisierului) e apelat per fata ML Kit, iar rezultatul e comparat
   // cosinus fata de knownPersons.
   describe('recunoastere faciala nativa (recognize + knownPersons)', () => {
-    const AMI: KnownPerson = { id: 'ami-id', name: 'Ami', embeddings: [[1, 0]], updatedAt: 0 };
+    const AMI: KnownPerson = { id: 'ada-id', name: 'Ada', embeddings: [[1, 0]], updatedAt: 0 };
 
     function mockOneFace() {
       detectFacesNative.mockResolvedValue({
@@ -314,8 +314,8 @@ describe('analyzeNative', () => {
       const result = await analyzeNative('p1', fakeBitmap(200, 200), recognize, [AMI]);
 
       expect(recognize).toHaveBeenCalledTimes(1);
-      expect(result.faces[0].personId).toBe('ami-id');
-      expect(result.faces[0].personName).toBe('Ami');
+      expect(result.faces[0].personId).toBe('ada-id');
+      expect(result.faces[0].personName).toBe('Ada');
       expect(result.faces[0].similarity).toBe(1);
       expect(result.faces[0].embedding).toEqual([1, 0]);
       expect(result.knownFaceCount).toBe(1);
@@ -330,7 +330,7 @@ describe('analyzeNative', () => {
       const result = await analyzeNative('p1', fakeBitmap(200, 200), recognize, [AMI], 'content://media/1');
 
       expect(recognize).toHaveBeenCalledTimes(1);
-      expect(result.faces[0].personId).toBe('ami-id');
+      expect(result.faces[0].personId).toBe('ada-id');
     });
 
     it('lasa fata neidentificata cand similaritatea ramane sub pragul de recunoastere', async () => {
@@ -425,7 +425,7 @@ describe('analyzeNative', () => {
       analyzeFaceMeshNative.mockResolvedValue({ faces: [] });
       detectPoseNative.mockResolvedValue({ people: [] });
       const recognize = vi.fn().mockResolvedValue({ embedding: [1, 0], faceCount: 1 });
-      const inrolat: KnownPerson = { id: 'ami-id', name: 'Ami', embeddings: [[1, 0]], updatedAt: 0 };
+      const inrolat: KnownPerson = { id: 'ada-id', name: 'Ada', embeddings: [[1, 0]], updatedAt: 0 };
 
       const { analyzeNative } = await import('./nativeAnalysis');
       await analyzeNative('p1', fakeBitmap(200, 200), recognize, [inrolat]);
@@ -720,7 +720,7 @@ describe('analyzeNative — canvas-ul la rezolutie plina, doar cand e cerut', ()
   });
 
   it('cu persoane inrolate si URI tot nu il construieste — recunoasterea decupeaza din bitmap', async () => {
-    const persons: KnownPerson[] = [{ id: 'x', name: 'Ami', embeddings: [[0.1]], updatedAt: 0 }];
+    const persons: KnownPerson[] = [{ id: 'x', name: 'Ada', embeddings: [[0.1]], updatedAt: 0 }];
     const { analyzeNative } = await import('./nativeAnalysis');
     await analyzeNative('p1', fakeBitmap(4000, 3000), async () => null, persons, 'content://media/1');
 
@@ -899,7 +899,7 @@ describe('analyzeNative — cate fete trec prin recunoastere', () => {
 
   it('cu persoane inrolate le ia pe toate — oricare poate fi cineva de numit', async () => {
     const recognize = vi.fn().mockResolvedValue({ embedding: [1, 0], faceCount: 1 });
-    const inrolat: KnownPerson = { id: 'ami-id', name: 'Ami', embeddings: [[1, 0]], updatedAt: 0 };
+    const inrolat: KnownPerson = { id: 'ada-id', name: 'Ada', embeddings: [[1, 0]], updatedAt: 0 };
 
     const { analyzeNative } = await import('./nativeAnalysis');
     const result = await analyzeNative('p1', fakeBitmap(1000, 1000), recognize, [inrolat]);

@@ -12,6 +12,7 @@ import { BLURRY_SHARPNESS } from '../state/batchOps';
 import { baseLocale } from '../i18n';
 import { photoTime } from './days';
 import { beautyScore } from './beauty';
+import { coverable } from './coverable';
 import { applyFilters, parseQuery, type ParsedQuery } from './assistantQuery';
 import { COLOR_TERMS, colorWords, fold, MONTHS_EN, MONTHS_RO, STOP } from './textSearch';
 import { conceptKeys, conceptOf, kinOf, nearest, PHRASES, sameWord } from './searchWords';
@@ -359,7 +360,7 @@ export function understand(query: string, photos: readonly PhotoView[], ctx: Sea
   return { query, words: raw, parts, best, newest, ...(limit ? { limit } : {}), subject: [...new Set(things)].sort((a, b) => a - b).map(k => raw[k]).join(' ') };
 }
 
-/** Un nume cu o singură literă greșită („Amy” / „Ami”). */
+/** Un nume cu o singură literă greșită („Ady” / „Ada”). */
 function parseable(name: string, typed: string): boolean {
   if (name.length === typed.length) {
     const bad = [...name].filter((c, i) => c !== typed[i]).length;
@@ -381,15 +382,23 @@ export function without(u: Understood, part: Part): string {
 /** Mișcată, cu ochii închiși sau scoasă de om: nu stă în față. */
 export const spoiled = (p: PhotoView): boolean => (p.sharpness < BLURRY_SHARPNESS && !p.subjectInFocus) || (p.faceCount > 0 && p.allEyesOpen === false) || p.status === 'rejected';
 
+/** Felicitare, meme, reclamă sau altă imagine primită: nu e o poză făcută de om. */
+export function sentImage(p: PhotoView): boolean {
+  if (p.aside || !coverable(p)) return true;
+  return !p.cameraMake && !p.faceCount && (p.sceneTags ?? []).some(t => /^(font|text|logo|poster|banner|illustration|cartoon|graphics?|greeting card|calligraphy|graphic design)$/i.test(t));
+}
+/** Cine e în poză: oamenii numiți, apoi alți oameni, apoi locuri și lucruri, la urmă imaginile primite. */
+export const peopleFirst = (p: PhotoView): number => (sentImage(p) ? 3 : (p.personNames ?? []).length ? 0 : p.faceCount > 0 || (p.contentNotes ?? []).includes('peopleFar') ? 1 : 2);
+
 /**
  * Ordinea: întâi potrivirea, apoi frumusețea. O poză mișcată, cu ochii închiși sau scoasă nu stă
  * înaintea uneia bune, iar dintr-o serie se vede întâi un singur cadru.
  */
-export function rank(list: readonly { p: PhotoView; s: number }[], asked: { spoiled?: boolean; newest?: boolean } = {}): PhotoView[] {
+export function rank(list: readonly { p: PhotoView; s: number }[], asked: { spoiled?: boolean; newest?: boolean; /** Doar o zi sau un loc: oamenii înaintea străzilor goale. */ people?: boolean } = {}): PhotoView[] {
   if (asked.newest) return [...list].sort((a, b) => photoTime(b.p) - photoTime(a.p)).map(x => x.p);
   const beauty = (p: PhotoView) => beautyScore(p) + (p.status === 'selected' ? 1 : 0);
-  const key = list.map(x => ({ ...x, bad: !asked.spoiled && spoiled(x.p) ? 1 : 0, b: beauty(x.p), again: 0 }));
-  const order = (a: typeof key[number], b: typeof key[number]) => a.bad - b.bad || b.s - a.s || a.again - b.again || b.b - a.b || photoTime(b.p) - photoTime(a.p);
+  const key = list.map(x => ({ ...x, bad: !asked.spoiled && spoiled(x.p) ? 1 : 0, b: beauty(x.p), again: 0, w: asked.people ? peopleFirst(x.p) : sentImage(x.p) ? 1 : 0 }));
+  const order = (a: typeof key[number], b: typeof key[number]) => a.bad - b.bad || a.w - b.w || b.s - a.s || a.again - b.again || b.b - a.b || photoTime(b.p) - photoTime(a.p);
   key.sort(order);
   const seen = new Set<string>();
   for (const x of key) { if (!x.p.groupId) continue; if (seen.has(x.p.groupId)) x.again = 1; else seen.add(x.p.groupId); }
@@ -415,7 +424,7 @@ export function find(query: string | Understood, photos: readonly PhotoView[], c
     else if (!live.length && u.best && d.p.status !== 'selected') continue;
     else exact.push({ p: d.p, s });
   }
-  const how = { spoiled: asksSpoiled(u), newest: u.newest };
+  const how = { spoiled: asksSpoiled(u), newest: u.newest, people: !u.parts.some(p => (p.kind === 'thing' || p.kind === 'color') && !p.not) };
   let a = rank(exact, how), b = rank(maybe, how), c = rank(papers, how);
   // Doar numele unui magazin sau al unui fișier: textul e tot ce avem, deci el e răspunsul.
   if (!a.length && !b.length) { a = c; c = []; }

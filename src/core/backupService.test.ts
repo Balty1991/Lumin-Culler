@@ -43,7 +43,7 @@ describe('restoreBackup', () => {
   it('restores persons, contextModels and matches a decision by fingerprint', async () => {
     await db.photos.put(makePhoto({ id: 'p1', fileName: 'IMG_0001.jpg', capturedAt: 1000, status: 'pending' }));
     const backup = makeBackup({
-      persons: [{ id: 'a1', name: 'Ami', embeddings: [[1, 2, 3]], updatedAt: 1 }],
+      persons: [{ id: 'a1', name: 'Ada', embeddings: [[1, 2, 3]], updatedAt: 1 }],
       contextModels: [{ contextKey: 'portrait:known', weights: {}, bias: 0, featureStats: {}, sampleCount: 5, updatedAt: 1 }],
       photoDecisions: [{ fileName: 'IMG_0001.jpg', capturedAt: 1000, status: 'selected', rating: 4 }]
     });
@@ -57,7 +57,7 @@ describe('restoreBackup', () => {
     });
     const persons = await db.persons.toArray();
     expect(persons).toHaveLength(1);
-    expect(persons[0].name).toBe('Ami');
+    expect(persons[0].name).toBe('Ada');
     const photo = await db.photos.get('p1');
     expect(photo?.status).toBe('selected');
     expect(photo?.rating).toBe(4);
@@ -105,7 +105,7 @@ describe('restoreBackup', () => {
     const updateSpy = vi.spyOn(db.photos, 'where').mockImplementation(() => { throw new Error('eroare simulata la mijlocul restaurarii'); });
 
     const backup = makeBackup({
-      persons: [{ id: 'a1', name: 'Ami', embeddings: [[1]], updatedAt: 1 }],
+      persons: [{ id: 'a1', name: 'Ada', embeddings: [[1]], updatedAt: 1 }],
       contextModels: [{ contextKey: 'portrait:known', weights: {}, bias: 0, featureStats: {}, sampleCount: 5, updatedAt: 1 }],
       photoDecisions: [{ fileName: 'IMG_0001.jpg', capturedAt: 1000, status: 'selected' }]
     });
@@ -278,7 +278,7 @@ describe('backup v3 — corecții de fețe, colecții, jurnal, coș', () => {
   it('buildBackup le include, legate prin amprenta pozei', async () => {
     await db.photos.put(makePhoto({ id: 'p1', fileName: 'IMG_0001.jpg', capturedAt: 1000 }));
     await db.analyses.put({
-      photoId: 'p1', faces: [face({ personId: 'a1', personName: 'Ami' }), face({ notPersonIds: ['a1'] }), face()],
+      photoId: 'p1', faces: [face({ personId: 'a1', personName: 'Ada' }), face({ notPersonIds: ['a1'] }), face()],
       faceCount: 3, knownFaceCount: 1, strangerCount: 2, bestSmile: 0.5, allEyesOpen: true,
       sharpness: 0.5, exposure: 0.5, sceneType: 'group', aiScore: 0.5, analyzedAt: 1
     });
@@ -292,7 +292,7 @@ describe('backup v3 — corecții de fețe, colecții, jurnal, coș', () => {
     expect(data.faceCorrections).toEqual([{
       fileName: 'IMG_0001.jpg', capturedAt: 1000,
       faces: [
-        { faceIndex: 0, personId: 'a1', personName: 'Ami', notPersonIds: undefined },
+        { faceIndex: 0, personId: 'a1', personName: 'Ada', notPersonIds: undefined },
         { faceIndex: 1, personId: null, personName: null, notPersonIds: ['a1'] }
       ]
     }]);
@@ -348,7 +348,7 @@ describe('backup v3 — corecții de fețe, colecții, jurnal, coș', () => {
       // fețele se numără individual: 2 + 1 = 3, nu 2 intrări
       faceCorrections: [
         { fileName: 'a.jpg', capturedAt: 1, faces: [{ faceIndex: 0, personId: 'a1' }, { faceIndex: 1, notPersonIds: ['a1'] }] },
-        { fileName: 'b.jpg', capturedAt: 2, faces: [{ faceIndex: 0, personName: 'Ami' }] }
+        { fileName: 'b.jpg', capturedAt: 2, faces: [{ faceIndex: 0, personName: 'Ada' }] }
       ],
       collections: [
         { name: 'Vacanță', createdAt: 500, members: [{ fileName: 'a.jpg', capturedAt: 1 }] },
@@ -370,7 +370,7 @@ describe('backup v3 — corecții de fețe, colecții, jurnal, coș', () => {
   it('backupInventory dă aceleași numere pe obiectul construit la export (buildBackup + drum JSON)', async () => {
     await db.photos.put(makePhoto({ id: 'p1', fileName: 'IMG_0001.jpg', capturedAt: 1000, status: 'selected' }));
     await db.analyses.put({
-      photoId: 'p1', faces: [face({ personId: 'a1', personName: 'Ami' }), face({ notPersonIds: ['a1'] }), face()],
+      photoId: 'p1', faces: [face({ personId: 'a1', personName: 'Ada' }), face({ notPersonIds: ['a1'] }), face()],
       faceCount: 3, knownFaceCount: 1, strangerCount: 2, bestSmile: 0.5, allEyesOpen: true,
       sharpness: 0.5, exposure: 0.5, sceneType: 'group', aiScore: 0.5, analyzedAt: 1
     });
@@ -389,7 +389,7 @@ describe('backup v3 — corecții de fețe, colecții, jurnal, coș', () => {
   it('backupInventory pe un backup v1 (fără secțiunile noi): zerouri pe ele, fără eroare', () => {
     const v1 = {
       version: 1, exportedAt: 100,
-      persons: [{ id: 'a1', name: 'Ami', embeddings: [[1]], updatedAt: 1 }],
+      persons: [{ id: 'a1', name: 'Ada', embeddings: [[1]], updatedAt: 1 }],
       contextModels: [],
       photoDecisions: [{ fileName: 'a.jpg', capturedAt: 1, status: 'selected' }]
     } as BackupData;

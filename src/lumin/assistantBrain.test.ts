@@ -141,3 +141,24 @@ describe('întrebări, nu doar căutări', () => {
     if (r.kind === 'people') expect(r.top[0]).toEqual({ name: 'Ana', count: 3 });
   });
 });
+
+describe('„Ce am făcut pe 23 decembrie?”: întâi oamenii lui', () => {
+  const at = (h: number) => new Date(2026, 11, 23, h).getTime();
+  const lib = [
+    p('strada', { capturedAt: at(8), sceneTags: ['Street', 'Building'], aesthetic: 9 }), p('felicitare', { capturedAt: at(9), sceneTags: ['Font', 'Text'], aesthetic: 9 }),
+    p('strain', { capturedAt: at(10), faceCount: 2 }), p('mia-miscata', { capturedAt: at(11), faceCount: 1, personNames: ['Mia'], sharpness: 5 }),
+    p('mia1', { capturedAt: at(12), faceCount: 1, personNames: ['Mia'], sharpness: 80, allEyesOpen: true }), p('mia2', { capturedAt: at(15), faceCount: 1, personNames: ['Mia'], sharpness: 80, allEyesOpen: true })
+  ].map(x => ({ ...x, sharpness: x.sharpness ?? 80, allEyesOpen: true }) as PhotoView);
+  it('oamenii numiți în ordinea zilei, apoi alții, strada goală, imaginea primită și pozele stricate la urmă', () => {
+    const r = answer('Ce am făcut pe 23 decembrie?', lib, at(23));
+    expect(r.kind === 'results' && r.photos.map(x => x.id)).toEqual(['mia1', 'mia2', 'strain', 'strada', 'felicitare', 'mia-miscata']);
+  });
+  it('și la o zi scrisă simplu, în Galerie, prima e cu oameni', () => {
+    const r = answer('23 decembrie', lib, at(23));
+    expect(r.kind === 'results' && r.photos[0].personNames).toEqual(['Mia']);
+  });
+  it('când ceri un lucru, el hotărăște', () => {
+    const r = answer('strada 23 decembrie', lib, at(23));
+    expect(r.kind === 'results' && r.photos.map(x => x.id)).toEqual(['strada']);
+  });
+});

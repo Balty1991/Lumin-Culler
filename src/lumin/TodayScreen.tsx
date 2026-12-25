@@ -370,7 +370,8 @@ function DayInFull({ day }: { day: Day<PhotoView> }) {
         <button className="lx-link" onClick={open}>{tr('lx.seeDay')}</button>
       </div>
       {/* Cifrele zilei spuse pe nume (raportat: „scrie 15, dar în dreapta sunt 10”). */}
-      <button className="lx-today-break" onClick={open}>{dayBreakdown(day, tr)} <b>{tr('lx.today.seeAll')} ›</b></button>
+      {/* Fără nicio poză hotărâtă sau de hotărât, „0 păstrate, vezi care și de ce” nu ducea nicăieri (raportat). */}
+      {day.kept.length + day.waiting.length + day.rejected.length > 0 && <button className="lx-today-break" onClick={open}>{dayBreakdown(day, tr)} <b>{tr('lx.today.seeAll')} ›</b></button>}
       {day.aside.length > 0 && <p className="lx-sub">{tr(plural(day.aside.length, 'lx.today.asideSep.one', 'lx.today.asideSep'), { count: day.aside.length })}</p>}
       {/* „Nu păstrez” nu înseamnă șters (raportat: „nu e clar ce se șterge”): spus pe față. */}
       {day.rejected.length > 0 && <p className="lx-sub">{tr('lx.today.outNote')}</p>}

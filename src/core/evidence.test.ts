@@ -130,9 +130,30 @@ describe('fețele măsurate pe pozele de probă', () => {
     expect(say([face({ isBlinking: true, eyeContact: .49 })], { aiScore: 36 })).toContain('privirea e în jos');
   });
   it('unul râde, altul plânge, înainte să treacă FER+', () => { expect(say([mia, plange])).toMatch(/^Unul râde, altul plânge/); });
-  it('grupul: toți zâmbesc, numărați', () => { expect(say([mia, mia, mia])).toContain('toți zâmbesc'); });
+  it('grupul: toți zâmbesc, numărați', () => { expect(say([mia, mia, mia])).toContain('toți se uită la aparat și zâmbesc'); });
   it('trecătorul din fundal care clipește nu e cusurul pozei', () => {
     expect(say([mia, face({ box: [.8, .4, .05, .06], isBlinking: true })], { allEyesOpen: false })).not.toMatch(/închiși|clipește/);
   });
   it('tavanul neted nu e „mișcat”', () => { expect(say([], { sharpness: 7, motionRatio: .82, aiScore: 5 })).not.toContain('mișcată'); });
+});
+
+describe('raportat de pe telefon, 25 dec.', () => {
+  // Ce dă modelul de pe telefon (Face Landmarker) pe poza cu Luca plângând, măsurat în S/fete/plans_famt.json.
+  const luca = face({ isBlinking: true, eyesOpen: { left: 0, right: 0 }, mouthOpen: true, smile: .25, eyeContact: .8, emotion: { happy: .25, surprise: .01, neutral: .38, negative: .36 } });
+  const mia = face({ smile: .88, eyeContact: .8, mouthOpen: true });
+  const papa = (x: Partial<FaceInsight> = {}) => face({ smile: .9, eyeContact: .9, ...x });
+  it('plânsul se vede și cu valorile telefonului; râsul cu ochii strânși și fluierul nu', () => {
+    expect(say([mia, luca])).toMatch(/^Unul râde, altul plânge\./);
+    expect(say([face({ isBlinking: true, mouthOpen: true, smile: .82, emotion: { happy: .8, surprise: 0, neutral: 0, negative: .35 } })])).not.toContain('plânge');
+    expect(say([face({ isBlinking: true, mouthOpen: true, emotion: { happy: 0, surprise: 0, neutral: .9, negative: .11 } })])).not.toContain('plânge');
+  });
+  it('la mai mulți oameni: un motiv citeț, cel mult două lucruri, niciun „cineva… cineva…”', () => {
+    const more = { highlightClipping: .001, ruleOfThirds: .9, avgEyeContact: .9, contentNotes: ['smiling', 'lookingAtCamera', 'closeUp'] as never };
+    expect(say([papa(), papa(), papa()], more)).toBe('Cred că ai păstra-o: toți se uită la aparat și zâmbesc.');
+    expect(say([papa(), papa()], more)).toBe('Cred că ai păstra-o: se uită la aparat și zâmbesc.');
+    expect(say([papa(), papa({ smile: 0 })], more)).toBe('Cred că ai păstra-o: se uită la aparat.');
+    expect(say([papa(), papa({ smile: 0, eyeContact: .1 })], more)).toBe('Cred că ai păstra-o: unul dintre ei zâmbește.');
+    expect(say([papa(), papa(), papa()], { ...more, sceneTags: ['christmas tree'] })).toBe('Cred că ai păstra-o: e lângă bradul de Crăciun, toți se uită la aparat și zâmbesc.');
+    for (const n of [2, 3, 4]) expect(say(Array.from({ length: n }, () => papa()), more)).not.toMatch(/cineva|amândoi/);
+  });
 });

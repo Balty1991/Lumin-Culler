@@ -13,7 +13,7 @@ function analysisWithFaces(faces: AnalysisRecord['faces']): AnalysisRecord {
 function face(personId: string | null, similarity: number): AnalysisRecord['faces'][number] {
   return {
     box: [0, 0, 10, 10], faceScore: 0.9, smile: 0, eyesOpen: { left: 1, right: 1 },
-    isBlinking: false, personId, personName: personId ? 'Ami' : null, similarity
+    isBlinking: false, personId, personName: personId ? 'Ada' : null, similarity
   };
 }
 

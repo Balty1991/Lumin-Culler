@@ -85,7 +85,7 @@ export interface ExportOptions {
    * utilizatorului pentru exportul unui folder personalizat: acel folder e o
    * alegere explicita, facuta si denumita de om — un semnal mai puternic decat
    * orice grupare dedusa de aplicatie, deci trebuie sa fie EXACT folderul care
-   * apare pe disc, nu inlocuit de "Ami"/"Necunoscuti"/"Peisaje". Absent =
+   * apare pe disc, nu inlocuit de "Ada"/"Necunoscuti"/"Peisaje". Absent =
    * gruparea automata de dinainte, neschimbata (exportul selectiei).
    */
   folderName?: string;
@@ -116,7 +116,7 @@ export interface ExportOptions {
 }
 
 // ── Grupare pe foldere: persoane cunoscute (si combinatii), apoi scena ─────
-// Ex: "Ami" / "Ami si eu" / "Ami, eu si sotia" / "Ami si altii" (cunoscuti +
+// Ex: "Ada" / "Ada si eu" / "Ada, eu si sotia" / "Ada si altii" (cunoscuti +
 // straini) / "Necunoscuti" (doar straini) / o categorie derivata din eticheta
 // de scena/obiect (ex. "Parc", "Plaja", "Pisici" — vezi pickFolderSceneTag,
 // disponibil acum ca detectia de obiecte/scena e legata in fluxul real de
@@ -169,7 +169,7 @@ export function folderLabel(
   locale: 'ro' | 'en' = 'ro'
 ): string {
   // Tot numele de folder vorbeste limba ceruta, nu doar eticheta de scena:
-  // inainte, pentru 'en' ieseau „Ami și eu”, „Necunoscuți” si „Peisaje” —
+  // inainte, pentru 'en' ieseau „Ada și eu”, „Necunoscuți” si „Peisaje” —
   // foldere in romana pe un telefon setat in engleza.
   const and = locale === 'en' ? ' and ' : ' și ';
   if (p.personNames.length > 0) {

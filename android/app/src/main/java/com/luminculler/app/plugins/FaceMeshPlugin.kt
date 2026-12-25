@@ -35,8 +35,16 @@ class FaceMeshPlugin : Plugin() {
      */
     private val executor = pluginExecutor("FaceMesh", fundal = true)
 
+    /**
+     * Firul pentru ce așteaptă omul CHIAR ACUM („Trimite protejat”): prioritate normală și în afara
+     * cozii de mai sus. Pe firul de fundal, cele trei căutări stăteau după analiza galeriei și rulau
+     * pe nucleele mici: 8–9 secunde cu butonul blocat (filmare, 25 dec.).
+     */
+    private val acum = pluginExecutor("FaceMeshAcum")
+
     override fun handleOnDestroy() {
         executor.shutdown()
+        acum.shutdown()
         super.handleOnDestroy()
     }
 
@@ -64,6 +72,58 @@ class FaceMeshPlugin : Plugin() {
     // aplicației rula doar ~90 ms — ecranul aștepta după placa video, ocupată de modele.
     // Modelele sunt mici și rulează oricum cu prioritate de fundal.
     private val faceLandmarkerHolder = ReleasableModel<FaceLandmarker>({ createLandmarker(Delegate.CPU) }, { it.close() })
+
+    /**
+     * Instanță separată, creată pe firul `acum` (firele modelului moștenesc prioritatea lui) și fără
+     * expresii și matrici: aici contează doar UNDE sunt fețele. Se închide după căutare, nu stă în memorie.
+     */
+    private val quickHolder = ReleasableModel<FaceLandmarker>({
+        FaceLandmarker.createFromOptions(context, FaceLandmarker.FaceLandmarkerOptions.builder()
+            .setBaseOptions(BaseOptions.builder().setModelAssetPath(MODEL_FILE).setDelegate(Delegate.CPU).build())
+            .setNumFaces(MAX_FACES)
+            .setRunningMode(RunningMode.IMAGE)
+            .build())
+    }, { it.close() })
+
+    /**
+     * Doar casetele fețelor, repede, într-un singur apel: `whole` = și poza întreagă, `grid` = bucăți pe
+     * latură (0, 2, 3), `last` = nu mai urmează altă căutare, modelul se poate închide.
+     */
+    @PluginMethod
+    fun findFaces(call: PluginCall) {
+        acum.ruleaza(call, "Face search failed") {
+            try {
+                val bitmap: Bitmap = resolveInputBitmap(context, call) ?: return@ruleaza
+                val grid = (call.getInt("grid", 0) ?: 0).coerceIn(0, 3)
+                val kept = mutableListOf<DoubleArray>()
+                if (call.getBoolean("whole", true) == true) boxesInto(bitmap, 0, 0, kept)
+                if (grid >= 2) forEachTile(bitmap, grid) { tile, x, y -> boxesInto(tile, x, y, kept) }
+                val faces = JSArray()
+                for (b in kept) {
+                    val box = JSObject()
+                    box.put("left", b[0])
+                    box.put("top", b[1])
+                    box.put("width", b[2] - b[0])
+                    box.put("height", b[3] - b[1])
+                    faces.put(JSObject().put("boundingBox", box))
+                }
+                call.resolve(packed(faces, bitmap))
+            } finally {
+                if (call.getBoolean("last", true) == true) quickHolder.release()
+            }
+        }
+    }
+
+    private fun boxesInto(img: Bitmap, offX: Int, offY: Int, kept: MutableList<DoubleArray>) {
+        val result = quickHolder.use { it.detect(BitmapImageBuilder(img).build()) } ?: return
+        for (points in result.faceLandmarks()) {
+            val box = doubleArrayOf(
+                offX + points.minOf { it.x() }.toDouble() * img.width, offY + points.minOf { it.y() }.toDouble() * img.height,
+                offX + points.maxOf { it.x() }.toDouble() * img.width, offY + points.maxOf { it.y() }.toDouble() * img.height
+            )
+            if (kept.none { centerInside(box, it) || centerInside(it, box) }) kept.add(box)
+        }
+    }
 
     @PluginMethod
     fun analyzeFaceMesh(call: PluginCall) {
@@ -109,6 +169,12 @@ class FaceMeshPlugin : Plugin() {
     private fun analyzeTiled(bitmap: Bitmap, grid: Int): JSObject {
         val facesArray = JSArray()
         val kept = mutableListOf<DoubleArray>() // casete [stânga, sus, dreapta, jos] în pixeli
+        forEachTile(bitmap, grid) { tile, x, y -> detectInto(tile, x, y, facesArray, kept) }
+        return packed(facesArray, bitmap)
+    }
+
+    /** Bucățile suprapuse ale pozei, pe rând, cu locul fiecăreia; eliberate după folosire. */
+    private inline fun forEachTile(bitmap: Bitmap, grid: Int, treaba: (Bitmap, Int, Int) -> Unit) {
         val part = if (grid == 2) 0.6 else 0.4
         val tw = (bitmap.width * part).toInt().coerceAtLeast(1)
         val th = (bitmap.height * part).toInt().coerceAtLeast(1)
@@ -116,9 +182,8 @@ class FaceMeshPlugin : Plugin() {
             val x = ((bitmap.width - tw) * col / (grid - 1).toDouble()).toInt()
             val y = ((bitmap.height - th) * row / (grid - 1).toDouble()).toInt()
             val tile = Bitmap.createBitmap(bitmap, x, y, tw, th)
-            try { detectInto(tile, x, y, facesArray, kept) } finally { if (tile !== bitmap) tile.recycle() }
+            try { treaba(tile, x, y) } finally { if (tile !== bitmap) tile.recycle() }
         }
-        return packed(facesArray, bitmap)
     }
 
     /** Centrul casetei `a` cade în `b`: aceeași față, văzută din bucata vecină. */

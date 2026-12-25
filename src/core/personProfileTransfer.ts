@@ -3,7 +3,7 @@
  * "Import/export profiluri" (plan 3.2.3, PersonsPanel) — export/import pentru
  * persoane INDIVIDUALE (sau o selectie), distinct de backupService.ts (care
  * exporta TOT: persoane + modele AI + decizii). Util cand vrei sa muti doar
- * un profil ("Ami") intre doua instalari de browser, fara sa atingi restul.
+ * un profil ("Ada") intre doua instalari de browser, fara sa atingi restul.
  */
 import type { KnownPerson } from './db';
 

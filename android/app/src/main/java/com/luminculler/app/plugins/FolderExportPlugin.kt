@@ -29,7 +29,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
  * si folderul creat"): pana acum, singura cale de livrare pe Android era foaia
  * de partajare nativa (Share), care preda UN SINGUR fisier aplicatiei care il
  * primeste — aceea decide unde ajunge si cum se numeste, deci prefixul de
- * folder ("Ami/IMG_0001.jpg") era pur si simplu aruncat. Gruparea pe persoane/
+ * folder ("Ada/IMG_0001.jpg") era pur si simplu aruncat. Gruparea pe persoane/
  * scena supravietuia doar in arhiva .zip a exporturilor cu mai multe poze.
  *
  * Nici Filesystem-ul Capacitor nu ajuta: Directory.Documents/ExternalStorage
@@ -200,7 +200,7 @@ class FolderExportPlugin : Plugin() {
     /**
      * Creeaza (sau regaseste) un subfolder si intoarce URI-ul lui de document.
      * Idempotent: doua exporturi in aceeasi destinatie refolosesc acelasi folder
-     * "Ami" in loc sa creeze "Ami (1)", "Ami (2)" — createDocument singur ar
+     * "Ada" in loc sa creeze "Ada (1)", "Ada (2)" — createDocument singur ar
      * dezambiguiza numele la fiecare apel, exact ce NU vrem pentru foldere.
      */
     @PluginMethod

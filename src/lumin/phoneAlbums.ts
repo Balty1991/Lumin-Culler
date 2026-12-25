@@ -72,7 +72,7 @@ export async function organizeKeptByMonth(): Promise<number> {
   return total;
 }
 
-/** Câte un album pe om, cu pozele păstrate în care apare: „Angi”, „Alin”. */
+/** Câte un album pe om, cu pozele păstrate în care apare: „Ina”, „Alin”. */
 export async function organizeKeptByPeople(quiet = false): Promise<number> {
   const { photos, locale } = useStore.getState();
   const byPerson = new Map<string, PhotoView[]>();

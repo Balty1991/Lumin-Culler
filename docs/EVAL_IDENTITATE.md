@@ -1,12 +1,39 @@
-# Evaluarea recunoașterii fețelor (audit Ziggy P1-3)
+# Evaluarea recunoașterii fețelor
 
-## Pragurile de azi și unde se aplică
+## Măsurat pe 25 dec. 2026 (4.0.1)
+Declanșator: pe telefonul real, un grup „Cine e?” de 23 de poze amesteca trei copii, iar „E Ada?” și
+„E Test2?” au fost greșite 2 din 2. Pragurile erau luate din documentația modelului, nu măsurate.
+
+Cum s-a măsurat: același model ca pe telefon (SFace int8), aceeași îndreptare a feței (MediaPipe,
+decupaj ×1,8, șablonul de 112×112), rulat pe 424 de fețe din Open Images (oameni diferiți) și pe
+setul-test al familiei (Mia 16, Luca 7, Tata 5, Mama 4). Colajele cu același om nu se numără.
+Axa copiilor se învață pe jumătate din poze și se verifică pe cealaltă.
+
+| Perechi de oameni DIFERIȚI trecute drept același om | înainte (0,42) | acum (0,44, fără axa copiilor) |
+|---|---|---|
+| copii mici (1.456 de perechi) | 21,6% | 0,28% |
+| adulți (110.957 de perechi) | 0,014% | 0,001% |
+| fețe străine ajunse într-un grup, tot setul | 60–73, până la 41 de oameni într-un grup | 5, cel mult 3 |
+| idem, axa învățată pe cealaltă jumătate | 40,8 în medie | 1,5 în medie |
+
+Prețul: Mia iese 13+3+1 (înainte 16 la un loc, dar cu străini în grup), Luca 5+1+1, Tata 5+1, Mama 4.
+Un grup rămas pe dinafară se întreabă „E Mia?” și se unește dintr-o atingere.
+
+| Prag | Valoare | Ce lasă să treacă greșit |
+|---|---|---|
+| `SAME_PERSON` (grupare, față de centrul grupului) | 0,44 | vezi mai sus |
+| `AUTO_NAME` / `SAME_DAY_NAME`, față clară | 0,50 / 0,46 | 0 din 10.848 de comparații cu străini; frați ≤1% |
+| `ASK_FROM` („E Ada?”, o față) | 0,44 | sub 0,07% străini; frați 2–4% |
+| `GUESS` („E Ada?”, un grup întreg, centru cu centru) | 0,50 | 0 perechi de străini (cel mai mult 0,46); Mia–Luca 0,24 |
+| față slabă (`weakFace`) | sub 90 px, nas deplasat >0,4, claritate <60, ochi închiși | nu începe un grup, nu dă nume |
+
+Limite: perechile „același om” vin din poze generate, nu din ani de poze reale ale aceluiași copil; doi
+nou-născuți și două păpuși încă se confundă; copiii peste ~6–8 ani nu se văd ca „copii” (nici nu e nevoie).
+
+## Pragurile celorlalte modele
 
 | Prag | Fișier | Model | Pe ce cale |
 |---|---|---|---|
-| `SAME_PERSON = 0.42` (grupare „Cine e?”) | `src/lumin/faceIdentity.ts` | SFace 128 (aliniat, `sface2`) | **Release** |
-| `AUTO_NAME = 0.56`, `SAME_DAY_NAME = 0.5`, `AUTO_MARGIN = 0.08` | `src/lumin/faceIdentity.ts` | SFace 128 | **Release** |
-| `ASK_FROM = 0.38` („E tot Ami?”) | `src/lumin/faceIdentity.ts` | SFace 128 | **Release** |
 | `OUTLIER_BELOW = 0.2` (fețe străine scoase din album) | `src/lumin/faceIdentity.ts` | SFace 128 | **Release** |
 | 0,67 | `core/backgroundIdentity.ts`, `core/nativeAnalysis.ts`, `workers/faceAnalysis.worker.ts`, `state/store.ts` | FaceRes 1024 (Human.js) | Doar APK de test / web |
 | 0,65 | `core/faceClustering.ts` | FaceRes 1024 | Doar APK de test / web |

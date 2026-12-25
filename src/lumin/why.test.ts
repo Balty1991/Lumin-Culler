@@ -9,8 +9,8 @@ const base = { sharpness: 80, exposure: 50, faceCount: 1, allEyesOpen: true, bes
 
 describe('personalWhy', () => {
   it('vorbește despre omul la care ții', () => {
-    const s = personalWhy({ ...base, status: 'selected', personNames: ['Angi'] }, { loved: [{ name: 'Angi', rate: 0.9 }], subjects: [] }, tr);
-    expect(s).toMatch(/^Ai păstrat-o: e Angi — păstrezi 9 din 10 poze cu Angi/);
+    const s = personalWhy({ ...base, status: 'selected', personNames: ['Ina'] }, { loved: [{ name: 'Ina', rate: 0.9 }], subjects: [] }, tr);
+    expect(s).toMatch(/^Ai păstrat-o: e Ina — păstrezi 9 din 10 poze cu Ina/);
   });
   it('spune de ce n-ai păstra-o', () => {
     const s = personalWhy({ ...base, sharpness: 20, allEyesOpen: false, bestSmile: 0, aiScore: 20, status: 'rejected', personNames: [] }, { loved: [], subjects: [] }, tr);

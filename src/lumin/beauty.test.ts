@@ -14,7 +14,7 @@ describe('beautyScore', () => {
 });
 
 describe('cusururile coboară poza peste tot unde se alege o copertă', () => {
-  const eyes = (closedMain: number) => ({ closed: closedMain, closedMain, openSure: true, closedSure: true, smiling: 0, crying: 0, gaping: 0, mouthShut: false });
+  const eyes = (closedMain: number) => ({ closed: closedMain, closedMain, openSure: true, closedSure: true, facing: 0, smiling: 0, crying: 0, gaping: 0, mouthShut: false });
   it('mișcata cu nota cea mai mare pierde în fața celei clare', () => {
     const cake = { aiScore: 78, sharpness: 100, faceCount: 1, faceEdge: 0.22, frameEdge: 0.22 }, moved = { aiScore: 92, sharpness: 100, faceCount: 1, faceEdge: 0.08, frameEdge: 0.09 };
     expect(blurry(moved)).toBe(true);

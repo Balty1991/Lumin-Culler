@@ -38,7 +38,6 @@ import { analysisIdsWithoutClip, filterAnalyses } from '../core/photoVectors';
 const BATCH = 12;
 // v4: curba notelor de peste 85 și plafonul pozelor cu marginile întinse; altfel se amestecă două scări.
 const RESCORE_KEY = 'cherrypic.rescore.v4';
-const REJUDGED_KEY = 'cp.clip.rejudgedSaid';
 const PAUSE_MS = 40;
 let running = false;
 /** Raportat: „în fundal nu face analiza”. Notificarea ține aplicația activă și când ieși din ea. */
@@ -175,14 +174,8 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         localStorage.setItem(RESCORE_KEY, '1');
       }
     } catch { /* data viitoare */ }
-    // Re-evaluarea cu motorul mare se spune, o dată (Muse val 18, B1): altfel omul vedea alte cifre și
-    // alte motive pe poze deja văzute, fără niciun cuvânt. Ce a hotărât el nu se atinge.
-    let rejudgedSaid = false;
-    try { rejudgedSaid = localStorage.getItem(REJUDGED_KEY) === '1'; } catch { rejudgedSaid = true; }
-    if (!rejudgedSaid && total >= 5) {
-      useStore.getState().setNotice(t(useStore.getState().locale, 'lx.models.rejudgedNotice', { count: total }));
-      try { localStorage.setItem(REJUDGED_KEY, '1'); } catch { /* data viitoare */ }
-    } else if (total >= 50 && getModelsState().textReady) {
+    // Re-evaluarea din fundal nu dă mesaj și nu schimbă ecranul la care se uită omul (heldPhotos.ts).
+    if (total >= 50 && getModelsState().textReady) {
       // O dată, după o trecere mare: omul află că poate căuta în cuvinte.
       useStore.getState().setNotice(t(useStore.getState().locale, 'lx.models.doneNotice', { count: total }));
     }
@@ -261,7 +254,7 @@ async function rescueMisrejected(): Promise<number> {
     }
     // Oamenii nu pleacă singuri, fără o dublură păstrată: nici cei fără față găsită (CLIP sau
     // etichetele îi văd), nici cei a căror față a fost găsită abia mai târziu (fularul, culcată
-    // pe o parte) — raportat: Ami, nota 93, „AI: n-aș păstra-o”, fără niciun motiv.
+    // pe o parte) — raportat: Ada, nota 93, „AI: n-aș păstra-o”, fără niciun motiv.
     if ((a.faceCount ?? 0) > 0 || p.personNames.length > 0 || peopleInFrame(a)) back.push(p.id);
   }
   if (!back.length) return 0;

@@ -29,13 +29,13 @@ describe('ContextMenu — "Adauga in folder" pe apasare lunga', () => {
   it('actioneaza pe toata selectia cand meniul a fost deschis peste o selectie in masa', async () => {
     const addPhotosToCollection = vi.fn(async () => {});
     useStore.setState({
-      collections: [{ id: 'col-1', name: 'Ami', createdAt: 1, memberIds: [] }],
+      collections: [{ id: 'col-1', name: 'Ada', createdAt: 1, memberIds: [] }],
       addPhotosToCollection
     });
 
     render(<ContextMenu {...baseProps} count={3} photoIds={['p1', 'p2', 'p3']} />);
     fireEvent.click(screen.getByRole('button', { name: /adaugă în folder/i }));
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Ami/ }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Ada/ }));
 
     expect(addPhotosToCollection).toHaveBeenCalledWith('col-1', ['p1', 'p2', 'p3']);
   });
@@ -50,14 +50,14 @@ describe('ContextMenu — "Adauga in folder" pe apasare lunga', () => {
    */
   it('nu se inchide cand utilizatorul atinge un folder din popover-ul randat prin portal', async () => {
     const onClose = vi.fn();
-    useStore.setState({ collections: [{ id: 'col-1', name: 'Ami', createdAt: 1, memberIds: [] }] });
+    useStore.setState({ collections: [{ id: 'col-1', name: 'Ada', createdAt: 1, memberIds: [] }] });
 
     render(<ContextMenu {...baseProps} photoIds={['p1']} onClose={onClose} />);
     fireEvent.click(screen.getByRole('button', { name: /adaugă în folder/i }));
     // listener-ul de "click in afara" se ataseaza abia in tick-ul urmator (vezi setTimeout din ContextMenu)
     await act(async () => { await new Promise(r => setTimeout(r, 0)); });
 
-    fireEvent.pointerDown(screen.getByRole('menuitemcheckbox', { name: /Ami/ }));
+    fireEvent.pointerDown(screen.getByRole('menuitemcheckbox', { name: /Ada/ }));
 
     expect(onClose).not.toHaveBeenCalled();
   });

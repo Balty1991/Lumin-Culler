@@ -1,3 +1,5 @@
+import { byShow, flaw } from './beauty';
+import { coverable } from './coverable';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { intlTag, plural } from '../i18n';
@@ -51,14 +53,34 @@ interface Flow {
   monthly: number;
 }
 
+/** Sub atât, cifra mare e câte poze, nu cât spațiu: „1 MB” cât ecranul nu convinge pe nimeni (raportat cu filmare). */
+const BIG_SPACE = 20 * 1024 * 1024;
+
+/** Pozele de sus, câte una din fiecare listă: clare și luminate întâi, cu oameni înainte; cele negre sau capturile, niciodată. */
+export function pickBackdrop(lists: readonly (readonly PhotoView[])[], max = 6): PhotoView[] {
+  const tells = (p: PhotoView) => coverable(p) && (p.exposure ?? 50) >= 15 && (p.exposure ?? 50) <= 92;
+  const pools = lists.map(l => l.slice(0, 60).filter(tells).sort((a, b) => Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || byShow(a, b)));
+  const out: PhotoView[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; out.length < max && i < max; i++) for (const l of pools) {
+    const p = l[i], key = p && (p.groupId || p.id);
+    if (p && out.length < max && !seen.has(key)) { seen.add(key); out.push(p); }
+  }
+  // Mozaicul începe cu poza cea mai bună: ea e cea mare.
+  const best = [...out].sort((a, b) => flaw(a) - flaw(b) || Number((b.faceCount ?? 0) > 0) - Number((a.faceCount ?? 0) > 0) || byShow(a, b))[0];
+  return best ? [best, ...out.filter(p => p !== best)] : out;
+}
+
 /** Fundalul de sus: chiar pozele despre care vorbește cifra, întâi cele din serii și de la „Nu păstrez”. */
-function Backdrop({ cats }: { cats: readonly CleanCategory[] }) {
+function Backdrop({ cats, leaders }: { cats: readonly CleanCategory[]; leaders: readonly PhotoView[] }) {
   const shown = useMemo(() => {
     const lists = (['series', 'rejected', 'blurry', 'dupes', 'shots'] as CleanKind[]).map(k => cats.find(c => c.kind === k)!.list);
-    const out: PhotoView[] = [];
-    for (let i = 0; out.length < 6 && i < 6; i++) for (const l of lists) if (l[i] && out.length < 6) out.push(l[i]);
-    return out;
-  }, [cats]);
+    const own = pickBackdrop(lists);
+    // Doar poze negre de scos: mozaicul rămâne al momentelor cu mai multe cadre, cu poze care se văd.
+    return own.length ? own : pickBackdrop([leaders]);
+  }, [cats, leaders]);
+  // Nimic care să spună ceva (doar poze negre sau capturi): mai bine fără poză.
+  if (!shown.length) return null;
   return (
     // Șase, trei, două sau una: un mozaic cu locuri goale arăta neterminat.
     <div className={`v38-clean-bg n${shown.length === 6 ? 6 : Math.min(3, shown.length)}`} aria-hidden="true">
@@ -97,6 +119,7 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
   const now = sum(open);
   const later = sum(present.filter(k => !open.includes(k)));
   // În fundal doar pozele despre care vorbește cifra; la „alege din serii”, primele cadre ale lor.
+  const leaders = useMemo(() => groups.map(g => g[1][0]), [groups]);
   const backdrop = useMemo(() => {
     const counted = cats.map(c => (monthClosed && !isFreeKind(c.kind) ? { ...c, list: [] } : c));
     return counted.some(c => c.list.length) ? counted : cats.map(c => (c.kind === 'series' ? { ...c, list: groups.map(g => g[1][0]) } : c));
@@ -153,7 +176,9 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
   const eyebrow = flow?.guided ? tr('v38.gal.clean.step', { step: flow.at + 1, total: flow.kinds.length }) : undefined;
   const row = (k: CleanKind) => {
     const c = byKind.get(k)!;
-    const pics = k === 'series' ? (c.list.length ? c.list : groups.map(g => g[1][0])) : c.list;
+    const all = k === 'series' ? (c.list.length ? c.list : leaders) : c.list;
+    // Doar negre? Atunci ele sunt rândul; altfel, în față stă una care se vede.
+    const seen = all.filter(p => (p.exposure ?? 50) >= 15), pics = seen.length ? seen : all;
     const extra = c.list.length;
     return (
       <button key={k} type="button" className="v38-cat" data-kind={k} onClick={() => start([k], false)}>
@@ -178,14 +203,23 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
     <>
       {present.length > 0 && (
         <section className="v38-clean-hero">
-          <Backdrop cats={backdrop} />
+          <Backdrop cats={backdrop} leaders={leaders} />
           <div className="v38-clean-shade" aria-hidden="true" />
           <div className="v38-clean-ov">
             {now.count > 0 ? (
               <>
-                <span className="v38-eyebrow">{tr('lx.clean.heroEyebrow')}</span>
-                <span className="v38-big">{size(now.bytes, now.count)}</span>
-                <span className="v38-lead">{tr('v38.gal.clean.heroSub', { count: now.count })}</span>
+                {now.bytes >= BIG_SPACE ? (
+                  <>
+                    <span className="v38-eyebrow">{tr('lx.clean.heroEyebrow')}</span>
+                    <span className="v38-big">{size(now.bytes, now.count)}</span>
+                    <span className="v38-lead">{tr('v38.gal.clean.heroSub', { count: now.count })}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="v38-big text">{tr(plural(now.count, 'v401.clean.count.one', 'v401.clean.count'), { count: now.count })}</span>
+                    <span className="v38-lead">{now.bytes > 0 ? tr('v401.clean.sub', { size: size(now.bytes, now.count) }) : tr('v401.clean.sub.none')}</span>
+                  </>
+                )}
               </>
             ) : open.length > 0 ? (
               <>

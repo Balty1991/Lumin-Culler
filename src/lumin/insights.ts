@@ -22,7 +22,7 @@ export type MissingInsight =
   | { kind: 'pair'; key: string; a: string; b: string; days: number; lastId: string };
 
 /**
- * „N-ai mai făcut nicio poză cu Ami de 6 săptămâni”, „Ami și Tata n-au mai apărut
+ * „N-ai mai făcut nicio poză cu Ada de 6 săptămâni”, „Ada și Tata n-au mai apărut
  * împreună de 4 luni”. Doar pentru oamenii care apar des (altfel ar fi zgomot),
  * cel mult două, cele mai importante întâi.
  */

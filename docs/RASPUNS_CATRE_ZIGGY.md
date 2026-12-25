@@ -41,7 +41,7 @@ Concluzie: **toate cele 6 puncte sunt confirmate**. Mai jos sunt detaliile și d
     seamănă clar mai mult cu fețele respinse decât cu reperele persoanei. Logica e în
     `alsoRejected` și `photosLikeRejected` din `src/lumin/faceIdentity.ts`, cu test;
   - „o față aleasă” la singular (`lx.people.picked.one`).
-  - Raportat de proprietar: o altă fetiță blondă apărea în albumul lui Ami.
+  - Raportat de proprietar: o altă fetiță blondă apărea în albumul lui Ada.
   - Build-ul #1049 e verde.
 
 ## Ce rămâne deschis (neschimbat)

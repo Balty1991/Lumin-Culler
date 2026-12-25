@@ -24,7 +24,7 @@ vi.mock('../core/photoVectors', () => ({
   filterAnalyses: async (pred: (a: { photoId: string; faces: Record<string, unknown>[] }) => boolean) => h.analyses.filter(pred)
 }));
 vi.mock('../state/store', () => ({ useStore: { getState: () => ({ persons: h.persons }) } }));
-import { alsoRejected, clusterFaces, confirmFace, cosine, markNotPerson, outlierFaces, scoreFace, unsureFaces } from './faceIdentity';
+import { alsoRejected, clusterFaces, confirmFace, cosine, markNotPerson, outlierFaces, personModels, scoreFace, unsureFaces } from './faceIdentity';
 
 const face = (id: string, e: number[]) => ({ photoId: id, faceIndex: 0, box: [0, 0, 0.2, 0.2] as [number, number, number, number], embedding: e });
 const box = [0, 0, 0.2, 0.2];
@@ -42,9 +42,9 @@ describe('faceIdentity', () => {
     expect(groups.map(g => g.map(f => f.photoId).sort())).toEqual([['a', 'c', 'd'], ['b']]);
   });
   it('scoate din album doar fața care nu seamănă cu celelalte ale omului', () => {
-    const ami = [[1, 0.1, 0], [0.95, 0.15, 0], [1, 0.05, 0.05], [0.9, 0.2, 0]];
-    expect(outlierFaces([...ami, [0, 0, 1]])).toEqual([4]);
-    expect(outlierFaces(ami)).toEqual([]);
+    const ada = [[1, 0.1, 0], [0.95, 0.15, 0], [1, 0.05, 0.05], [0.9, 0.2, 0]];
+    expect(outlierFaces([...ada, [0, 0, 1]])).toEqual([4]);
+    expect(outlierFaces(ada)).toEqual([]);
     // Sub 4 fețe nu se poate spune cine e „în plus”.
     expect(outlierFaces([[1, 0], [0, 1], [1, 0]])).toEqual([]);
     // Jumătate amestecate: nu se atinge nimic.
@@ -53,56 +53,56 @@ describe('faceIdentity', () => {
 
   it('unsureFaces vede și fețele numite la import (similarity, fără autoNamed), nu doar pe cele autoNamed', async () => {
     h.analyses = [{ photoId: 'p1', faces: [
-      { personId: 'ami', personName: 'Ami', autoNamed: true, similarity: 0.6, box },
+      { personId: 'ada', personName: 'Ada', autoNamed: true, similarity: 0.6, box },
       // Potrivită la import/analiză: personId + similarity, fără autoNamed. Înainte
-      // de reparare, verificarea „E Ami?” n-o vedea deloc — exact fața riscantă.
-      { personId: 'ami', personName: 'Ami', similarity: 0.55, box },
+      // de reparare, verificarea „E Ada?” n-o vedea deloc — exact fața riscantă.
+      { personId: 'ada', personName: 'Ada', similarity: 0.55, box },
       // Numită de om: nu e de verificat.
-      { personId: 'ami', personName: 'Ami', box },
-      // Altă persoană: nu apare la Ami.
+      { personId: 'ada', personName: 'Ada', box },
+      // Altă persoană: nu apare la Ada.
       { personId: 'bob', personName: 'Bob', similarity: 0.5, box },
     ]}];
-    const out = await unsureFaces('ami');
+    const out = await unsureFaces('ada');
     // Cele mai nesigure întâi: întâi cea de la import (0,55), apoi cea automată (0,6).
     expect(out.map(f => f.faceIndex)).toEqual([1, 0]);
   });
 
   it('confirmFace șterge autoNamed și similarity: fața devine numită de om', async () => {
-    h.analyses = [{ photoId: 'p1', faces: [{ personId: 'ami', personName: 'Ami', similarity: 0.55, box }] }];
+    h.analyses = [{ photoId: 'p1', faces: [{ personId: 'ada', personName: 'Ada', similarity: 0.55, box }] }];
     await confirmFace('p1', 0);
     const f = h.analyses[0].faces[0];
     expect(f.autoNamed).toBeUndefined();
     expect(f.similarity).toBeUndefined();
-    expect(f.personId).toBe('ami');
+    expect(f.personId).toBe('ada');
     // Și nu mai apare la verificat.
-    expect(await unsureFaces('Ami')).toEqual([]);
+    expect(await unsureFaces('Ada')).toEqual([]);
   });
 
   it('markNotPerson scrie respingerea pe față, o singură dată, și nu atinge fețele deja numite', async () => {
-    h.persons = [{ id: 'ami', name: 'Ami' }];
+    h.persons = [{ id: 'ada', name: 'Ada' }];
     h.analyses = [{ photoId: 'p2', faces: [
       { personId: null, personName: null, box },
-      { personId: 'ami', personName: 'Ami', box },
+      { personId: 'ada', personName: 'Ada', box },
     ]}];
-    await markNotPerson('p2', 0, 'ami'); // numele se rezolvă fără diacritice de caz
-    await markNotPerson('p2', 0, 'Ami'); // a doua apăsare nu dublează
-    expect(h.analyses[0].faces[0].notPersonIds).toEqual(['ami']);
-    await markNotPerson('p2', 1, 'Ami'); // față deja numită: denumirea e alt flux
+    await markNotPerson('p2', 0, 'ada'); // numele se rezolvă fără diacritice de caz
+    await markNotPerson('p2', 0, 'Ada'); // a doua apăsare nu dublează
+    expect(h.analyses[0].faces[0].notPersonIds).toEqual(['ada']);
+    await markNotPerson('p2', 1, 'Ada'); // față deja numită: denumirea e alt flux
     expect(h.analyses[0].faces[1].notPersonIds).toBeUndefined();
     await markNotPerson('p2', 0, 'Necunoscut'); // persoană inexistentă: nimic
-    expect(h.analyses[0].faces[0].notPersonIds).toEqual(['ami']);
+    expect(h.analyses[0].faces[0].notPersonIds).toEqual(['ada']);
   });
 
-  it('„Nu e Ami”: pleacă și fețele puse de aplicație care seamănă cu cele respinse', () => {
-    const ami = [[1, 0, 0], [0.97, 0.1, 0]];
+  it('„Nu e Ada”: pleacă și fețele puse de aplicație care seamănă cu cele respinse', () => {
+    const ada = [[1, 0, 0], [0.97, 0.1, 0]];
     const alta = [[0, 1, 0]];
-    // candidații: încă o „altă fetiță”, o Ami adevărată, una nehotărâtă
-    expect(alsoRejected(alta, ami, [[0.05, 0.98, 0], [0.99, 0.05, 0], [0.7, 0.7, 0]])).toEqual([0]);
-    expect(alsoRejected([], ami, [[0, 1, 0]])).toEqual([]);
+    // candidații: încă o „altă fetiță”, o Ada adevărată, una nehotărâtă
+    expect(alsoRejected(alta, ada, [[0.05, 0.98, 0], [0.99, 0.05, 0], [0.7, 0.7, 0]])).toEqual([0]);
+    expect(alsoRejected([], ada, [[0, 1, 0]])).toEqual([]);
   });
   it('scoreFace sare persoanele respinse de om (notPersonIds)', () => {
-    const models = [{ id: 'ami', name: 'Ami', sum: [1, 0], exemplars: [[1, 0]] }] as unknown as Parameters<typeof scoreFace>[1];
+    const models = personModels(new Map([['ada', [[1, 0]]]]), [{ id: 'ada', name: 'Ada' }]);
     expect(scoreFace({ embedding: [1, 0] }, models)).toHaveLength(1);
-    expect(scoreFace({ embedding: [1, 0], notPersonIds: ['ami'] }, models)).toEqual([]);
+    expect(scoreFace({ embedding: [1, 0], notPersonIds: ['ada'] }, models)).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useStore, type PhotoView } from '../state/store';
+import { learningNow, useLearning } from './learning';
 import { TrainingCard } from './TrainingCard';
 
 /**
@@ -38,6 +39,20 @@ describe('TrainingCard — perechile se văd în contor', () => {
     seedPairs(1);
     render(<TrainingCard />);
     expect(await screen.findByText(/Ai dat 4 alegeri și o pereche aleasă/)).toBeTruthy();
+  });
+
+  it('cardul și rândul „AI-ul tău” arată același număr și după ce se schimbă pozele', async () => {
+    const Line = () => <i data-testid="linie">{useLearning()?.left}</i>;
+    data.lessons = 6;
+    render(<><TrainingCard /><Line /></>);
+    expect(await screen.findByText(/^Ai dat 6\. Încă 24/)).toBeTruthy();
+    // Patru alegeri date din altă parte, fără o sortare închisă: înainte cardul rămânea la 24.
+    data.lessons = 10;
+    act(() => useStore.setState({ photos: [] }));
+    expect(await screen.findByText(/^Ai dat 10\. Încă 20/, undefined, { timeout: 2000 })).toBeTruthy();
+    expect(screen.getByTestId('linie').textContent).toBe('20');
+    expect(learningNow()!.left).toBe(20);
+    data.lessons = 4;
   });
 
   it('fără perechi rândul rămâne cel vechi', async () => {

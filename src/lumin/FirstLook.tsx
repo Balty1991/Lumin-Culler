@@ -1,5 +1,5 @@
 import './v38-pro.css';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore, type PhotoView } from '../state/store';
 import { plural } from '../i18n';
 import { formatBytes } from '../core/freedSpace';
@@ -10,7 +10,7 @@ import { FacePhoto } from './FacePhoto';
 import { Thumb } from './Thumb';
 import { WhoIsThis } from './WhoIsThis';
 import { personalWhy, useWhyContext } from './why';
-import { edgeText, firstLookOf, type LookSeries } from './lookData';
+import { edgeText, firstLookOf, sureSeriesIds, type LookSeries } from './lookData';
 
 /**
  * lumin/FirstLook.tsx
@@ -34,9 +34,17 @@ export function SeriesStrip({ series, shownId, onShow }: { series: LookSeries; s
   );
 }
 
+const NONE: ReadonlySet<string> = new Set();
 /** Seria deschisă acum și cadrul privit; comună ecranului mare și cardului de pe Azi. */
 export function useLook(photos: readonly PhotoView[]) {
-  const data = useMemo(() => firstLookOf(photos), [photos]);
+  // Până se știe care serii sunt sigure, niciuna.
+  const [sure, setSure] = useState<ReadonlySet<string>>(NONE);
+  useEffect(() => {
+    let alive = true;
+    void sureSeriesIds(photos).then(s => { if (alive) setSure(s); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [photos]);
+  const data = useMemo(() => firstLookOf(photos, sure), [photos, sure]);
   const [index, setIndex] = useState(0);
   const [shownId, setShownId] = useState<string | null>(null);
   const series = data.series.length ? data.series[index % data.series.length] : null;

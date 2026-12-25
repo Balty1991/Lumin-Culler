@@ -84,7 +84,7 @@ describe('protecții: oameni, decizii, semnale ale omului', () => {
     expect(ids(inGroup(photo({ id: 'x', faceCount: 1, sharpness: 2 })))).toEqual([]);
   });
   it('cu persoană numită NU e propusă', () => {
-    expect(ids(inGroup(photo({ id: 'x', personNames: ['Ami'], sharpness: 2 })))).toEqual([]);
+    expect(ids(inGroup(photo({ id: 'x', personNames: ['Ada'], sharpness: 2 })))).toEqual([]);
   });
   it('cu animal numit NU e propusă', () => {
     expect(ids(inGroup(photo({ id: 'x', petNames: ['Rex'], sharpness: 2 })))).toEqual([]);

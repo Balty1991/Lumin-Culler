@@ -1,6 +1,6 @@
 /**
  * lumin/NotPerson.tsx
- * „Nu e Angi” chiar unde vezi greșeala (cerut: „un buton să corectezi când greșește persoana,
+ * „Nu e Ina” chiar unde vezi greșeala (cerut: „un buton să corectezi când greșește persoana,
  * să nu fii nevoit să te întorci în galerie”). Aceeași corectură ca în albumul persoanei:
  * numele pleacă de pe poza asta și de pe fețele care seamănă cu ea; opțional, spui cine e de fapt.
  */

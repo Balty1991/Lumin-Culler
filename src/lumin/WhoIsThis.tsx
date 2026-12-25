@@ -5,7 +5,9 @@ import { useStore } from '../state/store';
 import { vibrate } from '../ui/haptics';
 import { FaceThumb } from './FaceThumb';
 import { usePeopleFaces, type PersonFace } from './faces';
-import { autoNameFaces, cosine, markNotPerson, suggestFaces, type FaceSuggestion } from './faceIdentity';
+import { centre, dot } from '../core/faceSpace';
+import { visiblePhotos } from './useLxPhotos';
+import { autoNameFaces, markNotPerson, suggestFaces, type FaceSuggestion } from './faceIdentity';
 import { useTr } from './context';
 import { useLx } from './lxStore';
 import { Thumb } from './Thumb';
@@ -15,7 +17,7 @@ import { Thumb } from './Thumb';
  * „Cine e?”: o față mare și un nume dintr-o atingere (cineva deja numit, „Mama”, „Tata”) sau scris
  * chiar acolo. Când seamănă cu cineva numit, întrebarea e „E Mia?”, cu Da și Nu. Aceeași carte pe
  * Azi, la prima privire și la Oameni (acolo, una după alta, cât mai sunt). Cu un nume, recunoașterea,
- * căutarea („Ami și mama”), poveștile și albumele devin personale.
+ * căutarea („Ada și mama”), poveștile și albumele devin personale.
  * „Nu acum” îl ascunde o săptămână.
  */
 const SNOOZE_KEY = 'lumin-who-snooze';
@@ -39,25 +41,28 @@ export function snoozeRecord(current: Record<string, number>, photoIds: readonly
 }
 
 type Box = [number, number, number, number];
-/** Cât de aproape de cineva numit trebuie să fie un grup ca să întrebăm „E Mia?” în loc de „Cine e?”. */
-const GUESS = 0.38;
+/**
+ * Cât de aproape de cineva numit trebuie să fie un grup ca să întrebăm „E Mia?” în loc de „Cine e?”.
+ * Se compară centrele: pe fețele de probă, nicio pereche de străini nu ajunge aici, iar un om împărțit
+ * în două grupuri are 0,56–0,9 (docs/EVAL_IDENTITATE.md). La 0,38, cu un vecin, 2 din 2 întrebări erau greșite.
+ */
+const GUESS = 0.5;
 
-/** Cel mai apropiat om numit de grupul ăsta, dacă seamănă destul cât să merite întrebat. */
+/** Cel mai apropiat om numit de grupul ăsta, dacă seamănă destul și mult mai mult decât oricare altul. */
 export function guessName(cluster: Pick<FaceCluster, 'members'>, persons: readonly { name: string; embeddings: readonly number[][] }[]): string | null {
-  let best: { name: string; s: number } | null = null;
-  for (const p of persons) for (const e of p.embeddings.slice(-12)) for (const m of cluster.members.slice(0, 6)) {
-    if (!m.embedding.length || m.embedding.length !== e.length) continue;
-    const s = cosine(m.embedding, e);
-    if (s >= GUESS && (!best || s > best.s)) best = { name: p.name, s };
-  }
-  return best?.name ?? null;
+  const faces = cluster.members.map(m => m.embedding).filter(e => e.length);
+  if (!faces.length) return null;
+  const mine = centre(faces);
+  const list = persons.map(p => ({ name: p.name, own: p.embeddings.filter(e => e.length === mine.length) })).filter(p => p.own.length)
+    .map(p => ({ name: p.name, s: dot(mine, centre(p.own)) })).sort((a, b) => b.s - a.s);
+  return list[0] && list[0].s >= GUESS && (!list[1] || list[0].s - list[1].s >= 0.08) ? list[0].name : null;
 }
 
 /** Fața mare, întrebarea, răspunsurile. */
 function FaceCard({ face, title, sub, like, pics, children }: { face: { photoId: string; box: Box }; title: string; sub?: string; like?: PersonFace; pics?: readonly string[]; children: ReactNode }) {
   const tr = useTr();
   const photos = useStore(s => s.photos);
-  const shown = useMemo(() => { const want = new Set(pics ?? []); return want.size > 1 ? photos.filter(p => want.has(p.id)) : []; }, [photos, pics]);
+  const shown = useMemo(() => { const by = new Map(photos.map(p => [p.id, p])); return (pics ?? []).map(id => by.get(id)).filter((p): p is NonNullable<typeof p> => !!p); }, [photos, pics]);
   return (
     <section className="v40-who" role="region" aria-label={title}>
       <div className="v40-who-face">
@@ -100,12 +105,15 @@ function NamePick({ people, busy, onName }: { people: readonly PersonFace[]; bus
   );
 }
 
+/** Câte poze are omul, numărate ca pe pagina lui: fără cele puse deoparte sau ascunse. */
+export const countOf = (name: string): number => visiblePhotos().filter(p => !p.aside && p.personNames.includes(name)).length;
+
 /** Dă numele unui grup întreg și caută același om în restul galeriei. */
 export async function nameFaces(name: string, members: readonly { photoId: string; faceIndex: number; embedding: number[] }[], tr: ReturnType<typeof useTr>): Promise<void> {
   const st = useStore.getState();
   await st.enrollFaceCluster(name, members.map(m => ({ photoId: m.photoId, faceIndex: m.faceIndex, embedding: m.embedding })));
   await autoNameFaces().catch(() => 0);
-  const count = useStore.getState().photos.filter(p => p.personNames.includes(name)).length;
+  const count = countOf(name);
   st.setNotice(tr('v40.who.done', { name, count: Math.max(count, 1) }));
 }
 
@@ -117,7 +125,7 @@ function ClusterCard({ cluster, people, left, onDone, onLater }: { cluster: Face
   const [denied, setDenied] = useState(false);
   const guess = useMemo(() => { const n = guessName(cluster, persons); return n && !answered().has(`${cluster.members[0].photoId}:${n}`) ? n : null; }, [cluster, persons]);
   const pics = useMemo(() => [...new Set(cluster.members.map(m => m.photoId))], [cluster]);
-  const face = useMemo(() => coverOf(cluster), [cluster]);
+  const face = cluster.members[0]; // cea mai limpede (lumin/faces.ts)
   const name = async (n: string) => {
     setBusy(true);
     vibrate(8);
@@ -144,12 +152,6 @@ function ClusterCard({ cluster, people, left, onDone, onLater }: { cluster: Face
   );
 }
 
-/** Fața de pe carte: întâi o poză în care e singur, altfel cea mai mare. */
-export function coverOf(c: Pick<FaceCluster, 'members'>): FaceCluster['members'][number] {
-  const faces = new Map(useStore.getState().photos.map(p => [p.id, p.faceCount ?? 0]));
-  const area = (m: FaceCluster['members'][number]) => m.box[2] * m.box[3];
-  return [...c.members].sort((a, b) => Number((faces.get(b.photoId) ?? 2) === 1) - Number((faces.get(a.photoId) ?? 2) === 1) || area(b) - area(a))[0];
-}
 const snooze = (c: FaceCluster) => {
   const all = snoozeRecord(snoozed(), c.members.map(m => m.photoId), Date.now() + 7 * 86_400_000);
   try { localStorage.setItem(SNOOZE_KEY, JSON.stringify(all)); } catch { /* fără stocare */ }
@@ -182,7 +184,7 @@ export function PeopleQuestions({ unknown, people }: { unknown: readonly FaceClu
 }
 
 /**
- * „E tot Ami?”: fețele pe care recunoașterea nu le-a putut pune singură, dar
+ * „E tot Ada?”: fețele pe care recunoașterea nu le-a putut pune singură, dar
  * care seamănă cu cineva numit. Un „Da” le pune numele (și învață din ele);
  * un „Nu” nu mai întreabă de fața asta și se scrie pe față (notPersonIds),
  * ca recunoașterea automată să nu pună mai târziu numele respins.
@@ -221,6 +223,8 @@ export function IsItThem({ people }: { people?: readonly PersonFace[] } = {}) {
     vibrate(8);
     try {
       await enrollFaceCluster(current.name, [{ photoId: current.face.photoId, faceIndex: current.face.faceIndex, embedding: current.face.embedding }]);
+      // Mesajul motorului („înrolată din 1 detecții”) nu e pentru om.
+      useStore.getState().setNotice(tr('v40.who.done', { name: current.name, count: Math.max(1, countOf(current.name)) }));
       next();
       bumpFaces();
     } finally { setBusy(false); }

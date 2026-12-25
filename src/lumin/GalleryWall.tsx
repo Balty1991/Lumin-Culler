@@ -1,3 +1,5 @@
+import { byShow } from './beauty';
+import { useCoverFit } from './coverFit';
 import { NotSoSheet } from './NotSoSheet';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { useHoldAnalysis } from './useHoldAnalysis';
@@ -480,6 +482,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     }
     return out;
   }, [groups, shown]);
+  useCoverFit(`${months[0]?.start}|${density}|${scale}|${filter}|${query ? 1 : 0}`);
   // Pentru bara de timp: toate lunile, nu doar cele încărcate.
   const allMonths = useMemo(() => groups.map(g => g.start), [groups]);
 
@@ -550,7 +553,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     const text = await voiceSearch(intlTag(locale), tr('lx.search.voicePrompt'));
     if (text) { setSimilar(null); setQuery(text); }
   };
-  // Sugestii de căutare din oamenii tăi: cei mai des văzuți și perechea cea mai des împreună („Ami și mama”).
+  // Sugestii de căutare din oamenii tăi: cei mai des văzuți și perechea cea mai des împreună („Ada și mama”).
   const peopleIdeas = useMemo(() => (ideas ? [...ideas.pairs.map(p => p.join(locale === 'en' ? ' and ' : ' și ')), ...ideas.top] : []), [ideas, locale]);
 
   return (
@@ -667,7 +670,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
                 <button key={d} className={density === d ? 'on' : ''} aria-pressed={density === d} onClick={e => setDensity(d, e.currentTarget)}>{d}</button>
               ))}
             </div>
-            <button className="lx-btn primary wide rc-filter-done" onClick={() => setFiltersOpen(false)}>{tr('lx.gallery.done')}</button>
+            <div className="v401-foot"><button className="lx-btn primary wide" onClick={() => setFiltersOpen(false)}>{tr('lx.gallery.done')}</button></div>
           </div>
         </div>,
         document.querySelector('.lx') ?? document.body
@@ -718,7 +721,7 @@ const MonthSection = memo(function MonthSection({ month: m, covers, density, cel
     // Coperta lunii: doar dintre pozele păstrate, cu oamenii înaintea obiectelor
     // (raportat: „cea mai bună din lună” era un fierbător, într-o lună cu 0 păstrate).
     const hero = covers ? m.items.filter(x => x.p.status === 'selected' && !x.p.aside).sort((a, b) =>
-      Number((b.p.faceCount ?? 0) > 0) - Number((a.p.faceCount ?? 0) > 0) || Number(!!a.p.facesPending) - Number(!!b.p.facesPending) || b.p.aiScore - a.p.aiScore)[0] : undefined;
+      Number((b.p.faceCount ?? 0) > 0) - Number((a.p.faceCount ?? 0) > 0) || Number(!!a.p.facesPending) - Number(!!b.p.facesPending) || byShow(a.p, b.p))[0] : undefined;
     const rest = hero ? m.items.filter(x => x !== hero) : m.items;
     return { hero, rest, spans: computeSpans(rest.map(x => x.p), density), kept: m.items.filter(x => x.p.status === 'selected').length };
   }, [m, covers, density]);

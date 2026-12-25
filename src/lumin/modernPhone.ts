@@ -68,6 +68,21 @@ async function offerUpdate(): Promise<void> {
   await startUpdate(() => { void restart(); });
 }
 
+const RESCORE_1113_KEY = 'cp.mig.rescore1113c';
+const RESCORE_40_KEY = 'cp.mig.rescore40';
+/**
+ * Trecerile de mai jos aduc pozele judecate cu reguli vechi la regulile de acum. Pe o instalare nouă nu e
+ * nimic vechi: fără semnul ăsta, a doua pornire re-hotăra de două ori pozele citite cu câteva minute înainte
+ * (filmare, 25 dec.: păstratele au sărit de la 32 la 41). Baza chiar goală, nu doar necitită încă.
+ */
+export async function skipRuleMigrationsIfNew(): Promise<boolean> {
+  const { db } = await import('../core/db');
+  if ((await db.photos.count().catch(() => 1)) > 0) return false;
+  const { AESTHETIC_MIG_KEY } = await import('./aestheticMigrate');
+  try { for (const k of [RESCORE_1113_KEY, RESCORE_40_KEY, AESTHETIC_MIG_KEY]) localStorage.setItem(k, '1'); } catch { /* fără stocare */ }
+  return true;
+}
+
 export function useModernPhone(booted: boolean, runImport: RunImport): void {
   const locale = useStore(s => s.locale);
   useEffect(() => { setBackgroundStopLabel(t(locale, 'lx.bg.stop')); }, [locale]);
@@ -97,10 +112,11 @@ export function useModernPhone(booted: boolean, runImport: RunImport): void {
       // galeria deja citită și fără citire în curs (altfel se reia la pornirea următoare).
       const st = useStore.getState();
       let again = false;
-      try { again = localStorage.getItem('cp.mig.rescore1113c') !== '1'; } catch { /* fără stocare */ }
+      try { again = localStorage.getItem(RESCORE_1113_KEY) !== '1'; } catch { /* fără stocare */ }
       const { useLx } = await import('./lxStore');
+      if (!st.photos.length) await skipRuleMigrationsIfNew();
       if (again && st.photos.length > 0 && !st.progress && !useLx.getState().reader) {
-        try { localStorage.setItem('cp.mig.rescore1113c', '1'); } catch { /* fără stocare */ }
+        try { localStorage.setItem(RESCORE_1113_KEY, '1'); } catch { /* fără stocare */ }
         await st.dissolveWeakSeries().catch(() => 0);
         await st.rescorePhotos().catch(() => undefined);
         await useStore.getState().applyMoments().catch(() => undefined);
@@ -118,9 +134,9 @@ export function useModernPhone(booted: boolean, runImport: RunImport): void {
       // 3.8 (rescore38): și scara nouă a notelor de peste 85, cu ochii închiși plafonați.
       // 4.0 (rescore40): plânsul nu mai e nici cusur, nici „93”; mișcarea scurtă pe față se vede.
       let blurAgain = false;
-      try { blurAgain = localStorage.getItem('cp.mig.rescore40') !== '1'; } catch { /* fără stocare */ }
+      try { blurAgain = localStorage.getItem(RESCORE_40_KEY) !== '1'; } catch { /* fără stocare */ }
       if (blurAgain && useStore.getState().photos.length > 0 && !useStore.getState().progress && !useLx.getState().reader) {
-        try { localStorage.setItem('cp.mig.rescore40', '1'); } catch { /* fără stocare */ }
+        try { localStorage.setItem(RESCORE_40_KEY, '1'); } catch { /* fără stocare */ }
         // Și seriile vechi, judecate cu ce vede CLIP: scene diferite legate la prima citire se desfac.
         await (await import('./seriesCheck')).checkSeriesByClip().catch(() => 0);
         await useStore.getState().rescorePhotos().catch(() => undefined);

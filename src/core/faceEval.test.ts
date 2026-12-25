@@ -8,44 +8,44 @@ import { computeFaceEval, type FaceEvalFace } from './faceEval';
  * despărți din datele păstrate).
  */
 const PERSONS = [
-  { id: 'a1', name: 'Ami' },
+  { id: 'a1', name: 'Ada' },
   { id: 'b1', name: 'Dan' }
 ];
 
 const FACES: FaceEvalFace[] = [
-  // Ami: două numiri automate cu scor, încă în picioare (intervale diferite)
-  { personId: 'a1', personName: 'Ami', similarity: 0.62 },
-  { personId: 'a1', personName: 'Ami', similarity: 0.81 },
-  // Ami: o numire automată fără scor (calea autoNameFaces)
-  { personId: 'a1', personName: 'Ami', autoNamed: true },
-  // Ami: o față numită de om
-  { personId: 'a1', personName: 'Ami' },
-  // Ami: o numire automată cu scor, corectată de om („Nu e Ami”)
+  // Ada: două numiri automate cu scor, încă în picioare (intervale diferite)
+  { personId: 'a1', personName: 'Ada', similarity: 0.62 },
+  { personId: 'a1', personName: 'Ada', similarity: 0.81 },
+  // Ada: o numire automată fără scor (calea autoNameFaces)
+  { personId: 'a1', personName: 'Ada', autoNamed: true },
+  // Ada: o față numită de om
+  { personId: 'a1', personName: 'Ada' },
+  // Ada: o numire automată cu scor, corectată de om („Nu e Ada”)
   { personId: null, similarity: 0.58, notPersonIds: ['a1'] },
-  // Ami: o numire automată fără scor, corectată de om
+  // Ada: o numire automată fără scor, corectată de om
   { personId: null, autoNamed: true, notPersonIds: ['a1'] },
-  // Ami: o sugestie refuzată (fața n-a fost numită niciodată)
+  // Ada: o sugestie refuzată (fața n-a fost numită niciodată)
   { personId: null, notPersonIds: ['a1'] },
   // Dan: o numire cu scor jos, în picioare + una corectată
   { personId: 'b1', personName: 'Dan', similarity: 0.47 },
   { personId: null, similarity: 0.44, notPersonIds: ['b1'] },
   // O față fără nume, cu similarity 0 („necunoscut” pe calea nativă): nu numără nicăieri
   { personId: null, similarity: 0 },
-  // Ami numită din nou de om după o corecție veche: stă la numiri de om,
+  // Ada numită din nou de om după o corecție veche: stă la numiri de om,
   // iar respingerea veche nu se mai numără (id === personId)
-  { personId: 'a1', personName: 'Ami', similarity: 0, notPersonIds: ['a1'] }
+  { personId: 'a1', personName: 'Ada', similarity: 0, notPersonIds: ['a1'] }
 ];
 
 describe('computeFaceEval', () => {
   it('calculează pe persoană numirile, corecturile și rata de eroare', () => {
     const r = computeFaceEval(FACES, PERSONS);
-    const ami = r.persons.find(p => p.personId === 'a1')!;
-    expect(ami.name).toBe('Ami');
-    expect(ami.autoNamed).toBe(3);
-    expect(ami.autoCorrected).toBe(2);
-    expect(ami.rejected).toBe(1);
-    expect(ami.humanNamed).toBe(2);
-    expect(ami.errorRate).toBeCloseTo(0.4);
+    const ada = r.persons.find(p => p.personId === 'a1')!;
+    expect(ada.name).toBe('Ada');
+    expect(ada.autoNamed).toBe(3);
+    expect(ada.autoCorrected).toBe(2);
+    expect(ada.rejected).toBe(1);
+    expect(ada.humanNamed).toBe(2);
+    expect(ada.errorRate).toBeCloseTo(0.4);
 
     const dan = r.persons.find(p => p.personId === 'b1')!;
     expect(dan.autoNamed).toBe(1);
@@ -60,10 +60,10 @@ describe('computeFaceEval', () => {
     expect(r.bands).toHaveLength(4);
     const [low, mid, high, top] = r.bands;
     expect([low.named, low.corrected, low.errorRate]).toEqual([0, 0, null]);
-    expect([mid.min, mid.max]).toEqual([0.42, 0.56]);
+    expect([mid.min, mid.max]).toEqual([0.44, 0.5]);
     expect([mid.named, mid.corrected]).toEqual([1, 1]);
     expect(mid.errorRate).toBeCloseTo(0.5);
-    expect([high.min, high.max]).toEqual([0.56, 0.7]);
+    expect([high.min, high.max]).toEqual([0.5, 0.7]);
     expect([high.named, high.corrected]).toEqual([1, 1]);
     expect(high.errorRate).toBeCloseTo(0.5);
     expect([top.min, top.max]).toEqual([0.7, null]);
@@ -84,7 +84,7 @@ describe('computeFaceEval', () => {
     // 7 numiri cu dovadă < pragul de 10: rata există, dar nu e „destul”
     expect(r.enoughData).toBe(false);
 
-    const many: FaceEvalFace[] = Array.from({ length: 10 }, () => ({ personId: 'a1', personName: 'Ami', similarity: 0.6 }));
+    const many: FaceEvalFace[] = Array.from({ length: 10 }, () => ({ personId: 'a1', personName: 'Ada', similarity: 0.6 }));
     const r2 = computeFaceEval(many, PERSONS);
     expect(r2.enoughData).toBe(true);
     expect(r2.totals.errorRate).toBe(0);

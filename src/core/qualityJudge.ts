@@ -122,21 +122,27 @@ const FACE_MOVED_NOISY = 0.165;
 const FACE_UNSURE = 0.165, FACE_UNSURE_FINE = 0.15, FACE_UNSURE_AGREE = 0.21;
 /** Fără față de judecat: nici cele mai clare zone din cadru nu sunt clare. */
 const FRAME_SOFT = 0.27;
+/** La fel, când în poză e o față prea zgomotoasă ca s-o măsori: fundalul topit al modului portret nu e un cusur. */
+const FRAME_SOFT_FACE = 0.205;
 /** De aici în sus marginile sunt sigur ascuțite, chiar dacă poza are contrast mic (ceață, zăpadă). */
 const FACE_CRISP = 0.24;
 const FRAME_CRISP = 0.45;
 
 const measured = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
 
-type EdgeSignals = Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'motionRatio'>;
+type EdgeSignals = Pick<QualitySignals, 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'motionRatio'> & { faceCount?: number };
 
 /** Marginile spun „mișcată sau neclară”: întâi fața; fără ea, cele mai clare zone ale cadrului. */
 export function softEdges(a: EdgeSignals): boolean {
-  if (!measured(a.faceEdge)) return measured(a.frameEdge) && a.frameEdge < FRAME_SOFT;
-  if (a.faceEdge < FACE_HOPELESS) return true;
+  // Față în poză, dar nemăsurată (zgomot): cadrul o poate acuza doar când nici haina, nici părul nu au margini.
+  if (!measured(a.faceEdge)) return measured(a.frameEdge) && a.frameEdge < ((a.faceCount ?? 0) > 0 ? FRAME_SOFT_FACE : FRAME_SOFT);
   const streak = measured(a.faceStreak) && a.faceStreak < STREAK_FACE;
+  // Hainele și părul de lângă ea sunt ascuțite, iar pe față nu e nicio urmă de mișcare: focusul a fost bun, pielea e
+  // doar netedă (raportat: mama cu fetița la serbare, clare pe fundal topit, „nu e destul de clară”).
+  const focused = !streak && measured(a.faceStreak) && measured(a.frameEdge) && a.frameEdge >= FRAME_CRISP;
+  if (a.faceEdge < FACE_HOPELESS) return !focused;
   if (!measured(a.faceEdgeFine)) return streak && a.faceEdge < FACE_MOVED_NOISY;
-  if (a.faceEdgeFine < FACE_BLUR_FINE && a.faceEdge < FACE_BLUR) return true;
+  if (a.faceEdgeFine < FACE_BLUR_FINE && a.faceEdge < FACE_BLUR && !focused) return true;
   if (a.faceEdge >= FACE_CRISP) return false;
   // Pozele citite înainte de `faceStreak`: rămâne doar urma aparatului ca martor.
   return (streak && a.faceEdgeFine < FACE_MOVED_FINE)
@@ -173,6 +179,8 @@ export function cameraShake(a: QualitySignals): boolean {
 const PEAK_SHARE = 0.8;
 /** Cât primește o poză cu margini sigur ascuțite și contrast mic: nu e un defect, dar nici „foarte clară”. */
 const CRISP_FLOOR = 50;
+/** Nici „neclară” (sub 40), nici sigur bună (de la 45): poza se întreabă. */
+const FACE_ASK = 42;
 
 /**
  * Claritatea, așa cum o judecă un om, 0..100: raportată la luminozitate,
@@ -204,6 +212,8 @@ export function judgedSharpness(a: QualitySignals, humanSubject = personInFrame(
     judged = landscapeCurve(Math.max(raw, peak));
   }
   if (shaken || softEdges(a)) return Math.min(judged, DEFECT_SHARPNESS - 1);
+  // Fața măsurată bate cifra veche, care amestecă și fundalul topit: nu e „neclară”; la limită, rămâne întrebare.
+  if (measured(a.faceEdge)) judged = Math.max(judged, unsureEdges(a) ? FACE_ASK : DEFECT_SHARPNESS);
   return crispEdges(a) ? Math.max(judged, CRISP_FLOOR) : judged;
 }
 

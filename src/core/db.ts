@@ -670,6 +670,11 @@ export interface AnalysisRecord {
    * (vezi importPipeline, trecerea amânată). Absent = nimic de completat.
    */
   tilesPending?: boolean;
+  /**
+   * Fețele au fost căutate și pe bucăți: 2 = 2×2 (o familie în cadru), 3 = și 3×3 (oameni departe).
+   * Absent = doar pe poza întreagă. „Trimite protejat” nu mai caută ce s-a căutat deja.
+   */
+  facesSearched?: 2 | 3;
 }
 
 /**

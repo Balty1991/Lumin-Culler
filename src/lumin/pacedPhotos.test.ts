@@ -10,8 +10,4 @@ describe('ritmul listei de poze spre ecran', () => {
     expect(passesNow(true, false, 10)).toBe(false);
     expect(passesNow(true, false, 2500)).toBe(true);
   });
-  it('galerie mare, omul nu atinge nimic: completările din fundal vin adunate, nu una câte una', () => {
-    expect(passesNow(false, true, 100, true)).toBe(false);
-    expect(passesNow(false, true, 1300, true)).toBe(true);
-  });
 });

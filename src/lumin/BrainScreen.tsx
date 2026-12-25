@@ -7,7 +7,7 @@ import { translateSceneTag } from '../core/sceneTagLabels';
 import { favoritePeople } from '../core/personTaste';
 import { openTasteQuiz } from '../state/tasteQuiz';
 import { baseLocale, plural } from '../i18n';
-import { usePacedPhotos } from './useLxPhotos';
+import { usePacedPhotos, showLatestPhotos } from './useLxPhotos';
 import { useTr } from './context';
 import { PeopleGrid } from './People';
 import { CloudSection } from './CloudParts';
@@ -57,7 +57,8 @@ export function BrainScreen() {
   const forget = async () => {
     if (!await askConfirm(tr('lx.brain.forgetConfirm'), { confirmLabel: tr('lx.brain.forget'), danger: true })) return;
     await contextEngine.reset();
-    await rescorePhotos();
+    await rescorePhotos({ asked: true });
+    showLatestPhotos();
     setRefresh(n => n + 1);
   };
 

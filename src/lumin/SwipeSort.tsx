@@ -339,7 +339,7 @@ export function SwipeSort() {
     if (!shown) return '';
     const doubt = (aiView.get(shown.id) ?? 'unsure') === 'unsure';
     // Un cadru la fel de bun ca vecinul lui: „nu știu dacă păstrezi poze ca asta” era fals, l-aș păstra pe celălalt.
-    if (tiedLoser && doubt && !cryingSeen(shown)) return tr('v40.test.tied');
+    if (tiedLoser && !cryingSeen(shown)) return tr(doubt ? 'v40.test.tied' : 'v40.alege.tiedDrop');
     // Alesul seriei: rândul de sub text spune deja că e cel mai reușit. Aici, ce îl deosebește, dacă s-a măsurat.
     const isLead = !!lead && lead.id === shown.id;
     const text = reasonOnly(personalWhy(shown, tiedLoser || isLead ? { ...why, groupBest: undefined } : why, tr), tr, doubt);

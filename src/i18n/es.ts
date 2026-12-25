@@ -937,7 +937,7 @@ export const dict: Record<string, string> = {
   "lx.isit.yes": "Sí",
   "lx.isit.no": "No",
   "lx.phone.peopleAuto": "Mantener al día los álbumes de personas",
-  "lx.phone.peopleAutoSub": "Las nuevas fotos guardadas de Ami, Angi… van directas a su álbum en la galería del móvil (Cherrypic/<nombre>).",
+  "lx.phone.peopleAutoSub": "Las nuevas fotos guardadas de Ada, Ina… van directas a su álbum en la galería del móvil (Cherrypic/<nombre>).",
   "lx.magic.failed": "Ahora no funcionó. Inténtalo un poco más tarde.",
   "lx.recommend.title": "Recomendar a un amigo",
   "lx.recommend.sub": "¿Conoces a alguien que hace muchas fotos y nunca las ordena?",

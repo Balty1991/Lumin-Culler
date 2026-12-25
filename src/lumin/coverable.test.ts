@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverable } from './coverable';
+import { coverable, offScreen, showable } from './coverable';
 
 describe('coverable', () => {
   it('o poză obișnuită poate fi copertă', () => {
@@ -11,5 +11,24 @@ describe('coverable', () => {
     expect(coverable({ fileName: 'x.jpg', sceneTags: ['screenshot'] })).toBe(false);
     expect(coverable({ fileName: 'x.jpg', textCoverage: 0.2 })).toBe(false);
     expect(coverable({ fileName: 'x.jpg', aside: 'document' })).toBe(false);
+  });
+});
+
+describe('showable: ce poate sta pe tot ecranul la prima citire', () => {
+  const p = { fileName: 'IMG_1.jpg', status: 'review', faceCount: 0, cameraMake: 'Xiaomi' };
+  it('jocul cu păcănele primit pe chat și monitorul de la serviciu: niciodată', () => {
+    expect(showable({ ...p, fileName: '1766.jpg', cameraMake: undefined, sceneTags: ['Plant', 'Flower'] })).toBe(false);
+    expect(showable({ ...p, sceneTags: ['Games', 'Snow'] })).toBe(false);
+    expect(showable({ ...p, faceCount: 1, sceneTags: ['Computer', 'Room'] })).toBe(false);
+  });
+  it('încă neclasată: nu se arată', () => {
+    expect(showable({ ...p, facesPending: true, faceCount: 2 })).toBe(false);
+    expect(showable(p)).toBe(false);
+    expect(offScreen({ ...p, facesPending: true })).toBe(false);
+  });
+  it('oamenii și locurile fotografiate, da; cadrul negru, nu', () => {
+    expect(showable({ ...p, faceCount: 2 })).toBe(true);
+    expect(showable({ ...p, sceneTags: ['Mountain'] })).toBe(true);
+    expect(showable({ ...p, faceCount: 1, exposure: 4 })).toBe(false);
   });
 });

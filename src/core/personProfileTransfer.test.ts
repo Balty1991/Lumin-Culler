@@ -8,19 +8,19 @@ function person(name: string, embeddings: number[][] = [[0.1, 0.2]]): KnownPerso
 
 describe('buildPersonProfilesExport', () => {
   it('exports only name and embeddings, not id/updatedAt', () => {
-    const data = buildPersonProfilesExport([person('Ami', [[1, 2]])]);
+    const data = buildPersonProfilesExport([person('Ada', [[1, 2]])]);
     expect(data.version).toBe(1);
-    expect(data.persons).toEqual([{ name: 'Ami', embeddings: [[1, 2]] }]);
+    expect(data.persons).toEqual([{ name: 'Ada', embeddings: [[1, 2]] }]);
   });
 });
 
 describe('personProfilesFileName', () => {
   it('uses the person name for a single-person export', () => {
-    expect(personProfilesFileName([person('Ami')])).toBe('lumin-culler-persoana-Ami.json');
+    expect(personProfilesFileName([person('Ada')])).toBe('lumin-culler-persoana-Ada.json');
   });
 
   it('uses a generic dated name for multiple persons', () => {
-    expect(personProfilesFileName([person('Ami'), person('Angi')])).toMatch(/^lumin-culler-persoane-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(personProfilesFileName([person('Ada'), person('Ina')])).toMatch(/^lumin-culler-persoane-\d{4}-\d{2}-\d{2}\.json$/);
   });
 
   it('sanitizes filesystem-unsafe characters in the name', () => {
@@ -30,10 +30,10 @@ describe('personProfilesFileName', () => {
 
 describe('parsePersonProfilesFile', () => {
   it('parses a valid export round-tripped through buildPersonProfilesExport', async () => {
-    const data = buildPersonProfilesExport([person('Ami', [[1, 2]])]);
+    const data = buildPersonProfilesExport([person('Ada', [[1, 2]])]);
     const file = new File([JSON.stringify(data)], 'x.json', { type: 'application/json' });
     const parsed = await parsePersonProfilesFile(file);
-    expect(parsed.persons).toEqual([{ name: 'Ami', embeddings: [[1, 2]] }]);
+    expect(parsed.persons).toEqual([{ name: 'Ada', embeddings: [[1, 2]] }]);
   });
 
   it('rejects invalid JSON', async () => {

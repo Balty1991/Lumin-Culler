@@ -635,11 +635,12 @@ export async function analyzeNative(
   // Se caută și pe patru bucăți, înainte de restul modelelor, ca ele să primească toate fețele.
   // La prima privire se amână, ca și căutarea pe bucăți de mai jos.
   let groupSkipped = false;
+  let facesSearched: 2 | 3 | undefined;
   const meshWithGroup = async (): Promise<NativeFaceMeshResult> => {
     const whole = await analyzeFaceMeshNative(source);
     if (!facesMayBeMissing(whole)) return whole;
     if (opts?.skipTiles) { groupSkipped = true; return whole; }
-    return analyzeFaceMeshNative(source, { grid: 2 }).then(more => mergeFaceMesh(whole, more)).catch(() => whole);
+    return analyzeFaceMeshNative(source, { grid: 2 }).then(more => { facesSearched = 2; return mergeFaceMesh(whole, more); }).catch(() => whole);
   };
   const faceProbe = faceEngine === 'landmarker'
     ? timed('mFaceMesh', () => meshWithGroup()).then(r => fromLandmarker(r, imageWidth, imageHeight))
@@ -680,7 +681,9 @@ export async function analyzeNative(
     const far = { uri: source.uri!, maxSide: 1280 };
     const retry = await timed('mFaceMesh', async () => {
       const near = await analyzeFaceMeshNative(far, { grid: 2 });
-      return mergeFaceMesh(near, await analyzeFaceMeshNative(far, { grid: 3 }));
+      const all = mergeFaceMesh(near, await analyzeFaceMeshNative(far, { grid: 3 }));
+      facesSearched = 3;
+      return all;
     }).then(r => fromLandmarker(r, imageWidth, imageHeight)).catch(() => null);
     if (retry?.faces.length) {
       detected = retry;
@@ -906,6 +909,7 @@ export async function analyzeNative(
     ...(imageEmbedding ? { imageEmbedding } : {}),
     ...(body ? { bodyCroppedAtEdge: body.cropped, bodyWhole: body.whole } : {}),
     ...(poseSkipped ? { posePending: true } : {}),
+    ...(facesSearched ? { facesSearched } : {}),
     ...(tilesSkipped ? { tilesPending: true } : {})
   };
   record('nativeAssemble', performance.now() - assembleStart);

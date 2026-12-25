@@ -3,12 +3,16 @@
  * Ce arată „Prima privire”: seriile găsite, cadrul pe care l-ar păstra AI-ul lângă celelalte, cât
  * spațiu ocupă cadrele în plus și cele 6 alegeri rapide de verificat. Doar cifre din pozele citite.
  */
+import { offScreen } from './coverable';
 import { byShow } from './beauty';
 import { seriesLeader, type PhotoView } from '../state/store';
 import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
 import { safeSeriesExtra } from '../core/trustGuard';
 import { twinEdge } from './why';
 import { plural } from '../i18n';
+import { db } from '../core/db';
+import { hamming64 } from '../core/dhash';
+import { clipVectorsOf } from '../core/photoVectors';
 
 export interface LookSeries {
   best: PhotoView;
@@ -31,11 +35,44 @@ const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
 
 const people = (p: PhotoView) => ((p.faceCount ?? 0) > 0 ? 1 : 0);
 
-export function firstLookOf(photos: readonly PhotoView[]): FirstLookData {
+/**
+ * Seriile sigure, cadru cu cadru: aproape aceeași imagine, sau CLIP care vede aceeași scenă. „Prima privire” e prima
+ * impresie, iar CLIP vine abia după ea: mai bine nicio serie decât fetița de pe patinoar lângă tort (raportat).
+ */
+export const SURE_BITS = 8;
+export const SURE_CLIP = 0.86;
+export async function sureSeriesIds(photos: readonly PhotoView[]): Promise<Set<string>> {
+  const groups = new Map<string, PhotoView[]>();
+  for (const p of photos) if (p.groupId && !p.aside) { const g = groups.get(p.groupId); if (g) g.push(p); else groups.set(p.groupId, [p]); }
+  const sets = [...groups.values()].filter(g => g.length > 1);
+  const ids = sets.flat().map(p => p.id);
+  const out = new Set<string>();
+  if (!ids.length) return out;
+  const [rows, vectors] = await Promise.all([db.photos.bulkGet(ids), clipVectorsOf(ids)]);
+  const hash = new Map(rows.flatMap(r => (r?.dHash ? [[r.id, r.dHash] as const] : [])));
+  for (const g of sets) {
+    const best = seriesLeader(g);
+    if (!best) continue;
+    const h = hash.get(best.id), v = vectors.get(best.id);
+    for (const p of g) {
+      const ph = hash.get(p.id), pv = vectors.get(p.id);
+      if (p !== best && ((!!v && !!pv) ? cosine(v, pv) >= SURE_CLIP : !!h && !!ph && hamming64(h, ph) <= SURE_BITS)) { out.add(p.id); out.add(best.id); }
+    }
+  }
+  return out;
+}
+function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  let d = 0, x = 0, y = 0;
+  for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; }
+  return x && y ? d / Math.sqrt(x * y) : 0;
+}
+
+/** `sure`: doar cadrele astea intră în serii (vezi sureSeriesIds); absent = toate. */
+export function firstLookOf(photos: readonly PhotoView[], sure?: ReadonlySet<string>): FirstLookData {
   const real = photos.filter(p => !p.aside);
   const groups = new Map<string, PhotoView[]>();
   for (const p of real) {
-    if (!p.groupId) continue;
+    if (!p.groupId || (sure && !sure.has(p.id))) continue;
     const g = groups.get(p.groupId);
     if (g) g.push(p); else groups.set(p.groupId, [p]);
   }
@@ -51,12 +88,13 @@ export function firstLookOf(photos: readonly PhotoView[]): FirstLookData {
     series.push({ best, others, drop, size: g.length });
   }
   // Întâi seriile cu oameni, apoi cele cu mai multe cadre: acolo se vede cel mai bine alegerea.
-  series.sort((a, b) => people(b.best) - people(a.best) || b.drop.size - a.drop.size || b.others.length - a.others.length);
+  series.sort((a, b) => Number(offScreen(b.best)) - Number(offScreen(a.best)) || people(b.best) - people(a.best) || b.drop.size - a.drop.size || b.others.length - a.others.length);
   const extras = series.flatMap(s => s.others.filter(p => s.drop.has(p.id)));
   const kept = real.filter(p => p.status === 'selected');
-  const withPeople = kept.filter(people);
+  const seen = kept.filter(offScreen), pool = seen.length ? seen : kept;
+  const withPeople = pool.filter(people);
   // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
-  const best = [...(withPeople.length >= 2 ? withPeople : kept)].sort(byShow).slice(0, 5);
+  const best = [...(withPeople.length >= 2 ? withPeople : pool)].sort(byShow).slice(0, 5);
   return { series, extras, bytes: extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0), best };
 }
 

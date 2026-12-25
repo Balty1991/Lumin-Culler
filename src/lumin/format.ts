@@ -49,7 +49,9 @@ export function daySummary(d: Day, tr: Tr): string {
 
 /** „1 păstrată · 10 de decis · 4 la Nu păstrez”: cele trei care fac totalul zilei. */
 export function dayBreakdown(d: Day, tr: Tr): string {
-  const parts = [tr(plural(d.kept.length, 'lx.count.kept.one', 'lx.count.kept'), { count: d.kept.length })];
+  const parts: string[] = [];
+  // „0 păstrate” nu spune nimic lângă celelalte cifre; rămâne doar când e singura.
+  if (d.kept.length || d.waiting.length + d.rejected.length === 0) parts.push(tr(plural(d.kept.length, 'lx.count.kept.one', 'lx.count.kept'), { count: d.kept.length }));
   if (d.waiting.length) parts.push(tr('lx.count.waiting', { count: d.waiting.length }));
   if (d.rejected.length) parts.push(tr('lx.count.out', { count: d.rejected.length }));
   return parts.join(' · ');

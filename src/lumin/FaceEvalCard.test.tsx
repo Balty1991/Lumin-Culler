@@ -40,9 +40,9 @@ describe('FaceEvalCard', () => {
   });
 
   it('arată liniile pe persoană, totalul și intervalul, când sunt destule dovezi', async () => {
-    await db.persons.put({ id: 'a1', name: 'Ami', embeddings: [], updatedAt: 1 });
+    await db.persons.put({ id: 'a1', name: 'Ada', embeddings: [], updatedAt: 1 });
     const named = Array.from({ length: 9 }, (_, i) =>
-      analysis(`n${i}`, [face({ personId: 'a1', personName: 'Ami', similarity: 0.62 })]));
+      analysis(`n${i}`, [face({ personId: 'a1', personName: 'Ada', similarity: 0.62 })]));
     const corrected = Array.from({ length: 3 }, (_, i) =>
       analysis(`c${i}`, [face({ personId: null, similarity: 0.62, notPersonIds: ['a1'] })]));
     await db.analyses.bulkPut([...named, ...corrected]);
@@ -50,11 +50,11 @@ describe('FaceEvalCard', () => {
     render(<FaceEvalCard />);
 
     expect(await screen.findByText('Recunoașterea fețelor')).toBeTruthy();
-    expect(await screen.findByText('Ami — numiri automate: 9, corectate de tine: 3 (25% greșite)')).toBeTruthy();
+    expect(await screen.findByText('Ada — numiri automate: 9, corectate de tine: 3 (25% greșite)')).toBeTruthy();
     expect(screen.getByText('Total — numiri automate: 9, corectate: 3 (25% greșite)')).toBeTruthy();
-    // Doar intervalul 0,56–0,70 are date, deci o singură linie de interval
+    // Doar intervalul 0,50–0,70 are date, deci o singură linie de interval
     expect(screen.getAllByText(/Similaritate .* — numiri:/)).toHaveLength(1);
-    expect(screen.getByText('Similaritate 0,56–0,70 — numiri: 9, corectate: 3 (25% greșite)')).toBeTruthy();
+    expect(screen.getByText('Similaritate 0,50–0,70 — numiri: 9, corectate: 3 (25% greșite)')).toBeTruthy();
     expect(screen.queryByText(/Prea puține corecturi/)).toBeNull();
   });
 

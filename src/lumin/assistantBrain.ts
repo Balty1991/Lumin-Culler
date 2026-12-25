@@ -5,7 +5,7 @@
  * fără server: reguli simple pentru intenții, apoi căutarea obișnuită.
  */
 import { bestForReel, reelPicks } from './reelPicks';
-import { asksSomething, find, placeOf, spoiled, type Found, type SearchContext } from './smartSearch';
+import { asksSomething, find, peopleFirst, placeOf, spoiled, type Found, type SearchContext } from './smartSearch';
 import type { PhotoView } from '../state/store';
 import { fold, searchPhotos } from './textSearch';
 import { photoTime } from './days';
@@ -134,7 +134,7 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
     return { kind: 'cleanup', photos: s.extras, sets: s.sets, screenshots: photos.filter(p => p.aside === 'screenshot' && photoTime(p) < old).length, bytes: s.extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0) };
   }
   if (has(q, /\b(astept|asteapt|nesortat|de vazut|sorteaz|waiting|unsorted|to review|sort)\w*/)) return { kind: 'waiting', photos: photos.filter(isWaiting) };
-  // „Fă un Reel cu Ami din vacanță”: caută pozele, apoi le face Reel (nu doar deschide Studio).
+  // „Fă un Reel cu Ada din vacanță”: caută pozele, apoi le face Reel (nu doar deschide Studio).
   if (has(q, /\b(reel|reels|tiktok|filmulet|film|video|clip|movie)\w*/)) {
     const subject = q.replace(/\b(fa|faci|fami|fa mi|creeaza|creaza|vreau|un|o|niste|mi|imi|make|me|a|reels?|tiktok|filmulet\w*|film\w*|video\w*|clip\w*|movie|din|cu|with|from|of)\b/g, ' ').replace(/\s+/g, ' ').trim();
     if (!subject) return { kind: 'reel', query: '', ids: reelPicks(photos, 12, now) };
@@ -170,7 +170,7 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
   const f = find(input.replace(/^\s*(care|which|what)\s+(e|este|sunt|is|are)\s+/i, ''), photos, { ...ctx, now });
   if (!asksSomething(f.u) || !(f.exact.length)) return { kind: 'none', query: input.trim(), found: f };
   const story = /^(ce am facut|ce s a intamplat|ce facem|what did (we|i) do|what happened)\b/.test(q);
-  const list = story ? [...f.exact].sort((a, b) => Number(spoiled(a)) - Number(spoiled(b)) || photoTime(a) - photoTime(b)) : f.exact;
+  const list = story ? [...f.exact].sort((a, b) => Number(spoiled(a)) - Number(spoiled(b)) || peopleFirst(a) - peopleFirst(b) || photoTime(a) - photoTime(b)) : f.exact;
   const onlyOne = f.u.best && /\b(cea mai (buna|frumoasa|reusita)|(best|prettiest|nicest) (photo|picture|shot))\b/.test(q);
   return { kind: 'results', query: input.trim(), photos: onlyOne ? list.slice(0, 1) : list, best: f.u.best, found: f, ...(story ? { story } : {}) };
 }

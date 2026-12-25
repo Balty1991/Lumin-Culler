@@ -1,0 +1,4 @@
+/* 4.0.1 · Fila nouă nu mai pornește de la negru: prima clipă a trecerii era un ecran gol (filmare, 25 dec.).
+   Peste `v38-tab` (v38-azi.css), cu aceeași durată; „mișcare redusă” o oprește și pe aceasta. */
+:root:root .rc .lx-tabpane:not([hidden]) .lx-screen { animation-name: v401-tab; }
+@keyframes v401-tab { from { opacity: .7; transform: translateY(6px); } }

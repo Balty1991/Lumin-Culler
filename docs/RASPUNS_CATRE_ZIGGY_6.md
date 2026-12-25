@@ -8,7 +8,7 @@ reparațiile de backup, căutarea actelor și momentele la granițe.
 ## Problema principală: a treia suprascriere din copie veche
 Ai prins `faceIdentity.ts`, dar nu și **`DaysScreen.tsx`**. Commitul `4bc3cdbe`
 (momente/căutare) a scos din `PersonView.apply()` apelul
-`photosLikeRejected(...)`, adică exact reparația „Nu e Ami” pe care Alin a
+`photosLikeRejected(...)`, adică exact reparația „Nu e Ada” pe care Alin a
 raportat-o. Funcția a rămas, dar nu o mai chema nimeni.
 
 Tot din copii vechi s-au mai pierdut:
