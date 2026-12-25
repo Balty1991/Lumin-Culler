@@ -16,7 +16,7 @@ import { getCachedThumbUrl } from '../core/thumbUrlCache';
 import { seriesExtras } from './LumiFeed';
 import { continueWithoutTraining, galleryReadEstimate, lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
 import { formatBytes } from '../core/freedSpace';
-import { listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
+import { getPhotosAccess, listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
 import { useLxPhotos } from './useLxPhotos';
 import { photoTime } from './days';
@@ -253,6 +253,17 @@ export function WorkModeOverlay() {
     return () => window.clearInterval(id);
   }, [open, reader, preparing, finished]);
   const found = useLx(s => s.found);
+  // Omul a dat accesul din setările telefonului și s-a întors: citirea pornește singură. Înainte
+  // rămânea pe „Nu am acces la poze”, cu un singur buton, înapoi spre setări.
+  useEffect(() => {
+    if (!open || (block !== 'denied' && block !== 'limited')) return;
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      void getPhotosAccess().then(a => { if (a === 'full') { setBlock(null); void readWholeGallery(true); } }).catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [open, block]);
   const base = useRef<Set<string> | null>(null);
   if (open && !base.current) base.current = new Set(photos.map(p => p.id));
   if (!open && base.current) base.current = null;
@@ -345,7 +356,7 @@ export function WorkModeOverlay() {
               // Cât s-a descărcat, în MB: un minut la 20% părea blocat (raportat; pe date mobile, 89 MB).
               ? tr('v38.pro.work.mb', { done: Math.round(prepMb * prepPct / 100), total: prepMb })
               : total && !preparing ? tr('lx.work.count', { done, total }) : ''}</span>
-            <b>{pct}%</b>
+            {!block && <b>{pct}%</b>}
           </div>
         </div>
         <div className="v38p-over">
@@ -358,7 +369,7 @@ export function WorkModeOverlay() {
             </div>
           )}
           <h2 className={choosing ? 'v38p-h1 small' : 'v38p-h1'}>{choosing ? tr('v38.pro.work.pick')
-            : finished ? tr('lx.work.done') : preparing ? tr('v38.pro.work.prep') : total > 0 && done >= total ? tr('v39.om.read.compare') : tr(forSample ? 'v38.pro.work.sample' : 'lx.work.title')}</h2>
+            : finished ? tr('lx.work.done') : preparing ? tr('v38.pro.work.prep') : block === 'denied' ? tr('v40.test.noAccess') : block === 'empty' ? tr('v40.test.noPhotos') : block === 'nothingNew' ? tr('lx.work.done') : total > 0 && done >= total ? tr('v39.om.read.compare') : tr(forSample ? 'v38.pro.work.sample' : 'lx.work.title')}</h2>
           {!choosing && <p className="v38p-sub">{finished ? tr('lx.work.doneSub')
             : preparing ? tr('lx.work.prepSub')
               : block ? tr(`lx.work.block.${block}`)

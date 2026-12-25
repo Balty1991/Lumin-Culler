@@ -23,12 +23,13 @@ import type { CullingStrictness } from '../core/scoreThresholds';
 import type { Theme } from '../state/theme';
 import { PALETTES, applyPalette, phonePaletteAvailable, readStoredPalette, type Palette } from '../state/palette';
 import { haptic, hapticsOn, hdrViewOn, setHapticsOn, setHdrViewOn } from '../core/device';
-import { requestNotificationAccess, isNativeNotificationsAvailable } from '../core/nativeNotifications';
+import { checkNotificationAccess, type NotificationAccess, requestNotificationAccess, isNativeNotificationsAvailable } from '../core/nativeNotifications';
+import { eveningOff, eveningTexts, scheduleDailyDigest, setEveningOff } from '../core/todayDigest';
 import { useLx } from './lxStore';
 import { refreshModels, useModelsState } from './aiModels';
 import { downloadAllEngines, enginesFor, downloadEngine, engineReady, refreshEngines, useEngines } from './engines';
 import { useTr } from './context';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { readAutonomy } from './twin';
 import './v38-galerie.css';
 import './v40-cauta.css';
@@ -119,10 +120,7 @@ export function SettingsScreen() {
             <p className="lx-hint lx-group-hint">{tr('fr.strict.note')}</p>
           </FoldRow>
           {isNativeNotificationsAvailable() && (
-            <button className="lx-row button" onClick={() => void requestNotificationAccess().catch(() => {})}>
-              <span><b>{tr('v40.set.evening')}</b><small>{tr('v40.set.evening.sub')}</small></span>
-              <span className="lx-chev" aria-hidden="true">›</span>
-            </button>
+            <EveningRow />
           )}
           <PermissionsRow show="broken" />
           <BackgroundWork show="broken" />
@@ -232,6 +230,7 @@ export function SettingsScreen() {
                 <span><b>{tr('lx.settings.backup')}</b><small>{tr('lx.settings.backupSub')}</small></span>
                 <span className="lx-chev" aria-hidden="true">›</span>
               </button>
+              <RestoreFileRow />
               <button className="lx-row button" onClick={() => setLicOpen(true)}>
                 <span><b>{tr('lx.lic.title')}</b><small>{tr('lx.lic.sub')}</small></span>
                 <span className="lx-chev" aria-hidden="true">›</span>
@@ -459,6 +458,54 @@ function PeopleAlbumsAutoRow() {
   return (
     <button className="lx-row button" role="switch" aria-checked={on} onClick={toggle}>
       <span><b>{tr('lx.phone.peopleAuto')}</b><small>{tr('lx.phone.peopleAutoSub')}</small></span>
+      <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
+    </button>
+  );
+}
+
+/** Drumul înapoi al copiei de mai sus: se putea salva „pentru un telefon nou”, dar niciun ecran nu o putea citi. */
+function RestoreFileRow() {
+  const tr = useTr();
+  const askConfirm = useStore(s => s.askConfirm);
+  const input = useRef<HTMLInputElement>(null);
+  const picked = async (file?: File) => {
+    if (input.current) input.current.value = '';
+    if (!file || !(await askConfirm(tr('v40.test.restore.ask'), { confirmLabel: tr('lx.autoBackup.restoreGo') }))) return;
+    await useStore.getState().importBackupFile(file);
+  };
+  return (
+    <button className="lx-row button" onClick={() => input.current?.click()}>
+      <span><b>{tr('v40.test.restore')}</b><small>{tr('v40.test.restore.sub')}</small></span>
+      <span className="lx-chev" aria-hidden="true">›</span>
+      <input ref={input} type="file" accept="application/json,.json" hidden data-restore onClick={e => e.stopPropagation()} onChange={e => void picked(e.target.files?.[0])} />
+    </button>
+  );
+}
+
+/** Anunțul de seară: spune dacă vine sau nu, și se poate opri. Înainte rândul nu făcea nimic după ce dădeai voia. */
+function EveningRow() {
+  const tr = useTr();
+  const locale = useStore(s => s.locale);
+  const [off, setOff] = useState(eveningOff);
+  const [access, setAccess] = useState<NotificationAccess | null>(null);
+  useEffect(() => {
+    const check = () => { if (document.visibilityState === 'visible') void checkNotificationAccess().then(setAccess).catch(() => undefined); };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
+  const on = !off && access === 'granted';
+  const toggle = async () => {
+    if (on) { await setEveningOff(true); setOff(true); return; }
+    const now = access === 'granted' ? access : await requestNotificationAccess();
+    setAccess(now);
+    if (now === 'blocked') { void openAppSettings(); return; }
+    await setEveningOff(false); setOff(false);
+    if (now === 'granted') await scheduleDailyDigest(eveningTexts(locale));
+  };
+  return (
+    <button className="lx-row button" role="switch" aria-checked={on} onClick={() => void toggle()}>
+      <span><b>{tr('v40.set.evening')}</b><small>{tr(on ? 'v40.set.evening.sub' : access === 'blocked' ? 'v40.test.evening.denied' : 'v40.test.evening.off')}</small></span>
       <span className={on ? 'lx-pill ok' : 'lx-pill'}>{tr(on ? 'lx.switch.on' : 'lx.switch.off')}</span>
     </button>
   );

@@ -78,7 +78,10 @@ describe('încadrarea', () => {
   it('„încape tot în cadru” doar cu postura verificată (fără ea, pe web sau pe telefoane slabe, nu)', () => {
     const f = face({ box: [0.45, 0.2, 0.1, 0.12] });
     expect(contentNotesOf({ faces: [f], faceCount: 1, bestSmile: 0.5 })).not.toContain('wholeFrame');
-    expect(contentNotesOf({ faces: [f], faceCount: 1, bestSmile: 0.5, bodyCroppedAtEdge: false })).toContain('wholeFrame');
+    expect(contentNotesOf({ faces: [f], faceCount: 1, bestSmile: 0.5, bodyCroppedAtEdge: false, bodyWhole: true })).toContain('wholeFrame');
+    // „Nimic tăiat” iese și când postura n-a găsit pe nimeni: nu e o dovadă.
+    expect(contentNotesOf({ faces: [f], faceCount: 1, bestSmile: 0.5, bodyCroppedAtEdge: false })).not.toContain('wholeFrame');
+    expect(contentNotesOf({ faces: [f, f], faceCount: 2, bestSmile: 0.5, bodyCroppedAtEdge: false, bodyWhole: true })).not.toContain('wholeFrame');
   });
   it('o poză de corp întreg obișnuită (față ~10% din lățime) nu e „mică, departe”', () => {
     expect(contentNotesOf({ faces: [face({ box: [0.45, 0.2, 0.08, 0.1] })], faceCount: 1, bestSmile: 0.5 })).not.toContain('smallSubject');

@@ -51,7 +51,7 @@ export function EmotionYear({ onClose }: { onClose: () => void }) {
     for (let m = 0; m < 12; m++) if (n[m] >= 3 && sum[m] / n[m] > v) { v = sum[m] / n[m]; best = m; }
     return best;
   }, [days]);
-  const happyDays = [...days.values()].filter(d => d.joy >= 0.6).length;
+  const happyDays = [...days.values()].filter(d => d.joy >= 0.4).length; // același prag ca steluțele lunii: „8 zile” lângă „9 ★” nu se potrivea
   // Luna arătată: cea mai recentă cu poze din anul ales.
   const lastMonth = useMemo(() => Math.max(0, ...[...days.values()].map(d => new Date(d.day).getMonth())), [days]);
   const [month, setMonth] = useState<number>(lastMonth);
@@ -71,7 +71,7 @@ export function EmotionYear({ onClose }: { onClose: () => void }) {
         )}
         <p className="lx-joy-sum">
           {/* Fără niciun zâmbet mare încă: spus ce lipsește, nu „0 zile” sec (verificarea Creațiilor, 23 dec.). */}
-          {happyDays > 0 ? tr('lx.joy.happyDays', { count: happyDays }) : tr('lx.joy.none')}
+          {happyDays > 0 ? tr(happyDays === 1 ? 'v40.test.joy.one' : 'lx.joy.happyDays', { count: happyDays }) : tr('lx.joy.none')}
           {bestMonth >= 0 && <> · {tr('lx.joy.bestMonth', { month: new Date(year, bestMonth, 1).toLocaleDateString(tag, { month: 'long' }) })}</>}
         </p>
         <JoyMonths year={year} days={days} month={month} tag={tag} onMonth={m => { setMonth(m); setPicked(null); }} />

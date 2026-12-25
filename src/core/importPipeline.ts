@@ -1383,8 +1383,6 @@ export async function importFiles(
   /** Pozele singure (fără serie și fără semn de întrebare): analiza completă
       nu le e refuzată, doar amânată după import — vezi trecerea de la final. */
   const deferredSingletons: number[] = [];
-  /** Pozele a căror analiză completă de la prima privire a sărit postura (B3):
-      semnalul se completează la final, în fundal, printr-o rulare completă. */
   const posePendingQueue: number[] = [];
   /** La fel, pozele la care căutarea de fețe pe bucăți a fost amânată (B2). */
   const tilesPendingQueue: number[] = [];
@@ -1458,8 +1456,8 @@ export async function importFiles(
       const fresh = await analysisPool.analyze(row.item.photo.id, bitmap, raw ? undefined : image.mediaUri, firstLookRun ? { skipPose: true, skipTiles: true } : undefined);
       const analysis: AnalysisRecord = { ...row.item.analysis, ...fresh, photoId: row.item.photo.id, facesPending: false };
       // O rulare completă chiar calculează postura și bucățile, deci marcajele de
-      // amânare nu supraviețuiesc în rezultat; o rulare de primă privire le
-      // notează pentru completarea din fundal.
+      // amânare nu supraviețuiesc în rezultat; la prima privire rămân scrise, ca
+      // lumin/resumeFaces.ts să știe ce are de completat.
       if (!firstLookRun) { delete analysis.posePending; delete analysis.tilesPending; }
       else {
         if (analysis.posePending) posePendingQueue.push(myIndex);
@@ -1487,10 +1485,10 @@ export async function importFiles(
     if (!row || !ready || cancelToken?.cancelled) return;
     if (!uri || !analysisPool.analyzesFromUri()) { await upgradeIndex(myIndex); return; }
     try {
-      const bodyCroppedAtEdge = await analysisPool.measureBodyCrop(uri);
+      const body = await analysisPool.measureBody(uri);
       // Din bază, nu din memorie: între timp fețele pot să fi primit amprenta și numele.
       const stored = await db.analyses.get(row.item.photo.id) ?? row.item.analysis;
-      const analysis: AnalysisRecord = { ...stored, bodyCroppedAtEdge };
+      const analysis: AnalysisRecord = { ...stored, ...body };
       delete analysis.posePending;
       await settleAnalysis(row, ready, analysis);
     } catch { /* un semnal mic care lipsește: analiza de până acum rămâne */ }
@@ -2002,13 +2000,17 @@ export async function importFiles(
     for (const i of new Set([...posePendingQueue, ...tiles])) {
       if (cancelToken?.cancelled) return;
       if (import.meta.env.MODE !== 'test') await waitForUserIdle();
+      // Aceeași listă o reia și lumin/resumeFaces.ts, din bază, dacă aplicația a fost închisă la mijloc: ce e făcut nu se reface.
+      const id = committed.get(i)?.item.photo.id;
+      const stored = id ? await db.analyses.get(id) : undefined;
+      if (stored && !stored.tilesPending && !stored.posePending) continue;
       if (tiles.has(i)) await upgradeIndex(i); else await completePose(i);
     }
   };
   if (firstLook) {
     // Fundalul primei priviri (A1): întâi se golesc upgrade-urile și gruparea se
     // reface COMPLET (verdicte, jurnal, curățarea originalelor), abia apoi
-    // trecerile amânate de mai sus — ordinea lor față de grupare rămâne cea
+    // pozele singure de mai sus — ordinea lor față de grupare rămâne cea
     // clasică. În teste se așteaptă tot lanțul, deci rezultatul final observat
     // e identic cu fluxul obișnuit; în producție importul s-a întors deja.
     // Pornesc abia după gruparea finală: pornite odată cu ea, cozile de completat erau încă goale

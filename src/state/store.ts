@@ -1,3 +1,4 @@
+import { trashSummary } from './trashSummary';
 /**
  * state/store.ts
  * Managementul starii (Zustand) — separat de UI. Include fluxul de comparare
@@ -71,7 +72,7 @@ import {
 import { selectBulkRejectTargets, resolveGroups, selectTopPercent, selectHighlights, selectBlinks, selectBlurry, selectDeletableRejected, autopilotKeeps, isUserDecided } from './batchOps';
 import {
   isNativeMediaLibraryAvailable, deleteNativePhotos, readGalleryOverview, readGalleryDateRange, pickPhotosInRange, listPhotosInRange, readPhotoFiles,
-  readGalleryFolders, pickPhotosInFolder, getPhotosAccess, readNativePhotoLocations
+  readGalleryFolders, pickPhotosInFolder, getPhotosAccess, readNativePhotoLocations, canTrash
 } from '../core/nativeMediaLibrary';
 import {
   computeNextPeriod, computeRemainingPeriod, readCoveredUntil, writeCoveredUntil, listAllPeriods, readPeriodMonths,
@@ -241,6 +242,8 @@ export interface PhotoView {
   negativeSpaceScore?: number;
   /** Fețele încă nu au fost căutate (doar lumina și claritatea) — vezi core/lightAnalysis.ts. */
   facesPending?: boolean;
+  /** Prima privire a amânat ceva: căutarea fețelor mici ('faces') sau doar postura ('pose'). Se reia în lumin/resumeFaces.ts. */
+  deepPending?: 'faces' | 'pose';
   groupEyesOpenRatio?: number;
   groupSmileRatio?: number;
   /** Fractie de fete cu o expresie stanjenitoare (gura deschisa fara zambet/surpriza reala) — vezi ContextEngine PRIOR_WEIGHTS. Folosit pentru badge-ul "Zambet fortat" pe thumbnail. */
@@ -1181,6 +1184,7 @@ export function toView(photo: PhotoRecord, raw: AnalysisRecord | undefined, defe
     contextKey: analysis ? deriveContextKey(analysis, photo.genre) : 'detail',
     faceCount: analysis?.faceCount ?? 0,
     facesPending: facesNotMeasured(analysis) || undefined,
+    deepPending: analysis?.tilesPending ? 'faces' : analysis?.posePending ? 'pose' : undefined,
     mainFaceArea: analysis?.faces?.length ? Math.max(...analysis.faces.map(f => (f.box?.[2] ?? 0) * (f.box?.[3] ?? 0))) : undefined,
     avgEyeContact: analysis?.avgEyeContact,
     knownFaceCount: analysis?.knownFaceCount ?? 0,
@@ -4638,11 +4642,16 @@ export const useStore = create<AppState>((set, get) => ({
     const skippedCount = picked.skippedCount + familyCount + asideCount;
     if (!deletable.length) {
       if (bulk && (familyCount > 0 || asideCount > 0)) {
-        set({ notice: t(locale, 'store.autopilot.summary', { trashed: 0, protected: familyCount, aside: asideCount }) });
+        set({ notice: trashSummary(locale, { trashed: 0, protected: familyCount, aside: asideCount }) });
       }
       return { deleted: 0, skipped: skippedCount, cancelled: false };
     }
     if (!isNativeMediaLibraryAvailable()) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: false };
+    // Android 8–10 nu are coș: spus înainte de alegerea pozelor, nu ca eroare după.
+    if (!(await canTrash())) {
+      set({ notice: t(locale, 'v40.test.noTrash') });
+      return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
+    }
 
     // STERGEREA NU MAI CONSUMA PLAFONUL. (Aici statea plafonul, si tot aici era
     // scris de ce trebuie sa stea — argumentul era ca altfel cine tria 5000 de
@@ -4711,7 +4720,7 @@ export const useStore = create<AppState>((set, get) => ({
     try {
       const thumbs = await db.thumbnails.bulkGet(ids);
       const at = Date.now();
-      await db.trashed.bulkPut(actuallyDeleted.map((p, k) => ({ uri: p.mediaUri!, at, capturedAt: p.capturedAt, thumb: thumbs[k]?.blob })));
+      await db.trashed.bulkPut(actuallyDeleted.map((p, k) => ({ uri: p.mediaUri!, at, capturedAt: p.capturedAt, thumb: thumbs[k]?.blob, bytes: p.sizeBytes })));
       await db.trashed.where('at').below(at - 30 * 86_400_000).delete();
     } catch { /* doar lista de recuperare */ }
     // Aceleasi 6 tabele golite la "Goleste sesiunea" (clearAll), dar doar pentru
@@ -4753,7 +4762,7 @@ export const useStore = create<AppState>((set, get) => ({
     clearThumbUrlCache();
 
     const totalSkipped = skippedCount + nativeSkippedCount;
-    const deletedNotice = t(locale, 'store.autopilot.summary', { trashed: ids.length, protected: familyCount, aside: asideCount });
+    const deletedNotice = trashSummary(locale, { trashed: ids.length, protected: familyCount, aside: asideCount });
     const skippedNotice = totalSkipped > 0 ? t(locale, 'store.deleteRejected.skippedPart', { skipped: totalSkipped }) : '';
     // Favoritele din galeria telefonului (inima) nu se șterg: trec înapoi la „Păstrate”.
     const favSet = new Set(result.favorites ?? []);

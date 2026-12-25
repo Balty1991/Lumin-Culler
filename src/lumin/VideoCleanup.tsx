@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from './icons';
 import { createPortal } from 'react-dom';
 import { formatBytes, recordFreed } from '../core/freedSpace';
-import { deleteNativePhotos, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
+import { canTrash, deleteNativePhotos, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { findVideoCleanup, listGalleryVideos, saveBestVideoFrame, videoBytes, videoThumbUrl, type GalleryVideo } from '../core/nativeVideos';
 import { useStore } from '../state/store';
 import { db } from '../core/db';
@@ -140,6 +140,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
   const remove = async () => {
     setBusy(true);
     try {
+      if (!(await canTrash())) { setNotice(tr('v40.test.noTrash')); return; }
       const r = await deleteNativePhotos(chosen.map(v => v.uri));
       if (r.cancelled) return;
       const gone = chosen.filter(v => !r.skippedUris.includes(v.uri));
@@ -155,7 +156,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
             const prefix = 'data:image/jpeg;base64,';
             return url?.startsWith(prefix) ? base64ToBlob(url.slice(prefix.length), 'image/jpeg') : undefined;
           }));
-          await db.trashed.bulkPut(gone.map((v, k) => ({ uri: v.uri, at, capturedAt: v.capturedAt, kind: 'video' as const, thumb: thumbs[k] })));
+          await db.trashed.bulkPut(gone.map((v, k) => ({ uri: v.uri, at, capturedAt: v.capturedAt, kind: 'video' as const, thumb: thumbs[k], bytes: v.sizeBytes })));
           await db.trashed.where('at').below(at - 30 * 86_400_000).delete();
         } catch { /* doar lista de recuperare — ștergerea a reușit oricum */ }
       }

@@ -23,6 +23,7 @@ export interface GalleryListItem { uri: string; name: string; capturedAt: number
 interface MediaLibraryPluginApi {
   pickPhotos(): Promise<{ cancelled: boolean; photos: { uri: string; name: string }[] }>;
   deletePhotos(options: { uris: string[] }): Promise<{ cancelled: boolean; skippedUris: string[] }>;
+  trashSupport(): Promise<{ supported: boolean }>;
   missingPhotos(options: { uris: string[] }): Promise<{ missing: string[] }>;
   favoritePhotos(options: { uris: string[] }): Promise<{ favorites: string[] }>;
   untrashPhotos(options: { uris: string[] }): Promise<{ cancelled: boolean }>;
@@ -138,6 +139,16 @@ export async function pickNativePhotos(): Promise<NativePickedPhoto[]> {
  * biblioteca aplicatiei — tot mai exista pe telefon, doar n-au putut fi mutate
  * in Cosul de gunoi de data asta.
  */
+/**
+ * Are telefonul un coș? Android 11+ da; pe 8–10, MediaStore nu are, iar o ștergere ar fi pentru totdeauna.
+ * Atunci nu ștergem și spunem de ce. Un APK mai vechi, fără întrebarea asta, se poartă ca până acum.
+ */
+let trashAnswer: Promise<boolean> | null = null;
+export function canTrash(): Promise<boolean> {
+  if (!isNativeMediaLibraryAvailable()) return Promise.resolve(true);
+  return (trashAnswer ??= MediaLibraryNative.trashSupport().then(r => r.supported !== false, () => true));
+}
+
 /** Pozele din coșul Android (Android 11+); listă goală când nu se poate citi. */
 export async function trashedNativePhotos(): Promise<{ uri: string; capturedAt: number; expiresAt: number; thumb?: string }[]> {
   if (!Capacitor.isNativePlatform()) return [];

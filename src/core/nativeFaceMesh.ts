@@ -105,9 +105,17 @@ export function facesMayBeMissing(r: NativeFaceMeshResult): boolean {
 }
 
 /** Toate fețele, oricât de mici: pentru „Trimite protejat”, unde o față nevăzută pleacă neacoperită. */
-export async function findAllFaces(source: NativeImageSource): Promise<[number, number, number, number][]> {
-  let all = await analyzeFaceMeshNative(source);
-  for (const grid of [2, 3] as const) all = mergeFaceMesh(all, await analyzeFaceMeshNative(source, { grid }));
+export async function findAllFaces(source: NativeImageSource, onStep?: (soFar: [number, number, number, number][]) => void): Promise<[number, number, number, number][]> {
+  let all: NativeFaceMeshResult | null = null;
+  for (const grid of [undefined, 2, 3] as const) {
+    // O căutare care pică nu le aruncă pe cele dinainte: fețele deja găsite rămân acoperite.
+    const more = await analyzeFaceMeshNative(source, grid ? { grid } : undefined).catch(() => null);
+    if (more) all = all ? mergeFaceMesh(all, more) : more;
+    if (all) onStep?.(normBoxes(all));
+  }
+  return all ? normBoxes(all) : [];
+}
+function normBoxes(all: NativeFaceMeshResult): [number, number, number, number][] {
   const w = all.imageWidth ?? 0, h = all.imageHeight ?? 0;
   if (!w || !h) return [];
   return all.faces.flatMap(f => f.boundingBox

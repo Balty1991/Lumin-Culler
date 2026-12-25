@@ -268,9 +268,17 @@ export function readerRunning(): boolean {
  * De ce n-a pornit citirea (ultima dată). Ecranul „Lucrez la galeria ta” îl arată în loc să rămână
  * la „Pornesc… 0%” la nesfârșit (raportat cu înregistrare). null = citește sau n-a încercat încă.
  */
-export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'stopped' | 'failed' | null;
+export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'empty' | 'stopped' | 'failed' | null;
 let readerBlock: ReaderBlock = null;
+/** Pauza de antrenament are rost doar când mai e mult de citit: la 48 din 52, omul aștepta degeaba 3 minute. */
+export const worthPausing = (left: number): boolean => left >= 40;
 export function lastReaderBlock(): ReaderBlock { return readerBlock; }
+/**
+ * Omul a apăsat, iar citirea nu poate porni (fără acces, fără nicio poză): i se spune pe ecranul de
+ * lucru, cu ce are de făcut. Android nu mai arată dialogul după două refuzuri, deci „Citește galeria”
+ * și „Sortează toată galeria” nu făceau nimic.
+ */
+function sayBlocked(byUser: boolean): void { if (byUser) useLx.getState().setWorkMode(true); }
 /** Pasul la care a ajuns pornirea citirii (doar pentru diagnoza din build-urile de test). */
 let readerStage = '';
 export function lastReaderStage(): string { return readerStage; }
@@ -333,14 +341,14 @@ export async function readWholeGallery(byUser = false): Promise<void> {
   try {
     // Cu acces parțial nu avem ce citi singuri; fără acces încă, citirea listei cere permisiunea.
     readerStage = 'acces';
-    if ((await getPhotosAccess()) === 'limited') { readerBlock = 'limited'; return; }
+    if ((await getPhotosAccess()) === 'limited') { readerBlock = 'limited'; sayBlocked(byUser); return; }
     readerStage = 'lista galeriei';
     const list = await listPhotosInRange(0, Date.now() + 1);
-    if (!list.granted) { readerBlock = 'denied'; return; }
+    if (!list.granted) { readerBlock = 'denied'; sayBlocked(byUser); return; }
     const known = new Set(useStore.getState().photos.map(p => p.mediaUri).filter(Boolean));
     const skipped = readSkipped();
     const allMissing = list.photos.filter(p => !known.has(p.uri) && !skipped.has(p.uri)).sort((a, b) => b.capturedAt - a.capturedAt);
-    if (!allMissing.length) { readerBlock = 'nothingNew'; return; }
+    if (!allMissing.length) { readerBlock = list.photos.length ? 'nothingNew' : 'empty'; if (!list.photos.length) sayBlocked(byUser); return; }
     readerStage = `citesc ${allMissing.length}`;
     // Prima privire: doar cele mai noi poze, o singură dată. O bibliotecă veche (deja citită)
     // sau o galerie mică trece direct la citirea întreagă.
@@ -509,7 +517,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       // restul galeriei. Continuă singur după test (sau când omul alege să continue fără).
       // Doar când antrenamentul chiar are din ce face perechi: dacă primele poze sunt capturi
       // sau documente, citirea merge mai departe și pauza vine la un pachet următor.
-      if (!sampling && !trainingOffered() && !trainingInvitedThisSession() && done >= TRAIN_PAUSE_AT && done < missing.length && !readTasteQuizDone() && !(await trainedEnough()) && quizReady(useStore.getState().photos)) {
+      if (!sampling && !trainingOffered() && !trainingInvitedThisSession() && done >= TRAIN_PAUSE_AT && worthPausing(missing.length - done) && !readTasteQuizDone() && !(await trainedEnough()) && quizReady(useStore.getState().photos)) {
         try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); } catch { /* fără stocare */ }
         noteTrainingInvite();
         skipTraining = false;
@@ -608,6 +616,8 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       useLx.getState().setSampling(false);
       running = false;
       useLx.getState().setReader(null);
+      // Fețele mici amânate la prima privire se caută acum, în liniște.
+      if (!stopRequested) void import('./resumeFaces').then(m => m.resumePendingFaces()).catch(() => undefined);
     }
   }
 }

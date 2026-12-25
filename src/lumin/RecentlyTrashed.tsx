@@ -4,7 +4,7 @@ import { combineTrashed } from '../core/trashedList';
 import { trashedNativeList, untrashNativePhotos } from '../core/nativeMediaLibrary';
 import { useStore } from '../state/store';
 import { useTr } from './context';
-import { readWholeGallery } from './galleryReader';
+import { afterRestore } from './restored';
 import { onLastTrash } from '../state/lastTrash';
 
 /**
@@ -55,11 +55,10 @@ export function RecentlyTrashed() {
     try {
       const r = await untrashNativePhotos(uris);
       if (!r.cancelled) {
-        await db.trashed.bulkDelete(uris).catch(() => undefined);
         useStore.getState().setNotice(tr('lx.undo.done', { count: uris.length }));
         setPicked(new Set());
-        void readWholeGallery(true);
-        setTick(t => t + 1);
+        setItems(l => l.filter(x => !uris.includes(x.uri)));
+        void afterRestore(uris).then(() => setTick(t => t + 1));
       }
     } catch {
       useStore.getState().setNotice(tr('lx.undo.failed'));

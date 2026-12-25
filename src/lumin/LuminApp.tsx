@@ -8,7 +8,7 @@ import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useS
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { takeInterruptedRestore, useStore } from '../state/store';
-import { onTodayLaunch, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, startOfDay, updateHomeWidget } from '../core/todayDigest';
+import { onTodayLaunch, eveningTexts, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, startOfDay, updateHomeWidget } from '../core/todayDigest';
 import { composeDailyAssistant, dailyAssistantCounts, localDayKey } from './dailyAssistant';
 import { aroundDays, onThisDay } from './momentAlbums';
 import { framePicks, updateFrameWidget } from './frameWidget';
@@ -366,15 +366,7 @@ export function LuminApp() {
     });
   }, [boot]);
 
-  useEffect(() => {
-    void scheduleDailyDigest({
-      title: t(locale, 'lx.twin.notify.title'),
-      body: t(locale, 'lx.twin.notify.body'),
-      channelName: t(locale, 'today.notify.channel'),
-      shareLabel: t(locale, 'lx.notify.share'),
-      dayLabel: t(locale, 'lx.notify.day')
-    });
-  }, [locale]);
+  useEffect(() => { void scheduleDailyDigest(eveningTexts(locale)); }, [locale]);
 
   // Deschisă din notificarea de seară: adu pozele zilei și pornește sortarea.
   useEffect(() => {

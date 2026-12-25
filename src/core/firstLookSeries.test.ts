@@ -32,7 +32,7 @@ vi.mock('./workerPool', async () => {
     ...actual,
     analysisPool: {
       waitWhileUiHeld: async () => undefined, size: 1, init: vi.fn(async () => {}), setKnownPersons: vi.fn(async () => {}),
-      measureBodyCrop: (uri: string) => pose(uri), analyzesFromUri: () => fromUri, analyze: async (id: string, _b?: ImageBitmap, _uri?: string, o?: { skipPose?: boolean }) => { return { ...(await analyze(id)), ...(o?.skipPose ? { posePending: true } : {}) }; }
+      measureBody: async (uri: string) => ({ bodyCroppedAtEdge: await pose(uri), bodyWhole: false }), analyzesFromUri: () => fromUri, analyze: async (id: string, _b?: ImageBitmap, _uri?: string, o?: { skipPose?: boolean }) => { return { ...(await analyze(id)), ...(o?.skipPose ? { posePending: true } : {}) }; }
     }
   };
 });

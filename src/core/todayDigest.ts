@@ -8,6 +8,7 @@
  * poze, o decizie de 30 de secunde, în fiecare seară.
  */
 import { registerPlugin, Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { t, type Locale } from '../i18n';
 import { isReviewQueue } from './singletonVerdict';
 
 export interface DayPhoto {
@@ -88,8 +89,21 @@ function available(): boolean {
 export const DIGEST_HOUR = 20;
 export const DIGEST_MINUTE = 30;
 
+export const eveningTexts = (locale: Locale) => ({
+  title: t(locale, 'lx.twin.notify.title'), body: t(locale, 'lx.twin.notify.body'), channelName: t(locale, 'today.notify.channel'),
+  shareLabel: t(locale, 'lx.notify.share'), dayLabel: t(locale, 'lx.notify.day')
+});
+
+const EVENING_OFF_KEY = 'cp.evening.off';
+/** Anunțul de seară, oprit de om din Setări. */
+export function eveningOff(): boolean { try { return localStorage.getItem(EVENING_OFF_KEY) === '1'; } catch { return false; } }
+export async function setEveningOff(off: boolean): Promise<void> {
+  try { if (off) localStorage.setItem(EVENING_OFF_KEY, '1'); else localStorage.removeItem(EVENING_OFF_KEY); } catch { /* fără stocare */ }
+  if (off && available()) await Native.cancelDailyDigest().catch(() => undefined);
+}
+
 export async function scheduleDailyDigest(texts: { title: string; body: string; channelName: string; shareLabel?: string; dayLabel?: string }): Promise<void> {
-  if (!available()) return;
+  if (!available() || eveningOff()) return;
   try {
     await Native.scheduleDailyDigest({ hour: DIGEST_HOUR, minute: DIGEST_MINUTE, ...texts });
   } catch {

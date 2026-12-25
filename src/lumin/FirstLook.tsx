@@ -10,7 +10,7 @@ import { FacePhoto } from './FacePhoto';
 import { Thumb } from './Thumb';
 import { WhoIsThis } from './WhoIsThis';
 import { personalWhy, useWhyContext } from './why';
-import { firstLookOf, type LookSeries } from './lookData';
+import { edgeText, firstLookOf, type LookSeries } from './lookData';
 
 /**
  * lumin/FirstLook.tsx
@@ -62,7 +62,10 @@ export function useLookReason(shown: PhotoView | null, series: LookSeries | null
   // Titlul spune deja „am ales una din serie”, iar verdictul e scris deasupra: aici rămâne doar motivul.
   const full = personalWhy(shown, keep && series ? { ...why, groupBest: undefined } : why, tr, keep ? null : series?.best);
   const cut = full.indexOf(': ');
-  const reason = shortReason(cut > 0 && cut < 40 ? full.slice(cut + 2) : full);
+  const own = cut > 0 && cut < 40 ? full.slice(cut + 2) : full;
+  // Întâi ce o deosebește de celelalte cadre: motivul care e adevărat la toată seria nu spune de ce pe asta.
+  const only = keep && series ? edgeText(series.best, series.others, tr) : '';
+  const reason = only || shortReason(own);
   // Un cadru cu alți oameni nu e o dublură: AI-ul nu l-ar scoate singur, deci nici aici nu spune asta.
   const verdict = tr(keep ? 'v38.pro.look.keep' : series?.drop.has(shown.id) ? 'v38.pro.look.drop' : 'v38.pro.look.ask');
   return { keep, verdict, reason: reason.charAt(0).toUpperCase() + reason.slice(1) };
@@ -86,7 +89,7 @@ export function FirstLook({ photos, sampling, guessCount, onGuess, onClose }: {
         <SeeBig ids={(series ? [series.best, ...series.others] : data.best).map(p => p.id)} id={shown.id} />
         <div className="v38p-top">
           <span className="v38p-topline">{tr(sampling ? 'lx.sample.eyebrow' : 'lx.work.done')}</span>
-          <button className="v38p-round" onClick={onClose} aria-label={tr('lx.work.see')}><Icon name="x" size={22} /></button>
+          <button className="v38p-round" data-back onClick={onClose} aria-label={tr('lx.work.see')}><Icon name="x" size={22} /></button>
         </div>
         <div className="v38p-over">
           <div className="v38p-verdict-row">

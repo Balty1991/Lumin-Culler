@@ -648,6 +648,8 @@ export interface AnalysisRecord {
    * de recalibrat daca la testare pe device se dovedeste prea sensibila/insensibila.
    */
   bodyCroppedAtEdge?: boolean;
+  /** Omul se vede întreg: glezne și încheieturi văzute (nu ghicite) în cadru. Doar asta dovedește „încape tot în cadru”. */
+  bodyWhole?: boolean;
   /**
    * Postura NU a fost calculată încă, deși poza are fețe: la prima privire,
    * analiza completă sare peste Pose (un model MediaPipe întreg per poză cu
@@ -1194,6 +1196,8 @@ export interface TrashedRecord {
   thumb?: Blob;
   /** Absent = poză. Clipurile nu apar în interogarea nativă a coșului (vezi core/trashedList.ts). */
   kind?: 'video';
+  /** Mărimea fișierului: când se pune înapoi, spațiul nu mai e eliberat. */
+  bytes?: number;
 }
 
 /** Rezultatul ieftin al unei poze, refolosit la rescanare. JPEG-urile sunt cele reduse, nu originalul. */

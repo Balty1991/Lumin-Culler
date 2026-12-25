@@ -3,7 +3,7 @@ import { untrashNativePhotos } from '../core/nativeMediaLibrary';
 import { clearLastTrash, onLastTrash, type LastTrash } from '../state/lastTrash';
 import { useStore } from '../state/store';
 import { useTr } from './context';
-import { readWholeGallery } from './galleryReader';
+import { afterRestore } from './restored';
 
 /**
  * lumin/UndoBar.tsx
@@ -33,9 +33,10 @@ export function UndoBar() {
         useStore.getState().setNotice(tr('lx.undo.stillInTrash') + ' ' + tr('lx.trash.restoreHint'));
       } else if (last.kind === 'video') {
         useStore.getState().setNotice(tr('lx.undo.doneVideos', { count: last.uris.length }));
+        void afterRestore(last.uris, 'video');
       } else {
         useStore.getState().setNotice(tr('lx.undo.done', { count: last.uris.length }));
-        void readWholeGallery(true);
+        void afterRestore(last.uris);
       }
     } catch {
       useStore.getState().setNotice(tr('lx.undo.failed'));

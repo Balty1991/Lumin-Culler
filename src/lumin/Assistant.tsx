@@ -15,6 +15,8 @@ import { CollageButton } from './CollageSheet';
 import { useLxActions, useTr } from './context';
 import { photoTime } from './days';
 import { FilmCreator } from './FilmCreator';
+import { capitalizeFirst } from './format';
+import { formatBytes } from '../core/freedSpace';
 import { Icon } from './icons';
 import { useLx } from './lxStore';
 import { canMakePhoneAlbums, copyToPhoneAlbum } from './phoneAlbums';
@@ -22,6 +24,7 @@ import { SearchNothing, Understood } from './SearchBits';
 import { learnFromShare } from './signals';
 import { addVisual, placeOf, wantsVisual, warmSearch } from './smartSearch';
 import { StoryButton } from './Story';
+import { fold } from './textSearch';
 import { Thumb } from './Thumb';
 import { useLxPhotos } from './useLxPhotos';
 
@@ -112,13 +115,13 @@ export function Assistant({ onClose }: { onClose: () => void }) {
   const day = (at: number, year = true) => new Date(at).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
   const month = (at: number) => new Date(at).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' });
   const label = (p: PhotoView) => `${day(photoTime(p), false)} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`;
-  const count = (n: number) => tr(plural(n, 'v40.cauta.photos.one', 'v40.cauta.photos'), { count: n });
+  const count = (n: number) => capitalizeFirst(tr(plural(n, 'v40.cauta.photos.one', 'v40.cauta.photos'), { count: n }));
 
   /** Doar ce se știe din poze: când, cu cine, unde. Nimic despre ce n-are dată, nume sau loc. */
   const facts = (list: readonly PhotoView[], q: string): string => {
     const dated = list.filter(p => p.capturedAt !== undefined).map(photoTime).sort((a, b) => a - b);
     const from = dated[0], to = dated[dated.length - 1];
-    const when = !dated.length || dated.length < list.length ? '' : day(from) === day(to) ? tr('v40.ask.on', { date: day(from) }) : month(from) === month(to) ? tr('v40.ask.in', { month: month(from) }) : tr('v40.ask.span', { from: month(from), to: month(to) });
+    const when = !dated.length || dated.length < list.length ? '' : day(from) === day(to) ? tr(list.length === 1 ? 'v40.test.ask.on1' : 'v40.ask.on', { date: day(from) }) : month(from) === month(to) ? tr('v40.ask.in', { month: month(from) }) : tr('v40.ask.span', { from: month(from), to: month(to) });
     const tally = (get: (p: PhotoView) => readonly string[]) => { const m = new Map<string, number>(); for (const p of list) for (const n of new Set(get(p))) m.set(n, (m.get(n) ?? 0) + 1); return [...m].filter(e => e[1] >= Math.max(1, list.length * .15)).sort((a, b) => b[1] - a[1]).map(e => e[0]); };
     const who = tally(p => p.personNames ?? []).filter(n => !q.toLowerCase().includes(n.toLowerCase())).slice(0, 3);
     const where = tally(p => placeOf(p).slice(0, 1)).filter(n => !q.toLowerCase().includes(n.toLowerCase())).slice(0, 2);
@@ -160,6 +163,9 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       <button className="lx-btn primary v40-main" onClick={run}>{button}</button>
     </>
   );
+  /** Cererea ajunge aici cu litere mici, fără diacritice; numele oamenilor se scriu cum le-a scris omul. */
+  const known = useMemo(() => new Map(photos.flatMap(p => p.personNames ?? []).map(n => [fold(n), n])), [photos]);
+  const named = (q: string) => q.split(' ').map(w => known.get(w) ?? w).join(' ');
   const say = (text: string) => <p className="v40-say">{text}</p>;
   const byId = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
 
@@ -203,15 +209,17 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       case 'people': return r.top.length ? (<><p className="v40-say">{r.top.map(x => `${x.name}: ${count(x.count)}`).join(' · ')}</p>{shown(r.photos, r.top[0].name)}</>)
         : go(tr('v40.cauta.kin.sub'), tr('v40.cauta.kin.go'), () => { onClose(); lx().setTab('days'); lx().setGalleryView('people'); });
       case 'stats': return say([tr('lx.ask.stats', { total: r.total, kept: r.kept, waiting: r.waiting }), r.extras > 0 && tr('lx.ask.statsExtras', { count: r.extras }), r.people > 0 && tr('lx.ask.statsPeople', { count: r.people })].filter(Boolean).join(' '));
-      case 'cleanup': return r.photos.length ? go(tr('lx.ask.cleanup', { count: r.photos.length, sets: r.sets }), tr('lx.story.series.cta'), () => sort(r.photos.map(p => p.id), tr('lx.story.series.badge')), r.photos) : say(tr('lx.ask.cleanupNone'));
+      case 'cleanup': return r.photos.length ? go(`${tr('lx.ask.cleanup', { count: r.photos.length, sets: r.sets })}${r.bytes >= 1e6 ? ` ${tr('v40.test.ask.size', { size: formatBytes(r.bytes, locale) })}` : ''}`, tr('lx.story.series.cta'), () => sort(r.photos.map(p => p.id), tr('lx.story.series.badge')), r.photos) : say(tr('lx.ask.cleanupNone'));
       case 'waiting': return r.photos.length ? go(`${tr('lx.story.waiting.title', { count: r.photos.length })}. ${tr('lx.story.waiting.sub')}`, tr('lx.story.waiting.cta'), () => sort(r.photos.map(p => p.id), tr('lx.story.waiting.badge')), r.photos) : say(tr('lx.ask.waitingNone'));
       case 'train': return go(tr('lx.ask.train'), tr('lx.brain.train'), () => { onClose(); openTasteQuiz(); });
       case 'studio': return go(tr('lx.ask.studio'), tr('lx.ask.openStudio'), () => { onClose(); lx().setTab('brain'); });
       case 'year': return go(tr('lx.ask.year'), tr('lx.year.cta'), () => { void import('./yearShare').then(m => m.shareYear(photos, r.year)).then(ok => { if (!ok) useStore.getState().setNotice(tr('lx.ask.yearNone')); }); });
       case 'reel': return r.ids.length >= 2
-        ? go(tr(r.query ? 'lx.ask.reel' : 'lx.ask.reelWeek', { count: r.ids.length, query: r.query }), tr('lx.ask.reelGo'), () => setReel(r.ids), r.ids.map(id => byId.get(id)).filter((p): p is PhotoView => !!p))
-        : say(r.query ? tr('lx.ask.reelNone', { query: r.query }) : tr('lx.reel.needKept'));
+        ? go(tr(r.query ? 'lx.ask.reel' : 'lx.ask.reelWeek', { count: r.ids.length, query: named(r.query) }), tr('lx.ask.reelGo'), () => setReel(r.ids), r.ids.map(id => byId.get(id)).filter((p): p is PhotoView => !!p))
+        : say(r.query ? tr('lx.ask.reelNone', { query: named(r.query) }) : tr('lx.reel.needKept'));
       case 'cleanFolders': return go(tr('lx.ask.cleanFolders'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
+      case 'recover': return go(tr('v40.test.ask.recover'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
+      case 'cleanBlurry': return r.photos.length ? go(tr(plural(r.photos.length, 'v40.test.ask.blurry.one', 'v40.test.ask.blurry'), { count: r.photos.length }), tr('lx.story.series.cta'), () => sort(r.photos.map(p => p.id), tr('v39.fix.row.blurry')), r.photos) : say(tr('v40.test.ask.blurryNone'));
       case 'collage': return r.photos.length >= 3 ? (
         <>
           <p className="v40-say">{tr('lx.ask.collage', { count: r.photos.length })}</p>

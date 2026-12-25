@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../core/db';
 import type { PhotoView } from '../state/store';
@@ -50,7 +50,9 @@ async function facesNow(img: HTMLImageElement): Promise<Box[]> {
   c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
   const blob = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', 0.9));
   if (!blob) return [];
-  return Promise.race([findAllFaces({ blob }), new Promise<Box[]>(r => setTimeout(() => r([]), FIND_MS))]);
+  // La expirare rămân cele găsite până atunci, nu nimic.
+  let soFar: Box[] = [];
+  return Promise.race([findAllFaces({ blob }, l => { soFar = l; }), new Promise<Box[]>(r => setTimeout(() => r(soFar), FIND_MS))]);
 }
 
 /** Merită arătat scutul? Când poza are locație sau fețe necunoscute lângă oameni cunoscuți. */
@@ -60,6 +62,9 @@ export async function shieldWorthy(p: PhotoView): Promise<boolean> {
   const faces = a?.faces ?? [];
   return faces.some(f => f.personName) && faces.some(f => !f.personName);
 }
+
+/** În câte pete pe latură rămâne o față ascunsă. */
+const CELLS = 6;
 
 export async function protectedBlob(img: HTMLImageElement, faces: Face[], blur: boolean[]): Promise<Blob | null> {
   const W = img.naturalWidth, H = img.naturalHeight;
@@ -75,10 +80,19 @@ export async function protectedBlob(img: HTMLImageElement, faces: Face[], blur: 
     const rx = o.width / 2 * W, ry = o.height / 2 * H;
     ctx.save();
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
-    // Puternic: o față estompată nu se mai poate recunoaște.
-    ctx.filter = `blur(${Math.max(12, Math.round(Math.max(rx, ry) * 0.5))}px)`;
-    ctx.drawImage(img, 0, 0);
-    ctx.filter = 'none';
+    // Puternic: din față rămân câteva pete de culoare, deci nu se mai poate recunoaște. Fără filtrul de blur al
+    // canvas-ului: lângă marginea pozei ieșea pe jumătate transparent, iar fața adevărată se vedea pe dedesubt.
+    const x0 = Math.max(0, cx - rx), y0 = Math.max(0, cy - ry), w = Math.min(W, cx + rx) - x0, h = Math.min(H, cy + ry) - y0;
+    if (w < 1 || h < 1) { ctx.restore(); return; }
+    const small = document.createElement('canvas');
+    small.width = CELLS; small.height = CELLS;
+    const s = small.getContext('2d');
+    if (!s) { ctx.fillStyle = '#8a7a72'; ctx.fill(); ctx.restore(); return; }
+    s.imageSmoothingQuality = 'high';
+    s.drawImage(img, x0, y0, w, h, 0, 0, CELLS, CELLS);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    // Jumătatea de celulă din afară s-ar estompa spre transparent; întinsă puțin, acoperă până în margine.
+    ctx.drawImage(small, .5, .5, CELLS - 1, CELLS - 1, x0, y0, w, h);
     ctx.fillStyle = 'rgba(40,30,35,0.15)'; ctx.fill();
     ctx.restore();
   });
@@ -92,6 +106,8 @@ export function ShareShield({ photo, onClose, onOriginal }: { photo: PhotoView; 
   const [blur, setBlur] = useState<boolean[]>([]);
   const [busy, setBusy] = useState(false);
   const [looking, setLooking] = useState(true);
+  const manualRef = useRef<Face[]>([]);
+  manualRef.current = faces.filter(f => f.manual);
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -108,8 +124,11 @@ export function ShareShield({ photo, onClose, onOriginal }: { photo: PhotoView; 
       const all = joinFaces(fs, await facesNow(r.img).catch(() => [] as Box[]));
       if (!alive) return;
       // Ce a atins omul între timp rămâne cum a lăsat; fețele noi se adaugă la urmă.
-      setFaces(now => [...now, ...all.slice(fs.length)]);
-      setBlur(now => [...now, ...all.slice(fs.length).map(f => anyKnown && !f.known)]);
+      // O față ascunsă deja cu mâna nu primește a doua cutie, neacoperită, peste locul ei.
+      const spots = manualRef.current;
+      const fresh = all.slice(fs.length).filter(f => !spots.some(m => holds(m.box, mid(f.box))));
+      setFaces(now => [...now, ...fresh]);
+      setBlur(now => [...now, ...fresh.map(f => anyKnown && !f.known)]);
       setLooking(false);
     })();
     return () => { alive = false; };

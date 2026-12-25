@@ -23,7 +23,7 @@ import { record } from './stageTiming';
 import { ANDROID_IDENTITY_EMBEDDINGS } from './faceEngine';
 import { selectActivePersons } from './activePersons';
 import { writeLastModelLoadMs } from './modelLoadTiming';
-import { analyzeNative, setModelsSerial, bodyCroppedNative } from './nativeAnalysis';
+import { analyzeNative, setModelsSerial, bodyNative } from './nativeAnalysis';
 import { watchThermalStatus, thermalConcurrencyCap } from './thermalStatus';
 import { setUiHeldProbe } from './userIdle';
 
@@ -738,12 +738,12 @@ export class AnalysisPool {
   analyzesFromUri(): boolean { return this.nativeMode && !ANDROID_IDENTITY_EMBEDDINGS; }
 
   /** Postura lăsată pentru fundal la prima privire, pe același permis (și aceleași pauze) ca analiza. */
-  async measureBodyCrop(uri: string): Promise<boolean> {
+  async measureBody(uri: string): ReturnType<typeof bodyNative> {
     await this.acquireNativePermit();
     const start = performance.now();
     markInFlight(uri);
     try {
-      return await withTimeout(bodyCroppedNative(uri), ANALYZE_TIMEOUT_MS, 'Postura a durat prea mult.');
+      return await withTimeout(bodyNative(uri), ANALYZE_TIMEOUT_MS, 'Postura a durat prea mult.');
     } finally {
       clearInFlight(uri);
       const rest = restAfterPhoto(this.gentle, performance.now() - start);

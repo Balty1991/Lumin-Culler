@@ -456,8 +456,23 @@ function hasAwkwardBodyCrop(people: NativePose[]): boolean {
 }
 
 /** Doar postura, pentru o poză analizată deja fără ea (`posePending`): același model, aceeași mărime, aceeași regulă. */
-export async function bodyCroppedNative(uri: string): Promise<boolean> {
-  return hasAwkwardBodyCrop((await detectPoseNative({ uri })).people);
+export async function bodyNative(uri: string): Promise<Pick<AnalysisRecord, 'bodyCroppedAtEdge' | 'bodyWhole'>> {
+  const { people } = await detectPoseNative({ uri });
+  return { bodyCroppedAtEdge: hasAwkwardBodyCrop(people), bodyWhole: seenWhole(people) };
+}
+
+/**
+ * Lista ML Kit nu are „om” sau „copil”: la un copil care dansează pe scenă scrie „Dance”, „Dress”, „Event”.
+ * Pentru căutarea pe bucăți ajunge și un astfel de semn; nu se spune nicăieri omului.
+ */
+export const PEOPLE_HINT = /^(smile|hair|skin|flesh|beard|moustache|dance|performance|concert|event|party|wedding|bride|graduation|team|sitting|standing|running|dress|gown|jacket|jeans|jersey|shorts|tights)$/i;
+
+/** Omul de pe mijlocul scenei, văzut de la mâini la glezne, cu puncte văzute, nu extrapolate. */
+function seenWhole(people: NativePose[]): boolean {
+  return people.length === 1 && [15, 16, 27, 28].every(i => {
+    const lm = people[0].landmarks[i];
+    return !!lm && (lm.visibility ?? 0) >= 0.6 && lm.x > 0 && lm.x < 1 && lm.y > 0 && lm.y < 1;
+  });
 }
 
 /**
@@ -658,7 +673,7 @@ export async function analyzeNative(
   // la rezoluție mai mare (raportat: doi copii cu Moș Crăciun, „nu li se văd fețele”, scor 45).
   // La prima privire (skipTiles) căutarea pe bucăți e amânată în fundal: condiția ei
   // se reține ca `tilesPending` pe rezultat, nu se pierde.
-  const tilesDue = faceEngine === 'landmarker' && !detected.faces.length && !!source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t));
+  const tilesDue = faceEngine === 'landmarker' && !detected.faces.length && !!source.uri && mlkitTags.some(t => PEOPLE_TAG.test(t) || PEOPLE_HINT.test(t));
   const tilesSkipped = groupSkipped || (tilesDue && !!opts?.skipTiles);
   let imageAnalysis = firstImageAnalysis;
   if (tilesDue && !opts?.skipTiles) {
@@ -833,10 +848,10 @@ export async function analyzeNative(
     // MediaPipe întreg per poză cu oameni, pentru un singur semnal mic (corp tăiat de margine).
     // La prima privire (skipPose) e amânată la fel, pe orice telefon: vezi poseSkipped.
     () => poseDue && !opts?.skipPose
-      ? timed('mPose', () => detectPoseNative(source)).then(r => hasAwkwardBodyCrop(r.people))
+      ? timed('mPose', () => detectPoseNative(source)).then(r => ({ cropped: hasAwkwardBodyCrop(r.people), whole: seenWhole(r.people) }))
       : Promise.resolve(undefined)
   ] as const;
-  const [[meshStats, imageEmbedding, bodyCroppedAtEdge], ocr] = await timed('nativeModels', async () => {
+  const [[meshStats, imageEmbedding, body], ocr] = await timed('nativeModels', async () => {
     const [mesh, embed, pose] = stage2();
     if (!ocrPromise) {
       const a = await mesh(); const b = await embed(); const c = await pose();
@@ -889,7 +904,7 @@ export async function analyzeNative(
     ...(textCoverage !== undefined ? { textCoverage } : {}),
     ...(ocrText !== undefined ? { ocrText } : {}),
     ...(imageEmbedding ? { imageEmbedding } : {}),
-    ...(bodyCroppedAtEdge !== undefined ? { bodyCroppedAtEdge } : {}),
+    ...(body ? { bodyCroppedAtEdge: body.cropped, bodyWhole: body.whole } : {}),
     ...(poseSkipped ? { posePending: true } : {}),
     ...(tilesSkipped ? { tilesPending: true } : {})
   };
