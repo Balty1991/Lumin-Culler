@@ -93,6 +93,17 @@ function dayOfYear(year: number, month: number, day: number): number {
 }
 
 const MEAN_YEAR_MS = 365.2425 * 86_400_000;
+/** Pozele care ar putea fi „aceeași zi” pentru una din următoarele `days` zile (sită largă, fără calendar). */
+export function aroundDays<P extends { capturedAt?: number }>(photos: readonly P[], now: number, days: number): P[] {
+  const slack = 5 * 86_400_000;
+  return photos.filter(p => {
+    if (p.capturedAt === undefined || p.capturedAt > now + days * 86_400_000) return false;
+    // Cât mai e până la următoarea aniversare a pozei.
+    const left = MEAN_YEAR_MS - ((((now - p.capturedAt) % MEAN_YEAR_MS) + MEAN_YEAR_MS) % MEAN_YEAR_MS);
+    return left <= days * 86_400_000 + slack || left >= MEAN_YEAR_MS - slack;
+  });
+}
+
 /** Aceeași zi (lună și zi), din anii trecuți: „Acum un an”. */
 export function onThisDay<P extends AlbumPhoto>(photos: readonly P[], now: number = Date.now()): { years: number; photos: P[] }[] {
   const today = new Date(now);

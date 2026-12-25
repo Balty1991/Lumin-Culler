@@ -180,3 +180,5 @@ body:has(.v40-ask) .lx.lx-viewer { z-index: 1160; }
 .rc .v40-person .lx-growth-strip .lx-wall-head { position: static; box-shadow: none; background: none; }
 .rc .v40-person .lx-growth-strip .lx-wall-head > span { font-size: 24px; }
 .v40-sheet > h3:has(+ .v40-make:empty) { display: none; }
+/* Locul întrebărilor cât se fac (galerie mare): la fel de înalt, ca foaia să nu sară. */
+.v40-ideas.is-waiting > span { aspect-ratio: 4 / 5; border-radius: 22px; background: var(--rc-raised); }

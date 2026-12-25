@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { useLx } from './lxStore';
 import { useTr } from './context';
@@ -43,7 +43,10 @@ export function useTraining(enabled = true): Training | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sorting, enabled]);
 
-  if (!enabled || lessons === null || lessons >= MIN_LESSONS || photos.length < 50 || !trainable(photos, 1).length) return null;
+  // O dată pe listă, nu la fiecare randare a lui Azi: trece prin toată galeria, și la plecarea din filă.
+  const asks = enabled && lessons !== null && lessons < MIN_LESSONS && photos.length >= 50;
+  const some = useMemo(() => asks && trainable(photos, 1).length > 0, [asks, photos, sorting]); // eslint-disable-line react-hooks/exhaustive-deps -- după o sortare, „Revin mâine” schimbă răspunsul
+  if (!asks || lessons === null || !some) return null;
   // Același număr ca în „AI-ul tău” și la Pilot.
   const { left } = learningAt(lessons);
   return {

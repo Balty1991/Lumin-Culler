@@ -9,7 +9,7 @@ import { useStore, type PhotoView } from '../state/store';
 import { openTasteQuiz } from '../state/tasteQuiz';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { answer, type AssistantReply } from './assistantBrain';
-import { assistantIdeas } from './assistantIdeas';
+import { assistantIdeas, assistantIdeasLater, type Idea } from './assistantIdeas';
 import { readBirthdays } from './birthdays';
 import { CollageButton } from './CollageSheet';
 import { useLxActions, useTr } from './context';
@@ -31,6 +31,9 @@ import { useLxPhotos } from './useLxPhotos';
  * omului; răspunsul e o poză mare, un rând cu ce se știe sigur (câte, când, cu cine) și pasul
  * următor. Totul pe telefon (assistantBrain.ts, smartSearch.ts).
  */
+/** La cel mult atâtea poze, întrebările se fac pe loc. */
+const IDEAS_AT_ONCE = 1500;
+let lastIdeas: { photos: readonly PhotoView[]; locale: string; made: Idea[] } | null = null;
 type Turn = { id: number; q: string; reply: AssistantReply; looking?: boolean };
 /** Cât trimite „Trimite” dintr-o dată: mai multe nu încap într-un mesaj de familie. */
 const SEND_MAX = 10;
@@ -57,17 +60,23 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, viewing]);
+  // Întrebările se fac o dată, la deschidere: nu sar sub deget când mai vine o poză. La o galerie mare vin
+  // imediat după ce foaia e pe ecran (null = se fac), iar la redeschidere sunt gata.
+  const [ideas, setIdeas] = useState<Idea[] | null>(() => (lastIdeas?.photos === photos && lastIdeas.locale === locale ? lastIdeas.made
+    : photos.length <= IDEAS_AT_ONCE ? assistantIdeas(photos, locale, Date.now(), 4, { birthdays: readBirthdays() }) : null));
   // Locurile și textele pozelor, pregătite cât omul se uită la întrebări: răspunsul vine pe loc.
   const [places, setPlaces] = useState(() => !!getLoadedPlaceIndex());
   useEffect(() => {
     let alive = true;
-    void loadPlaceIndex().then(i => { if (alive && i) setPlaces(true); return warmSearch(photos, () => alive); });
+    void loadPlaceIndex().then(i => { if (alive && i) setPlaces(true); return warmSearch(photos, () => alive); }).then(async () => {
+      if (!alive || ideas) return;
+      const made = await assistantIdeasLater(photos, locale, Date.now(), 4, { birthdays: readBirthdays() }, () => alive);
+      if (alive) { lastIdeas = { photos, locale, made }; setIdeas(made); }
+    }).catch(() => { if (alive) setIdeas([]); });
     return () => { alive = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = useMemo(() => ({ locale, birthdays: readBirthdays() }), [locale]);
 
-  // Întrebările se fac o dată, la deschidere: nu sar sub deget când mai vine o poză.
-  const [ideas] = useState(() => assistantIdeas(photos, locale, Date.now(), 4, { birthdays: readBirthdays() }));
   // Ce știe să facă, nu doar să caute. În alte limbi decât româna și engleza, întrebarea pleacă în engleză.
   const tasks = useMemo(() => {
     const task = (key: string) => ({ label: t(locale, key), q: t(baseLocale(locale), key) });
@@ -174,7 +183,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       case 'none': return looking ? <p className="v40-say" role="status">{tr('v40.cauta.looking')}</p> : (
         <>
           <SearchNothing asked found={r.found ?? null} photos={photos} ctx={ctx} query={title} onQuery={x => { if (x) ask(x); }} />
-          {ideas.length > 0 && (
+          {!!ideas?.length && (
             <div className="v40-hints">
               <h3>{tr('v40.ask.or')}</h3>
               {ideas.filter(x => x.q !== q).slice(0, 3).map(x => (
@@ -226,7 +235,8 @@ export function Assistant({ onClose }: { onClose: () => void }) {
         {!turns.length ? (
           <>
             <h1>{tr(photos.length ? 'v40.ask.title' : 'v40.ask.titleEmpty')}</h1>
-            {ideas.length > 0 && (
+            {!ideas && <div className="v40-ideas n4 is-waiting" aria-hidden="true">{[0, 1, 2, 3].map(i => <span key={i} />)}</div>}
+            {!!ideas?.length && (
               <div className={`v40-ideas n${ideas.length}`}>
                 {ideas.map((x, i) => (
                   <button key={x.q} style={{ animationDelay: `${i * 50}ms` }} onClick={() => { haptic('tick'); ask(x.q); }}>

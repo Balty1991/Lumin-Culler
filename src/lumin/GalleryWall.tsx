@@ -19,7 +19,8 @@ import { TwinCompare, betterTwin } from './TwinCompare';
 import { NotPerson } from './NotPerson';
 import { learnFromOpen, learnFromShare } from './signals';
 import { findVisuallySimilar } from './visualSimilar';
-import { folderCounts, inFolder, SMART_FOLDERS, type SmartFolder } from './smartFolders';
+import { useGalleryIdeas } from './galleryIdeas';
+import { inFolder, SMART_FOLDERS, type SmartFolder } from './smartFolders';
 import { hidePhotos } from './PrivatePhotos';
 import { CaptionSheet, CloudLine } from './CloudParts';
 import { cloudAvailable, cloudConcepts, cloudEnabled } from './cloud';
@@ -244,6 +245,16 @@ function WallEmpty({ query, filter, hasPhotos, searching, nothing }: { query: st
   return <p className="lx-empty">{tr(key)}</p>;
 }
 
+const NO_FOLDERS: ReadonlyMap<string, number> = new Map();
+/** Aceleași luni, cu obiectele vechi acolo unde pozele și locurile lor sunt neschimbate. */
+export function keepGroups(prev: readonly MonthGroup[], next: MonthGroup[]): MonthGroup[] {
+  const old = new Map(prev.map(g => [g.start, g]));
+  return next.map(g => {
+    const o = old.get(g.start);
+    return o && o.title === g.title && o.from === g.from && o.items.length === g.items.length && g.items.every((x, k) => x.p === o.items[k].p) ? o : g;
+  });
+}
+
 export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onScale }: {
   toolbar?: ReactNode;
   /** „⋯” al Galeriei, pe același rând cu căutarea. */
@@ -321,11 +332,14 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     if (filter === 'blurry') return selectBlurry(base);
     return base;
   }, [photos, filter, found, query, similar, aiTerms, folder, withDocs]);
-  const folders = useMemo(() => folderCounts(photos), [photos]);
+  const ideas = useGalleryIdeas(photos, paneActive);
+  const folders = ideas?.folders ?? NO_FOLDERS;
+  // Doar cât foaia „Filtre” e deschisă: altfel nu le vede nimeni.
   const issues = useMemo(() => {
+    if (!filtersOpen) return { blinks: 0, blurry: 0 };
     const base = photos.filter(p => !p.aside);
     return { blinks: selectBlinks(base).length, blurry: selectBlurry(base).length };
-  }, [photos]);
+  }, [photos, filtersOpen]);
   const folderIdeas = useMemo(() => SMART_FOLDERS.filter(f => !f.aside && (folders.get(f.id) ?? 0) >= 3).slice(0, 6), [folders]);
   const reveal = useReveal();
   // Nimic găsit pe telefon: întreabă AI-ul online ce înseamnă căutarea, în etichetele pe care le avem.
@@ -433,8 +447,9 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
   }, [list.length]);
 
   // Toate lunile din listă, o dată pe listă (nu la fiecare pagină adusă de derulare).
+  const lastGroups = useRef<MonthGroup[]>([]);
   const groups = useMemo(() => {
-    const out: MonthGroup[] = [];
+    let out: MonthGroup[] = [];
     // La căutare, ordinea e potrivirea, apoi frumusețea, nu luna: întâi ce ai cerut, apoi ce e aproape.
     if (found) {
       const cut: [number, number, string][] = [[-1, found.exact.length, ''], [-2, found.maybe.length, tr(found.visual === found.maybe.length ? 'v40.cauta.looksLike' : 'v40.cauta.maybe')], [-3, withDocs ? found.docs.length : 0, tr('v40.cauta.docs')]];
@@ -448,6 +463,10 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
       if (last && last.start === m) last.items.push({ p, i });
       else out.push({ start: m, items: [{ p, i }], from: i });
     });
+    // Luna în care nu s-a schimbat nicio poză își păstrează obiectul: la o listă nouă venită din fundal
+    // (note, momente) se redesenează doar lunile atinse, nu tot peretele.
+    out = keepGroups(lastGroups.current, out);
+    lastGroups.current = out;
     return out;
   }, [list, found, withDocs]); // eslint-disable-line react-hooks/exhaustive-deps
   // Partea arătată: lunile întregi își păstrează obiectul, deci (memo) nu se redesenează când derularea
@@ -531,22 +550,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
     if (text) { setSimilar(null); setQuery(text); }
   };
   // Sugestii de căutare din oamenii tăi: cei mai des văzuți și perechea cea mai des împreună („Ami și mama”).
-  const peopleIdeas = useMemo(() => {
-    const one = new Map<string, number>();
-    const two = new Map<string, number>();
-    for (const p of photos) {
-      const names = [...new Set(p.personNames)].sort();
-      for (const n of names) one.set(n, (one.get(n) ?? 0) + 1);
-      for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
-        const k = `${names[i]}\u0000${names[j]}`;
-        two.set(k, (two.get(k) ?? 0) + 1);
-      }
-    }
-    const top = [...one.entries()].filter(e => e[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => e[0]);
-    const pairs = [...two.entries()].filter(e => e[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2)
-      .map(e => e[0].split('\u0000').join(locale === 'en' ? ' and ' : ' și '));
-    return [...pairs, ...top];
-  }, [photos, locale]);
+  const peopleIdeas = useMemo(() => (ideas ? [...ideas.pairs.map(p => p.join(locale === 'en' ? ' and ' : ' și ')), ...ideas.top] : []), [ideas, locale]);
 
   return (
     <div className="lx-wall-wrap" ref={wrap} onTouchStart={e => onTouchStart(e.nativeEvent)} onTouchMove={e => onTouchMove(e.nativeEvent)} onTouchEnd={onTouchEnd}
@@ -573,8 +577,9 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
         </div>
       )}
       {/* Propuneri din ce există în galerie: oamenii tăi (și perechile), apoi dosarele cu destule poze. */}
-      {plain && !folder && filter === 'all' && (peopleIdeas.length > 0 || folderIdeas.length > 0) && (
-        <div className="lx-chips lx-search-ideas v38-ideas" role="group" aria-label={tr('v38.gal.ideas')}>
+      {plain && !folder && filter === 'all' && (!ideas ? photos.length > 0 : peopleIdeas.length > 0 || folderIdeas.length > 0) && (
+        /* Rândul își ține locul cât se socotește, ca pozele să nu coboare sub deget. */
+        <div className={ideas ? 'lx-chips lx-search-ideas v38-ideas' : 'lx-chips lx-search-ideas v38-ideas is-waiting'} role="group" aria-label={tr('v38.gal.ideas')}>
           {peopleIdeas.map(n => <button key={n} className="lx-chip-btn" onClick={() => { setSimilar(null); setQuery(n); onScale?.('all'); }}>{n}</button>)}
           {folderIdeas.map(f => <button key={f.id} className="lx-chip-btn" onClick={() => { setFolder(f); onScale?.('all'); }}>{tr(`lx.folder.${f.id}`)} <b>{folders.get(f.id)}</b></button>)}
         </div>
