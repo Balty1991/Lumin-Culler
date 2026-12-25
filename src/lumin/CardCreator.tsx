@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { maybeAskForReview } from '../state/reviewPrompt';
 import { useStore } from '../state/store';
 import { readBirthdays } from './birthdays';
-import { CARD_STYLES, OCCASIONS, cardBlob, cardPicks, cardSize, cardTexts, dueCards, loadCardFonts, renderCard, type CardFormat, type CardStyle, type DueCard } from './cards';
+import { CARD_STYLES, occasionsFor, cardBlob, cardPicks, cardSize, cardTexts, dueCards, loadCardFonts, renderCard, type CardFormat, type CardStyle, type DueCard } from './cards';
 import { loadImage, shareCollage } from './collage';
 import { PhotoPicker } from './CollageCreator';
 import { useTr } from './context';
@@ -106,7 +106,7 @@ export function CardCreator({ card, onClose }: { card?: DueCard; onClose: () => 
   });
 
   // Ocaziile de azi întâi (cu numele sărbătoritului), apoi celelalte, oricând.
-  const others = OCCASIONS.filter(o => !due.some(d => d.occasion === o && !d.name)).map((occasion): DueCard => ({ occasion, days: 0, year: new Date().getFullYear() + (occasion === 'newyear' && new Date().getMonth() > 0 ? 1 : 0) }));
+  const others = occasionsFor(locale).filter(o => !due.some(d => d.occasion === o && !d.name)).map((occasion): DueCard => ({ occasion, days: 0, year: new Date().getFullYear() + (occasion === 'newyear' && new Date().getMonth() > 0 ? 1 : 0) }));
   const chips = [...due, ...others];
   const same = (a: DueCard, b: DueCard) => a.occasion === b.occasion && a.name === b.name;
   const pool = useMemo(() => all.filter(p => !p.aside && p.status !== 'rejected').sort((a, b) => photoTime(b) - photoTime(a)), [all]);

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PhotoView } from '../state/store';
-import { CARD_STYLES, cardPicks, dueCards, orthodoxEaster, renderCard, westernEaster } from './cards';
+import { CARD_STYLES, cardPicks, dueCards, mothersDay, occasionsFor, orthodoxEaster, renderCard, westernEaster } from './cards';
 import { setPersonHidden } from './hiddenPeople';
 
 const pro = vi.hoisted(() => ({ on: false }));
@@ -28,6 +28,19 @@ describe('când se propune o felicitare', () => {
     expect(kinds(at(2026, 4, 3), 'ro')).toEqual([]);
     expect(kinds(at(2026, 3, 8))).toEqual(['march8']);
     expect(kinds(at(2026, 3, 9))).toEqual([]);
+  });
+  it('Ziua Mamei, 1 Iunie și 1 Decembrie', () => {
+    expect(mothersDay(2026, 'ro').getDate()).toBe(3);
+    expect(mothersDay(2027, 'ro').getDate()).toBe(2);
+    expect(mothersDay(2027, 'en').getDate()).toBe(9);
+    expect(kinds(at(2026, 5, 3))).toEqual(['mother']);
+    expect(kinds(at(2026, 5, 4))).toEqual([]);
+    expect(kinds(at(2026, 6, 1))).toEqual(['children']);
+    expect(kinds(at(2026, 12, 1))).toEqual(['national']);
+    expect(kinds(at(2026, 12, 1), 'en')).toEqual([]);
+    expect(occasionsFor('en')).not.toContain('national');
+    // În 2027 Paștele și Ziua Mamei cad în aceeași duminică: se propun amândouă.
+    expect(kinds(at(2027, 5, 2))).toEqual(['easter', 'mother']);
   });
   it('ziua cuiva din Oameni, cea mai apropiată întâi', () => {
     const due = dueCards(at(2026, 12, 22), 'ro', { Mia: { month: 12, day: 23 }, Luca: { month: 6, day: 1 } });

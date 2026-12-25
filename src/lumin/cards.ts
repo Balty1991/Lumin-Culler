@@ -1,6 +1,6 @@
 /**
  * lumin/cards.ts
- * Felicitarea: când se propune (Crăciun, Anul Nou, Paște, 8 Martie, ziua cuiva), ce poză i se
+ * Felicitarea: când se propune (Crăciun, Anul Nou, Paște, 8 Martie, Ziua Mamei, 1 Iunie, 1 Decembrie, ziua cuiva), ce poză i se
  * potrivește și cum se desenează, în trei stiluri tipografice. Totul pe telefon; fișierul pleacă
  * doar când îl trimite omul. Gratuită; cu Pro iese fără semnătură.
  */
@@ -12,8 +12,10 @@ import { photoTime } from './days';
 import { drawFaceCover, facesOf } from './faceCover';
 import { withoutHidden } from './hiddenPeople';
 
-export type Occasion = 'christmas' | 'newyear' | 'easter' | 'march8' | 'birthday';
-export const OCCASIONS: Occasion[] = ['christmas', 'newyear', 'easter', 'march8', 'birthday'];
+export type Occasion = 'christmas' | 'newyear' | 'easter' | 'march8' | 'mother' | 'children' | 'national' | 'birthday';
+export const OCCASIONS: Occasion[] = ['christmas', 'newyear', 'easter', 'march8', 'mother', 'children', 'national', 'birthday'];
+/** Ce se poate alege în limba asta: 1 Decembrie are rost doar în română. */
+export const occasionsFor = (locale: string): Occasion[] => OCCASIONS.filter(o => o !== 'national' || locale === 'ro');
 export type CardStyle = 'album' | 'paper' | 'cherry';
 export const CARD_STYLES: CardStyle[] = ['album', 'paper', 'cherry'];
 export type CardFormat = 'portrait' | 'story';
@@ -39,12 +41,18 @@ export function westernEaster(year: number): Date {
   return new Date(year, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
 
+/** A câta duminică din mai: în România Ziua Mamei e prima, în cele mai multe țări a doua. */
+export function mothersDay(year: number, locale: string): Date {
+  const first = new Date(year, 4, 1);
+  return new Date(year, 4, 1 + (7 - first.getDay()) % 7 + (locale === 'ro' ? 0 : 7));
+}
+
 const dayStart = (t: number | Date) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
 // Rotunjit: între două miezuri de noapte pot fi 23 sau 25 de ore (schimbarea orei).
 const daysUntil = (day: Date, now: number) => Math.round((dayStart(day).getTime() - dayStart(now).getTime()) / DAY);
 
 /** Cu câte zile înainte se propune și câte zile după mai are rost. */
-const WINDOW: Record<Exclude<Occasion, 'birthday'>, [number, number]> = { christmas: [12, 1], newyear: [5, 3], easter: [7, 1], march8: [4, 0] };
+const WINDOW: Record<Exclude<Occasion, 'birthday'>, [number, number]> = { christmas: [12, 1], newyear: [5, 3], easter: [7, 1], march8: [4, 0], mother: [5, 0], children: [5, 0], national: [3, 0] };
 const BIRTHDAY_BEFORE = 5;
 
 export interface DueCard { occasion: Occasion; days: number; /** Anul sărbătorii (pentru „Un 2027 cu sănătate”). */ year: number; name?: string }
@@ -54,10 +62,13 @@ export function dueCards(now: number, locale: string, birthdays: Record<string, 
   const y = new Date(now).getFullYear();
   const easter = locale === 'ro' ? orthodoxEaster : westernEaster;
   const on: Record<keyof typeof WINDOW, (year: number) => Date> = {
-    christmas: v => new Date(v, 11, 25), newyear: v => new Date(v, 0, 1), easter, march8: v => new Date(v, 2, 8)
+    christmas: v => new Date(v, 11, 25), newyear: v => new Date(v, 0, 1), easter, march8: v => new Date(v, 2, 8),
+    mother: v => mothersDay(v, locale), children: v => new Date(v, 5, 1), national: v => new Date(v, 11, 1)
   };
   const out: DueCard[] = [];
   for (const o of Object.keys(WINDOW) as (keyof typeof WINDOW)[]) {
+    // Nu se propun singure unde nu se sărbătoresc.
+    if ((o === 'national' || o === 'children') && locale !== 'ro') continue;
     for (const year of [y, y + 1]) {
       const days = daysUntil(on[o](year), now);
       if (days <= WINDOW[o][0] && days >= -WINDOW[o][1]) out.push({ occasion: o, days, year });
@@ -76,8 +87,14 @@ const SCENE: Partial<Record<Occasion, RegExp>> = {
   newyear: /\b(firework|champagne|toast|party|celebrat|sparkler)/i,
   easter: /\b(easter|egg|spring|blossom|lamb|church)/i,
   march8: /\b(flower|bouquet|tulip|rose|blossom)/i,
+  mother: /\b(mother|mom|flower|bouquet|hug)/i,
+  children: /\b(child|children|kid|toddler|boy|girl|playground|toy|balloon)/i,
+  national: /\b(flag|traditional|folk|costume|embroider)/i,
   birthday: /\b(birthday|cake|candle|balloon)/i
 };
+
+/** Cum își trece omul mama la „Oameni”. */
+const MUM = /^(mama|mami|mămica|mamica|mom|mum|mommy|mummy|mother)$/i;
 
 /** Pozele potrivite pentru felicitare, cea mai bună întâi (una din fiecare serie). */
 export function cardPicks(all: readonly PhotoView[], card: Pick<DueCard, 'occasion' | 'name'>, now = Date.now(), max = 24): string[] {
@@ -86,11 +103,12 @@ export function cardPicks(all: readonly PhotoView[], card: Pick<DueCard, 'occasi
   const his = card.name ? pool.filter(p => p.personNames.includes(card.name!)) : [];
   const from = his.length ? his : pool;
   const re = SCENE[card.occasion];
+  const mum = (p: PhotoView) => card.occasion === 'mother' && p.personNames.some(n => MUM.test(n.trim()));
   const score = (p: PhotoView) => {
     const people = Math.max(p.faceCount ?? 0, p.personNames.length);
     const age = now - photoTime(p);
     return (people > 0 ? 3 : 0) + (people > 1 && card.occasion !== 'birthday' ? 1.5 : 0)
-      + (people > 0 && p.allEyesOpen ? 0.5 : 0) + (p.bestSmile ?? 0) * 1.5 + beautyScore(p) / 5
+      + (mum(p) ? 4 : 0) + (people > 0 && p.allEyesOpen ? 0.5 : 0) + (p.bestSmile ?? 0) * 1.5 + beautyScore(p) / 5
       + (p.status === 'selected' ? 1 : 0) + (age < 45 * DAY ? 1.5 : age < 365 * DAY ? 0.5 : 0)
       + (re?.test(`${p.aiDescription ?? ''} ${p.sceneSemantic ?? ''} ${(p.sceneTags ?? []).join(' ')}`) ? 2 : 0);
   };
@@ -118,7 +136,8 @@ type Font = (size: number) => string;
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
   const lines: string[] = [];
   let row = '';
-  for (const word of text.trim().split(/\s+/)) {
+  // Spațiul legat (\u00a0) rămâne legat: „1 Iunie” nu se desparte.
+  for (const word of text.trim().split(/[ \t\n]+/)) {
     const next = row ? `${row} ${word}` : word;
     if (row && ctx.measureText(next).width > max) { lines.push(row); row = word; } else row = next;
   }
@@ -164,6 +183,19 @@ function ornament(ctx: CanvasRenderingContext2D, o: Occasion, cx: number, cy: nu
     // Floare cu cinci petale.
     for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; ctx.beginPath(); ctx.ellipse(Math.cos(a) * s * 0.27, Math.sin(a) * s * 0.27, s * 0.2, s * 0.13, a, 0, Math.PI * 2); ctx.stroke(); }
     ctx.beginPath(); ctx.arc(0, 0, s * 0.07, 0, Math.PI * 2); ctx.fill();
+  } else if (o === 'mother') {
+    ctx.beginPath(); ctx.moveTo(0, s * 0.42);
+    ctx.bezierCurveTo(-s * 0.72, -s * 0.06, -s * 0.34, -s * 0.58, 0, -s * 0.2);
+    ctx.bezierCurveTo(s * 0.34, -s * 0.58, s * 0.72, -s * 0.06, 0, s * 0.42);
+    ctx.closePath(); ctx.fill();
+  } else if (o === 'children') {
+    // Balonul, cu sfoara lui.
+    ctx.beginPath(); ctx.ellipse(0, -s * 0.16, s * 0.26, s * 0.33, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, s * 0.17); ctx.bezierCurveTo(s * 0.14, s * 0.28, -s * 0.12, s * 0.36, s * 0.02, s * 0.5); ctx.stroke();
+  } else if (o === 'national') {
+    // Tricolorul: aici culorile sunt chiar semnul, deci nu iau culoarea felicitării.
+    ['#002b7f', '#fcd116', '#ce1126'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(-s * 0.45 + i * s * 0.3, -s * 0.28, s * 0.3, s * 0.56); });
+    ctx.lineWidth = s * 0.03; ctx.strokeStyle = CREAM; ctx.strokeRect(-s * 0.45, -s * 0.28, s * 0.9, s * 0.56);
   } else {
     // Lumânarea de pe tort.
     ctx.strokeRect(-s * 0.09, -s * 0.05, s * 0.18, s * 0.5);
