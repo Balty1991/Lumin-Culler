@@ -70,7 +70,7 @@ import {
 import { selectBulkRejectTargets, resolveGroups, selectTopPercent, selectHighlights, selectBlinks, selectBlurry, selectDeletableRejected, autopilotKeeps, isUserDecided } from './batchOps';
 import {
   isNativeMediaLibraryAvailable, deleteNativePhotos, readGalleryOverview, readGalleryDateRange, pickPhotosInRange, listPhotosInRange, readPhotoFiles,
-  readGalleryFolders, pickPhotosInFolder, getPhotosAccess, readNativePhotoLocations
+  readGalleryFolders, pickPhotosInFolder, getPhotosAccess, readNativePhotoLocations, canTrash
 } from '../core/nativeMediaLibrary';
 import {
   computeNextPeriod, computeRemainingPeriod, readCoveredUntil, writeCoveredUntil, listAllPeriods, readPeriodMonths,
@@ -4626,6 +4626,11 @@ export const useStore = create<AppState>((set, get) => ({
       return { deleted: 0, skipped: skippedCount, cancelled: false };
     }
     if (!isNativeMediaLibraryAvailable()) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: false };
+    // Android 8–10 nu are coș: spus înainte de alegerea pozelor, nu ca eroare după.
+    if (!(await canTrash())) {
+      set({ notice: t(locale, 'v40.test.noTrash') });
+      return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
+    }
 
     // STERGEREA NU MAI CONSUMA PLAFONUL. (Aici statea plafonul, si tot aici era
     // scris de ce trebuie sa stea — argumentul era ca altfel cine tria 5000 de

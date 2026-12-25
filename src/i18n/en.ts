@@ -19,6 +19,7 @@ export const en: Record<TranslationKey, string> = {
   'v40.test.ask.blurry': "I found {count} blurry photos. You decide what goes. I don't list ones with people here.",
   'v40.test.ask.blurryNone': "No blurry photos to remove. Any with people are in Gallery, under “Blurry”.",
   'v40.test.joy.one': "1 day with smiles",
+  'v40.test.noTrash': "Your phone runs Android 10 or older, which has no photo bin. So nothing is lost for good, I don't delete: find them under “Don't keep” and remove them in your phone gallery.",
   'v40.test.tied': "Just as good as another one in the series. One is enough.",
   'v40.test.twin.eyes': "it's almost the same as one where everyone's eyes are open",
   'v40.test.twin.smile': "it's almost the same as one with a smile",

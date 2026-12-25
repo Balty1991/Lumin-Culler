@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from './icons';
 import { createPortal } from 'react-dom';
 import { formatBytes, recordFreed } from '../core/freedSpace';
-import { deleteNativePhotos, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
+import { canTrash, deleteNativePhotos, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { findVideoCleanup, listGalleryVideos, saveBestVideoFrame, videoBytes, videoThumbUrl, type GalleryVideo } from '../core/nativeVideos';
 import { useStore } from '../state/store';
 import { db } from '../core/db';
@@ -153,6 +153,7 @@ function VideoSheet({ title, list, preselect, onClose, onRemoved }: {
   const remove = async () => {
     setBusy(true);
     try {
+      if (!(await canTrash())) { setNotice(tr('v40.test.noTrash')); return; }
       const r = await deleteNativePhotos(chosen.map(v => v.uri));
       if (r.cancelled) return;
       const gone = chosen.filter(v => !r.skippedUris.includes(v.uri));

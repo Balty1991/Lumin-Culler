@@ -16,6 +16,7 @@ export const ro = {
   'v40.test.ask.blurry': "Am găsit {countDe} poze neclare. Tu hotărăști ce pleacă. Pe cele cu oameni nu le pun aici.",
   'v40.test.ask.blurryNone': "Nicio poză neclară de scos. Dacă sunt unele cu oameni, le găsești în Galerie, la „Neclare”.",
   'v40.test.joy.one': "O zi cu zâmbete",
+  'v40.test.noTrash': "Telefonul tău are Android 10 sau mai vechi, fără coș de poze. Ca să nu dispară nimic pentru totdeauna, nu șterg eu: le găsești la „Nu păstrez” și le ștergi din Galeria telefonului.",
   'v40.test.tied': "La fel de reușită ca alta din serie. Ajunge una.",
   'v40.test.twin.eyes': "e aproape la fel cu una în care toți au ochii deschiși",
   'v40.test.twin.smile': "e aproape la fel cu una în care se zâmbește",

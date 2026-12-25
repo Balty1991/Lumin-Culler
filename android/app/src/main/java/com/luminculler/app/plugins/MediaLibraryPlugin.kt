@@ -351,6 +351,13 @@ class MediaLibraryPlugin : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun trashSupport(call: PluginCall) {
+        // Coșul Android există de la 11 (API 30). Pe 8–10, o ștergere ar fi definitivă: aplicația nu o face
+        // și spune asta înainte, nu după ce omul a ales pozele (vezi core/nativeMediaLibrary.ts:canTrash).
+        call.resolve(JSObject().put("supported", Build.VERSION.SDK_INT >= Build.VERSION_CODES.R))
+    }
+
     /**
      * Muta pozele in Cosul de gunoi al sistemului (MediaStore.createTrashRequest,
      * NU createDeleteRequest) prin dialogul de confirmare al sistemului — cerinta

@@ -1,5 +1,5 @@
 import { batteryOkForFullRead } from './SampleFlow';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { sampleOnlyLibrary, useStore } from '../state/store';
 import { useLxPhotos } from './useLxPhotos';
 import { useTr } from './context';
@@ -13,7 +13,7 @@ import { PageIntro } from './PageHead';
 import { TrustReport } from './TrustReport';
 import { useLx } from './lxStore';
 import { readerStarted, startFullRead } from './galleryReader';
-import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
+import { canTrash, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { CleanPath, useCleanPath } from './CleanPath';
 import { postponedToday } from './postponed';
 import './v38-galerie.css';
@@ -43,6 +43,8 @@ export function CleanScreen() {
   const setTab = useLx(s => s.setTab);
   const importing = useStore(s => !!s.progress && s.progress.phase !== 'finalizat');
   const importLeft = useStore(s => (s.progress && s.progress.phase !== 'finalizat' ? Math.max(0, s.progress.total - s.progress.done) : 0));
+  const [noTrash, setNoTrash] = useState(false);
+  useEffect(() => { let alive = true; void canTrash().then(ok => { if (alive) setNoTrash(!ok); }); return () => { alive = false; }; }, []);
   const sampleOnly = isNativeMediaLibraryAvailable() && sampleOnlyLibrary();
   // Câteva poze noi sau puse înapoi din coș, într-o galerie deja citită: cifrele rămân bune.
   const mostlyRead = photos.length > 0 && (reader ? photos.length >= reader.total * 0.8 : photos.length >= importLeft * 4);
@@ -87,7 +89,7 @@ export function CleanScreen() {
       <CleanPath photos={photos} path={path} onSeeTrashed={seeTrashed}
         /* După prima privire, cifra spune pe ce e calculată, iar pasul principal e citirea
            întreagă (Muse val 17, D8): altfel „38 MB” părea tot ce găsește aplicația. */
-        footer={sampleOnly ? <span className="v38-lead">{tr('lx.clean.sampleBase', { count: visible.length })}</span> : undefined}
+        footer={noTrash ? <span className="v38-lead" role="note">{tr('v40.test.noTrash')}</span> : sampleOnly ? <span className="v38-lead">{tr('lx.clean.sampleBase', { count: visible.length })}</span> : undefined}
         only={sampleOnly ? <button type="button" className="rc-pill v38-main" onClick={readAll}>{tr('lx.sample.fullPlain')}</button> : undefined} />
 
       {/* Clipurile rămân la vedere: de obicei ele ocupă cel mai mult loc. */}
