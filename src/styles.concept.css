@@ -4385,7 +4385,7 @@ button:disabled,
 /* Sigla Cherrypic (nu medalionul vechi „LC”, raportat la pornire). */
 .boot-splash .boot-logo {
   width: 132px; height: 132px; border-radius: 30px;
-  box-shadow: 0 24px 60px -20px rgb(155 140 255 / 0.55);
+  box-shadow: none;
   animation: bootBreathe 1.8s var(--ease) infinite;
 }
 .boot-splash .empty-badge {

@@ -49,6 +49,17 @@ public class MainActivity extends BridgeActivity {
     public static void markWebReady() { webReady = true; }
 
     /**
+     * Fundalul de pornire urmează tema aleasă în aplicație, nu pe a telefonului: ținut minte pentru data viitoare.
+     * Android 12+ păstrează singur tema splash-ului; culoarea de sub WebView o citim la onCreate.
+     */
+    public static void applyLaunchTheme(android.app.Activity activity, boolean light) {
+        activity.getSharedPreferences("lumin-webview", MODE_PRIVATE).edit().putBoolean("paper", light).apply();
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            activity.getSplashScreen().setSplashScreenTheme(light ? R.style.AppTheme_NoActionBarLaunch_Paper : R.style.AppTheme_NoActionBarLaunch);
+        }
+    }
+
+    /**
      * Cererea explicita din cerintele de calitate Google Play (praguri de
      * memorie, februarie 2027): aplicatia trebuie sa raspunda la onTrimMemory
      * eliberand memoria tinuta, iar esantionarea se face LA SCURT TIMP dupa o
@@ -210,6 +221,14 @@ public class MainActivity extends BridgeActivity {
         // butoanele ca un om. Build-ul de release rămâne fără depanare.
         if (getResources().getBoolean(R.bool.cp_webview_debug)) android.webkit.WebView.setWebContentsDebuggingEnabled(true);
         super.onCreate(savedInstanceState);
+        // Fără clipire albă între cireașă și prima desenare: un WebView nou e alb până la primul cadru.
+        {
+            int paper = androidx.core.content.ContextCompat.getColor(this,
+                getSharedPreferences("lumin-webview", MODE_PRIVATE).getBoolean("paper", false) ? R.color.cp_paper_light : R.color.cp_paper_dark);
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(paper));
+            WebView first = getBridge() == null ? null : getBridge().getWebView();
+            if (first != null) first.setBackgroundColor(paper);
+        }
         // Editorul a fost scos (3.6.3+): modelele lui descărcate pe telefon nu mai folosesc
         // nimănui, deci se șterg o dată, pe un fir separat (pot fi ~250 MB).
         new Thread(() -> {

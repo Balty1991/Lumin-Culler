@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aceleași valori ca rc-bg din src/lumin/redesign-c.css (verificat în src/launchScreen.test.ts). -->
+    <color name="cp_paper_dark">#100d0b</color>
+    <color name="cp_paper_light">#f7f2ea</color>
+</resources>

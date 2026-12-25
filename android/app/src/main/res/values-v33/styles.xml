@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 13+: cireașa se vede oricum s-ar deschide aplicația. Implicit, sistemul o arată doar la pornirea din
+         ecranul principal; din instalator, dintr-o notificare sau din Play rămânea un ecran negru gol ~2 secunde
+         (raportat cu filmare, pe Xiaomi, din „Deschide”). Restul e la fel ca în values/styles.xml. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/cp_paper_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

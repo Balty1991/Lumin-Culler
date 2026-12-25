@@ -91,6 +91,7 @@ class DevicePlugin : Plugin() {
     @PluginMethod
     fun appReady(call: PluginCall) {
         com.luminculler.app.MainActivity.markWebReady()
+        activity?.let { a -> a.runOnUiThread { com.luminculler.app.MainActivity.applyLaunchTheme(a, call.getBoolean("light") ?: false) } }
         // Testul de pornire din CI (scripts/smoke-start.sh) caută exact acest rând.
         android.util.Log.i("Cherrypic", "appReady")
         call.resolve()

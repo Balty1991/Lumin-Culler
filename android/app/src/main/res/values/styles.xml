@@ -16,6 +16,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Sub WebView, până desenează pagina: fundalul aplicației, nu albul temei DayNight. -->
+        <item name="android:windowBackground">@color/cp_paper_dark</item>
         <!-- Barele de sistem transparente din temă, nu din cod (vezi MainActivity: fără
              Window.setStatusBarColor, depășit din SDK 35). Conținutul se desenează sub ele. -->
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -23,11 +25,16 @@
     </style>
 
 
+    <!-- Aceeași pornire pentru cine folosește tema luminoasă a aplicației: o alege MainActivity.applyLaunchTheme. -->
+    <style name="AppTheme.NoActionBarLaunch.Paper">
+        <item name="windowSplashScreenBackground">@color/cp_paper_light</item>
+    </style>
+
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
-        <!-- Splash-ul sistemului (Android 12+): negru black rose, cu cireașa — la fel ca
-             logo-ul care urmează, ca pornirea să nu clipească între trei ecrane diferite. -->
-        <item name="windowSplashScreenBackground">#050305</item>
+        <!-- Splash-ul sistemului: cireașa pe fundalul aplicației (redesign-c.css, rc-bg), pe toate versiunile.
+             Fără android:background aici: atributul din temă ajunge fundalul fiecărui View, și al
+             celui cu cireașa, nu al ferestrei. -->
+        <item name="windowSplashScreenBackground">@color/cp_paper_dark</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <!-- OBLIGATORIU cu SplashScreen.installSplashScreen(): tema de după splash. Fără ea,
              activitatea rămânea pe Theme.SplashScreen (nu e AppCompat), iar

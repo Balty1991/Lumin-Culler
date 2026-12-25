@@ -26,7 +26,7 @@ interface DeviceApi {
   completeUpdate(): Promise<void>;
   setHdr(o: { on: boolean }): Promise<void>;
   isUltraHdr(o: { uri: string }): Promise<{ hdr: boolean }>;
-  appReady(): Promise<void>;
+  appReady(o: { light: boolean }): Promise<void>;
   mark(o: { text: string }): Promise<void>;
   addListener(event: 'shared' | 'updateDownloaded', cb: () => void): Promise<PluginListenerHandle>;
 }
@@ -155,5 +155,6 @@ export function nativeMark(text: string): void {
 
 export function signalAppReady(): void {
   if (!native()) return;
-  void Device.appReady().catch(() => undefined);
+  // Tema aplicației, pentru cireașa de la următoarea pornire (MainActivity.applyLaunchTheme).
+  void Device.appReady({ light: document.documentElement.dataset.theme === 'light' }).catch(() => undefined);
 }
