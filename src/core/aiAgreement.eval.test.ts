@@ -73,11 +73,11 @@ describe('acordul AI–om pe cele 42 de cazuri (val 15 A)', async () => {
   });
 
   it('acordul deplin pe categorii, cel puțin podeaua măsurată', () => {
-    // Familie 6 → 5 (4.0.2): F2 e mișcată (motionRatio 0,12, claritate 28). Proprietarul a cerut ca o poză mișcată să
-    // nu mai fie păstrată singură, deci acum e „nu sunt sigur”, nu „păstrată”.
-    const floors: Record<string, number> = { familie: 5, mancare: 4, capturi: 4, documente: 4, serii: 4, noapte: 5, animale: 2, peisaje: 2, selfie: 3 };
+    // Familie 6 → 5 și noapte 5 → 4 (4.0.2): F2 și N4 sunt mișcate (motionRatio 0,12). Proprietarul a cerut ca o poză mișcată să
+    // nu mai fie păstrată singură, deci acum sunt „nu sunt sigur”, nu „păstrată”.
+    const floors: Record<string, number> = { familie: 5, mancare: 4, capturi: 4, documente: 4, serii: 4, noapte: 4, animale: 2, peisaje: 2, selfie: 3 };
     for (const [cat, min] of Object.entries(floors)) expect(full(cat), cat).toBeGreaterThanOrEqual(min);
-    expect(out.filter(o => o.level === 'deplin').length).toBeGreaterThanOrEqual(34);
+    expect(out.filter(o => o.level === 'deplin').length).toBeGreaterThanOrEqual(32);
     // Val 19: F5, bebelușul care doarme, nu mai e la scor 2 (somnul nu e cusur).
     expect(out.find(o => o.c.id === 'F5')!.score).toBeGreaterThanOrEqual(50);
     // Dezacordul acceptat (A3, animalul altcuiva) e singurul.
