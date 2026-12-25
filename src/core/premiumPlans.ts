@@ -79,9 +79,17 @@ export function perMonthPrice(plan: PremiumPlan, locale: string): string | null 
   const perDay = microsPerDay(plan);
   if (perDay === null || !plan.currency) return null;
   if (plan.periodDays <= 31) return null; // deja e un pret lunar
-  const amount = (perDay * DAYS_PER_MONTH) / 1_000_000;
+  // Anualul se împarte la 12, cum face și omul: 119,99 : 12 = 10,00, nu 10,01.
+  const amount = (plan.periodDays >= 360 && plan.periodDays <= 370 ? plan.priceMicros / 12 : perDay * DAYS_PER_MONTH) / 1_000_000;
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: plan.currency }).format(amount);
+    const money = new Intl.NumberFormat(locale, { style: 'currency', currency: plan.currency }); // aruncă la o monedă necunoscută
+    // Scris ca prețul de lângă el („119,99 lei”), nu cu alt simbol („10,00 RON”).
+    const number = /\d(?:[\d.,\s\u00a0\u202f]*\d)?/;
+    if (number.test(plan.price)) {
+      const digits = /[.,]\d{2}(?!\d)/.test(plan.price) ? 2 : 0;
+      return plan.price.replace(number, new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount));
+    }
+    return money.format(amount);
   } catch {
     // Cod de moneda necunoscut lui Intl (nu s-a intamplat cu Play, dar raspunsul
     // vine din afara): mai bine nimic decat un numar fara moneda langa el.

@@ -69,6 +69,10 @@ describe('perMonthPrice', () => {
     expect(perMonthPrice(plan({ periodDays: 31 }), 'ro-RO')).toBeNull();
   });
 
+  it('anualul la 12, scris ca prețul de lângă el', () => {
+    expect(perMonthPrice({ ...ANUAL, price: '119,99 lei', priceMicros: 119_990_000 }, 'ro-RO')).toBe('10,00 lei');
+  });
+
   it('nu afiseaza un numar fara moneda cand codul de moneda lipseste sau e necunoscut', () => {
     expect(perMonthPrice({ ...ANUAL, currency: '' }, 'ro-RO')).toBeNull();
     expect(perMonthPrice({ ...ANUAL, currency: 'NU-I-MONEDA' }, 'ro-RO')).toBeNull();
