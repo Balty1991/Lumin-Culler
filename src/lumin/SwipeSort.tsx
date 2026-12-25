@@ -340,7 +340,7 @@ export function SwipeSort() {
     const isLead = !!lead && lead.id === shown.id;
     const text = reasonOnly(personalWhy(shown, tiedLoser || isLead ? { ...why, groupBest: undefined } : why, tr), tr, doubt);
     const only = isLead ? edgeText(shown, seriesInfo.series.filter(p => p.id !== shown.id), tr) : '';
-    return only ? `${only} ${text}` : text;
+    return only ? (doubt ? only : `${only} ${text}`) : text;
   }, [shown, why, tr, aiView, tiedLoser, lead, seriesInfo]);
 
   const reasonBand = ask ? (

@@ -48,3 +48,9 @@ describe('jurnalul încercărilor eșuate (Muse val 2, S8-3)', () => {
     expect(attempts).toEqual({ b: 2 });
   });
 });
+
+import { worthPausing } from './galleryReader';
+it('nu se oprește pentru antrenament când mai are câteva poze de citit', () => {
+  expect(worthPausing(4)).toBe(false);
+  expect(worthPausing(500)).toBe(true);
+});

@@ -250,6 +250,8 @@ export function readerRunning(): boolean {
  */
 export type ReaderBlock = 'engines' | 'limited' | 'denied' | 'nothingNew' | 'empty' | 'stopped' | 'failed' | null;
 let readerBlock: ReaderBlock = null;
+/** Pauza de antrenament are rost doar când mai e mult de citit: la 48 din 52, omul aștepta degeaba 3 minute. */
+export const worthPausing = (left: number): boolean => left >= 40;
 export function lastReaderBlock(): ReaderBlock { return readerBlock; }
 /**
  * Omul a apăsat, iar citirea nu poate porni (fără acces, fără nicio poză): i se spune pe ecranul de
@@ -467,7 +469,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
       // restul galeriei. Continuă singur după test (sau când omul alege să continue fără).
       // Doar când antrenamentul chiar are din ce face perechi: dacă primele poze sunt capturi
       // sau documente, citirea merge mai departe și pauza vine la un pachet următor.
-      if (!sampling && !trainingOffered() && !trainingInvitedThisSession() && done >= TRAIN_PAUSE_AT && done < missing.length && !readTasteQuizDone() && !(await trainedEnough()) && quizReady(useStore.getState().photos)) {
+      if (!sampling && !trainingOffered() && !trainingInvitedThisSession() && done >= TRAIN_PAUSE_AT && worthPausing(missing.length - done) && !readTasteQuizDone() && !(await trainedEnough()) && quizReady(useStore.getState().photos)) {
         try { localStorage.setItem(TRAIN_OFFERED_KEY, '1'); } catch { /* fără stocare */ }
         noteTrainingInvite();
         skipTraining = false;
