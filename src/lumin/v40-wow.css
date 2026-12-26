@@ -152,7 +152,7 @@ body:has(.v40-story):not(:has(.lx-story-preview)) .lx-toast:not(.error) { displa
 .rc .lx-shield-frame { overflow: hidden; border-radius: 18px; touch-action: manipulation; }
 .rc .lx-shield-frame img { max-height: calc(100dvh - 350px - var(--safe-top, 0px) - var(--safe-bottom, 0px)); border-radius: 0; }
 :root .rc .lx-shield-face { min-width: 0; min-height: 0; border: 2px solid rgb(255 255 255 / .85); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
-:root .rc .lx-shield-face.on { border: 0; background: rgb(40 30 35 / .15); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 0 0 2px rgb(255 255 255 / .85); }
+:root .rc .lx-shield-face.on { border: 0; background: rgb(112 96 90 / .72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 0 0 2px rgb(255 255 255 / .85); }
 :root .lx.rc.lx-shield .lx-viewer-info.lx-shield-info { margin: 0; padding: 18px 16px calc(16px + var(--safe-bottom, 0px)); border: 0; border-radius: 24px 24px 0 0; background: #1b1714; color: #f6efe5; }
 .rc .lx-shield-info p { font-size: 15px; line-height: 1.4; color: #b9ada0; }
 .rc .lx-shield-info p:empty { display: none; }

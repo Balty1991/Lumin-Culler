@@ -4320,7 +4320,7 @@ export const en: Record<TranslationKey, string> = {
   'lx.shield.title': "Share protected",
   'lx.shield.toggle': "Blur or show the face",
   'lx.shield.noLocation': "The location and the photo's hidden data are removed.",
-  'lx.shield.faces': "Tap a face to hide or show it. You can tap any spot in the photo.",
+  'lx.shield.faces': "Check the photo: a turned face can slip through. Tap to hide or show it.",
   'lx.shield.noFaces': "I found no faces. Tap the spot you want to hide.",
   'v40.shield.looking': "Looking for every face…",
   'v40.shield.hidden.one': "One spot hidden",

@@ -87,7 +87,8 @@ class FaceMeshPlugin : Plugin() {
 
     /**
      * Doar casetele fețelor, repede, într-un singur apel: `whole` = și poza întreagă, `grid` = bucăți pe
-     * latură (0, 2, 3), `last` = nu mai urmează altă căutare, modelul se poate închide.
+     * latură (0, 2, 3), `last` = nu mai urmează altă căutare, modelul se poate închide. `sharp` = și
+     * fețele din profil sau departe (SharpFaces), pe poza întreagă și pe bucăți 2×2.
      */
     @PluginMethod
     fun findFaces(call: PluginCall) {
@@ -98,6 +99,8 @@ class FaceMeshPlugin : Plugin() {
                 val kept = mutableListOf<DoubleArray>()
                 if (call.getBoolean("whole", true) == true) boxesInto(bitmap, 0, 0, kept)
                 if (grid >= 2) forEachTile(bitmap, grid) { tile, x, y -> boxesInto(tile, x, y, kept) }
+                // Dacă modelul acesta nu pornește, rămân fețele de mai sus, nu cade toată căutarea.
+                if (call.getBoolean("sharp", false) == true) runCatching { sharpInto(bitmap, kept) }
                 val faces = JSArray()
                 for (b in kept) {
                     val box = JSObject()
@@ -110,6 +113,19 @@ class FaceMeshPlugin : Plugin() {
                 call.resolve(packed(faces, bitmap))
             } finally {
                 if (call.getBoolean("last", true) == true) quickHolder.release()
+            }
+        }
+    }
+
+    private fun sharpInto(bitmap: Bitmap, kept: MutableList<DoubleArray>) {
+        SharpFaces(context).use { sharp ->
+            fun keep(b: DoubleArray, x: Int, y: Int) {
+                val box = doubleArrayOf(b[0] + x, b[1] + y, b[2] + x, b[3] + y)
+                if (kept.none { centerInside(box, it) || centerInside(it, box) }) kept.add(box)
+            }
+            for (b in sharp.find(bitmap)) keep(b, 0, 0)
+            forEachTile(bitmap, 2) { tile, x, y ->
+                for (b in sharp.find(tile)) if (!YuNetMath.cutByTile(b, tile.width, tile.height, x, y, bitmap.width, bitmap.height)) keep(b, x, y)
             }
         }
     }

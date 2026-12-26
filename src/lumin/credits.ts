@@ -21,6 +21,7 @@ export const MODEL_CREDITS: Credit[] = [
   { name: 'clip-ViT-B-32-multilingual-v1', use: 'search', author: 'sentence-transformers (UKP Lab)', license: 'Apache-2.0', url: 'https://huggingface.co/sentence-transformers/clip-ViT-B-32-multilingual-v1' },
   { name: 'Florence-2 base', use: 'describe', author: 'Microsoft', license: 'MIT', url: 'https://huggingface.co/microsoft/Florence-2-base-ft' },
   { name: 'FER+ (emotion-ferplus-8)', use: 'joy', author: 'Microsoft · ONNX Model Zoo', license: 'MIT', url: 'https://github.com/onnx/models' },
+  { name: 'YuNet', use: 'faces', author: 'Shiqi Yu · OpenCV Zoo', license: 'MIT', url: 'https://github.com/opencv/opencv_zoo' },
   { name: 'SFace', use: 'faces', author: 'Zhong et al. · OpenCV Zoo', license: 'Apache-2.0', url: 'https://github.com/opencv/opencv_zoo' },
   { name: 'MediaPipe (Face Landmarker, Pose, Image Embedder)', use: 'faces', author: 'Google', license: 'Apache-2.0', url: 'https://github.com/google-ai-edge/mediapipe' },
   { name: 'Depth Anything V2 Small', use: 'portrait', author: 'Lihe Yang et al.', license: 'Apache-2.0', url: 'https://github.com/DepthAnything/Depth-Anything-V2' },

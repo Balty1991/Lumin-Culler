@@ -55,7 +55,7 @@ export interface NativeFaceMeshResult {
 interface FaceMeshPluginApi {
   analyzeFaceMesh(options: NativeImageParams & { grid?: number }): Promise<NativeFaceMeshResult>;
   /** Doar casetele, pe un fir cu prioritate, în afara cozii analizei din fundal. */
-  findFaces(options: NativeImageParams & { whole: boolean; grid: number; last: boolean }): Promise<NativeFaceMeshResult>;
+  findFaces(options: NativeImageParams & { whole: boolean; grid: number; last: boolean; /** Și fețele din profil sau departe. */ sharp?: boolean }): Promise<NativeFaceMeshResult>;
 }
 
 const FaceMeshNative = registerPlugin<FaceMeshPluginApi>('FaceMesh');
@@ -113,20 +113,22 @@ export type FaceBox = [number, number, number, number];
  *
  * Doi pași: întâi poza întreagă și bucățile 2×2, într-un singur apel (o familie în cadru: 4 din 4);
  * `onFirst` spune că partea fără de care nu se trimite e gata. Apoi bucățile 3×3, pentru oameni departe.
- * `searched` = ce a căutat deja analiza (AnalysisRecord.facesSearched); fețele acelea sunt salvate.
+ * `searched` = ce a căutat deja analiza (AnalysisRecord.facesSearched); fețele acelea sunt salvate. Căutarea
+ * `sharp` (profil, departe) nu face parte din analiză, deci se face mereu: fără ea rămâneau copii neacoperiți.
  * Aruncă doar dacă prima parte n-a reușit deloc.
  */
 export async function findAllFaces(source: NativeImageSource, onFirst?: (found: FaceBox[]) => void, searched = 0): Promise<FaceBox[]> {
-  if (searched >= 3) return [];
   const params = await nativeImageParams(source);
   // O căutare care pică nu le aruncă pe cele dinainte: fețele deja găsite rămân acoperite.
-  const near = searched >= 2 ? null : await FaceMeshNative.findFaces({ ...params, whole: true, grid: 2, last: false }).catch(async () => {
+  const near = await FaceMeshNative.findFaces({ ...params, whole: searched < 2, grid: searched < 2 ? 2 : 0, last: searched >= 3, sharp: true }).catch(async () => {
+    if (searched >= 2) return null;
     const whole = await analyzeFaceMeshNative(source).catch(() => null);
     const parts = await analyzeFaceMeshNative(source, { grid: 2 }).catch(() => null);
     if (!whole && !parts) throw new Error('fețele n-au putut fi căutate');
     return whole && parts ? mergeFaceMesh(whole, parts) : whole ?? parts;
   });
   if (near) onFirst?.(normBoxes(near));
+  if (searched >= 3) return near ? normBoxes(near) : [];
   const far = await FaceMeshNative.findFaces({ ...params, whole: false, grid: 3, last: true })
     .catch(() => analyzeFaceMeshNative(source, { grid: 3 }).catch(() => null));
   const all = near && far ? mergeFaceMesh(near, far) : near ?? far;

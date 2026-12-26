@@ -1,6 +1,6 @@
 {
   "name": "cherrypic",
-  "version": "4.0.2",
+  "version": "4.0.3",
   "private": true,
   "type": "module",
   "description": "Cherrypic: AI-ul care alege pozele bune din galerie, totul pe telefon. Android prin Capacitor; web/PWA și desktop (Electron/Tauri) din aceeași bază.",

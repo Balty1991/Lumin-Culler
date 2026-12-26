@@ -33,15 +33,17 @@ describe('„Trimite protejat”: căutarea cu prioritate', () => {
     const out = await findAllFaces({ uri: 'content://x' }, l => order.push(`gata ${l.length}`));
     expect(out).toEqual([[0.1, 0.1, 0.1, 0.1], [0.7, 0.7, 0.05, 0.05]]);
     expect(order).toEqual(['grid2', 'gata 1', 'grid3']);
-    expect(plugin.findFaces.mock.calls[0][0]).toEqual({ imageUri: 'content://x', whole: true, grid: 2, last: false });
+    expect(plugin.findFaces.mock.calls[0][0]).toEqual({ imageUri: 'content://x', whole: true, grid: 2, last: false, sharp: true });
     expect(plugin.analyzeFaceMesh).not.toHaveBeenCalled();
   });
   it('ce a căutat deja analiza nu se mai caută', async () => {
     plugin.findFaces.mockResolvedValue(res(1000));
     await findAllFaces({ uri: 'content://x' }, undefined, 2);
-    expect(plugin.findFaces.mock.calls.map(c => c[0].grid)).toEqual([3]);
+    expect(plugin.findFaces.mock.calls.map(c => [c[0].grid, !!c[0].sharp, c[0].last])).toEqual([[0, true, false], [3, false, true]]);
     await findAllFaces({ uri: 'content://x' }, undefined, 3);
-    expect(plugin.findFaces).toHaveBeenCalledTimes(1);
+    // Fețele din profil se caută mereu, oricât a căutat analiza.
+    expect(plugin.findFaces).toHaveBeenCalledTimes(3);
+    expect(plugin.findFaces.mock.calls[2][0]).toMatchObject({ sharp: true, last: true, whole: false });
   });
   it('o parte care pică nu aruncă fețele deja găsite; dacă pică tot, nu spune „gata”', async () => {
     plugin.findFaces.mockRejectedValue(new Error('metodă lipsă'));

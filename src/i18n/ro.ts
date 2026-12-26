@@ -4406,7 +4406,7 @@ export const ro = {
   'lx.shield.title': "Trimite protejat",
   'lx.shield.toggle': "Estompează sau arată fața",
   'lx.shield.noLocation': "Locația și datele ascunse ale pozei se șterg.",
-  'lx.shield.faces': "Atinge o față ca s-o ascunzi sau s-o arăți. Poți atinge orice loc din poză.",
+  'lx.shield.faces': "Verifică poza: o față întoarsă poate scăpa. Atinge ca s-o ascunzi sau s-o arăți.",
   'lx.shield.noFaces': "Nu am găsit fețe. Atinge locul pe care vrei să-l ascunzi.",
   'v40.shield.looking': "Caut toate fețele…",
   'v40.shield.hidden.one': "Un loc ascuns",

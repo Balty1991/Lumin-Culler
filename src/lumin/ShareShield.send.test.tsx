@@ -34,12 +34,22 @@ describe('„Trimite protejat”: când se poate trimite', () => {
     expect(document.querySelectorAll('.lx-shield-face')).toHaveLength(2);
     expect(send()!.disabled).toBe(false);
   });
-  it('căutarea din analiză ajunge: se poate trimite pe loc', async () => {
+  it('și după analiză se așteaptă căutarea fețelor din profil, ca un copil să nu plece neacoperit', async () => {
+    let first: First = () => {};
+    h.saved = { faces: [{ box: [.1, .1, .2, .2], personName: 'Mia' }], facesSearched: 2 };
+    h.find.mockImplementation((_s: unknown, f: First) => { first = f; return new Promise(() => {}); });
+    open(); await flush();
+    expect(send()!.disabled).toBe(true);
+    expect(h.find.mock.calls[0][2]).toBe(2);
+    await act(async () => first([[.7, .7, .05, .05]]));
+    expect(send()!.disabled).toBe(false);
+    expect(document.querySelectorAll('.lx-shield-face.on')).toHaveLength(1);
+  });
+  it('fără căutarea nouă rămân fețele din analiză, iar trimiterea merge', async () => {
     h.saved = { faces: [{ box: [.1, .1, .2, .2] }], facesSearched: 2 };
-    h.find.mockImplementation(() => new Promise(() => {}));
+    h.find.mockRejectedValue(new Error('x'));
     open(); await flush();
     expect(send()!.disabled).toBe(false);
-    expect(h.find.mock.calls[0][2]).toBe(2);
   });
   it('o căutare care nu reușește nu lasă trimiterea să plece; se reia', async () => {
     h.find.mockRejectedValueOnce(new Error('x')).mockImplementationOnce(async (_s: unknown, f: First) => { f([]); return []; });
