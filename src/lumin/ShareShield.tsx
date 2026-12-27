@@ -232,6 +232,9 @@ export function ShareShield({ photo, onClose, onOriginal }: { photo: PhotoView; 
         <p className="v40-shield-count" role="status">{looking ? <><span className="lx-spinner" aria-hidden="true" /> {tr('v40.shield.looking')}</>
           : state === 'failed' ? tr('v401.shield.failed')
           : count ? tr(count === 1 ? 'v40.shield.hidden.one' : 'v40.shield.hidden', { count }) : tr('v40.shield.none')}</p>
+        {faces.length > 1 && !looking && (
+          <button className="v403-shield-all" onClick={() => setBlur(count < faces.length ? faces.map(() => true) : faces.map(f => !!f.manual))}>{tr(count < faces.length ? 'v403.shield.all' : 'v403.shield.none')}</button>
+        )}
         <p>{faces.length ? tr('lx.shield.faces') : looking ? '' : tr('lx.shield.noFaces')}</p>
         <div className="lx-decide-actions">
           <button className="lx-btn ghost" onClick={() => { onClose(); onOriginal(); }}>{tr('lx.shield.original')}</button>

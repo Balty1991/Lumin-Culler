@@ -88,7 +88,7 @@ function* ideaSteps(all: readonly PhotoView[], locale: string, now: number, max:
       const r = answer(q, photos, now, { ...ctx, locale });
       if ((r.kind !== 'results' && r.kind !== 'when') || r.photos.length < 2) continue;
       // O copertă nouă, cu oameni dacă sunt: patru întrebări cu aceeași poză nu invită pe nimeni.
-      const cover = r.photos.find(p => !used.has(p.id) && p.faceCount > 0 && p.sharpness >= 45) ?? r.photos.find(p => !used.has(p.id));
+      const cover = r.photos.find(p => !p.poster && !used.has(p.id) && p.faceCount > 0 && p.sharpness >= 45) ?? r.photos.find(p => !p.poster && !used.has(p.id));
       if (!cover) continue;
       used.add(cover.id);
       for (const p of photos) if (cover.groupId && p.groupId === cover.groupId) used.add(p.id);

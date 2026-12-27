@@ -247,7 +247,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Expresia și privirea doar pe o față adevărată, destul de mare și fără semne pe dos.
   const readable = expressionReadable(p);
   // La tort, privirea în jos și gura țuguiată sunt momentul, nu un cusur (raportat cu filmare: „Nu privește spre aparat și nu zâmbește”).
-  const cake = p.faceCount > 0 && provenPlace(p) === 'cake';
+  const cake = p.faceCount > 0 && !picturedFace(p) && (provenPlace(p) === 'cake' || (p.sceneTags ?? []).some(t => /^(birthday )?cake$/i.test(t)));
   const allNotes = (p.contentNotes ?? []).filter(n => !(n === 'smiling' && smile !== 'clear')
     && !(!readable && p.faceCount > 0 && EXPRESSION_NOTES.has(n)) && !((crying || cake) && (n === 'noSmile' || n === 'eyesDown' || n === 'lookingAway')));
   // 5. Ce se vede în poză. Fundalul topit cu subiectul clar nu e „mișcată”.
@@ -339,6 +339,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
       .filter(f => (keep ? f.contribution > 0.03 : f.contribution < -0.03) && FACTOR_PROOF[f.feature]?.[keep ? 'up' : 'down']?.(p) === true)
       // Cu oameni în poză, o părere vagă a modelului („calitate slabă”, „neinteresantă”) nu e un motiv
       // de aruncat: omul vede copiii, nu o notă. Rămâne rezerva cinstită (raportat cu video, 23 dec.).
+      .filter(f => !(cake && !keep && /smile|joy|eye|contact/i.test(f.feature)))
       .filter(f => keep || !(peopleSeen && (f.feature === 'aesthetic' || f.feature === 'clipQuality')))
       .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
       .slice(0, 2);

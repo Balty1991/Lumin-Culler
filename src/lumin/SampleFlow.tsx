@@ -12,6 +12,7 @@ import { analysisPool } from '../core/workerPool';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
+import { usePeopleFaces } from './faces';
 import { sharpUrl, TILE_SIZE } from './sharp';
 import { getCachedThumbUrl } from '../core/thumbUrlCache';
 import { seriesExtras } from './LumiFeed';
@@ -73,7 +74,7 @@ export function SampleResultCard() {
       real: real.length,
       total: mine.length,
       kept: kept.length,
-      photos: real,
+      photos: real.some(p => !p.poster) ? real.filter(p => !p.poster) : real,
       // Ce ai rezolvat tu (aiDecided === false) nu mai apare: situația e rezolvată (cerut).
       seriesIds: seriesExtras(real).extras.filter(open).map(p => p.id),
       blurryIds: selectBlurry(real).filter(open).map(p => p.id),
@@ -84,6 +85,8 @@ export function SampleResultCard() {
     };
   }, [result, photos]);
   const fmtDay = (t: number) => new Date(t).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' });
+  const { unknown } = usePeopleFaces(useStore(s => s.persons), useLx(s => s.faceVersion));
+  const unnamed = unknown.filter(c => new Set(c.members.map(m => m.photoId)).size >= 2).length;
   const look = useLook(sum?.photos ?? NO_PHOTOS);
   const { keep, verdict, reason } = useLookReason(look.shown, look.series);
   const guessIds = useMemo(() => pickGuessIds(sum?.photos ?? NO_PHOTOS), [sum]);
@@ -121,6 +124,7 @@ export function SampleResultCard() {
     ...(sum.blinksIds.length ? [{ icon: 'smile', text: tr('v39.fix.row.blinks'), count: sum.blinksIds.length, run: () => useLx.getState().openViewer([...sum.blinksIds], 0) }] : []),
     // Coada eșantionului, cu „Decide tu” (gratuit), întâlnită în primele minute (Muse val 17, D3).
     ...(sum.waitingIds.length >= 5 ? [{ icon: 'heart', text: tr('v39.fix.row.waiting'), count: sum.waitingIds.length, run: () => useLx.getState().openSort([...sum.waitingIds], tr('lx.sort.today')) }] : []),
+    ...(unnamed ? [{ icon: 'faces', text: tr('v403.row.people'), count: unnamed, run: () => { useLx.getState().setTab('days'); useLx.getState().setGalleryView('people'); } }] : []),
     { icon: 'square', text: tr('v39.fix.row.all'), count: sum.total, run: () => useLx.getState().openViewer(sum.ids, 0) }
   ];
   return (

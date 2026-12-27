@@ -46,4 +46,17 @@ describe('amprentele fețelor', () => {
     expect(h.calls).toHaveLength(1);
     expect((await readSfaceFaces()).unnamed).toHaveLength(0);
   });
+  it('fețele găsite cât se lucra se iau la rând, fără să deschidă omul Oamenii', async () => {
+    await put([{ box, personId: null }]);
+    let asked: Promise<number> | undefined;
+    h.during = async () => {
+      h.during = null;
+      await db.photos.put({ id: 'q', fileName: 'q', importedAt: 1, mediaUri: 'content://q' } as unknown as PhotoRecord);
+      await db.analyses.put({ photoId: 'q', faces: [{ box, personId: null }], knownFaceCount: 0, strangerCount: 1 } as unknown as AnalysisRecord);
+      asked = embedMissingFaces();
+    };
+    expect(await embedMissingFaces()).toBe(2);
+    expect(await asked).toBe(2);
+    expect(h.calls).toEqual(['content://p', 'content://q']);
+  });
 });

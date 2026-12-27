@@ -22,6 +22,9 @@ export const en: Record<TranslationKey, string> = {
   'v401.clean.sub': "You see every one before it goes. Frees {size}.",
   'v401.clean.sub.none': "You see every one before it goes.",
   // 4.0.1 · Viteză
+  'v403.row.people': "People to name",
+  'v403.shield.all': "Hide all faces",
+  'v403.shield.none': "Show all faces",
   'v403.why.cake': "at the cake, looking down is natural. You choose",
   'v401.shield.failed': "I couldn't look for faces. Try once more.",
   'v401.shield.again': "Look again",

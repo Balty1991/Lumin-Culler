@@ -19,6 +19,9 @@ export const ro = {
   'v401.clean.sub': "Le vezi pe toate înainte să plece. Eliberezi {size}.",
   'v401.clean.sub.none': "Le vezi pe toate înainte să plece.",
   // 4.0.1 · Viteză
+  'v403.row.people': "Oameni de numit",
+  'v403.shield.all': "Ascunde toate fețele",
+  'v403.shield.none': "Arată toate fețele",
   'v403.why.cake': "la tort, privirea în jos e firească. Alegi tu",
   'v401.shield.failed': "N-am reușit să caut fețele. Mai încearcă o dată.",
   'v401.shield.again': "Caută din nou",

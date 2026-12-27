@@ -253,6 +253,8 @@ export function TodayScreen() {
         {status}
         {resultOn && <ReaderResultCard />}
         <SampleResultCard />
+        {/* La primele poze, restul zilei stă la „Mai multe”, iar întrebarea de la prima privire dispărea de tot (raportat cu filmare). */}
+        {!working && (beginner || mode === 'sample') && <WhoIsThis />}
         <QuietList items={shown} />
       </div>
       {sheet}
@@ -267,7 +269,7 @@ export function TodayScreen() {
         {!beginner && <OnThisDay />}
         {!beginner && <StoryStrip stories={stories} />}
         <GallerySection />
-        {!working && !beginner && <WhoIsThis />}
+        {!working && !beginner && mode !== 'sample' && <WhoIsThis />}
         {!working && !beginner && <IsItThem />}
         {!beginner && <Suspense fallback={null}><StudioStrip /></Suspense>}
         {!beginner && <><ForgottenCard /><WeekVote /><BeenHereCard /><CapsuleCard /><MissingCard /></>}

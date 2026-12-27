@@ -146,7 +146,24 @@ export function hurryFaces(): () => void { hurry++; return () => { hurry--; }; }
  */
 export function embedMissingFaces(onProgress?: (done: number, total: number) => void): Promise<number> {
   if (!canEmbedFaces()) return Promise.resolve(0);
-  running ??= (async () => {
+  if (running) { again = true; return running; }
+  running = (async () => {
+    let all = 0;
+    do { again = false; all += await embedOnce(onProgress); } while (again);
+    return all;
+  })().finally(() => { running = null; });
+  return running;
+}
+
+/**
+ * Fețele găsite cât se lucra (cele mici, căutate după prima privire) se iau și ele la rând. Înainte, cererea nouă primea
+ * lucrul vechi și ele așteptau până deschidea omul „Oameni” (raportat cu filmare: „analiza fețele doar când am intrat”).
+ */
+let again = false;
+/** Câteva zeci de fețe nu merită așteptarea lungă: cu omul umblând prin aplicație, 25 de poze luau peste un minut. */
+const FEW = 60, SHORT_WAIT = 500, LONG_WAIT = 4000;
+
+async function embedOnce(onProgress?: (done: number, total: number) => void): Promise<number> {
     const photos = await db.photos.toArray();
     const uri = new Map(photos.map(p => [p.id, p.mediaUri]));
     // Doar analizele cu fețe încă fără amprentă: nu toată baza în memorie (cu mii de
@@ -156,7 +173,7 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
     let made = 0;
     let cleared = 0;
     for (let i = 0; i < todo.length; i++) {
-      if (!hurry) await waitForUserIdle(4000);
+      if (!hurry) await waitForUserIdle(todo.length <= FEW ? SHORT_WAIT : LONG_WAIT);
       // Rândul de acum, nu cel din listă: între timp poza a putut fi recitită sau numită.
       const a = await db.analyses.get(todo[i]);
       if (!a) continue;
@@ -199,8 +216,6 @@ export function embedMissingFaces(onProgress?: (done: number, total: number) => 
       await useStore.getState().reloadFaceIdentities(named).catch(() => undefined);
     }
     return made;
-  })().finally(() => { running = null; });
-  return running;
 }
 
 /** Sub atât (media asemănării cu celelalte fețe ale omului), fața numită e, foarte probabil, alt om. */
