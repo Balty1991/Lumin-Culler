@@ -1,5 +1,5 @@
 import './v40-cauta.css';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { intlTag, plural } from '../i18n';
 import { useStore } from '../state/store';
 import { useTr } from './context';
@@ -64,14 +64,17 @@ export function PeopleGrid({ onOpen }: { onOpen?: (name: string) => void }) {
     try { await markNotHuman([...picked.values()]); useLx.getState().bumpFaces(); await peopleSettled(); clear(); } finally { setMarking(false); }
   };
 
-  const learning = faceProgress && faceProgress.total > 0 && (
+  // După ce întrebările s-au văzut o dată, rămân: fețele învățate între timp nu le mai iau de sub degetul omului.
+  const asked = useRef(false);
+  const learning = faceProgress && faceProgress.total > 0 && !asked.current && (
     <div className="lx-face-learning" role="status">
       <span>{tr('lx.people.learning', { done: faceProgress.done, total: faceProgress.total })}</span>
       <div className="lx-progress small"><i style={{ width: `${Math.round((faceProgress.done / faceProgress.total) * 100)}%` }} /></div>
     </div>
   );
   // Cât se învață câteva fețe, întrebările așteaptă: ar cere de mai multe ori același om.
-  const soon = !!faceProgress && faceProgress.total > 0 && faceProgress.total <= 150;
+  const soon = !asked.current && !!faceProgress && faceProgress.total > 0 && faceProgress.total <= 150;
+  if (!soon && unknown.length) asked.current = true;
   if (!people.length && ((!unknown.length && !loose.length) || soon)) return learning || (
     <>
       <div className="v40-none">

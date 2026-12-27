@@ -86,7 +86,7 @@ function FaceCard({ face, title, sub, like, pics, children }: { face: { photoId:
 }
 
 /** Numele dintr-o atingere: rudele nenumite încă, apoi un câmp. Cei numiți vin ca „E Mia?”, cu fața lor. */
-function NamePick({ people, busy, onName }: { people: readonly PersonFace[]; busy: boolean; onName: (n: string) => void }) {
+function NamePick({ people, busy, onName, onWrite }: { people: readonly PersonFace[]; busy: boolean; onName: (n: string) => void; onWrite?: () => void }) {
   const tr = useTr();
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
@@ -104,7 +104,7 @@ function NamePick({ people, busy, onName }: { people: readonly PersonFace[]; bus
         {people.slice(0, 4).map(p => <button key={p.name} disabled={busy} onClick={() => onName(p.name)}><FaceThumb photoId={p.photoId} box={p.box} size={32} />{p.name}</button>)}
         {kin.map(n => <button key={n} disabled={busy} onClick={() => onName(n)}>{n}</button>)}
       </div>
-      <button className="lx-btn primary v40-main" disabled={busy} onClick={() => setWriting(true)}>{tr('v40.who.write')}</button>
+      <button className="lx-btn primary v40-main" disabled={busy} onClick={() => { onWrite?.(); setWriting(true); }}>{tr('v40.who.write')}</button>
     </>
   );
 }
@@ -223,7 +223,7 @@ export function MoreSheet({ naming, people }: { naming: ReturnType<typeof useNam
 }
 
 /** „Cine e?” pentru un grup; `left`: câți mai sunt după el. */
-function ClusterCard({ cluster, people, left, busy, onName, onLater }: { cluster: FaceCluster; people: readonly PersonFace[]; left?: number; busy: boolean; onName: (n: string) => void; onLater: () => void }) {
+function ClusterCard({ cluster, people, left, busy, onName, onWrite, onLater }: { cluster: FaceCluster; people: readonly PersonFace[]; left?: number; busy: boolean; onName: (n: string) => void; onWrite: () => void; onLater: () => void }) {
   const tr = useTr();
   const persons = useStore(s => s.persons);
   const [denied, setDenied] = useState(false);
@@ -248,7 +248,7 @@ function ClusterCard({ cluster, people, left, busy, onName, onLater }: { cluster
           <button className="lx-btn ghost" disabled={busy} onClick={() => deny(asks)}>{tr('lx.isit.no')}</button>
           <button className="lx-btn primary" disabled={busy} onClick={() => name(asks)}>{tr('lx.isit.yes')}</button>
         </div>
-      ) : <NamePick people={people} busy={busy} onName={name} />}
+      ) : <NamePick people={people} busy={busy} onName={name} onWrite={onWrite} />}
       <button className="v40-act" disabled={busy} onClick={onLater}>{tr(left ? 'v40.who.skip' : 'lx.feed.later')}</button>
     </FaceCard>
   );
@@ -274,7 +274,8 @@ function Questions({ unknown, people, least, chain }: { unknown: readonly FaceCl
   const cluster = held ?? list[0];
   if (!cluster) return chain ? <IsItThem people={people} /> : null;
   return <ClusterCard key={cluster.members[0].photoId} cluster={cluster} people={people} left={chain ? list.length - 1 : 0} busy={working}
-    onName={n => { setHeld(cluster); void naming.give(n, cluster.members); }} onLater={() => { snooze(cluster); bump(x => x + 1); }} />;
+    /* Cât scrie omul numele, fețele învățate între timp nu-i schimbă întrebarea și nu-i șterg ce a scris. */
+    onWrite={() => setHeld(cluster)} onName={n => { setHeld(cluster); void naming.give(n, cluster.members); }} onLater={() => { setHeld(null); snooze(cluster); bump(x => x + 1); }} />;
 }
 
 export function WhoIsThis() {

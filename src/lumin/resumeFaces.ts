@@ -57,11 +57,19 @@ export async function rereadOldPhotos(): Promise<number> {
   return run(oldReads(useStore.getState().photos, charging ? REREAD_CHARGING : REREAD_BATTERY), true);
 }
 
-export async function resumePendingFaces(limit = RESUME_LIMIT): Promise<number> {
-  return run(pendingFaces(useStore.getState().photos, limit), false);
+/**
+ * `onFound`: din câteva în câteva poze, fețele găsite se pot învăța deja. Înainte așteptau tot lotul, iar omul care umbla
+ * prin aplicație le găsea neînvățate la Oameni (raportat cu două filmări).
+ */
+export async function resumePendingFaces(limit = RESUME_LIMIT, onFound?: () => void): Promise<number> {
+  return run(pendingFaces(useStore.getState().photos, limit), false, onFound);
 }
 
-async function run(ids: readonly string[], old4: boolean): Promise<number> {
+const LEARN_EVERY = 5;
+/** Lotul mic de după prima privire: omul umblă prin aplicație, deci pauza lungă la fiecare poză l-ar ține minute întregi. */
+const SMALL_LOT = 60, SMALL_WAIT = 1500;
+
+async function run(ids: readonly string[], old4: boolean, onFound?: () => void): Promise<number> {
   if (running || !analysisPool.analyzesFromUri()) return 0;
   if (!ids.length) return 0;
   running = true;
@@ -71,7 +79,7 @@ async function run(ids: readonly string[], old4: boolean): Promise<number> {
   try {
     const thresholds = applyStrictness(deriveThresholds(await readLibraryScores()), readCullingStrictness());
     for (const id of ids) {
-      await waitForUserIdle();
+      await waitForUserIdle(!old4 && ids.length <= SMALL_LOT ? SMALL_WAIT : undefined);
       const progress = useStore.getState().progress;
       // Importul are lista lui; în fundal sistemul oricum ne oprește la mijloc.
       if (document.visibilityState !== 'visible' || (progress && progress.phase !== 'finalizat')) break;
@@ -105,6 +113,7 @@ async function run(ids: readonly string[], old4: boolean): Promise<number> {
         const view = toView({ ...now, status }, await db.analyses.get(id) ?? analysis);
         useStore.setState(s => ({ photos: s.photos.map(p => (p.id === id ? view : p)) }));
         done++;
+        if (done % LEARN_EVERY === 0) onFound?.();
         failedInARow = 0;
         // Motorul merge, deci pozele care au picat înainte chiar lipsesc din telefon: nu se mai încearcă la fiecare pornire.
         for (const f of gone.splice(0)) await db.analyses.update(f, { measured: MEASURE_VERSION }).catch(() => 0);

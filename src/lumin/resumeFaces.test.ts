@@ -31,6 +31,17 @@ describe('ce a amânat prima privire', () => {
     expect([brad?.faceCount, brad?.tilesPending]).toEqual([4, undefined]);
     expect(pendingFaces(useStore.getState().photos)).toEqual([]);
   });
+
+  it('fețele găsite se pot învăța din mers, nu abia după tot lotul', async () => {
+    const rows = Array.from({ length: 11 }, (_, i) => read(`p${i}`, { tilesPending: true }));
+    await db.photos.bulkPut(rows.map(r => photo(r.photoId))); await db.analyses.bulkPut(rows);
+    useStore.setState({ photos: rows.map(r => toView(photo(r.photoId), r)), progress: null });
+    vi.spyOn(analysisPool, 'analyzesFromUri').mockReturnValue(true);
+    vi.spyOn(analysisPool, 'analyze').mockImplementation(async id => read(id, { faceCount: 1 }));
+    const learn = vi.fn();
+    expect(await resumePendingFaces(undefined, learn)).toBe(11);
+    expect(learn).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('după actualizare, pozele citite cu versiunea veche', () => {
