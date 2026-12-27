@@ -27,7 +27,8 @@ Fără regula primei perechi, același prag lasă 12,25 străini. Praguri separa
 | adult, la fel | 4,5 | 4,4 | 0,17 | 4,5 | 1,6 |
 
 Praguri: bifat de la 0,44 (`TICK`), arătat de la 0,30, iar cu 3+ repere de la 0,33 (`MAYBE_FROM`), niciodată sub 0,15 față de fețele
-numite de om (`HOME_FROM`); întrebarea se pune doar dacă există ceva peste 0,36 (`ASK_FROM`).
+numite de om (`HOME_FROM`); întrebarea se pune doar dacă există una sigură sau ceva peste 0,40 (`WORTH`, din 27 dec.; la 0,36 veneau tatăl și bunica
+după o mamă numită). Fără niciuna sigură, se arată doar cele de la 0,36 în sus (`ASK_FROM`).
 
 Ce nu e om: lungimea amprentei brute sub 7,8 prinde pisica, câinii, măștile și desenele; NU prinde păpușile (11–12),
 iar omul de zăpadă n-a putut fi măsurat. Pentru ele există „Nu e om”.

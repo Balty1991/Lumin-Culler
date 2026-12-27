@@ -44,6 +44,26 @@ export function mayBeReceived(a: ReceivedInput): boolean {
     && !(a.knownFaceCount ?? 0) && a.faceCount <= 1;
 }
 
+/** De la cât de alungită e o imagine poate fi un afiș, o poveste sau un ecran salvat (9:16 și mai lung). */
+const TALL = 1.7;
+const noCamera = (a: Omit<ReceivedInput, 'faceCount'>) => a.cameraMake === undefined && a.cameraModel === undefined && a.exposureTime === undefined && a.iso === undefined && a.fNumber === undefined;
+
+/**
+ * Poate fi un afiș, o reclamă sau un ecran salvat ca imagine, nu o poză? Lungă ca un ecran și fără nicio urmă de aparat.
+ * Fețele nu o scapă: imaginile de prezentare au și ele oameni (raportat cu filmare: prima „poză bună”, felicitarea de
+ * Anul Nou și coperta lunii erau imagini de reclamă). Cine e poză se află citind textul (`posterText`).
+ */
+export function maybePoster(a: Omit<ReceivedInput, 'faceCount'>, width: number, height: number): boolean {
+  return noCamera(a) && height >= width * TALL && width > 0;
+}
+
+/** Mai multe rânduri de text, câteva late: așa arată un afiș sau un ecran, nu o poză cu o tăbliță în ea. */
+export function posterText(blocks: readonly TextBlock[], width: number, height: number): boolean {
+  if (!(width > 0) || !(height > 0)) return false;
+  const lines = linesOf(blocks, width, height);
+  return lines.length >= 5 && lines.filter(l => l.w >= 0.3).length >= 3;
+}
+
 export function receivedGraphicText(a: ReceivedInput, blocks: readonly TextBlock[], width: number, height: number): boolean {
   if (!mayBeReceived(a) || !(width > 0) || !(height > 0)) return false;
   const lines = linesOf(blocks, width, height);

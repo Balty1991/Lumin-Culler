@@ -26,6 +26,12 @@ describe('întrebările de la deschidere', () => {
       expect('photos' in r && r.photos.length, i.q).toBe(i.count);
     }
   });
+  it('un ren de pluș nu e câinele familiei', () => {
+    const dog = (id: string, tags: string[]) => p(id, 12, 5, tags, ['Mia']);
+    const asks = (l: PhotoView[]) => [0, 1, 2, 3].flatMap(d => assistantIdeas(l, 'ro', now + d * 86_400_000).map(i => i.q)).join('|');
+    expect(asks([dog('a', ['Dog', 'Stuffed toy']), dog('b', ['Dog', 'Toy'])])).not.toContain('câinele');
+    expect(asks([dog('a', ['Dog', 'Pet', 'Fur']), dog('b', ['Dog', 'Pet'])])).toContain('câinele');
+  });
   it('fără poze, fără întrebări inventate', () => {
     expect(assistantIdeas([], 'ro', now)).toEqual([]);
     expect(assistantIdeas([p('x', 5, 1, [])], 'ro', now)).toEqual([]);

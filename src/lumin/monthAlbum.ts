@@ -49,7 +49,7 @@ const tier = (p: PhotoView) => (p.personNames.length > 0 ? 0 : hasFaces(p) ? 1 :
 
 /** Poate intra singură în album? Păstrată, din luna asta, cu fețele căutate, clară. */
 export function fits(p: PhotoView, range: readonly [number, number]): boolean {
-  return p.status === 'selected' && !p.aside && !p.facesPending && inMonth(p, range) && (p.sharpness ?? 100) >= SEVERE_BLUR && !blurry(p);
+  return p.status === 'selected' && !p.aside && !p.poster && !p.facesPending && inMonth(p, range) && (p.sharpness ?? 100) >= SEVERE_BLUR && !blurry(p);
 }
 
 /** Ce știe baza despre o poză, în plus față de ecran: forma (lățime / înălțime) și amprenta ei. */

@@ -13,6 +13,14 @@ const base: WhySignals = {
 const none = { loved: [] };
 
 describe('explainWhy', () => {
+  it('la tort, privirea în jos nu e un cusur', () => {
+    const suflă: WhySignals = { ...base, status: 'review', aiScore: 37, bestSmile: 0, allEyesOpen: false, contentNotes: ['lookingAway', 'noSmile', 'eyesDown'], sceneTags: ['Cake', 'Candle', 'Birthday'] };
+    const r = explainWhy(suflă, none, tr).sentence;
+    expect(r).toContain('la tort, privirea în jos e firească');
+    expect(r).not.toMatch(/nu privește|nu zâmbește|închiși/);
+    expect(explainWhy({ ...suflă, sceneTags: [] }, none, tr).sentence).toMatch(/nu privește|nu zâmbește|închiși/);
+  });
+
   it('păstrată de AI: zâmbește, are ochii deschiși și seamănă cu pozele tale', () => {
     const r = explainWhy({ ...base, sharpness: 60, tasteP: 0.9 }, none, tr);
     expect(r.sentence).toBe('Am păstrat-o: seamănă cu pozele pe care le păstrezi tu și zâmbește.');

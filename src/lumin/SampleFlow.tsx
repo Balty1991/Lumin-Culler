@@ -331,7 +331,10 @@ export function WorkModeOverlay() {
   if (finished && !choosing && live.real.length > 0) {
     if (!frozen.current) {
       const sure = live.real.filter(p => found.ids.has(p.id));
-      frozen.current = sure.length ? sure : live.real;
+      const all = sure.length ? sure : live.real;
+      // Un afiș sau o reclamă salvată în galerie nu e „prima poză bună” (raportat cu filmare).
+      const own = all.filter(p => !p.poster);
+      frozen.current = own.length ? own : all;
     }
     const mine = frozen.current;
     const count = pickGuessIds(mine).length;

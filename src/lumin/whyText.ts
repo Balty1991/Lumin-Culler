@@ -246,8 +246,10 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // (raportat: „vreau detalii reale de conținut”, nu „nu iese în evidență”).
   // Expresia și privirea doar pe o față adevărată, destul de mare și fără semne pe dos.
   const readable = expressionReadable(p);
+  // La tort, privirea în jos și gura țuguiată sunt momentul, nu un cusur (raportat cu filmare: „Nu privește spre aparat și nu zâmbește”).
+  const cake = p.faceCount > 0 && provenPlace(p) === 'cake';
   const allNotes = (p.contentNotes ?? []).filter(n => !(n === 'smiling' && smile !== 'clear')
-    && !(!readable && p.faceCount > 0 && EXPRESSION_NOTES.has(n)) && !(crying && (n === 'noSmile' || n === 'eyesDown' || n === 'lookingAway')));
+    && !(!readable && p.faceCount > 0 && EXPRESSION_NOTES.has(n)) && !((crying || cake) && (n === 'noSmile' || n === 'eyesDown' || n === 'lookingAway')));
   // 5. Ce se vede în poză. Fundalul topit cu subiectul clar nu e „mișcată”.
   // „Doar fundalul e estompat” nu ține când marginile sau urma aparatului spun că s-a mișcat tot cadrul.
   const focusOnly = p.sharpness < 40 && judgedSharpness(p) < 40 && p.subjectInFocus === true && !softEdges(p) && !cameraShake(p);
@@ -259,7 +261,8 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
     // „privește în jos” și „cineva are ochii închiși” pentru singurul om din poză.
     .filter(r => !(r.key === 'lx.reason.smile' && allNotes.includes('smiling'))
       && !(r.key === 'lx.reason.eyesClosed' && p.faceCount === 1 && allNotes.includes('eyesDown'))
-      && !(allNotes.includes('eyesDown') && r.key === EYES_DOWN)
+      && !((allNotes.includes('eyesDown') || cake) && r.key === EYES_DOWN)
+      && !(cake && r.key === 'lx.reason.eyesClosed' && p.reading?.closedSure !== true)
       // „…una în care toți au ochii deschiși și unul singur clipește” se citea despre cealaltă poză.
       && !((r.key === 'lx.reason.eyesClosed' || r.key === 'lx.reason.eyesMinor') && !keep && k.betterTwin?.eyes)
       // Apa mișcată nu se laudă nici „clară”: claritatea e ridicată doar ca să nu se spună „mișcată”.
@@ -361,7 +364,7 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Nehotărâtă, cu oameni, fără niciun cusur: „Cred că n-ai păstra-o: nu văd un cusur anume” se contrazice
   // (raportat cu video, 23 dec.). Spus cinstit: nu e sigur, hotărăște omul.
   if (!decided && !keep && top.length === 1 && top[0].text === tr('lx.why.peopleFallbackDrop')) {
-    return { sentence: `${seenLine()}${tr('lx.why.unsureLead')}: ${tr(peopleSeen ? 'lx.why.unsurePeople' : 'v40.alege.unsurePlain')}.`, chips: [], keep };
+    return { sentence: `${seenLine()}${tr('lx.why.unsureLead')}: ${tr(cake ? 'v403.why.cake' : peopleSeen ? 'lx.why.unsurePeople' : 'v40.alege.unsurePlain')}.`, chips: [], keep };
   }
   const texts = top.map(x => x.text);
 // „E Ada, zâmbește spre aparat”: după un motiv cu verb, al doilea se leagă cu virgulă dacă are deja un „și” în el.

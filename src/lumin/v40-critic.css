@@ -39,7 +39,8 @@
   width: auto; max-width: none; padding: 12px 22px; border: 0; border-radius: 0; box-shadow: none;
   background: #1d1714; color: #f6efe5; font-size: 14.5px; line-height: 1.35; animation: v40c-up .22s cubic-bezier(.2, .8, .2, 1);
 }
-:root:not([data-theme="light"]) .rc .lx-toast { background: #efe6da; color: #1d1714; }
+/* Pe tema întunecată, o bandă crem pe toată lățimea părea o bucată de pagină ruptă (văzut în filmare). */
+:root:not([data-theme="light"]) .rc .lx-toast { background: #2c2420; color: #f6efe5; border-top: 1px solid rgb(246 239 229 / .14); }
 :root .rc .lx-toast.error { background: #a3122a; color: #fff; }
 /* Cât se vede mesajul, scara de timp lasă locul: ridicată, stătea peste numele lunii. */
 body:has(.lx-toast) .rc .v38-scale { visibility: hidden; }

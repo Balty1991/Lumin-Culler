@@ -8,6 +8,7 @@ import { yieldToUi } from '../core/yieldToUi';
 import type { PhotoView } from '../state/store';
 import { baseLocale, intlTag } from '../i18n';
 import { answer } from './assistantBrain';
+import { realPet } from '../core/evidence';
 import { groupDays, photoTime } from './days';
 import { withoutHidden } from './hiddenPeople';
 import type { SearchContext } from './smartSearch';
@@ -21,6 +22,9 @@ const SCENES: [RegExp, string, string][] = [
   [/^(playground)$/, 'la locul de joacă', 'at the playground'], [/^(cat)$/, 'și pisica', 'and the cat'], [/^(dog)$/, 'și câinele', 'and the dog'],
   [/^(ice skating)$/, 'la patinoar', 'ice skating'], [/^(bicycle)$/, 'și bicicleta', 'and the bicycle'], [/^(gift)$/, 'și cadourile', 'and the gifts'], [/^(forest)$/, 'în pădure', 'in the forest']
 ];
+/** Un ren de pluș pe pulover nu e câinele familiei (raportat cu filmare: „Test 1 și câinele”, fără niciun câine). */
+const PET_SCENES = new Set(SCENES.flatMap(([re], i) => (re.test('dog') || re.test('cat') ? [i] : [])));
+const TOY = /\b(toy|stuffed|plush|teddy|doll|sweater|costume)/i;
 const DAY = 86_400_000;
 
 export function assistantIdeas(all: readonly PhotoView[], locale: string, now = Date.now(), max = 4, ctx: SearchContext = {}): Idea[] {
@@ -54,7 +58,7 @@ function* ideaSteps(all: readonly PhotoView[], locale: string, now: number, max:
     if (++n % 3000 === 0) yield;
     const who = [...new Set(p.personNames ?? [])].sort();
     const seen = new Set<number>();
-    for (const t of p.sceneTags ?? []) { const k = SCENES.findIndex(([re]) => re.test(t.toLowerCase())); if (k >= 0) seen.add(k); }
+    for (const t of p.sceneTags ?? []) { const k = SCENES.findIndex(([re]) => re.test(t.toLowerCase())); if (k >= 0 && (!PET_SCENES.has(k) || realPet(p) && !TOY.test((p.sceneTags ?? []).join(' ')))) seen.add(k); }
     for (const n of who) { names.set(n, (names.get(n) ?? 0) + 1); for (const k of seen) scenes.set(`${n}\0${k}`, (scenes.get(`${n}\0${k}`) ?? 0) + 1); }
     for (const k of seen) alone.set(k, (alone.get(k) ?? 0) + 1);
     for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = `${who[i]}\0${who[j]}`; pairs.set(k, (pairs.get(k) ?? 0) + 1); }

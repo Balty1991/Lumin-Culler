@@ -26,8 +26,8 @@ describe('Oameni, după un nume', () => {
   afterEach(cleanup);
 
   it('un grup numit nu mai e întrebat, iar „Mai e … aici?” scrie doar ce e bifat', async () => {
-    await put('g1', [1, 0, 0, 0]); await put('g2', [.99, .1, 0, 0]);
-    await put('s1', at(.35)); await put('s2', at(.36, -1)); await put('strain', [0, 0, 0, 1]);
+    await put('g1', [1, 0, 0, 0]); await put('g2', [.99, 0, 0, .1]);
+    await put('s1', at(.415)); await put('s2', at(.39, -1)); await put('vag', [.34, 0, Math.sqrt(1 - .34 ** 2), 0]); await put('strain', [0, 0, 0, 1]);
     await load();
     const titles = new Set<string>();
     const { container } = render(<PeopleGrid />);
@@ -42,13 +42,13 @@ describe('Oameni, după un nume', () => {
     fireEvent.click(screen.getByText('Da, cele bifate'));
     await waitFor(async () => expect((await names()).s1).toBe('Mama'));
     await waitFor(() => expect(container.querySelector('.v40-more')).toBeNull());
-    expect(await names()).toEqual({ g1: 'Mama', g2: 'Mama', s1: 'Mama', s2: null, strain: null });
+    expect(await names()).toEqual({ g1: 'Mama', g2: 'Mama', s1: 'Mama', s2: null, vag: null, strain: null });
     watch.disconnect();
     expect([...titles]).not.toContain('E Mama?');
   });
 
   it('o față numită din „Alte fețe” întreabă imediat de cele care îi seamănă', async () => {
-    await put('a', [1, 0, 0, 0]); await put('b', at(.4)); await put('c', [0, 0, 1, 0]);
+    await put('a', [1, 0, 0, 0]); await put('b', at(.435)); await put('c', [0, 0, 1, 0]);
     await load();
     const { container } = render(<PeopleGrid />);
     const tile = (id: string) => container.querySelector(`.v40-loose [data-face=${id}]`)?.closest('button');

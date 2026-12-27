@@ -1,3 +1,4 @@
+import { maybePoster } from '../core/received';
 import { trashSummary } from './trashSummary';
 /**
  * state/store.ts
@@ -319,6 +320,8 @@ export interface PhotoView {
   /** Fractiune din cadru acoperita de text OCR (doar Android nativ) — vezi AnalysisRecord.textCoverage si core/documentShield.ts. */
   textCoverage?: number;
   receivedChecked?: boolean;
+  /** Afiș, reclamă sau ecran salvat ca imagine, ori încă nu se știe: nu e copertă și nu intră în creații (core/received.ts). */
+  poster?: 'maybe' | 'yes';
   /**
    * Textul CITIT din poza (OCR, doar Android nativ) — vezi core/photoText.ts.
    * Intra in cautare ca orice alt camp de text al pozei; nu pleaca nicaieri.
@@ -1267,6 +1270,7 @@ export function toView(photo: PhotoRecord, raw: AnalysisRecord | undefined, defe
     sceneTags: analysis?.sceneTags,
     textCoverage: analysis?.textCoverage,
     receivedChecked: analysis?.receivedChecked,
+    poster: analysis && analysis.posterText !== false && maybePoster(analysis, photo.width, photo.height) ? (analysis.posterText ? 'yes' : 'maybe') : undefined,
     ocrText: analysis?.ocrText,
     highlightClipping: analysis?.highlightClipping,
     shadowClipping: analysis?.shadowClipping,

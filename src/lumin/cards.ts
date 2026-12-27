@@ -98,7 +98,7 @@ const MUM = /^(mama|mami|mămica|mamica|mom|mum|mommy|mummy|mother)$/i;
 
 /** Pozele potrivite pentru felicitare, cea mai bună întâi (una din fiecare serie). */
 export function cardPicks(all: readonly PhotoView[], card: Pick<DueCard, 'occasion' | 'name'>, now = Date.now(), max = 24): string[] {
-  const pool = withoutHidden(all).filter(p => !p.aside && p.status !== 'rejected');
+  const pool = withoutHidden(all).filter(p => !p.aside && !p.poster && p.status !== 'rejected');
   // De ziua cuiva, poza e cu el; dacă nu l-am recunoscut nicăieri, rămân toate.
   const his = card.name ? pool.filter(p => p.personNames.includes(card.name!)) : [];
   const from = his.length ? his : pool;

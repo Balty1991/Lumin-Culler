@@ -9,11 +9,13 @@ Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximu
 • „Trimite protejat” găsește și fețele întoarse sau din spate și le ascunde. Verifică poza înainte s-o trimiți.
 • Căutarea arată poza clară, nu pe cea mișcată din aceeași serie.
 • Pozele citite cu o versiune mai veche se recitesc singure, pe rând, ca să fie judecate mai bine.
+• Reclamele și ecranele salvate în galerie nu mai ajung coperte, felicitări sau albume.
 </ro>
 <en-US>
 • “Share protected” also finds turned and distant faces and hides them. Check the photo before you send it.
 • Search shows the sharp photo, not the blurry one from the same series.
 • Photos read by an older version are quietly read again, a few at a time, so they are judged better.
+• Ads and saved screens no longer end up as covers, cards or albums.
 </en-US>
 ```
 

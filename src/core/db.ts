@@ -599,6 +599,8 @@ export interface AnalysisRecord {
    * fara sa fie marcate distinct. Absent pe web/PWA (pipeline-ul JS nu are OCR).
    */
   textCoverage?: number;
+  /** Imagine lungă, fără date de aparat: textul citit spune dacă e afiș sau ecran (true) ori poză (false). Lipsă = încă necitită. */
+  posterText?: boolean;
   /** S-a căutat deja text mare pe ea (lumin/receivedPass.ts). */
   receivedChecked?: boolean;
   /**

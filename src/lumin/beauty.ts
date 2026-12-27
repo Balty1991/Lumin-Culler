@@ -13,7 +13,7 @@ import { blurDefect, cameraShake, doubtfulEdges, lensCovered, softEdges, type Qu
 
 export interface BeautyInput extends Partial<Omit<QualitySignals, 'sceneTags'>> {
   aesthetic?: number; aiScore: number; tasteP?: number; facesPending?: boolean;
-  allEyesOpen?: boolean; bestSmile?: number; groupEyesOpenRatio?: number; reading?: FaceReading; sceneTags?: string[]; aiDescription?: string;
+  poster?: 'maybe' | 'yes'; allEyesOpen?: boolean; bestSmile?: number; groupEyesOpenRatio?: number; reading?: FaceReading; sceneTags?: string[]; aiDescription?: string;
 }
 
 /** Mișcată sau neclară. O analiză fără claritate măsurată nu e învinuită de nimic. */
@@ -36,7 +36,7 @@ export function eyesShut(p: BeautyInput): boolean {
 
 /** Cât coboară cusurul pe scara 1–10: destul cât, dintre cadrele aceleiași clipe, să câștige cel curat. */
 export function flaw(p: BeautyInput): number {
-  return (blurry(p) ? 4 : steady(p) ? 0 : 2) + (eyesShut(p) ? (p.allEyesOpen === false ? 2.5 : 1.75) : 0);
+  return (p.poster ? 6 : 0) + (blurry(p) ? 4 : steady(p) ? 0 : 2) + (eyesShut(p) ? (p.allEyesOpen === false ? 2.5 : 1.75) : 0);
 }
 
 /** Curată de pus mare: clară, cu ochii deschiși. */

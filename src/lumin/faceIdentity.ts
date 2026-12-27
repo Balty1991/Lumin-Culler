@@ -353,8 +353,14 @@ export function moreOf(id: string, named: Map<string, number[][]>, unnamed: read
     .sort((a, b) => Number(b.sure) - Number(a.sure) || b.score - a.score).slice(0, MORE_MAX).map(({ face, score, sure }) => ({ face, score, sure }));
 }
 
-/** Întrebarea merită pusă: ceva e aproape sigur, nu doar vag asemănător. */
-const worthAsking = (l: readonly MoreFace[]) => l.some(x => x.sure || x.score >= ASK_FROM);
+/**
+ * Întrebarea merită pusă: ceva e aproape sigur, nu doar vag asemănător. La 0,36, după o mamă numită veneau tatăl și bunica,
+ * iar butonul mare era „Nu e niciuna” (raportat cu filmare). Cine lipsește se adaugă de la „Alte fețe”.
+ */
+const WORTH = 0.4;
+const worthAsking = (l: readonly MoreFace[]) => l.some(x => x.sure || x.score >= WORTH);
+/** Fără niciuna sigură, se arată doar cele apropiate; lângă una sigură pot sta și cele posibile. */
+const worthShowing = (l: MoreFace[]) => (l.some(x => x.sure) ? l : l.filter(x => x.score >= ASK_FROM));
 
 /** Omul a răspuns deja despre fața asta (la întrebarea veche) sau despre fața asta și omul ăsta. */
 const asked = (skip: ReadonlySet<string>, f: FaceRef, name: string) => skip.has(`${f.photoId}:${f.faceIndex}`) || skip.has(moreKey(f, name));
@@ -367,7 +373,7 @@ export async function findMoreOf(name: string, skip: ReadonlySet<string> = new S
   const { named, unnamed, taken } = await readSfaceFaces();
   const aside = asidePhotoIds();
   const list = moreOf(id, named, unnamed.filter(f => !aside.has(f.photoId) && !asked(skip, f, name)), taken, persons);
-  return worthAsking(list) ? list : [];
+  return worthAsking(list) ? worthShowing(list) : [];
 }
 
 /** Primul om numit care mai are fețe de întrebat (cei cu cele mai multe, întâi). */
@@ -377,7 +383,7 @@ export async function nextMore(skip: ReadonlySet<string>, later: (name: string) 
   if (!named.size || !unnamed.length) return null;
   const aside = asidePhotoIds();
   const pool = unnamed.filter(f => !aside.has(f.photoId));
-  const all = persons.filter(p => !later(p.name)).map(p => ({ name: p.name, faces: moreOf(p.id, named, pool.filter(f => !asked(skip, f, p.name)), taken, persons) })).filter(x => worthAsking(x.faces));
+  const all = persons.filter(p => !later(p.name)).map(p => ({ name: p.name, faces: moreOf(p.id, named, pool.filter(f => !asked(skip, f, p.name)), taken, persons) })).filter(x => worthAsking(x.faces)).map(x => ({ ...x, faces: worthShowing(x.faces) }));
   return all.sort((a, b) => b.faces.filter(f => f.sure).length - a.faces.filter(f => f.sure).length || b.faces.length - a.faces.length)[0] ?? null;
 }
 

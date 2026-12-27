@@ -21,7 +21,7 @@ export interface ShowInput extends CoverInput {
   status?: string; facesPending?: boolean; faceCount?: number; personNames?: readonly string[]; cameraMake?: string; exposure?: number;
 }
 /** Clasată, și nu un ecran, un document sau un joc. */
-export const offScreen = (p: ShowInput): boolean => !p.facesPending && ownPhoto(p) && !p.sceneTags?.some(t => SCREENY.test(t));
+export const offScreen = (p: ShowInput): boolean => !p.facesPending && !p.poster && ownPhoto(p) && !p.sceneTags?.some(t => SCREENY.test(t));
 /**
  * Poate sta pe tot ecranul cât se citește galeria? Doar ce e dovedit deja: oameni, sau un loc fotografiat cu un
  * aparat. O captură cu păcănele și un calculator de la serviciu au stat acolo pentru că încă nu erau clasate
@@ -53,5 +53,5 @@ export function ownPhoto(p: CoverInput): boolean {
 /** `ownPhoto`, și destul de curată cât să stea mare. */
 export function coverable(p: CoverInput): boolean {
   // Mișcată, chiar păstrată de om: mare, pe tot ecranul, se vede doar cusurul (raportat).
-  return ownPhoto(p) && steady({ aiScore: 0, ...p });
+  return ownPhoto(p) && !p.poster && steady({ aiScore: 0, ...p });
 }
