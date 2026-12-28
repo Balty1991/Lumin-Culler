@@ -154,6 +154,8 @@ export function autonomyAllSub(value: Autonomy, premiumLocked: boolean, rules: P
   if (premiumLocked) return tr('lx.twin.auto.all.paused');
   // Același număr ca pe Azi și în „AI-ul tău” (lumin/learning.ts).
   const left = Math.max(rules.missing, learningNow()?.left ?? 0);
-  if (rules.missing > 0) return tr(plural(left, 'v39.pro.pilot.onA.one', 'v39.pro.pilot.onA.other'), { count: left });
-  return tr(!rules.ready ? 'v39.pro.pilot.onANot' : rules.keep.at === null ? 'v39.pro.pilot.onDrop' : rules.drop.at === null ? 'v39.pro.pilot.onKeep' : 'v39.pro.pilot.onBoth');
+  // Dovada pentru cei dragi e separată: poate fi gata înaintea celorlalte.
+  const life = rules.life.at !== null ? ` ${tr('v41.pro.pilot.life')}` : '';
+  if (rules.missing > 0) return tr(plural(left, 'v39.pro.pilot.onA.one', 'v39.pro.pilot.onA.other'), { count: left }) + life;
+  return tr(!rules.ready ? 'v39.pro.pilot.onANot' : rules.keep.at === null ? 'v39.pro.pilot.onDrop' : rules.drop.at === null ? 'v39.pro.pilot.onKeep' : 'v39.pro.pilot.onBoth') + life;
 }

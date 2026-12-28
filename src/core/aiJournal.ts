@@ -35,6 +35,7 @@ export interface AiAutoUndoItem {
   score?: number;
   hits?: number;
   of?: number;
+  life?: boolean;
   back?: boolean;
 }
 
@@ -123,7 +124,7 @@ export const PILOT = 'pilot';
 /** Ce a refuzat omul: nu mai atingem pozele, iar la cele nesigure părerea lui intră la praguri. */
 function countAgainst(items: readonly AiAutoUndoItem[]): void {
   skipForPilot(items.map(i => i.id));
-  recordPilotVerdicts(items.flatMap(i => (i.score !== undefined && (i.why === 'keep' || i.why === 'drop') ? [{ id: i.id, score: i.score, keep: i.why === 'drop', via: 'undo' as const }] : [])));
+  recordPilotVerdicts(items.flatMap(i => (i.score !== undefined && (i.why === 'keep' || i.why === 'drop') ? [{ id: i.id, score: i.score, keep: i.why === 'drop', via: 'undo' as const, ...(i.life ? { life: true } : {}) }] : [])));
   noteProven(0, items.filter(i => i.why === 'dup' || i.why === 'copy').length);
 }
 

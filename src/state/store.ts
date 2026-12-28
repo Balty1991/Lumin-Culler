@@ -5120,7 +5120,8 @@ export const useStore = create<AppState>((set, get) => ({
       const kept = k.keptId ? byId.get(k.keptId) : undefined;
       if (k.why === 'dup') return kept?.status === 'selected' && samePeople(p, kept);
       if (k.why === 'copy') return !!kept && kept.status !== 'rejected';
-      // Fără o dovadă pe poză, oamenii și animalele rămân la om (raportat: o lună cu fetița la „Nu păstrez”).
+      // Cei dragi pot fi doar păstrați (planLife), niciodată scoși (raportat: o lună cu fetița la „Nu păstrez”).
+      if (k.life) return k.to === 'selected';
       return autopilotKeeps(p) !== 'family' && !hasLife(p);
     });
     const marked = await userMarked(safe.map(k => k.id));

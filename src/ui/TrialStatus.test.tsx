@@ -77,7 +77,7 @@ describe('„Pro luna asta”: doar fapte din abonament', () => {
 
 describe('Pilotul Pro spune ce face acum și ce lipsește', () => {
   const s = (at: number | null) => ({ n: 8, hits: 8, at });
-  const rules = (missing: number, keep: number | null = null, drop: number | null = null) => ({ checks: 15 - missing, missing, keep: s(keep), drop: s(drop), ready: keep !== null || drop !== null });
+  const rules = (missing: number, keep: number | null = null, drop: number | null = null, life: number | null = null) => ({ life: s(life), checks: 15 - missing, missing, keep: s(keep), drop: s(drop), ready: keep !== null || drop !== null });
   it('oprit: regula; pornit fără verificări: dublurile și câte lipsesc', () => {
     expect(autonomyAllSub('sure', false, rules(15), tr)).toBe(tr('v39.pro.set.sub'));
     expect(autonomyAllSub('all', false, rules(15), tr)).toBe('Acum scoate singur dublurile și copiile identice. Pentru pozele nesigure mai lipsesc 15 alegeri de-ale tale.');
@@ -87,6 +87,10 @@ describe('Pilotul Pro spune ce face acum și ce lipsește', () => {
     expect(autonomyAllSub('all', false, rules(0, null, 40), tr)).toBe(tr('v39.pro.pilot.onDrop'));
     expect(autonomyAllSub('all', false, rules(0, 57, 40), tr)).toBe(tr('v39.pro.pilot.onBoth'));
     expect(autonomyAllSub('all', false, rules(0), tr)).toBe(tr('v39.pro.pilot.onANot'));
+  });
+  it('cei dragi: spus separat, și înainte ca restul să aibă dovada', () => {
+    expect(autonomyAllSub('all', false, rules(5, null, null, 55), tr)).toContain(tr('v41.pro.pilot.life'));
+    expect(autonomyAllSub('all', false, rules(5), tr)).not.toContain(tr('v41.pro.pilot.life'));
   });
   it('fără Pro: în pauză', () => {
     expect(autonomyAllSub('all', true, rules(0, 57, 40), tr)).toBe(tr('lx.twin.auto.all.paused'));

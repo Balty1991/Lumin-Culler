@@ -32,6 +32,7 @@ import { readerStarted, readerStopped, resumeGalleryReader } from './galleryRead
 import { AutonomyOfferCard, autonomyOfferNow } from './TwinParts';
 import { FirstMinuteCard } from './FirstMinuteCard';
 import { firstWeekSummary, markFirstWeekSeen } from './firstWeek';
+import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
 import type { Story } from './stories';
 import type { Training } from './TrainingCard';
 import { coverFrom, type HeroMode, type QuietKind } from './todayPlan';
@@ -204,6 +205,13 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       title: tr(memory.years === 1 ? 'lx.onThisDay' : 'lx.onThisDay.other', { years: memory.years ?? 1 }),
       sub: `${capitalizeFirst(new Date(photoTime(memory.cover)).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' }))} · ${tr('lx.story.count', { count: memory.photos.length })}`,
       go: () => lx.openViewer(memory.photos.map(p => p.id), 0)
+    });
+    // Fără rândul acesta cât azi se cere deja alegerea zilei cu butonul mare: un singur pas.
+    const order = !working && !beginner && mode !== 'choose' && weekOrderShown() ? weekOrder(photos) : null;
+    const orderText = order && weekOrderText(order, tr);
+    if (order && orderText) items.push({
+      kind: 'weekOrder', photo: photos.find(p => p.id === order.ask[0]), icon: 'check', title: orderText.title, sub: orderText.body,
+      go: () => { if (order.ask.length) lx.openSort(order.ask, tr('v41.week.sort')); else lx.setTab('days'); }
     });
     if (facts.week.length) items.push({ kind: 'week', photo: coverFrom(facts.week) ?? facts.week[0], title: tr('v38.azi.week.title', { count: facts.week.length }), sub: tr('v38.azi.week.sub'), go: () => setCollage({ ids: facts.week.map(p => p.id), title: tr('lx.studio.week.collageTitle') }) });
     if (facts.bytes >= SPACE_MIN_BYTES) items.push({

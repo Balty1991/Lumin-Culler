@@ -9,6 +9,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { takeInterruptedRestore, useStore } from '../state/store';
 import { onTodayLaunch, eveningTexts, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, startOfDay, updateHomeWidget } from '../core/todayDigest';
+import { isSunday, weekOrder, weekOrderText } from './weekOrder';
 import { composeDailyAssistant, dailyAssistantCounts, localDayKey } from './dailyAssistant';
 import { aroundDays, onThisDay } from './momentAlbums';
 import { framePicks, updateFrameWidget } from './frameWidget';
@@ -396,6 +397,12 @@ export function LuminApp() {
         if (arg) lx.openMonthAlbum(arg); else lx.setTab('brain');
         return;
       }
+      if (action === 'review_week') {
+        const week = weekOrder(visiblePhotos());
+        useLx.getState().setTab('today');
+        if (week?.ask.length) useLx.getState().openSort(week.ask, t(useStore.getState().locale, 'v41.week.sort'));
+        return;
+      }
       useLx.getState().setTab('today');
       if (action === 'share_memory' || action === 'see_memory') { void openMemoryAction(action); return; }
       if (action !== 'today' && action !== 'review_today') { void openDayAction(action); return; }
@@ -481,7 +488,10 @@ export function LuminApp() {
       // Ziua liniștită nu mai e tăcere totală (Muse val 18, C2): fără nimic nou azi, dar cu poze vechi
       // nehotărâte, seara spune asta, o dată, pe același canal. Fără vinovăție, fără serie inventată.
       const backlog = minuteBatch(all).left;
-      const message = composeDailyAssistant({ ...counts, pilot: pilotToday() }, (key, params) => t(locale, key, params))
+      // Duminica, același mesaj de seară vorbește despre toată săptămâna: nu mai vine unul în plus.
+      const week = isSunday() ? weekOrder(all) : null;
+      const weekText = week && weekOrderText(week, (key, params) => t(locale, key, params));
+      const message = weekText ? { ...weekText, action: week.ask.length ? 'review_week' : 'today' } : composeDailyAssistant({ ...counts, pilot: pilotToday() }, (key, params) => t(locale, key, params))
         ?? (backlog >= 10 ? { title: t(locale, 'lx.notify.backlog.title', { count: backlog }), body: t(locale, 'lx.notify.backlog.body'), action: 'today' } : null);
       void setDailyAssistant({ day: localDayKey(), title: message?.title ?? '', body: message?.body ?? '', action: message?.action ?? 'today', known: counts.known });
       void scheduleMorningMemory({

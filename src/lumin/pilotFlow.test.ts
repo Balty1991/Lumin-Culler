@@ -5,7 +5,7 @@ import { db } from '../core/db';
 import * as media from '../core/nativeMediaLibrary';
 import { pilotRuleTold, pilotToday, readPilotLog, readPilotSkip, recordPilotVerdicts } from '../core/pilot';
 import { useStore, type PhotoView } from '../state/store';
-import { decideRestIfAllowed, pilotRules } from './autoSort';
+import { decideRestIfAllowed, notePilotCheck, pilotRules } from './autoSort';
 import { syncPhotoStatuses } from './photoStatusSync';
 import { writeAutonomy } from './twin';
 
@@ -120,6 +120,25 @@ describe('Pilotul Pro', () => {
     expect(status('nesigura')).toBe('review');
     writeAutonomy('all');
     expect(pilotRuleTold()).toBe(true);
+  });
+
+  it('învață din alegerile la poze cu oameni și le păstrează singur; înapoi = dezacord la ei, nu la celelalte', async () => {
+    const mia = { faceCount: 1, personNames: ['Mia'] };
+    await seed([{ id: 'bună', aiScore: 62, ...mia }, { id: 'slabă', aiScore: 36, ...mia }]);
+    writeAutonomy('all');
+    for (let i = 0; i < 10; i++) notePilotCheck({ ...useStore.getState().photos[0], id: `v${i}`, aiScore: 64 - i }, true);
+    expect(await decideRestIfAllowed()).toBe(1);
+    expect(['bună', 'slabă'].map(status)).toEqual(['selected', 'review']);
+    const [entry] = await recentAiActivity();
+    await undoPilotEntry(entry.id!);
+    expect(readPilotLog().find(e => e.id === 'bună')).toMatchObject({ keep: false, via: 'undo', life: true });
+  });
+
+  it('nici cu un plan greșit, o poză cu oameni nu poate fi scoasă ca nesigură', async () => {
+    await seed([{ id: 'copil', aiScore: 36, faceCount: 1 }]);
+    writeAutonomy('all');
+    expect(await useStore.getState().acceptDayPicks([{ id: 'copil', to: 'rejected', why: 'drop', life: true }])).toBe(0);
+    expect(status('copil')).toBe('review');
   });
 
   it('frâna veche rămâne: respingeri ferme greșite opresc etapa B', () => {

@@ -1,7 +1,7 @@
 import { harvestPilotCorrections } from '../core/aiJournal';
 import { db } from '../core/db';
 import { hasLife } from '../core/life';
-import { pilotNeedsRows, pilotSample, planProven, planUnsure, provenPaused, readPilotLog, readPilotRules, readPilotSkip, recordPilotVerdicts, type PilotPick, type PilotRow, type PilotRules } from '../core/pilot';
+import { pilotNeedsRows, pilotSample, planLife, planProven, planUnsure, provenPaused, readPilotLog, readPilotRules, readPilotSkip, recordPilotVerdicts, type PilotPick, type PilotRow, type PilotRules } from '../core/pilot';
 import { countGalleryPhotosSince, getPhotosAccess, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { startOfDay } from '../core/todayDigest';
 import { t } from '../i18n';
@@ -33,8 +33,8 @@ export function autoSortEnabled(): boolean {
 }
 
 /**
- * Pozele nesigure din galerie: cele din care Pilotul Pro învață și pe care le poate hotărî. Familia,
- * oamenii și animalele rămân mereu ale omului (core/life.ts).
+ * Pozele nesigure din galerie, fără oameni și animale: cele pe care Pilotul Pro le poate hotărî în ambele
+ * sensuri. Cei dragi au drumul lor, doar spre „Păstrate” (lovedOf, core/pilot.ts planLife).
  */
 export function libraryUnsureIds(photos: readonly PhotoView[]): string[] {
   return unsureOf(photos).map(p => p.id);
@@ -45,13 +45,18 @@ function unsureOf(pool: readonly PhotoView[]): PhotoView[] {
   return pool.filter(p => !p.aside && p.status === 'review' && !p.facesPending && autopilotKeeps(p) !== 'family' && !hasLife(p));
 }
 
+/** Pozele nesigure cu oameni sau animale, cu fețele deja căutate. */
+function lovedOf(pool: readonly PhotoView[]): PhotoView[] {
+  return pool.filter(p => !p.aside && p.status === 'review' && !p.facesPending && hasLife(p));
+}
+
 /** Regulile de acum: pragurile din verificări, oprite de tot cât AI-ul greșește la pozele scoase ferm. */
 export function pilotRules(): PilotRules & { braked: boolean } {
   const rules = readPilotRules();
   const safety = readSafety();
   const braked = safety.rejectPrecision !== null && !safety.safe;
   if (!braked) return { ...rules, braked };
-  return { ...rules, braked, ready: false, keep: { ...rules.keep, at: null }, drop: { ...rules.drop, at: null } };
+  return { ...rules, braked, ready: false, keep: { ...rules.keep, at: null }, drop: { ...rules.drop, at: null }, life: { ...rules.life, at: null } };
 }
 
 /** Pozele de arătat la „Verifică 15”. */
@@ -61,15 +66,21 @@ export function pilotCheckIds(): string[] {
 
 /** O alegere a omului pe o poză nesigură, din „Verifică 15” sau din sortarea obișnuită: dovadă pentru Pilot. */
 export function notePilotCheck(p: PhotoView, keep: boolean): void {
-  if (unsureOf([p]).length && p.aiDecided !== false) recordPilotVerdicts([{ id: p.id, score: p.aiScore, keep, via: 'check' }]);
+  if (p.aiDecided === false) return;
+  if (unsureOf([p]).length) recordPilotVerdicts([{ id: p.id, score: p.aiScore, keep, via: 'check' }]);
+  else if (lovedOf([p]).length) recordPilotVerdicts([{ id: p.id, score: p.aiScore, keep, via: 'check', life: true }]);
 }
 
 /** Ce ar hotărî acum din toată galeria, pe verificările de până acum. `taken` = plecate deja ca dubluri. */
 export function pilotLibraryPlan(taken: ReadonlySet<string> = new Set()): { keep: number; drop: number; stay: number } {
-  const unsure = unsureOf(visiblePhotos()).filter(p => !taken.has(p.id));
-  const plan = planUnsure(unsure, pilotRules(), readPilotSkip());
+  const photos = visiblePhotos().filter(p => !taken.has(p.id));
+  const rules = pilotRules(), skip = readPilotSkip();
+  const unsure = unsureOf(photos);
+  const plan = planUnsure(unsure, rules, skip);
+  const loved = lovedOf(photos), kept = planLife(loved, photos, rules, skip);
   const keep = plan.filter(k => k.to === 'selected').length;
-  return { keep, drop: plan.length - keep, stay: unsure.length - plan.length };
+  // Cu dovada pentru cei dragi, și restul lor intră la „te întreb”: altfel cifrele nu s-ar aduna.
+  return { keep: keep + kept.length, drop: plan.length - keep, stay: unsure.length - plan.length + (rules.life.at === null ? 0 : loved.length - kept.length) };
 }
 
 /** „păstrez 41, scot 63, te întreb de 5”, fără părțile goale. */
@@ -111,7 +122,8 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today', 
     const proven = await provenPicks(photos);
     const taken = new Set(proven.map(k => k.id));
     const pool = scope === 'library' ? photos : groupDays([...photos]).find(d => d.start === startOfDay())?.waiting ?? [];
-    let unsure = planUnsure(unsureOf(pool).filter(p => !taken.has(p.id)), pilotRules(), readPilotSkip());
+    const rules = pilotRules(), skip = readPilotSkip(), open = pool.filter(p => !taken.has(p.id));
+    let unsure = [...planUnsure(unsureOf(open), rules, skip), ...planLife(lovedOf(open), photos, rules, skip)];
     if (scope === 'library' && unsure.length && !confirmed) {
       const what = planWords(pilotLibraryPlan(taken), (key, params) => t(store.locale, key, params));
       const ok = await store.askConfirm(t(store.locale, 'v39.pro.lib.ask', { what }), { confirmLabel: t(store.locale, 'v39.pro.lib.yes') });

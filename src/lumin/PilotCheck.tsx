@@ -117,11 +117,11 @@ export function PilotCheck() {
     setBusy(false);
     if (n > 0) usePilotUi.getState().show('report'); else close();
   };
-  const side = (key: 'keep' | 'drop', s: PilotSide) => (
+  const side = (key: 'keep' | 'drop' | 'life', s: PilotSide) => (
     <li className={s.at !== null ? 'ok' : ''}>
-      <b>{tr(`v39.pro.res.${key}`)}</b>
+      <b>{tr(key === 'life' ? 'v41.pro.res.life' : `v39.pro.res.${key}`)}</b>
       <span>{s.n > 0 ? tr('v39.pro.res.same', { hits: s.hits, total: s.n }) : tr('v39.pro.res.none')}</span>
-      <em>{tr(s.at !== null ? 'v39.pro.res.mine' : 'v39.pro.res.yours')}</em>
+      <em>{tr(s.at !== null ? key === 'life' ? 'v41.pro.res.lifeMine' : 'v39.pro.res.mine' : 'v39.pro.res.yours')}</em>
     </li>
   );
   return createPortal(
@@ -131,14 +131,14 @@ export function PilotCheck() {
         <h2>{rules.ready ? tr('v39.pro.res.ready') : rules.missing > 0
           ? tr(plural(missing, 'v39.pro.res.missing.one', 'v39.pro.res.missing.other'), { count: missing })
           : tr('v39.pro.res.notYet')}</h2>
-        <ul>{side('keep', rules.keep)}{side('drop', rules.drop)}</ul>
-        <p>{rules.ready
+        <ul>{side('keep', rules.keep)}{side('drop', rules.drop)}{rules.life.n > 0 && side('life', rules.life)}</ul>
+        <p>{rules.ready || total > 0
           ? total > 0 ? tr('v39.pro.res.plan', { what: planWords(plan, tr) }) : tr('v39.pro.res.planNone')
           : tr(rules.braked ? 'v39.pro.res.braked' : left ? 'v39.pro.res.more' : 'v39.pro.res.later')}</p>
         <p>{tr('v39.pro.res.safe')}</p>
       </div>
       <div className="v39p-foot">
-        {rules.ready && total > 0
+        {total > 0
           ? <button className="v38p-cta" disabled={busy} onClick={() => void start()}>{tr(plural(total, 'v39.pro.res.go.one', 'v39.pro.res.go.other'), { count: total })}</button>
           : !on ? <button className="v38p-cta" disabled={busy} onClick={() => void start()}>{tr(rules.ready ? 'v39.pro.res.on' : 'v39.pro.res.onDup')}</button>
           : left > 0 && !rules.ready ? <button className="v38p-cta" onClick={more}>{tr(plural(left, 'v39.pro.res.again.one', 'v39.pro.res.again.other'), { count: left })}</button>

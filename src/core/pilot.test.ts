@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  addPilotToday, forgetPilotVerdict, noteProven, PILOT_CHECKS, pilotRulesFrom, pilotSample, pilotToday, planProven, planUnsure, provenPaused,
+  addPilotToday, forgetPilotVerdict, noteProven, PILOT_CHECKS, pilotRulesFrom, pilotSample, pilotToday, planLife, planProven, planUnsure, provenPaused,
   readPilotLog, recordPilotVerdicts, resetProven, samePeople, type PilotPhoto, type PilotRow, type PilotVerdict
 } from './pilot';
 
@@ -97,6 +97,29 @@ describe('etapa B: pragurile din verificări', () => {
     ], rules, none);
     expect(plan.map(k => [k.id, k.to])).toEqual([['sus', 'selected'], ['jos', 'rejected']]);
     expect(plan[0]).toMatchObject({ why: 'keep', hits: 8, of: 8 });
+  });
+});
+
+describe('cei dragi: doar păstrați, cu dovada lor', () => {
+  const life = (n: number, wrong: number[] = []) => side(true, n, wrong).map(e => ({ ...e, id: `l${e.id}`, life: true }));
+  it('cer 10 alegeri și acord de 90%, separat de celelalte', () => {
+    expect(pilotRulesFrom(life(9)).life.at).toBeNull();
+    expect(pilotRulesFrom(life(10))).toMatchObject({ missing: 15, ready: false, life: { at: 55, proof: { hits: 10, of: 10 } } });
+    expect(pilotRulesFrom(life(12, [0, 1])).life.at).toBeNull();
+    // Alegerile la poze cu oameni nu grăbesc celelalte praguri.
+    expect(pilotRulesFrom([...life(12), ...side(true, 7)])).toMatchObject({ checks: 7, missing: 8 });
+  });
+  it('păstrează peste prag, nu scoate niciodată, și ia cel mult una dintr-o serie', () => {
+    const rules = pilotRulesFrom(life(10));
+    const pool = [
+      p('sus', { aiScore: 60, faceCount: 1, groupId: undefined }), p('jos', { aiScore: 30, faceCount: 1, groupId: undefined }),
+      p('obiect', { aiScore: 63, groupId: undefined }), p('s1', { aiScore: 58, faceCount: 1, groupId: 'a' }), p('s2', { aiScore: 61, faceCount: 1, groupId: 'a' }),
+      p('are-deja', { aiScore: 62, faceCount: 1, groupId: 'b' }), p('necitita', { aiScore: 62, faceCount: 1, groupId: undefined, facesPending: true })
+    ];
+    const got = planLife(pool, [...pool, p('K', { status: 'selected', groupId: 'b' })], rules, none);
+    expect(got.map(k => k.id).sort()).toEqual(['s2', 'sus']);
+    expect(got.every(k => k.to === 'selected' && k.life)).toBe(true);
+    expect(planLife(pool, pool, pilotRulesFrom(side(true, 15)), none)).toEqual([]);
   });
 });
 

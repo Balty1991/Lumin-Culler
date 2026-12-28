@@ -22,6 +22,9 @@ export const PILOT_CHECKS = 15;
 /** Sub atâtea verificări pe o parte (păstrat / scos), partea aceea nu se atinge. */
 export const PILOT_MIN_SIDE = 6;
 export const PILOT_AGREEMENT = 0.85;
+/** Pozele cu oameni sau animale: doar păstrate, niciodată scoase, și cu o dovadă mai mare. */
+export const PILOT_LIFE_CHECKS = 10;
+export const PILOT_LIFE_AGREEMENT = 0.9;
 /** Lângă prag, din ultimele 4 verificări cel puțin 3 trebuie să fie de acord. */
 const EDGE = 4;
 const EDGE_MISS = 1;
@@ -36,11 +39,13 @@ export interface PilotPick {
   /** Dovada etapei B: în câte din câte verificări a fost omul de acord pe partea asta. */
   hits?: number;
   of?: number;
+  /** Poză cu oameni sau animale: poate fi doar păstrată. */
+  life?: boolean;
 }
 
 // ── Jurnalul verificărilor ───────────────────────────────────────────────────
 
-export interface PilotVerdict { id: string; at: number; score: number; keep: boolean; via: 'check' | 'undo' }
+export interface PilotVerdict { id: string; at: number; score: number; keep: boolean; via: 'check' | 'undo'; /** Avea oameni sau animale: se judecă separat. */ life?: boolean }
 const LOG_KEY = 'cp.pilot.log.v1';
 const SKIP_KEY = 'cp.pilot.skip.v1';
 const DAY_KEY = 'cp.pilot.day.v1';
@@ -61,7 +66,9 @@ export const readPilotLog = (): PilotVerdict[] => read(LOG_KEY, isList, []);
 export function recordPilotVerdicts(list: readonly Omit<PilotVerdict, 'at'>[], now = Date.now()): void {
   if (!list.length) return;
   const ids = new Set(list.map(e => e.id));
-  write(LOG_KEY, [...readPilotLog().filter(e => !ids.has(e.id)), ...list.map(e => ({ ...e, at: now }))].slice(-MAX_LOG));
+  const all: PilotVerdict[] = [...readPilotLog().filter(e => !ids.has(e.id)), ...list.map(e => ({ ...e, at: now }))];
+  // Fiecare fel cu plafonul lui: o vacanță cu o sută de poze cu copiii nu are voie să șteargă dovada despre celelalte.
+  write(LOG_KEY, [...all.filter(e => !e.life).slice(-MAX_LOG), ...all.filter(e => e.life).slice(-MAX_LOG)]);
 }
 /** „Înapoi” în verificare: părerea se șterge odată cu hotărârea. */
 export function forgetPilotVerdict(id: string): void {
@@ -91,12 +98,14 @@ export interface PilotRules {
   missing: number;
   keep: PilotSide;
   drop: PilotSide;
-  /** Are voie măcar pe o parte. */
+  /** Pozele cu oameni sau animale pe care le poate păstra. Scoatere pentru ele nu există. */
+  life: PilotSide;
+  /** Are voie măcar pe o parte (fără `life`, care are dovada ei). */
   ready: boolean;
 }
 
 /** De la capătul cel mai sigur spre mijloc: până unde ține acordul măsurat. */
-function sideOf(entries: readonly PilotVerdict[], agrees: (e: PilotVerdict) => boolean): PilotSide {
+function sideOf(entries: readonly PilotVerdict[], agrees: (e: PilotVerdict) => boolean, min = PILOT_MIN_SIDE, agreement = PILOT_AGREEMENT): PilotSide {
   const out: PilotSide = { n: entries.length, hits: entries.filter(agrees).length, at: null };
   let hits = 0;
   entries.forEach((e, i) => {
@@ -105,7 +114,7 @@ function sideOf(entries: readonly PilotVerdict[], agrees: (e: PilotVerdict) => b
     if (entries[i + 1]?.score === e.score) return;
     const n = i + 1;
     const near = entries.slice(Math.max(0, n - EDGE), n).filter(x => !agrees(x)).length;
-    if (n >= PILOT_MIN_SIDE && hits / n >= PILOT_AGREEMENT && near <= EDGE_MISS && agrees(e)) {
+    if (n >= min && hits / n >= agreement && near <= EDGE_MISS && agrees(e)) {
       out.at = e.score;
       out.proof = { hits, of: n };
     }
@@ -113,8 +122,11 @@ function sideOf(entries: readonly PilotVerdict[], agrees: (e: PilotVerdict) => b
   return out;
 }
 
-export function pilotRulesFrom(log: readonly PilotVerdict[]): PilotRules {
-  const up = log.filter(e => e.score >= PILOT_MIDPOINT).sort((a, b) => b.score - a.score || Number(b.keep) - Number(a.keep));
+export function pilotRulesFrom(all: readonly PilotVerdict[]): PilotRules {
+  const log = all.filter(e => !e.life);
+  const high = (l: readonly PilotVerdict[]) => l.filter(e => e.score >= PILOT_MIDPOINT).sort((a, b) => b.score - a.score || Number(b.keep) - Number(a.keep));
+  const up = high(log);
+  const life = sideOf(high(all.filter(e => e.life)), e => e.keep, PILOT_LIFE_CHECKS, PILOT_LIFE_AGREEMENT);
   const down = log.filter(e => e.score < PILOT_MIDPOINT).sort((a, b) => a.score - b.score || Number(a.keep) - Number(b.keep));
   const keep = sideOf(up, e => e.keep);
   const drop = sideOf(down, e => !e.keep);
@@ -122,7 +134,7 @@ export function pilotRulesFrom(log: readonly PilotVerdict[]): PilotRules {
   const missing = Math.max(0, PILOT_CHECKS - log.filter(e => e.via === 'check').length);
   // Până la cele 15 nu se deschide nicio parte, oricât de bine ar arăta primele șase.
   if (missing > 0) { keep.at = null; drop.at = null; }
-  return { checks: log.length, missing, keep, drop, ready: keep.at !== null || drop.at !== null };
+  return { checks: log.length, missing, keep, drop, life, ready: keep.at !== null || drop.at !== null };
 }
 export const readPilotRules = (): PilotRules => pilotRulesFrom(readPilotLog());
 
@@ -217,6 +229,24 @@ export function planUnsure(unsure: readonly PilotPhoto[], rules: PilotRules, ski
     if (!pilotMayTouch(p, skip) || hasLife(p)) continue;
     const side = rules.keep.at !== null && p.aiScore >= rules.keep.at ? 'keep' : rules.drop.at !== null && p.aiScore <= rules.drop.at ? 'drop' : null;
     if (side) out.push({ id: p.id, to: side === 'keep' ? 'selected' : 'rejected', why: side, hits: rules[side].proof?.hits, of: rules[side].proof?.of });
+  }
+  return out;
+}
+
+/**
+ * Cei dragi: poze cu oameni sau animale pe care le păstrează singur, unde omul le-a păstrat și el. Niciodată
+ * scoase: o poză păstrată în plus nu pierde pe nimeni. Dintr-o serie, cel mult una și doar dacă n-are deja
+ * una păstrată; care dintre cadre e bun o spune seria sau omul.
+ */
+export function planLife(pool: readonly PilotPhoto[], all: readonly PilotPhoto[], rules: PilotRules, skip: ReadonlySet<string>): PilotPick[] {
+  const at = rules.life.at;
+  if (at === null) return [];
+  const taken = new Set(all.filter(p => p.groupId && p.status === 'selected').map(p => p.groupId!));
+  const out: PilotPick[] = [];
+  for (const p of [...pool].sort((a, b) => b.aiScore - a.aiScore)) {
+    if (p.aiScore < at || !hasLife(p) || !pilotMayTouch(p, skip)) continue;
+    if (p.groupId) { if (taken.has(p.groupId)) continue; taken.add(p.groupId); }
+    out.push({ id: p.id, to: 'selected', why: 'keep', hits: rules.life.proof?.hits, of: rules.life.proof?.of, life: true });
   }
   return out;
 }
