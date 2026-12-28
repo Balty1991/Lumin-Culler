@@ -14,6 +14,8 @@ import { CloudSection } from './CloudParts';
 import { ShadowMode } from './ShadowMode';
 import { AiJournal } from './AiJournal';
 import { TastePortrait } from './TastePortrait';
+import { LearnedRules } from './LearnedRules';
+import { forgetReasons } from '../core/learning/reasons';
 import { SafetyLine } from './TwinParts';
 import { learningLine, useLearning } from './learning';
 import { readTwin } from './twin';
@@ -57,6 +59,7 @@ export function BrainScreen() {
   const forget = async () => {
     if (!await askConfirm(tr('lx.brain.forgetConfirm'), { confirmLabel: tr('lx.brain.forget'), danger: true })) return;
     await contextEngine.reset();
+    forgetReasons();
     await rescorePhotos({ asked: true });
     showLatestPhotos();
     setRefresh(n => n + 1);
@@ -81,6 +84,7 @@ export function BrainScreen() {
 
       <ShadowMode />
       <TastePortrait />
+      <LearnedRules key={refresh} />
 
       {(loved.length > 0 || subjects.length > 0) && (
         <section className="v38-ai-block">

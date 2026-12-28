@@ -30,6 +30,14 @@ describe('tasteActions: gustul nu păstrează singur ce un om n-ar păstra', () 
     expect(r.keep).toEqual([]);
   });
 
+  it('regulile din motive: neclară cu un om drag, da; ochii închiși sau un necunoscut, nu', () => {
+    const learned = { rules: new Set(['loved', 'strangers'] as const), loved: new Set(['Mia']) };
+    const list = [ph({ id: 'Mia', sharpness: 20, personNames: ['Mia'] }), ph({ id: 'Luca', sharpness: 20, personNames: ['Luca'] }),
+      ph({ id: 'clipit', sharpness: 20, personNames: ['Mia'], allEyesOpen: false }), ph({ id: 'necunoscut' }), ph({ id: 'peisaj', faceCount: 0 })];
+    expect(tasteActions(list, loved, undefined, learned).keep).toEqual(['Mia', 'peisaj']);
+    expect(tasteActions(list, loved).keep).toEqual(['necunoscut', 'peisaj']);
+  });
+
   it('nu scoate de la „Nu păstrez” dublura mai slabă dintr-o serie', () => {
     const r = tasteActions([
       ph({ id: 'pastrata', groupId: 'g', status: 'selected' }),

@@ -40,7 +40,7 @@ import {
   readLibraryScores, invalidateNamedPets, type ImportProgress, type ImportCancelToken, type ImportOutcomeReport, type ImportWarning
 } from '../core/importPipeline';
 import type { PairGuess } from '../core/tasteScore';
-import { momentChanges } from '../core/moments';
+import { keepHabit, momentChanges } from '../core/moments';
 import { readSortMode } from '../core/sortMode';
 import { favoritePeople } from '../core/personTaste';
 import { classifyPhoto } from '../core/smartInbox';
@@ -5041,6 +5041,7 @@ export const useStore = create<AppState>((set, get) => ({
     }
     const changes: Map<string, 'rejected' | 'review'> = momentChanges(input, get().cullingStrictness, {
       priorityBonus: 1,
+      habit: keepHabit(input, get().cullingStrictness),
       ...(mode === 'seller' || mode === 'creator' ? { maxPerMoment: 1 } : {}),
       ...(mode === 'seller' ? { rankBy: 'sharpness' as const } : {})
     });

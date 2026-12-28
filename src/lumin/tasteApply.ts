@@ -5,6 +5,8 @@ import { useStore, type PhotoView } from '../state/store';
 import { hasNamedDefect } from '../core/importPipeline';
 import { blendWithPrior, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
 import { readPairs } from '../core/learning/pairs';
+import { activeRules, type ReasonRule } from '../core/learning/reasons';
+import { favoritePeople } from '../core/personTaste';
 import { photoTime } from './days';
 import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
 
@@ -40,7 +42,7 @@ export function seriesPairs(photos: readonly { id: string; groupId?: string | nu
 /** Ce citește tasteActions dintr-o poză (un subset din PhotoView). */
 export type TastePhoto = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aside' | 'groupId' | 'faceCount' | 'allEyesOpen' | 'aiScore'
   | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'groupEyesOpenRatio' | 'subjectInFocus'
-  | 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'sweepEdge' | 'sweepStreak' | 'lensCover'> & Partial<Pick<PhotoView, 'petNames' | 'sceneTags' | 'contentNotes'>>;
+  | 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'faceEdge' | 'faceEdgeFine' | 'faceStreak' | 'frameEdge' | 'sweepEdge' | 'sweepStreak' | 'lensCover'> & Partial<Pick<PhotoView, 'petNames' | 'personNames' | 'sceneTags' | 'contentNotes'>>;
 
 /** Un animal în cadru (numit sau recunoscut): ca oamenii, nu e scos niciodată de gust. */
 const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
@@ -65,7 +67,9 @@ export function tasteActions(
   photos: readonly TastePhoto[],
   probOf: (p: TastePhoto) => number | undefined,
   /** Oameni fără față găsită (CLIP îi vede: din spate, cu glugă). Fără el, doar fețele și etichetele. */
-  peopleOf?: (p: TastePhoto) => boolean
+  peopleOf?: (p: TastePhoto) => boolean,
+  /** Regulile ieșite din motivele omului (core/learning/reasons.ts) și numele celor dragi. */
+  learned: { rules: ReadonlySet<ReasonRule>; loved: ReadonlySet<string> } = { rules: new Set(), loved: new Set() }
 ): { keep: string[]; toReview: string[]; drop: string[] } {
   const seriesKept = new Set(photos.filter(p => p.groupId && p.status === 'selected').map(p => p.groupId as string));
   const keep: string[] = [], toReview: string[] = [], drop: string[] = [];
@@ -81,7 +85,11 @@ export function tasteActions(
       || (p.contentNotes ?? []).includes('peopleFar') || (peopleOf?.(p) ?? false);
     if (prob >= TASTE_KEEP) {
       const undecided = p.status !== 'selected' && p.status !== 'rejected';
-      if (!undecided || p.allEyesOpen === false || hasNamedDefect(p)) continue;
+      if (!undecided || p.allEyesOpen === false) continue;
+      const names = p.personNames ?? [];
+      // Omul a spus de mai multe ori că un om drag contează mai mult decât claritatea.
+      if (hasNamedDefect(p) && !(learned.rules.has('loved') && names.some(n => learned.loved.has(n)))) continue;
+      if (learned.rules.has('strangers') && (p.faceCount ?? 0) > 0 && !names.length) continue;
       if (p.groupId && seriesKept.has(p.groupId)) continue;
       keep.push(p.id);
       if (p.groupId) seriesKept.add(p.groupId);
@@ -180,7 +188,8 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     if (tasteById.size) useStore.setState(s => ({ photos: s.photos.map(p => (tasteById.has(p.id) ? { ...p, tasteP: tasteById.get(p.id) } : p)) }));
 
     // Statusurile de acum: între pagini omul poate să fi hotărât.
-    const { keep, toReview, drop } = tasteActions(useStore.getState().photos, p => probById.get(p.id), p => people.has(p.id));
+    const { keep, toReview, drop } = tasteActions(useStore.getState().photos, p => probById.get(p.id), p => people.has(p.id),
+      { rules: activeRules(), loved: new Set(favoritePeople().map(f => f.name)) });
     const kept = keep.length ? await st.promoteAutoPicks(keep) : 0;
     if (toReview.length) await useStore.getState().softenAutoKeeps(toReview);
     const dropped = drop.length ? await useStore.getState().demoteAutoPicks(drop) : 0;

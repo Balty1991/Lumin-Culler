@@ -16,6 +16,7 @@
 .rc .v38-ai-cta:active { transform: scale(.98); }
 .rc .v38-ai-count { margin: 0; text-align: center; font-size: 14px; color: var(--rc-dim); }
 .rc .v38-ai-block { margin-top: 18px; }
+.rc .v38-ai-block .lx-row + .lx-row { margin-top: 10px; }
 .rc .v38-ai-block h3 { margin: 0 0 10px; font: 600 22px/1.2 var(--rc-font-display); letter-spacing: -.015em; color: var(--rc-ink); }
 .rc .v38-ai-block > p { margin: 0 0 6px; font-size: 15px; line-height: 1.5; color: var(--rc-dim); }
 .rc .v38-ai-block > p b { color: var(--rc-ink); font-weight: 600; }

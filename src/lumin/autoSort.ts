@@ -1,6 +1,7 @@
 import { harvestPilotCorrections } from '../core/aiJournal';
 import { db } from '../core/db';
 import { hasLife } from '../core/life';
+import { activeRules } from '../core/learning/reasons';
 import { pilotNeedsRows, pilotSample, planLife, planProven, planUnsure, provenPaused, readPilotLog, readPilotRules, readPilotSkip, recordPilotVerdicts, type PilotPick, type PilotRow, type PilotRules } from '../core/pilot';
 import { countGalleryPhotosSince, getPhotosAccess, isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { startOfDay } from '../core/todayDigest';
@@ -50,6 +51,12 @@ function lovedOf(pool: readonly PhotoView[]): PhotoView[] {
   return pool.filter(p => !p.aside && p.status === 'review' && !p.facesPending && hasLife(p));
 }
 
+/** Cei dragi pe care îi pot păstra singur: fără necunoscuți, dacă omul a spus că nu-i vrea. */
+function mayKeep(pool: readonly PhotoView[]): PhotoView[] {
+  const list = lovedOf(pool);
+  return activeRules().has('strangers') ? list.filter(p => !(p.faceCount ?? 0) || p.personNames.length > 0) : list;
+}
+
 /** Regulile de acum: pragurile din verificări, oprite de tot cât AI-ul greșește la pozele scoase ferm. */
 export function pilotRules(): PilotRules & { braked: boolean } {
   const rules = readPilotRules();
@@ -77,7 +84,7 @@ export function pilotLibraryPlan(taken: ReadonlySet<string> = new Set()): { keep
   const rules = pilotRules(), skip = readPilotSkip();
   const unsure = unsureOf(photos);
   const plan = planUnsure(unsure, rules, skip);
-  const loved = lovedOf(photos), kept = planLife(loved, photos, rules, skip);
+  const loved = lovedOf(photos), kept = planLife(mayKeep(photos), photos, rules, skip);
   const keep = plan.filter(k => k.to === 'selected').length;
   // Cu dovada pentru cei dragi, și restul lor intră la „te întreb”: altfel cifrele nu s-ar aduna.
   return { keep: keep + kept.length, drop: plan.length - keep, stay: unsure.length - plan.length + (rules.life.at === null ? 0 : loved.length - kept.length) };
@@ -123,7 +130,7 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today', 
     const taken = new Set(proven.map(k => k.id));
     const pool = scope === 'library' ? photos : groupDays([...photos]).find(d => d.start === startOfDay())?.waiting ?? [];
     const rules = pilotRules(), skip = readPilotSkip(), open = pool.filter(p => !taken.has(p.id));
-    let unsure = [...planUnsure(unsureOf(open), rules, skip), ...planLife(lovedOf(open), photos, rules, skip)];
+    let unsure = [...planUnsure(unsureOf(open), rules, skip), ...planLife(mayKeep(open), photos, rules, skip)];
     if (scope === 'library' && unsure.length && !confirmed) {
       const what = planWords(pilotLibraryPlan(taken), (key, params) => t(store.locale, key, params));
       const ok = await store.askConfirm(t(store.locale, 'v39.pro.lib.ask', { what }), { confirmLabel: t(store.locale, 'v39.pro.lib.yes') });

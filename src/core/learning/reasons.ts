@@ -4,7 +4,7 @@
  * poate spune dintr-o atingere DE CE (e cu cineva drag, poza e mișcată...).
  * Păstrăm motivul lângă id-ul pozei și ce vedea AI-ul atunci (trăsăturile),
  * într-un jurnal mic, local, plafonat — ca perechile din pairs.ts.
- * Deocamdată doar numărăm motivele: explicațiile și gustul le pot folosi mai târziu.
+ * Din motivele repetate ies reguli (learnedRules), pe care omul le vede și le poate opri în „AI-ul tău”.
  */
 
 /** Omul a păstrat ce AI-ul ar fi aruncat. */
@@ -79,4 +79,46 @@ export function reasonCounts(list: readonly ReasonEntry[] = readReasons()): Reco
   const out = Object.fromEntries(ALL.map(r => [r, 0])) as Record<CorrectionReason, number>;
   for (const e of list) if (isReason(e.r)) out[e.r]++;
   return out;
+}
+
+// ── Reguli din motive ────────────────────────────────────────────────────────
+
+/**
+ * - loved: „e cu cineva drag” bate cusurul: o poză neclară cu un om drag, numit, poate fi păstrată de gust;
+ * - strangers: pozele doar cu oameni nenumiți nu se mai păstrează singure, te întreb de ele.
+ * Nicio regulă nu scoate vreo poză: prima păstrează în plus, a doua întreabă în plus.
+ */
+export const REASON_RULES = ['loved', 'strangers'] as const;
+export type ReasonRule = (typeof REASON_RULES)[number];
+/** Același motiv de atâtea ori, și de cel puțin două ori mai des decât cel opus. */
+export const RULE_MIN = 3;
+const OFF_KEY = 'cp.reasonRules.off';
+
+/** Doar corecturile la poze cu oameni: „momentul” unui apus nu spune nimic despre cei dragi. */
+export function rulesFrom(list: readonly ReasonEntry[]): ReasonRule[] {
+  const n = (r: CorrectionReason) => list.filter(e => e.r === r && e.f.faceCount + e.f.people > 0).length;
+  const out: ReasonRule[] = [];
+  const loved = n('person');
+  if (loved >= RULE_MIN && loved >= 2 * n('blurry')) out.push('loved');
+  const strangers = n('stranger');
+  if (strangers >= RULE_MIN && strangers >= 2 * list.filter(e => e.r === 'person' && e.f.people === 0).length) out.push('strangers');
+  return out;
+}
+
+export function rulesOff(): ReadonlySet<string> {
+  try { const raw = JSON.parse(localStorage.getItem(OFF_KEY) ?? '[]'); return new Set(Array.isArray(raw) ? raw : []); } catch { return new Set(); }
+}
+export function setRuleOff(rule: ReasonRule, off: boolean): void {
+  const set = new Set(rulesOff());
+  if (off) set.add(rule); else set.delete(rule);
+  try { localStorage.setItem(OFF_KEY, JSON.stringify([...set])); } catch { /* fără stocare */ }
+}
+/** Regulile care chiar se aplică acum. */
+export function activeRules(): ReadonlySet<ReasonRule> {
+  const off = rulesOff();
+  return new Set(rulesFrom(readReasons()).filter(r => !off.has(r)));
+}
+/** „Uită ce a învățat”: și motivele, și regulile. */
+export function forgetReasons(): void {
+  try { localStorage.removeItem(KEY); localStorage.removeItem(OFF_KEY); } catch { /* fără stocare */ }
 }

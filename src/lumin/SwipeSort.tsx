@@ -39,7 +39,7 @@ import { readRitualDays } from '../core/ritualStreak';
 import { startOfDay } from '../core/todayDigest';
 import { beautyScore } from './beauty';
 import { recordPair } from '../core/learning/pairs';
-import { featuresOf, reasonsFor, recordReason, type CorrectionReason, type ReasonFeatures } from '../core/learning/reasons';
+import { activeRules, featuresOf, reasonsFor, recordReason, type CorrectionReason, type ReasonFeatures } from '../core/learning/reasons';
 import { db } from '../core/db';
 import { SortCard, paintDrag, clearDrag, type StageSize } from './SortCard';
 import { fitPhoto, loadGeo, peekGeo } from './sortFit';
@@ -424,10 +424,13 @@ export function SwipeSort() {
   const giveReason = (r: CorrectionReason) => {
     if (!ask) return;
     haptic('tick');
+    const had = activeRules();
     recordReason(ask.id, r, ask.f);
+    const learned = [...activeRules()].find(x => !had.has(x));
     if (r === 'person' && ask.names.length) recordPersonDecision(ask.names, true);
     setAsk(null);
-    setLesson(tr('lx.sort.reason.thanks'));
+    // Al treilea motiv la fel devine regulă: spus pe loc, ca omul să știe ce s-a schimbat.
+    setLesson(tr(learned ? `v41.rule.${learned}.new` : 'lx.sort.reason.thanks'));
     afterAsk();
   };
   const later = () => {

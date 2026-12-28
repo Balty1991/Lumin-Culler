@@ -2,6 +2,23 @@
 
 Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximum 500 de caractere pe limbă.
 
+## 4.1.0 (în test)
+
+```
+<ro>
+• Învăț și din „De ce?”. Dacă îmi spui că cei dragi contează mai mult decât claritatea, țin minte. Vezi și schimbi regula în „AI-ul tău”.
+• Dacă din zece poze la rând păstrezi cinci, îți las cinci, nu două.
+• Pilotul Pro poate păstra singur și pozele cu cei dragi, după ce alegem la fel. Dintre cele nesigure nu îi scoate niciodată.
+• Duminica vezi săptămâna pusă în ordine și de câte poze te mai întreb.
+</ro>
+<en-US>
+• I learn from “Why?” too. Tell me loved ones matter more than sharpness and I’ll remember. See and change the rule in “Your AI”.
+• If you usually keep five photos out of ten, I leave you five, not two.
+• Pilot Pro can now keep photos of loved ones by itself once we agree. It never leaves out the unsure ones.
+• On Sundays, see your week put in order and how many photos I still ask about.
+</en-US>
+```
+
 ## 4.0.3
 
 ```

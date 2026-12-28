@@ -47,6 +47,8 @@ export interface MomentOptions {
   maxPerMoment?: number;
   /** Ordinea în moment: după scor (implicit) sau după claritate (vânzător). */
   rankBy?: 'score' | 'sharpness';
+  /** Cât păstrează omul de obicei (keepHabit). Unde există, ține locul bonusului de prioritate. */
+  habit?: KeepHabit;
 }
 
 /** Două poze la mai puțin de atât una de alta sunt același moment. */
@@ -74,15 +76,58 @@ export function splitMoments<P extends MomentPhoto>(photos: readonly P[]): P[][]
   return moments;
 }
 
+// ── Câte păstrează omul ──────────────────────────────────────────────────────
+
+/** Atâtea momente alese până la capăt de om, de același fel, ca să spună ceva. */
+export const HABIT_MIN = 5;
+/** Obiceiul mută plafonul cel mult cu atât față de regula generală. */
+const HABIT_LESS = 1, HABIT_MORE = 3;
+type MomentKind = 'life' | 'other';
+/** Ce parte dintr-un moment păstrează omul, pe fel de moment (cu oameni sau animale / fără). */
+export type KeepHabit = Partial<Record<MomentKind, number>>;
+
+const kindOf = (m: readonly MomentPhoto[]): MomentKind => (m.some(p => (p.faceCount ?? 0) > 0 || p.pet || p.people) ? 'life' : 'other');
+const habitQuota = (share: number, size: number, base: number) => Math.max(1, base - HABIT_LESS, Math.min(base + HABIT_MORE, Math.round(share * size)));
+
+/**
+ * „Din zece poze păstrez mereu două”: învățat doar din momentele pe care omul le-a ales singur, poză cu
+ * poză. Se folosește numai dacă, pe chiar momentele lui (fiecare ghicit din celelalte), nimerește numărul
+ * mai bine decât regula generală; altfel rămâne regula.
+ */
+export function keepHabit(photos: readonly MomentPhoto[], strictness: CullingStrictness): KeepHabit {
+  const seen: Record<MomentKind, { size: number; kept: number }[]> = { life: [], other: [] };
+  for (const m of splitMoments(photos)) {
+    if (m.length < MIN_MOMENT || !m.every(p => p.locked && (p.status === 'selected' || p.status === 'rejected'))) continue;
+    seen[kindOf(m)].push({ size: m.length, kept: m.filter(p => p.status === 'selected').length });
+  }
+  const out: KeepHabit = {};
+  for (const kind of ['life', 'other'] as const) {
+    const list = seen[kind];
+    if (list.length < HABIT_MIN) continue;
+    const kept = list.reduce((s, m) => s + m.kept, 0), size = list.reduce((s, m) => s + m.size, 0);
+    let mine = 0, rule = 0;
+    for (const m of list) {
+      const base = keepPerMoment(m.size, strictness);
+      rule += Math.abs(base - m.kept);
+      mine += Math.abs(habitQuota((kept - m.kept) / (size - m.size), m.size, base) - m.kept);
+    }
+    if (mine < rule) out[kind] = kept / size;
+  }
+  return out;
+}
+
 /** Pozele cărora trebuie să li se schimbe statusul (doar decizii ale AI-ului). */
 export function momentChanges(photos: readonly MomentPhoto[], strictness: CullingStrictness, options: MomentOptions = {}): Map<string, 'rejected'> {
   const out = new Map<string, 'rejected'>();
   for (const moment of splitMoments(photos)) {
     if (moment.length < MIN_MOMENT) continue;
     const hasPriority = moment.some(p => p.priority);
-    let quota = keepPerMoment(moment.length, strictness);
+    const base = keepPerMoment(moment.length, strictness);
+    const share = options.habit?.[kindOf(moment)];
+    let quota = share === undefined ? base : habitQuota(share, moment.length, base);
     if (options.maxPerMoment !== undefined) quota = Math.min(quota, options.maxPerMoment);
-    if (hasPriority) quota += options.priorityBonus ?? 0;
+    // Obiceiul lui cu cei dragi e deja măsurat: bonusul ar fi pus de două ori.
+    if (hasPriority && share === undefined) quota += options.priorityBonus ?? 0;
     // Ce a păstrat omul cu mâna lui ocupă din locuri primele.
     const userKept = moment.filter(p => p.locked && p.status === 'selected').length;
     let free = Math.max(0, quota - userKept);

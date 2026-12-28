@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { momentChanges, splitMoments, keepPerMoment } from './moments';
+import { keepHabit, momentChanges, splitMoments, keepPerMoment } from './moments';
+import type { MomentPhoto } from './moments';
 
 const t0 = new Date(2026, 9, 28, 12, 0).getTime();
 const photo = (id: string, minute: number, aiScore: number, status = 'selected', locked = false) =>
@@ -69,5 +70,35 @@ describe('moments', () => {
   it('nu aruncă după oră nici oamenii fără față găsită (copilul din spate, cu glugă)', () => {
     const list = [0, 0.5, 1, 1.5].map((m, i) => ({ ...photo('o' + i, m, 90 - i, 'review'), faceCount: 0, people: true }));
     expect(momentChanges(list, 'strict').size).toBe(0);
+  });
+});
+
+describe('câte păstrează omul', () => {
+  /** Un moment ales de om: `size` poze, primele `kept` păstrate. */
+  const chosen = (n: number, size: number, kept: number, o: Partial<MomentPhoto> = {}): MomentPhoto[] => Array.from({ length: size }, (_, i) => ({
+    id: `m${n}-${i}`, capturedAt: n * 3_600_000 + i * 10_000, status: i < kept ? 'selected' : 'rejected', aiScore: 60, locked: true, ...o
+  }));
+  const history = (kept: number, o?: Partial<MomentPhoto>) => Array.from({ length: 5 }, (_, n) => chosen(n, 10, kept, o)).flat();
+  const fresh = Array.from({ length: 10 }, (_, i): MomentPhoto => ({ id: `n${i}`, capturedAt: 99 * 3_600_000 + i * 10_000, status: 'selected', aiScore: 90 - i, locked: false }));
+
+  it('cine păstrează 5 din 10 rămâne cu 5, nu cu 2', () => {
+    const all = [...history(5), ...fresh];
+    const habit = keepHabit(all, 'balanced');
+    expect(habit).toEqual({ other: .5 });
+    expect(momentChanges(all, 'balanced').size).toBe(8);
+    expect(momentChanges(all, 'balanced', { habit }).size).toBe(5);
+  });
+  it('mai strict decât regula: cel mult o poză în minus, niciodată zero', () => {
+    const habit = keepHabit(history(1), 'balanced');
+    expect(momentChanges([...history(1), ...fresh], 'balanced', { habit }).size).toBe(9);
+  });
+  it('fără destule momente, sau dacă regula nimerește la fel, nu schimbă nimic', () => {
+    expect(keepHabit(history(5).slice(0, 40), 'balanced')).toEqual({});
+    expect(keepHabit(history(2), 'balanced')).toEqual({});
+    // Un moment lăsat pe jumătate la AI nu spune câte vrea omul.
+    expect(keepHabit(history(5).map((p, i) => (i % 10 ? p : { ...p, locked: false })), 'balanced')).toEqual({});
+  });
+  it('cei dragi și restul se învață separat', () => {
+    expect(keepHabit([...history(5, { faceCount: 1 }), ...fresh], 'balanced')).toEqual({ life: .5 });
   });
 });

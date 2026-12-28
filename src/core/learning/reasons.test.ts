@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { featuresOf, isReason, readReasons, reasonCounts, reasonsFor, recordReason, MAX_REASONS } from './reasons';
+import { featuresOf, isReason, readReasons, reasonCounts, reasonsFor, recordReason, MAX_REASONS, activeRules, forgetReasons, rulesFrom, setRuleOff, type CorrectionReason, type ReasonEntry } from './reasons';
 
 const f = featuresOf({ aiScore: 30, faceCount: 2, sharpness: 0.4, bestSmile: 0.8, personNames: ['Ana', 'Ion'], aiFactors: [{ feature: 'smile' }, { feature: 'blur' }, { feature: 'eyes' }, { feature: 'x' }] });
 
@@ -48,5 +48,27 @@ describe('reasons (corectură cu motiv)', () => {
   it('ignoră un motiv necunoscut', () => {
     recordReason('a', 'nimic' as never, f);
     expect(readReasons()).toEqual([]);
+  });
+});
+
+describe('reguli din motive', () => {
+  const e = (r: CorrectionReason, i: number, people = 1): ReasonEntry => ({ id: `${r}${i}`, r, kept: true, t: i, f: { aiScore: 40, faceCount: 1, sharpness: 20, bestSmile: 0, people, factors: [] } });
+  const n = (r: CorrectionReason, k: number, people = 1) => Array.from({ length: k }, (_, i) => e(r, i, people));
+  it('al treilea motiv la fel devine regulă; motivul opus o ține pe loc', () => {
+    expect(rulesFrom(n('person', 2))).toEqual([]);
+    expect(rulesFrom(n('person', 3))).toEqual(['loved']);
+    expect(rulesFrom([...n('person', 3), ...n('blurry', 2)])).toEqual([]);
+    expect(rulesFrom(n('stranger', 3, 0))).toEqual(['strangers']);
+    expect(rulesFrom([...n('stranger', 3, 0), ...n('person', 2, 0)])).toEqual([]);
+  });
+  it('omul o poate opri, iar „uită” șterge tot', () => {
+    localStorage.clear();
+    for (const x of n('person', 3)) recordReason(x.id, x.r, x.f);
+    expect([...activeRules()]).toEqual(['loved']);
+    setRuleOff('loved', true);
+    expect([...activeRules()]).toEqual([]);
+    setRuleOff('loved', false);
+    forgetReasons();
+    expect([...activeRules()]).toEqual([]);
   });
 });
