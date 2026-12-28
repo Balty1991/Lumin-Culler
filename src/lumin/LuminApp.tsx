@@ -1,5 +1,6 @@
 import { byShow } from './beauty';
 import { minuteBatch } from './minuteBatch';
+import { monthInText } from './format';
 import { allowGalleryPrompt } from '../core/nativeMediaLibrary';
 import { startJankLog } from '../core/jankLog';
 import { useReaderYielding } from './readerYield';
@@ -483,12 +484,12 @@ export function LuminApp() {
       const counts = dailyAssistantCounts(all);
       // Ziua liniștită nu mai e tăcere totală (Muse val 18, C2): fără nimic nou azi, dar cu poze vechi
       // nehotărâte, seara spune asta, o dată, pe același canal. Fără vinovăție, fără serie inventată.
-      const backlog = minuteBatch(all).left;
+      const past = minuteBatch(all);
       // Duminica, același mesaj de seară vorbește despre toată săptămâna: nu mai vine unul în plus.
       const week = isSunday() ? weekOrder(all) : null;
       const weekText = week && weekOrderText(week, (key, params) => t(locale, key, params));
       const message = weekText ? { ...weekText, action: week.ask.length ? 'review_week' : 'today' } : composeDailyAssistant({ ...counts, pilot: pilotToday() }, (key, params) => t(locale, key, params))
-        ?? (backlog >= 10 ? { title: t(locale, 'lx.notify.backlog.title', { count: backlog }), body: t(locale, 'lx.notify.backlog.body'), action: 'today' } : null);
+        ?? (past.month !== null && past.left >= 10 ? { title: t(locale, 'v41.past.hero', { month: monthInText(past.month, locale) }), body: t(locale, 'v41.past.ask', { count: past.ids.length }), action: 'today' } : null);
       void setDailyAssistant({ day: localDayKey(), title: message?.title ?? '', body: message?.body ?? '', action: message?.action ?? 'today', known: counts.known });
       void scheduleMorningMemory({
         title1: t(locale, 'lx.memory.notify.title1'), titleN: t(locale, 'lx.memory.notify.titleN'),

@@ -14,7 +14,7 @@ import { paywallSilenced, setPaywallContext, trialDaysLeft } from './paywallMome
 import { trialEndSub } from './trialReminder';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { photoTime } from './days';
-import { capitalizeFirst } from './format';
+import { capitalizeFirst, monthInText, monthLabel } from './format';
 import { intlTag } from '../i18n';
 import { pilotHead } from './dailyAssistant';
 import { markPilotRuleTold, pilotRuleTold, pilotToday } from '../core/pilot';
@@ -36,6 +36,7 @@ import { LESSON_SIZE, openMistakes } from '../core/learning/mistakes';
 import { BLIND_MIN, BLIND_SIZE, blindPool, readBlind } from './blindTest';
 import { learningNow } from './learning';
 import { EventCard, useEventOffer } from './EventCard';
+import { MINUTE_MIN, type Minute } from './minuteBatch';
 import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
 import type { Story } from './stories';
 import type { Training } from './TrainingCard';
@@ -109,7 +110,7 @@ export interface QuietInput {
   mode: HeroMode;
   stories: readonly Story[];
   training: Training | null;
-  minute: { ids: string[]; left: number };
+  minute: Minute;
   sinceLast: string[] | null;
   todayStart: number;
   beginner: boolean;
@@ -273,7 +274,10 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       if (guess.length) items.push({ kind: 'guess', photo: byId.get(guess[0]), title: tr('lx.work.guessTitle'), sub: tr('v38.azi.guess.sub', { count: guess.length }), go: () => { markGuessDone(); lx.openSort(guess, tr('lx.work.guessTitle'), true, false); }, dismiss: markGuessDone });
       // Același lucru cerut o singură dată: antrenamentul sau minutul, nu amândouă (Muse val 5).
       if (training && mode !== 'train') items.push({ kind: 'training', icon: 'target', title: tr('v38.azi.train.row', { count: training.left }), sub: tr('v38.azi.train.rowSub'), go: training.start });
-      else if (!training && mode !== 'minute' && mode !== 'choose' && minute.ids.length >= 5) items.push({ kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('lx.minute.title'), sub: tr(minute.left > minute.ids.length ? 'lx.minute.sub' : 'v39.om.minute.all', { count: minute.ids.length, left: minute.left }), go: () => lx.openSort(minute.ids, tr('lx.minute.title'), true) });
+      else if (!training && mode !== 'minute' && mode !== 'choose' && minute.cards >= MINUTE_MIN) items.push(minute.month !== null ? {
+        kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('v41.past.hero', { month: monthInText(minute.month, locale) }), sub: tr('v41.past.ask', { count: minute.ids.length }),
+        go: () => lx.openSort(minute.ids, monthLabel(minute.month!, locale), true, true, minute.month)
+      } : { kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('lx.minute.title'), sub: tr(minute.left > minute.ids.length ? 'lx.minute.sub' : 'v39.om.minute.all', { count: minute.ids.length, left: minute.left }), go: () => lx.openSort(minute.ids, tr('lx.minute.title'), true) });
       // Un singur rând despre Pro, doar cu o coadă adevărată și cât omul n-a refuzat de curând. Nu lângă
       // oferta de autonomie și nu în primele zile.
       if (!training && premiumLocked && !beginner && facts.queue >= 30 && !paywallSilenced() && !autonomyOfferNow(premiumLocked)) items.push({

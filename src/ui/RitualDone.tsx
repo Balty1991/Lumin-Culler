@@ -13,6 +13,12 @@ import { Thumb } from '../lumin/Thumb';
 import { CloudNote } from '../lumin/CloudNote';
 import { nextMonthBatch } from '../lumin/nextBatch';
 import { tomorrowText } from '../lumin/minuteBatch';
+import { pastMonth } from '../lumin/pastMonth';
+import { pilotRules } from '../lumin/autoSort';
+import { readPilotSkip } from '../core/pilot';
+import { setMonthClosed } from '../core/closedMonths';
+import { visiblePhotos } from '../lumin/useLxPhotos';
+import { monthInText, monthLabel } from '../lumin/format';
 import { intlTag } from '../i18n';
 import '../lumin/v38-sort.css';
 import '../lumin/v40-wow.css';
@@ -54,10 +60,12 @@ function CountUp({ to }: { to: number }) {
  * Un singur pas principal, jos, mereu la vedere: coșul pentru pozele scoase, apoi „Gata”
  * (ori „Continuă”, la ieșirea la jumătate). Restul sunt rânduri liniștite, în pagină.
  */
-export function RitualDone({ ids, decided, partial, whole = true, top, note, match, extra, onFinish, onContinue }: {
+export function RitualDone({ ids, decided, partial, whole = true, month = null, top, note, match, extra, onFinish, onContinue }: {
   ids: readonly string[]; decided: number; partial?: boolean;
   /** Lotul e chiar ziua de azi; altfel „Ziua e pusă în ordine” ar minți (o lună, un album). */
   whole?: boolean;
+  /** Luna pusă în ordine (lumin/pastMonth.ts): „Iulie 2023 e gata. Mai ai 14 luni.” */
+  month?: number | null;
   /** Deasupra titlului: colajul pozelor păstrate. */
   top?: ReactNode;
   note?: string;
@@ -140,6 +148,27 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
     } catch { /* foaia de trimitere închisă sau poza lipsă: nimic de spus */ } finally { setSharing(false); }
   };
 
+  // Fără „Poze private” și fără arhivă: nici în cifrele lunii, nici în ce promitem pentru mâine.
+  const visible = useMemo(() => { void photos; return visiblePhotos(); }, [photos]);
+  const past = useMemo(() => (month === null || partial ? null : pastMonth(visible, month, pilotRules(), readPilotSkip())), [visible, month, partial]);
+  const [closed, setClosed] = useState<{ id: string; status: PhotoView['status']; aiDecided?: boolean }[] | null>(null);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => { if (past && !past.open) setMonthClosed(month!, true); }, [past, month]);
+  /** Restul lunii: hotărârile AI-ului rămân ale lui (nu învață din ele) și se pot pune înapoi de aici. */
+  const closeMonth = async () => {
+    if (!past) return;
+    setClosing(true);
+    const want = new Set([...past.keep, ...past.drop]), st = useStore.getState();
+    setClosed(st.photos.filter(p => want.has(p.id)).map(p => ({ id: p.id, status: p.status, aiDecided: p.aiDecided })));
+    try { await st.promoteAutoPicks(past.keep); await st.demoteAutoPicks(past.drop); setMonthClosed(month!, true); } finally { setClosing(false); }
+  };
+  const reopenMonth = async () => {
+    if (!closed) return;
+    setClosing(true);
+    setMonthClosed(month!, false);
+    try { await useStore.getState().restoreDecisions(closed); setClosed(null); } finally { setClosing(false); }
+  };
+
   const trash = async () => {
     setTrashing(true);
     try {
@@ -164,8 +193,9 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
       <div className="v38r-body">
         {top}
         {/* La ieșirea la jumătate, „Ziua e pusă în ordine” ar minți (raportat cu video, 22 dec.). */}
-        <h2 className="v38r-title">{tr(partial ? 'ritual.titlePartial' : whole ? 'ritual.title' : 'v38.sort.doneTitle')}</h2>
+        <h2 className="v38r-title">{past ? past.open ? tr('v41.past.step') : tr('v41.past.done', { month: monthLabel(month!, locale) }) : tr(partial ? 'ritual.titlePartial' : whole ? 'ritual.title' : 'v38.sort.doneTitle')}</h2>
         {note && <p className="v38r-note">{note}</p>}
+        {past && <p className="v38r-note" role="status">{past.open ? tr('v41.past.rest', { count: past.open, month: monthInText(month!, locale) }) : past.months ? tr('v41.past.left', { count: past.months }) : tr('v41.past.all')}</p>}
         {decided > 0 && (
           <div className="v38r-stats">
             <div className="kept"><CountUp to={session.kept} /><span>{tr(plural(session.kept, 'ritual.kept.one', 'ritual.kept'))}</span></div>
@@ -176,7 +206,7 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
         {matchLine && <p className="v38r-match">{matchLine}</p>}
         {trashed !== null && <p className="v38r-note" role="status">{tr('ritual.trashed', { count: trashed })}</p>}
         {/* Ce urmează mâine și anunțul de seară, aici sus: la capătul paginii, sub rânduri, nu le vedea nimeni pe un telefon mic. */}
-        {!partial && decided > 0 && <p className="v38r-note">{tomorrowText(photos, tr)}</p>}
+        {!partial && decided > 0 && <p className="v38r-note">{tomorrowText(visible, tr)}</p>}
         {notify === 'ask' && (
           <div className="v38r-notify">
             <p>{tr('ritual.notify.ask')}</p>
@@ -185,6 +215,12 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
           </div>
         )}
         <div className="v38r-rows">
+          {past && !closed && past.keep.length + past.drop.length > 0 && (
+            <button className="v38r-row" disabled={closing} onClick={() => void closeMonth()}>
+              <Icon name="sparkle" size={20} /><span>{tr(!past.drop.length ? 'v41.past.closeKeep' : past.keep.length ? 'v41.past.close' : 'v41.past.closeDrop', { keep: past.keep.length, drop: past.drop.length })}</span>
+            </button>
+          )}
+          {closed && <button className="v38r-link" disabled={closing} onClick={() => void reopenMonth()}>{tr('v41.past.undo', { count: closed.length })}</button>}
           {series && trashed === null && (
             <button className="v38r-series" disabled={sharing} onClick={() => void shareSeries()}>
               <span className="v38r-series-pics" aria-hidden="true">
@@ -206,7 +242,7 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
           {onFinish && !onContinue && next && (
             <button className="v38r-row" onClick={() => {
               const lx = useLx.getState(); lx.closeSort();
-              window.setTimeout(() => lx.openSort(next.ids, next.label), 0);
+              window.setTimeout(() => lx.openSort(next.ids, next.label, false, true, next.month), 0);
             }}>
               <Icon name="clock" size={20} /><span>{tr(plural(next.waiting, 'v38.next.row.one', 'v38.next.row'), { count: next.waiting, month: next.label })}</span>
             </button>

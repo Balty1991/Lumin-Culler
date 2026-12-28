@@ -32,6 +32,11 @@ export function monthLabel(start: number, locale: string): string {
   return cachedLabel(`m${start}|${locale}`, () => capitalizeFirst(new Date(start).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' })));
 }
 
+/** Luna în mijlocul propoziției: „din iulie 2023”, „from July 2023”. */
+export function monthInText(start: number, locale: string): string {
+  return cachedLabel(`t${start}|${locale}`, () => new Date(start).toLocaleDateString(intlTag(locale), { month: 'long', year: 'numeric' }));
+}
+
 /**
  * „9 poze: 2 păstrate · 3 de decis · 4 la „Nu păstrez” · + 1 captură”: toate cifrele care fac
  * totalul (raportat: „5 poze: una păstrată” — și celelalte patru unde sunt?).

@@ -101,6 +101,7 @@ import { repairSeriesOnce } from '../core/seriesRepair';
 import { ownVerdict, redecideLibrary, type RedecideItem } from '../core/redecide';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { userMarked } from '../core/autonomy';
+import { inClosedMonth, readClosedMonths } from '../core/closedMonths';
 import { PILOT, recordAiActivity } from '../core/aiJournal';
 import { addPilotToday, noteProven, pilotMayTouch, readPilotSkip, samePeople, type PilotPick } from '../core/pilot';
 import { facesNotMeasured, readLongAgo } from '../core/lightAnalysis';
@@ -4560,8 +4561,8 @@ export const useStore = create<AppState>((set, get) => ({
     // Întâi din memorie (pozele sunt deja în depozit), apoi confirmat în bază pe felii: lanțul de
     // după Azi trimitea aici toate cele 30.000 de id-uri, iar bulkGet-ul dintr-o bucată bloca
     // interfața ~13 s (Muse val 14, D-3: gestionarul IndexedDB + colectarea de gunoi).
-    const want = new Set(ids);
-    const maybe = get().photos.filter(p => want.has(p.id) && p.status === 'selected' && p.aiDecided === true).map(p => p.id);
+    const want = new Set(ids), closed = readClosedMonths();
+    const maybe = get().photos.filter(p => want.has(p.id) && p.status === 'selected' && p.aiDecided === true && !inClosedMonth(p, closed)).map(p => p.id);
     const soft: string[] = [];
     for (const part of slices(maybe, MOMENT_SLICE * 4)) {
       const recs = await db.photos.bulkGet(part);
@@ -4593,6 +4594,8 @@ export const useStore = create<AppState>((set, get) => ({
     // biblioteca de 500+ poze facea sute de dute-vino DB secvential, blocand UI-ul cateva
     // secunde bune, exact clasa de bug deja reparata pentru applyBulkStatusChanges.
     const items: RedecideItem[] = [];
+    // O lună pusă în ordine de om nu se redeschide singură (core/closedMonths.ts).
+    const closed = readClosedMonths();
     // Pe felii de 200, cu citiri și scrieri grupate (val 14, măsurat la 30.000 de poze și CPU ×4):
     // câte trei tranzacții pe poză, toate deodată, țineau interfața blocată ~17–20 s.
     for (const part of slices(photos.map(p => p.id), 200)) {
@@ -4604,7 +4607,7 @@ export const useStore = create<AppState>((set, get) => ({
         const prediction = await contextEngine.predict(analysis, photoRecord.genre);
         scored.push({ ...analysis, aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, aiPersonalDelta: prediction.personalDelta });
         // Ce a decis omul rămâne decizia lui: reclasificarea schimbă doar propunerile AI-ului.
-        const item: RedecideItem = { record: photoRecord, analysis, score: prediction.score, locked: lockedFromAutoDecision(photoRecord) };
+        const item: RedecideItem = { record: photoRecord, analysis, score: prediction.score, locked: lockedFromAutoDecision(photoRecord) || inClosedMonth(photoRecord, closed) };
         // Verdictul pozei singure se ia aici, pe felie; analiza cu vectorii ei se ține doar pentru serii.
         // Toate deodată, la final, blocau ecranul 3–4 s la 20.000 de poze și țineau toți vectorii în memorie.
         item.own = ownVerdict(item, thresholds);

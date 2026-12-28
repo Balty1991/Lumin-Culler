@@ -84,6 +84,7 @@ export function SwipeSort() {
   const title = useLx(s => s.sortTitle);
   const close = useLx(s => s.closeSort);
   const ritual = useLx(s => s.sortRitual);
+  const month = useLx(s => s.sortMonth);
   const [whyOpen, setWhyOpen] = useState(false);
   /** „Nu e așa?” deschisă pentru poza asta. */
   const [notSo, setNotSo] = useState<string | null>(null);
@@ -690,7 +691,7 @@ export function SwipeSort() {
           <div className="v38s-where"><b>{title ?? tr('lx.sort.title')}</b></div>
           {undoButton}
         </header>
-        <RitualDone ids={queue} decided={decisions} whole={ritual && ofToday}
+        <RitualDone ids={queue} decided={decisions} whole={ritual && ofToday} month={month}
           top={<>{reasonBand}<KeptCollage ids={queue} /></>}
           match={firm.length >= 5 ? tr('lx.sort.guessed', { hits: firm.filter(Boolean).length, count: firm.length }) : null}
           extra={ritual && decisions > 0 ? <DayRecap ids={queue} seconds={took} ofToday={ofToday} /> : undefined}

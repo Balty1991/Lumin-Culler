@@ -13,6 +13,8 @@ import { useStore } from '../state/store';
 import { groupDays, photoTime, type Day } from './days';
 import { usePeopleFaces } from './faces';
 import { buildCoverage, useGalleryMonths } from './coverage';
+import { monthQuestions } from './minuteBatch';
+import { monthsInOrder } from './pastMonth';
 import { capitalizeFirst, dayLabel, daySummary, monthLabel } from './format';
 import { ageAt, formatBirthday, parseBirthday, readBirthdays, writeBirthday, type Birthday } from './birthdays';
 import { useLx, type GalleryView } from './lxStore';
@@ -274,6 +276,7 @@ function MonthsView({ days }: { days: Day<PhotoView>[] }) {
   const busy = !!progress && progress.phase !== 'finalizat';
   const counts = useGalleryMonths(busy ? -1 : photos.length);
   const rows = useMemo(() => buildCoverage(counts ?? new Map(), photos), [counts, photos]);
+  const order = useMemo(() => monthsInOrder(rows, photos), [rows, photos]);
   const totals = rows.reduce((a, r) => ({ gallery: a.gallery + r.inGallery, seen: a.seen + r.seen, waiting: a.waiting + r.waiting }), { gallery: 0, seen: 0, waiting: 0 });
   const percent = totals.gallery ? Math.round(((totals.seen - totals.waiting) / totals.gallery) * 100) : 0;
 
@@ -332,6 +335,7 @@ function MonthsView({ days }: { days: Day<PhotoView>[] }) {
         <div>
           <b>{tr('lx.months.summary', { percent })}</b>
           <span>{tr('lx.months.summarySub', { sorted: totals.seen - totals.waiting, total: totals.gallery, unsorted: Math.max(0, totals.gallery - totals.seen + totals.waiting) })}</span>
+          {order.count > 1 && <span>{tr('v41.past.progress', order)}</span>}
           <div className="lx-progress"><i style={{ width: `${percent}%` }} /></div>
         </div>
         {totals.gallery > totals.seen && <SortAllButton count={totals.gallery - totals.seen} />}
@@ -356,9 +360,11 @@ function MonthsView({ days }: { days: Day<PhotoView>[] }) {
               ) : r.waiting > 0 ? (
                 <button className="lx-btn small ghost" onClick={e => {
                   e.stopPropagation();
-                  const ids = photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')
+                  // Zece întrebări, nu toată luna: restul se închide la final (pastMonth.ts). Rămase doar hârtii: se văd toate.
+                  const ask = monthQuestions(photos, r.start);
+                  const ids = ask.length ? ask : photos.filter(p => !p.aside && (p.status === 'review' || p.status === 'pending' || p.status === 'candidate')
                     && (p.capturedAt ?? p.importedAt) >= r.start && (p.capturedAt ?? p.importedAt) < r.end).map(p => p.id);
-                  openSort(ids, monthLabel(r.start, locale));
+                  openSort(ids, monthLabel(r.start, locale), false, true, ask.length ? r.start : null);
                 }}>{tr('lx.today.check')}</button>
               ) : (
                 <span className="lx-pill ok">✓</span>

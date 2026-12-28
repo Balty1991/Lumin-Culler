@@ -50,7 +50,7 @@ export interface PlanInput {
   ritualDone: boolean;
   /** AI-ul mai are nevoie de exemple (trainingGate). */
   training: boolean;
-  /** Lotul „Un minut azi”. */
+  /** Câte carduri are lotul „Un minut azi” (minuteBatch.ts). */
   minute: number;
 }
 

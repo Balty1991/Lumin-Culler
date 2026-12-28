@@ -12,7 +12,7 @@ const { useQuietItems } = await import('./TodayQuiet');
 
 const SUNDAY = new Date(2026, 11, 27, 18).getTime(), DAY = 86_400_000;
 const p = (id: string, status: string, o: Partial<PhotoView> = {}) => ({ id, fileName: id, status, aiScore: 50, aiDecided: false, rating: 0, capturedAt: SUNDAY - DAY, importedAt: 1, faceCount: 0, personNames: [], sceneTags: [], ...o }) as unknown as PhotoView;
-const input = { mode: 'rest' as const, stories: [], training: null, minute: { ids: [], left: 0 }, sinceLast: null, todayStart: new Date(2026, 11, 27).getTime(), beginner: false, working: false, onYear: () => {} };
+const input = { mode: 'rest' as const, stories: [], training: null, minute: { ids: [], left: 0, cards: 0, month: null }, sinceLast: null, todayStart: new Date(2026, 11, 27).getTime(), beginner: false, working: false, onYear: () => {} };
 
 describe('rândurile de duminică de pe Azi', () => {
   beforeEach(() => {

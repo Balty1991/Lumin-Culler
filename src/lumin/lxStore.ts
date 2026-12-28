@@ -29,7 +29,9 @@ interface LxState {
   /** 2–10 poze primite din altă aplicație, de comparat („Care e mai bună?”). */
   shared: string[] | null;
   setShared: (ids: string[] | null) => void;
-  openSort: (ids: string[], title?: string, ritual?: boolean, timer?: boolean) => void;
+  openSort: (ids: string[], title?: string, ritual?: boolean, timer?: boolean, month?: number | null) => void;
+  /** Luna pe care o pune în ordine sortarea deschisă (pastMonth.ts); `null` = nu e o lună. */
+  sortMonth: number | null;
   /** Ritualul fără cronometru (la „Te-am ghicit?”: un „57” fără etichetă nu spunea nimic). */
   sortTimer: boolean;
   /** Poza mare, doar de privit (glisezi liber), pornind de la `index`. */
@@ -101,7 +103,8 @@ export const useLx = create<LxState>((set, get) => ({
   sortTimer: true,
   shared: null,
   setShared: shared => set({ shared }),
-  openSort: (ids, title, ritual, timer = true) => set({ sortIds: ids, sortTitle: title ?? null, sortRitual: !!ritual, sortTimer: timer }),
+  sortMonth: null,
+  openSort: (ids, title, ritual, timer = true, month = null) => set({ sortIds: ids, sortTitle: title ?? null, sortRitual: !!ritual, sortTimer: timer, sortMonth: month }),
   viewer: null,
   openViewer: (ids, index = 0) => {
     const at = Math.max(0, Math.min(ids.length - 1, index));
@@ -110,7 +113,7 @@ export const useLx = create<LxState>((set, get) => ({
   closeViewer: () => closeWithTransition(() => set({ viewer: null }), get().viewer ? get().viewer!.ids[get().viewer!.index] : undefined),
   story: null,
   openStory: story => openWithTransition(() => set({ story: story.ids.length ? story : null }), story.first ?? story.ids[0]),
-  closeSort: () => set({ sortIds: null, sortTitle: null, sortRitual: false }),
+  closeSort: () => set({ sortIds: null, sortTitle: null, sortRitual: false, sortMonth: null }),
   openDay: null,
   setOpenDay: day => set({ openDay: day }),
   galleryView: 'wall',

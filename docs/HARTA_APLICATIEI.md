@@ -81,7 +81,9 @@ zilei, seria de ordonat…). Apoi:
   primei priviri („Te-am ghicit?”), rezultatul citirii (cu oferta Pro înainte/după),
   „Am sortat N poze noi”.
 - **Alegerile de azi** (pozele păstrate, mari, cu motivul).
-- **„Un minut azi”** (5+ poze vechi de ales, când azi nu mai e nimic).
+- **„Un minut azi”** (5+ poze vechi de ales, când azi nu mai e nimic): anii vechi, câte o lună pe rând
+  („Punem în ordine iulie 2023?”), cel mult 10–12 întrebări, cele mai nesigure întâi (`minuteBatch.ts`). La final,
+  restul lunii se închide dintr-o atingere, cu „Pune înapoi” (`pastMonth.ts`): „Iulie 2023 e gata. Mai ai 14 luni.”
 - **„N poze de ales”**: „Verifică” (sortarea) și „Acceptă tot” (Pro).
 - **Antrenamentul** (sub 30 de alegeri, galerie de 50+ poze).
 - „Cine e?” / „E el?” (numele fețelor), **„Cherrypic îți propune”** (propuneri dintr-o

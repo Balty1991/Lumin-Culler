@@ -17,7 +17,7 @@ import { useLx } from './lxStore';
 import { useLxActions, useTr } from './context';
 import { useLxPhotos } from './useLxPhotos';
 import { groupDays, photoTime, type Day } from './days';
-import { dayBreakdown, dayLabel, daySummary } from './format';
+import { dayBreakdown, dayLabel, daySummary, monthInText, monthLabel } from './format';
 import { reasonsFor } from './reasons';
 import { minuteBatch, tomorrowText } from './minuteBatch';
 import { isBeginner } from './beginner';
@@ -29,6 +29,7 @@ import { StoryStrip, useStories } from './TodayStories';
 import { useReaderYielding } from './readerYield';
 import { continueOnLowBattery, continueWithoutTraining, lastReaderBlock, readerStarted, readerStopped, resumeGalleryReader, sampleOfToday, stopGalleryReader } from './galleryReader';
 import { buildCoverage, useGalleryMonths } from './coverage';
+import { monthsInOrder } from './pastMonth';
 import { onThisDay } from './momentAlbums';
 import { readTwin } from './twin';
 import { buildMorningReport } from './morningReport';
@@ -131,7 +132,7 @@ export function TodayScreen() {
   // Recitit când se închide sortarea: atunci se notează ritualul.
   const ritual = useMemo(() => { void sorting; const d = readRitualDays(); return { done: d.some(x => startOfDay(x) === todayStart), streak: streakOf(d) }; }, [sorting, todayStart]);
   const sampleShown = !reader && !!sampleOfToday(liveSample);
-  const mode = heroMode({ photos, today, busy, reading: !!reader && reader.paused !== 'import' && reader.paused !== 'training', sampling, sampleShown, inGallery, ritualDone: ritual.done, training: !!training, minute: minute.ids.length });
+  const mode = heroMode({ photos, today, busy, reading: !!reader && reader.paused !== 'import' && reader.paused !== 'training', sampling, sampleShown, inGallery, ritualDone: ritual.done, training: !!training, minute: minute.cards });
 
   const sortToday = async () => {
     await importToday();
@@ -231,6 +232,8 @@ export function TodayScreen() {
       case 'train':
         return { title: tr('v38.azi.train.title'), accent: tr('v38.azi.train.accent', { count: training?.left ?? 0 }), sub: tr('v38.azi.train.sub', { total: photos.length }), cta: { label: tr('lx.train.go'), go: () => training?.start() } };
       case 'minute':
+        // O lună, pe numele ei, nu grămada întreagă: „din 3.240 de poze nehotărâte” îi făcea pe oameni să renunțe.
+        if (minute.month !== null) return { title: tr('v38.azi.none.title'), accent: tr('v41.past.hero', { month: monthInText(minute.month, locale) }), sub: tr('v41.past.ask', { count: minute.ids.length }), cta: { label: tr('v38.azi.minute.cta'), go: () => openSort(minute.ids, monthLabel(minute.month!, locale), true, true, minute.month) } };
         return { title: tr('v38.azi.none.title'), accent: tr('v38.azi.minute.accent', { count: minute.ids.length }), sub: minute.left > minute.ids.length ? tr('v38.azi.minute.sub', { count: minute.left }) : undefined, cta: { label: tr('v38.azi.minute.cta'), go: () => openSort(minute.ids, tr('lx.minute.title'), true) } };
       default: {
         const list = hero.cover ? [hero.cover, ...hero.strip.filter(p => p.id !== hero.cover!.id)] : hero.strip;
@@ -575,7 +578,8 @@ function GalleryStatus({ counts }: { counts: NonNullable<ReturnType<typeof useGa
   const photos = useLxPhotos();
   const setTab = useLx(s => s.setTab);
   const setView = useLx(s => s.setGalleryView);
-  const rows = buildCoverage(counts, photos);
+  const rows = useMemo(() => buildCoverage(counts, photos), [counts, photos]);
+  const order = useMemo(() => monthsInOrder(rows, photos), [rows, photos]);
   const gallery = rows.reduce((a, r) => a + r.inGallery, 0);
   const sorted = rows.reduce((a, r) => a + r.seen - r.waiting, 0);
   const unsorted = Math.max(0, gallery - sorted);
@@ -585,6 +589,7 @@ function GalleryStatus({ counts }: { counts: NonNullable<ReturnType<typeof useGa
       <div>
         <b>{unsorted === 0 ? tr('lx.coverage.done') : tr('lx.coverage.title', { percent })}</b>
         <span>{unsorted === 0 ? tr('lx.coverage.doneSub', { total: gallery }) : tr(rows.some(r => r.inGallery > r.seen) ? 'v40.test.coverage.unread' : 'lx.coverage.sub', { unsorted, total: gallery })}</span>
+        {order.count > 1 && <span>{tr('v41.past.progress', order)}</span>}
         <div className="lx-progress small"><i style={{ width: `${percent}%` }} /></div>
       </div>
       <span className="lx-chev" aria-hidden="true">›</span>
