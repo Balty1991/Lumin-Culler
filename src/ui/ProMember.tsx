@@ -7,6 +7,7 @@ import { SUBSCRIPTIONS_URL } from '../core/storeListing';
 import { intlTag, plural, t } from '../i18n';
 import { decideRestIfAllowed, pilotCheckIds, pilotLibraryPlan, pilotRules } from '../lumin/autoSort';
 import { albumMonth, openMonthAlbum, usePilotUi } from '../lumin/pilotUi';
+import { NO_WEEK, readPilotDone, weekDoneLine, type PilotDone } from '../lumin/offerFit';
 import { Icon, type IconName } from '../lumin/icons';
 import { useLx } from '../lumin/lxStore';
 import { FacePhoto } from '../lumin/FacePhoto';
@@ -51,6 +52,10 @@ export function ProMember({ reason, hero, junk, junkBytes, plan, onClose, childr
     if (on) void decideRestIfAllowed().then(setMade).catch(() => undefined);
   };
   const photos = useLxPhotos();
+  /** Ce a hotărât Pilotul pentru el în ultimele 7 zile: primul lucru de pe ecran, ca să știe ce primește. */
+  const [done, setDone] = useState<PilotDone>(NO_WEEK);
+  useEffect(() => { let alive = true; void readPilotDone().then(d => { if (alive) setDone(d); }); return () => { alive = false; }; }, [photos]);
+  const did = done.keep + done.drop;
   const pilot = useMemo(() => ({ rules: pilotRules(), toCheck: pilotCheckIds().length, plan: pilotLibraryPlan() }), [photos, autonomy]); // eslint-disable-line react-hooks/exhaustive-deps
   const month = useMemo(() => albumMonth(photos), [photos]);
   const needsChecks = pilot.rules.missing > 0 && pilot.toCheck > 0;
@@ -90,13 +95,17 @@ export function ProMember({ reason, hero, junk, junkBytes, plan, onClose, childr
           <button className={hero ? 'v38p-round' : 'v38p-round plain'} onClick={onClose} aria-label={tr('detail.close')}><Icon name="x" size={22} /></button>
         </div>
         <div className="v38p-over">
-          <h3 className="v38p-h1">{tr(welcome ? 'v38.pro.in.welcome' : 'premium.lead.active')}</h3>
-          {welcome && <p className="v38p-sub">{tr('v38.pro.in.welcomeSub')}</p>}
+          <h3 className="v38p-h1">{welcome ? tr('v38.pro.in.welcome') : did > 0 ? tr(plural(did, 'v41.offer.did.one', 'v41.offer.did.other'), { count: did }) : tr('premium.lead.active')}</h3>
+          {welcome ? <p className="v38p-sub">{tr('v38.pro.in.welcomeSub')}</p>
+            : did > 0 ? <p className="v38p-sub">{weekDoneLine(done, tr)}</p>
+            // Spus pe față și când n-a avut ce face; după „Pune totul înapoi” sau lângă „Hotărăște acum” ar fi fals.
+            : autoOn && done.read && !done.back && !toDecide && <p className="v38p-sub">{tr('v41.offer.didNone')}</p>}
         </div>
       </header>
 
       <TrialStatusLine plan={plan} />
       <TrialReminderRow />
+      {!welcome && did > 0 && <button className="v38p-second" onClick={() => go(() => usePilotUi.getState().show('report', 'week'))}>{tr('v39.pro.pilot.see')}</button>}
 
       {resume
         ? <button className="v38p-cta" onClick={() => go(() => {

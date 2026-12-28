@@ -31,6 +31,12 @@ export function weekOrder(photos: readonly PhotoView[], now = Date.now()): WeekO
   return { made: week.length, kept, sorted, ask };
 }
 
+/** Începutul ultimelor 7 zile, cu azi cu tot: pentru „ce a făcut” și „ce ar face” Pilotul Pro, în orice zi a săptămânii. */
+export function last7(now = Date.now()): number {
+  const d = new Date(startOfDay(now));
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6).getTime();
+}
+
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 /** Titlul și fraza, aceleași pe Azi și în mesajul de duminică seara. `null` = nimic ales încă, deci nimic de spus. */
 export function weekOrderText(w: WeekOrder, tr: Tr): { title: string; body: string } | null {

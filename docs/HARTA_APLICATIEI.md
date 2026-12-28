@@ -199,7 +199,7 @@ Grupurile, în ordine:
 | Sortarea (`SwipeSort`) | Azi, Galerie (zi, lună, „De ales”), Curățenie (dosare), Asistent, notificări |
 | Primii pași (`FirstRun`), testul de gust (`TasteQuiz`), motoarele AI (`EnginesIntro`) | singure, la început; testul și din AI-ul tău / Azi |
 | Turul (`AppTour`) | singur, după prima sortare sau a doua zi; din Setări → Ajutor |
-| Pro (`PremiumPanel`) | Setări, „Acceptă tot”, ofertele de pe Azi și Curățenie |
+| Pro (`PremiumPanel`) | Setări, „Acceptă tot”, ofertele de pe Azi și Curățenie; o singură dată, după o probă oarbă cu cel puțin 17 din 20 |
 | „Lucrez la galeria ta” | cardul de citire de pe Azi |
 | Bara „Anulează” (`UndoBar`), confirmările, previzualizarea coșului (peste 10 poze: de ce pleacă, pe grupuri; cele cu oameni primele; atingi una și rămâne) | după acțiuni |
 

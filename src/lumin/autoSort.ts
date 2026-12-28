@@ -1,4 +1,5 @@
 import { harvestPilotCorrections } from '../core/aiJournal';
+import { userMarked } from '../core/autonomy';
 import { db } from '../core/db';
 import { hasLife } from '../core/life';
 import { activeRules } from '../core/learning/reasons';
@@ -12,6 +13,7 @@ import { groupDays, photoTime } from './days';
 import { storedSampleResult } from './galleryReader';
 import { readSafety, readAutonomy } from './twin';
 import { visiblePhotos } from './useLxPhotos';
+import { last7 } from './weekOrder';
 
 /**
  * lumin/autoSort.ts
@@ -112,14 +114,31 @@ async function provenPicks(photos: readonly PhotoView[]): Promise<PilotPick[]> {
   return planProven(photos, rows, skip);
 }
 
+export interface PilotWeek { /** Poze din ultimele 7 zile care așteaptă omul. */ waiting: number; /** Dintre ele, câte le poate hotărî singur, pe dovezile de acum. */ alone: number }
+/** Pentru ecranul Pro, înainte de plată: ce ar lua Pilotul de pe umerii omului din ultimele 7 zile. Aceleași reguli ca la hotărâre. */
+export async function pilotWeek(photos: readonly PhotoView[], now = Date.now()): Promise<PilotWeek> {
+  const from = last7(now);
+  const week = photos.filter(p => !p.aside && p.status === 'review' && photoTime(p) >= from);
+  if (!week.length) return { waiting: 0, alone: 0 };
+  const ids = new Set(week.map(p => p.id)), groups = new Set(week.map(p => p.groupId).filter(Boolean));
+  // Doar seriile săptămânii: amprentele întregii galerii ar ține ecranul pe loc.
+  const near = photos.filter(p => ids.has(p.id) || (p.groupId && groups.has(p.groupId)));
+  const alone = new Set((await provenPicks(near)).filter(k => ids.has(k.id)).map(k => k.id));
+  const open = week.filter(p => !alone.has(p.id)), rules = pilotRules(), skip = readPilotSkip();
+  for (const k of [...planUnsure(unsureOf(open), rules, skip), ...planLife(mayKeep(open), photos, rules, skip)]) alone.add(k.id);
+  const marked = await userMarked([...alone]);
+  return { waiting: week.length, alone: [...alone].filter(id => !marked.has(id)).length };
+}
+
 let deciding = false;
 /**
  * Pilotul Pro. Etapa A merge din prima zi, pe toată galeria: dovada e chiar pe poză. Etapa B hotărăște
  * pozele nesigure în ambele sensuri, doar unde verificările omului arată acordul. Totul într-un singur
  * lot, cu motiv pe fiecare poză și „Pune totul înapoi”; nimic nu ajunge în coș.
- * `today` = etapa B doar pe ziua asta. `library` = pe toată galeria, după o confirmare cu cifrele ei.
+ * `recent` = etapa B pe ultimele 7 zile, chiar ce promite ecranul Pro (pilotWeek): doar ziua de azi lăsa pe
+ * dinafară pozele de ieri, aduse azi. `library` = pe toată galeria, după o confirmare cu cifrele ei.
  */
-export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today', confirmed = false): Promise<number> {
+export async function decideRestIfAllowed(scope: 'recent' | 'library' = 'recent', confirmed = false): Promise<number> {
   const store = useStore.getState();
   if (deciding || readAutonomy() !== 'all' || store.premiumLocked) return 0;
   deciding = true;
@@ -129,7 +148,8 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today', 
     const photos = visiblePhotos();
     const proven = await provenPicks(photos);
     const taken = new Set(proven.map(k => k.id));
-    const pool = scope === 'library' ? photos : groupDays([...photos]).find(d => d.start === startOfDay())?.waiting ?? [];
+    const from = last7();
+    const pool = scope === 'library' ? photos : photos.filter(p => photoTime(p) >= from);
     const rules = pilotRules(), skip = readPilotSkip(), open = pool.filter(p => !taken.has(p.id));
     let unsure = [...planUnsure(unsureOf(open), rules, skip), ...planLife(mayKeep(open), photos, rules, skip)];
     if (scope === 'library' && unsure.length && !confirmed) {

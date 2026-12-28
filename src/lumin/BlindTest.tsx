@@ -8,7 +8,7 @@ import { forgetPilotVerdict } from '../core/pilot';
 import { useStore, type PhotoView } from '../state/store';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { notePilotCheck } from './autoSort';
-import { blindResult, blindSample, lastBlind, saveBlind, type BlindItem } from './blindTest';
+import { blindGood, blindResult, blindSample, claimBlindOffer, lastBlind, saveBlind, type BlindItem } from './blindTest';
 import { useTr } from './context';
 import { Icon } from './icons';
 import { usePilotUi } from './pilotUi';
@@ -34,6 +34,8 @@ export function BlindTest() {
     return { items, photos: items.map(i => byId.get(i.id)!) as PhotoView[], startedAt: Date.now(), before: lastBlind() };
   });
   const [answers, setAnswers] = useState<boolean[]>([]);
+  const premiumLocked = useStore(s => s.premiumLocked);
+  const [offer, setOffer] = useState(false);
   const latest = useRef<boolean[]>([]);
   // Ultima greșeală se poate explica abia după ce alegerea ei a ajuns pe poză.
   const live = useStore(s => s.photos);
@@ -63,7 +65,10 @@ export function BlindTest() {
     saved.current = Promise.all([saved.current, run]);
     const next = [...latest.current, keep];
     set(next);
-    if (next.length === items.length) saveBlind(blindResult(items, next, startedAt));
+    if (next.length < items.length) return;
+    const done = blindResult(items, next, startedAt);
+    saveBlind(done);
+    if (premiumLocked && claimBlindOffer(done)) setOffer(true);
   };
   const back = () => {
     const last = photos[latest.current.length - 1];
@@ -125,6 +130,9 @@ export function BlindTest() {
             <div className="v41-wrong">{wrong.slice(0, 8).map(w => <Thumb key={w.id} id={w.id} lqip={w.lqip} edits={w.edits} />)}</div>
           </>}
           <p>{tr('v41.blind.kept')}</p>
+          {offer && premiumLocked && blindGood(result) && (
+            <button className="v38p-link dark" onClick={() => { close(); useStore.getState().gatePremium('acceptAll'); }}>{tr('v41.offer.blind')} <u>{tr('v41.offer.blindGo')}</u></button>
+          )}
         </>}
       </div>
       <div className="v39p-foot">

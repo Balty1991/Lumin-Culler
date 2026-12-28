@@ -84,7 +84,6 @@ export function FirstLook({ photos, sampling, guessCount, onGuess, onClose }: {
 }) {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const premiumLocked = useStore(s => s.premiumLocked);
   const { data, series, shown, show, next, index } = useLook(photos);
   const { keep, verdict, reason } = useLookReason(shown, series);
   if (!shown) return null;
@@ -131,7 +130,6 @@ export function FirstLook({ photos, sampling, guessCount, onGuess, onClose }: {
           {guessCount > 0
             ? <button className="v38p-cta" onClick={onGuess}>{tr('v38.pro.look.guess', { count: guessCount })}</button>
             : <button className="v38p-cta" onClick={onClose}>{tr('lx.work.see')}</button>}
-          {premiumLocked && <ProHintLink />}
         </div>
       </div>
       {/* „Cine e ea?”: fața văzută cel mai des, numită dintr-un cuvânt. Pe Azi era jos, nevăzut (raportat). */}
@@ -147,11 +145,11 @@ export function SeeBig({ ids, id }: { ids: readonly string[]; id: string }) {
   return <button className="v40-hit" onClick={() => useLx.getState().openViewer(list, list.indexOf(id))} aria-label={tr('v38.azi.seePhoto')} />;
 }
 
-/** Drumul discret spre Pro din prima sesiune: un link, nicio fereastră deschisă singură. */
-export function ProHintLink({ dark }: { dark?: boolean }) {
+/** Drumul discret spre Pro din prima sesiune: un singur link, pe cardul de pe Azi (SampleFlow). Ecranul „Prima privire” rămâne al pozelor. */
+export function ProHintLink() {
   const tr = useTr();
   return (
-    <button className={dark ? 'v38p-link dark' : 'v38p-link'} onClick={() => useStore.getState().setPremiumOpen(true)}>
+    <button className="v38p-link dark" onClick={() => useStore.getState().setPremiumOpen(true)}>
       {tr('v38.pro.look.free')} <u>{tr('v38.pro.look.seePro')}</u>
     </button>
   );

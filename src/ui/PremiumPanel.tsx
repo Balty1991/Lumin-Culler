@@ -19,7 +19,8 @@ import { Icon } from '../lumin/icons';
 import { dropExpectedTrial, expectTrial, scheduleTrialReminder, settleTrialFromPlay, trialEndSub, trialReminderTime } from '../lumin/trialReminder';
 import { checkNotificationAccess } from '../core/nativeNotifications';
 import { FacePhoto } from '../lumin/FacePhoto';
-import { libraryUnsureIds, pilotRules } from '../lumin/autoSort';
+import { libraryUnsureIds, pilotRules, pilotWeek, type PilotWeek } from '../lumin/autoSort';
+import { kidsInPhotos, weekLine, WEEK_MIN } from '../lumin/offerFit';
 import { bytesOf, cleanCategories, isFreeKind, useCopies } from '../lumin/cleanCategories';
 import { albumMonth } from '../lumin/pilotUi';
 
@@ -38,8 +39,8 @@ import { albumMonth } from '../lumin/pilotUi';
  * deja abonat. In cel mai bun caz il speria, in cel mai rau il trimitea intr-un
  * al doilea flux de cumparare, unde Play il oprea cu o eroare tehnica.
  *
- * Asezarea (3.8): sus, poza omului si un rezultat concret din galeria lui; dedesubt, cele trei
- * lucruri care se platesc, aratate pe pozele lui (ProVisuals), albumul lunii intai. Planurile sunt imediat sub poza, iar
+ * Asezarea (3.8): sus, poza omului si ce ar face Pro in locul lui, cu cifrele ultimelor 7 zile (4.1); dedesubt,
+ * lucrurile care se platesc, aratate pe pozele lui (ProVisuals), in ordinea care i se potriveste. Planurile sunt imediat sub poza, iar
  * jos ramane o bara ingusta cu „Nu acum” si, dupa alegere, butonul de plata. Starea de abonat e in ProMember.tsx.
  *
  * De ce citeste starea din store si nu direct din entitlement.ts: acolo
@@ -64,6 +65,15 @@ export function PremiumPanel() {
   }, [photos]);
   // Pozele nesigure fără oameni sau animale: din ele învață Pilotul Pro și doar pe ele le poate hotărî.
   const waitingCount = useMemo(() => libraryUnsureIds(photos).length, [photos]);
+  const kids = useMemo(() => kidsInPhotos(photos), [photos]);
+  // Primul lucru spus: câte poze din ultimele 7 zile le-ar lua Pilotul de pe umerii lui. Socotit la deschidere, cu regulile adevărate.
+  const [week, setWeek] = useState<PilotWeek | null>(null);
+  useEffect(() => {
+    if (!open || premium) return;
+    let alive = true;
+    void pilotWeek(photos).then(w => { if (alive) setWeek(w); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [open, premium, photos]);
   // Mărimea reală a galeriei, nu doar pozele citite (Muse val 17, D10): după prima privire, „150 de
   // poze” făcea oferta să pară croită pentru o galerie mică. O interogare a galeriei, la deschidere.
   const [unread, setUnread] = useState(0);
@@ -185,12 +195,14 @@ export function PremiumPanel() {
   const checksLeft = open ? pilotRules().missing : 0;
 
   const context = premium ? '' : readPaywallContext();
-  // O singură propoziție personală: contextul momentului o înlocuiește. Curățenia și Pilotul se spun doar când
-  // omul a venit de acolo; altfel, ce face Pro în fiecare lună e albumul.
+  // Un singur lucru spus întâi: ce face Pro în locul omului. Curățenia, doar când a venit de acolo; albumul, când
+  // l-a cerut sau când are copii în poze și Pilotul n-are încă ce lua săptămâna asta.
+  const albumFirst = premiumReason === 'album' || (premiumReason !== 'acceptAll' && !!kids && (week?.alone ?? 0) < WEEK_MIN);
+  const weekly = premiumReason !== 'cleanup' && !albumFirst && week && week.alone >= WEEK_MIN ? week : null;
   const personal = context ? null
     : premiumReason === 'cleanup' && cleanupStatus.state === 'used' ? 'cleanup'
     : premiumReason === 'cleanup' && junk.length >= 3 ? 'junk'
-    : premiumReason === 'acceptAll' && waitingCount >= 5 ? 'waiting' : 'gallery';
+    : premiumReason !== 'cleanup' && !albumFirst && checksLeft > 0 && waitingCount >= Math.max(5, checksLeft) ? 'waiting' : 'gallery';
   /** Doar dacă Play dă proba acestui cont, la planul anual. */
   const trialPlan = plans.find(p => p.periodDays > 31 && (p.trialDays ?? 0) > 0) ?? null;
   const canBuy = isBillingAvailable() && !!(picked ?? (price || plans.length > 0));
@@ -284,15 +296,18 @@ export function PremiumPanel() {
   const headline = personal === 'junk' || (personal === 'cleanup' && junk.length >= 3)
     ? tr(junkBytes >= 1e6 ? 'v39.pro.hero.junkSize' : 'v39.pro.hero.junk', { count: junk.length, size: formatBytes(junkBytes, locale).replace(' ', '\u00a0') })
     : premiumReason === 'cleanup' ? tr('v38.pro.vis.clean')
-    : premiumReason === 'acceptAll' ? tr('v39.pro.hero.pilot')
-    : tr('v39.pro.hero.album');
+    : albumFirst ? tr('v39.pro.hero.album')
+    : weekly ? tr('v41.offer.week', { count: weekly.alone })
+    : tr('v41.offer.hero');
   const line = context ? context
     : personal === 'cleanup' && cleanupStatus.state === 'used'
       // La poarta de curățenie (Muse val 15, B-3): de ce e oprită acum și când revine gratuit.
       ? tr('premium.personalCleanupUsed', { date: day(cleanupStatus.refreshOn.getTime()) })
     : personal === 'junk' ? tr('v38.pro.hero.junkFree')
     : premiumReason === 'cleanup' && !junk.length ? tr('v39.pro.clean.none')
-    : personal === 'waiting' ? tr('v39.pro.hero.pilotLine', { count: waitingCount })
+    : weekly ? weekLine(weekly, !!kids, tr)
+    : personal === 'waiting' ? tr('v39.pro.hero.pilotLine', { count: waitingCount, left: checksLeft === 1 ? tr('v41.week.one') : checksLeft })
+    : premiumReason !== 'cleanup' && !albumFirst ? tr('v41.offer.line')
     // Mereu un rând cu cifrele lui, și în ziua 1 (B-4): fără el, panoul putea fi complet generic.
     : month ? tr(firstFree ? 'v39.pro.hero.albumLine' : 'v39.om.pro.albumLine', { count: month.photos.length, month: new Intl.DateTimeFormat(intlTag(locale), { month: 'long' }).format(month.at) })
     : photos.length > 0 && unread > 0
@@ -396,7 +411,7 @@ export function PremiumPanel() {
           {status}
           </section>
 
-          <ProVisuals reason={premiumReason} junk={junk} checksLeft={checksLeft} />
+          <ProVisuals reason={premiumReason} junk={junk} checksLeft={checksLeft} kids={kids} />
 
           {trialPlan && (
             <section className="v38p-timeline" aria-label={tr('v38.pro.time.title')}>

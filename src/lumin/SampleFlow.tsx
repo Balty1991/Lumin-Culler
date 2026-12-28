@@ -163,7 +163,7 @@ export function SampleResultCard() {
         </button>
         {!guessFirst && <p className="v38p-small center">{eta ? `${tr('v38.pro.card.eta', { time: eta })} ` : ''}{tr('v38.pro.card.charge')}</p>}
         {outcome && !readTasteQuizDone() && !trainingInvitedThisSession() && <button className="v38p-link dark" onClick={openTasteQuiz}>{tr('v38.pro.card.train')}</button>}
-        {premiumLocked && <ProHintLink dark />}
+        {premiumLocked && <ProHintLink />}
       </div>
     </section>
   );

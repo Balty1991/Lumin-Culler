@@ -11,11 +11,11 @@ import { withoutHidden } from './hiddenPeople';
 export type PilotScreen = 'check' | 'report' | 'blind' | 'lesson';
 interface PilotUi {
   open: PilotScreen | null;
-  /** Un lot anume, din jurnalul AI; fără el, tot ce a hotărât azi. */
-  entryId: number | null;
+  /** Un lot anume, din jurnalul AI, sau ultimele 7 zile; fără el, tot ce a hotărât azi. */
+  entryId: number | 'week' | null;
   /** Greșelile de întrebat (după proba oarbă); fără ele, cele mai mari din jurnal. */
   ids: readonly string[] | null;
-  show: (open: PilotScreen, entryId?: number | null, ids?: readonly string[] | null) => void;
+  show: (open: PilotScreen, entryId?: number | 'week' | null, ids?: readonly string[] | null) => void;
   close: () => void;
 }
 export const usePilotUi = create<PilotUi>(set => ({

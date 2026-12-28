@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useStore, type PhotoView } from '../state/store';
 import { BlindTest } from './BlindTest';
+import { logPaywall, resetPaywallSession } from './paywallMoment';
 import { usePilotUi } from './pilotUi';
 
 const p = (id: string) => ({ id, fileName: id, status: 'selected', aiDecided: true, aiScore: 80, rating: 0, importedAt: 1, faceCount: 0, personNames: [], sceneTags: [], aiFactors: [] }) as unknown as PhotoView;
@@ -48,5 +49,44 @@ describe('Proba oarbă pe ecran', () => {
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     fireEvent.click(screen.getByText('Spune-mi de ce'));
     expect(usePilotUi.getState()).toMatchObject({ open: 'lesson', ids: [setStatus.mock.calls[11][0]] });
+  });
+
+  /** O probă de 20 cu atâtea greșeli; întoarce rândul despre Pro, dacă apare. */
+  const run = async (wrong: number) => {
+    resetPaywallSession();
+    localStorage.removeItem('cp.paywall.day');
+    const setStatus = vi.fn(async () => undefined);
+    useStore.setState({ setStatus, clearNotice: vi.fn(), premiumLocked: true, premiumOpen: false, photos: Array.from({ length: 20 }, (_, i) => p(`m${i}`)) } as never);
+    const view = render(<BlindTest />);
+    for (let i = 0; i < 20; i++) fireEvent.click(screen.getByText(i < wrong ? 'Nu păstrez' : 'Păstrez'));
+    await tick();
+    return { row: screen.queryByText(/Cu Pro, hotărăsc eu unde alegem la fel/), close: view.unmount };
+  };
+
+  it('după 17 din 20, un rând despre Pro, o singură dată; duce la ecranul Pro', async () => {
+    const a = await run(3);
+    const gatePremium = vi.fn(() => true);
+    useStore.setState({ gatePremium } as never);
+    fireEvent.click(a.row!);
+    expect(gatePremium).toHaveBeenCalledWith('acceptAll');
+    expect(usePilotUi.getState().open).toBeNull();
+    a.close();
+    expect((await run(0)).row).toBeNull();
+  });
+
+  it('după o probă slabă, în tăcerea de după un refuz sau cu Pro: nimic', async () => {
+    const weak = await run(4);
+    expect(weak.row).toBeNull();
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/\bPro\b/);
+    weak.close();
+    logPaywall('paywall_dismissed', 'menu');
+    const quiet = await run(0);
+    expect(quiet.row).toBeNull();
+    quiet.close();
+    localStorage.clear();
+    const good = await run(0);
+    expect(good.row).not.toBeNull();
+    act(() => useStore.setState({ premiumLocked: false } as never));
+    expect(screen.queryByText(/hotărăsc eu unde alegem la fel/)).toBeNull();
   });
 });

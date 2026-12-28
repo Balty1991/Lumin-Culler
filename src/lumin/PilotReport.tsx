@@ -16,6 +16,7 @@ import { syncPhotoStatuses } from './photoStatusSync';
 import { usePilotUi } from './pilotUi';
 import { Thumb } from './Thumb';
 import { useLxPhotos } from './useLxPhotos';
+import { last7 } from './weekOrder';
 import { personalWhyFull, useWhyContext } from './why';
 
 /**
@@ -40,7 +41,7 @@ export function PilotReport() {
   const load = useCallback(async () => {
     const all = (await recentAiActivity(500)).filter(e => e.category === PILOT && e.autoUndo?.length);
     const today = all.filter(e => e.at >= startOfDay());
-    setEntries(entryId !== null ? all.filter(e => e.id === entryId) : today.length ? today : all.slice(0, 1));
+    setEntries(entryId === 'week' ? all.filter(e => e.at >= last7()) : entryId !== null ? all.filter(e => e.id === entryId) : today.length ? today : all.slice(0, 1));
   }, [entryId]);
   useEffect(() => { void load(); }, [load]);
 

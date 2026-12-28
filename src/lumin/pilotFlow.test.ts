@@ -72,6 +72,14 @@ describe('Pilotul Pro', () => {
     expect(['sus', 'jos', 'mijloc', 'copil', 'veche'].map(status)).toEqual(['selected', 'rejected', 'review', 'review', 'review']);
   });
 
+  it('și pozele de ieri, aduse azi: tot ce promite ecranul Pro, pe ultimele 7 zile', async () => {
+    const DAY = 86_400_000;
+    await seed([{ id: 'ieri', aiScore: 62, capturedAt: today - DAY }, { id: 'acum-6', aiScore: 37, capturedAt: today - 6 * DAY }, { id: 'acum-8', aiScore: 37, capturedAt: today - 8 * DAY }]);
+    writeAutonomy('all'); checks();
+    expect(await decideRestIfAllowed()).toBe(2);
+    expect(['ieri', 'acum-6', 'acum-8'].map(status)).toEqual(['selected', 'rejected', 'review']);
+  });
+
   it('pe toată galeria cere confirmarea cu cifre; refuzată, rămân doar dublurile', async () => {
     await seed([...pair, { id: 'veche', aiScore: 37, capturedAt: 5 }]);
     writeAutonomy('all'); checks();

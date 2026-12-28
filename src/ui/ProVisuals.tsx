@@ -17,16 +17,16 @@ import exampleD from '../assets/v38/exemplu-d.webp';
 
 /**
  * ui/ProVisuals.tsx
- * Cele patru lucruri pentru care se plătește, arătate pe pozele omului: albumul lunii cu coperta lui,
+ * Cele patru lucruri pentru care se plătește, arătate pe pozele omului, în ordinea care i se potrivește: albumul lunii cu coperta lui,
  * dublura pe care o scoate singur Pilotul (cu motivul), ce pleacă într-o curățenie mare și colajul cu
  * și fără semnătură. Fiecare rând spune și ce e gratuit; seriile nu apar la curățenie, fiindcă sunt gratuite.
  */
 const pic = (p: PhotoView | undefined) => p && <Thumb id={p.id} lqip={p.lqip} edits={p.edits} />;
 
 type Card = 'album' | 'auto' | 'cleanup' | 'create';
-const FIRST: Partial<Record<PremiumReason, Card>> = { acceptAll: 'auto', film: 'create', cleanup: 'cleanup' };
+const FIRST: Partial<Record<PremiumReason, Card>> = { acceptAll: 'auto', album: 'album', film: 'create', cleanup: 'cleanup' };
 
-export function ProVisuals({ reason, junk, checksLeft }: { reason: PremiumReason | null; junk: readonly PhotoView[]; checksLeft: number }) {
+export function ProVisuals({ reason, junk, checksLeft, kids }: { reason: PremiumReason | null; junk: readonly PhotoView[]; checksLeft: number; /** `null` = prea puține poze citite ca să știm. */ kids: boolean | null }) {
   const locale = useStore(s => s.locale);
   const photos = useLxPhotos();
   const firstFree = useFirstAlbumFree();
@@ -57,7 +57,7 @@ export function ProVisuals({ reason, junk, checksLeft }: { reason: PremiumReason
         {month && <div aria-hidden="true"><AlbumCover month={month} /></div>}
         <h4>{tr('v39.pro.album.title')}</h4>
         <p>{tr('v39.pro.album.sub')}</p>
-        {KID_STORY_READY && <p>{tr('v39.pro.kid')}</p>}
+        {KID_STORY_READY && kids !== false && <p>{tr('v39.pro.kid')}</p>}
         <p className="v38p-cond">{tr(firstFree ? 'v39.pro.album.free' : 'v39.om.pro.used')}</p>
       </article>
     ),
@@ -95,8 +95,9 @@ export function ProVisuals({ reason, junk, checksLeft }: { reason: PremiumReason
       </article>
     )
   };
-  const first = (reason && FIRST[reason]) || 'album';
-  const order: Card[] = [first, ...(['album', 'auto', 'cleanup', 'create'] as const).filter(c => c !== first)];
+  // Cu copii în poze, întâi albumul și povestea lor; altfel, întâi ce face în locul omului în fiecare săptămână.
+  const first = (reason && FIRST[reason]) || (kids ? 'album' : 'auto');
+  const order: Card[] = [first, ...(['auto', 'album', 'cleanup', 'create'] as const).filter(c => c !== first)];
   return <section className="v38p-visuals" aria-label={tr('v38.pro.vis.title')}>{order.map(c => cards[c])}</section>;
 }
 

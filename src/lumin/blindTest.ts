@@ -1,5 +1,6 @@
 import { PILOT_MIDPOINT } from '../core/pilot';
 import type { PhotoView } from '../state/store';
+import { claimPaywall } from './paywallMoment';
 
 /**
  * lumin/blindTest.ts
@@ -58,5 +59,16 @@ export function saveBlind(r: BlindResult): void {
   try { localStorage.setItem(KEY, JSON.stringify([...readBlind().filter(x => x.at !== r.at), r].slice(-24))); } catch { /* fără stocare */ }
 }
 export const lastBlind = (): BlindResult | undefined => { const all = readBlind(); return all[all.length - 1]; };
+/** Atât de des la fel (17 din 20) încât Pilotul Pro chiar are pe ce se sprijini. */
+export const blindGood = (r: BlindResult): boolean => r.total >= BLIND_SIZE && r.hits / r.total >= .85;
+const OFFER_KEY = 'cp.blind.offer';
+/** Rândul despre Pro de la final: o singură dată, doar după o probă bună și doar când are voie o ofertă (paywallMoment.ts). */
+export function claimBlindOffer(r: BlindResult): boolean {
+  try {
+    if (!blindGood(r) || localStorage.getItem(OFFER_KEY) || !claimPaywall()) return false;
+    localStorage.setItem(OFFER_KEY, '1');
+    return true;
+  } catch { return false; }
+}
 /** Odată cu „Uită ce a învățat”: „Data trecută: 17 din 20” ar vorbi despre alt AI. */
 export function forgetBlind(): void { try { localStorage.removeItem(KEY); } catch { /* fără stocare */ } }
