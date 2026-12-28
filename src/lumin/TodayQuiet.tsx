@@ -27,8 +27,8 @@ import { nextBirthday, readBirthdays } from './birthdays';
 import { hiddenPeople, withoutHidden } from './hiddenPeople';
 import { weekPicks } from './reelPicks';
 import { seriesExtras } from './LumiFeed';
-import { markGuessDone, useGuessIds } from './SampleFlow';
-import { readerStarted, readerStopped, resumeGalleryReader } from './galleryReader';
+import { markGuessDone, readTheRest, useGuessIds } from './SampleFlow';
+import { readerStarted, readerStopped, resumeGalleryReader, storedSampleResult } from './galleryReader';
 import { AutonomyOfferCard, autonomyOfferNow } from './TwinParts';
 import { FirstMinuteCard } from './FirstMinuteCard';
 import { firstWeekSummary, markFirstWeekSeen } from './firstWeek';
@@ -267,6 +267,9 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
           go: () => { done(); lx.setTab('clean'); }, dismiss: done });
       }
       if (sinceLast) items.push({ kind: 'return', photo: byId.get(sinceLast[0]), title: tr('v38.azi.return.title', { count: sinceLast.length }), sub: tr('v38.azi.return.sub'), go: () => lx.openSort(sinceLast, tr('lx.sort.title')) });
+      // Prima privire a trecut, iar restul galeriei n-a fost cerut: un rând liniștit, nu ecranul de ieri.
+      const rest = !reader && !readerStopped() ? storedSampleResult()?.left ?? 0 : 0;
+      if (rest > 0) items.push({ kind: 'restGallery', icon: 'folder', title: tr('v41.rest.title', { count: rest }), sub: tr('v41.rest.sub'), go: () => void readTheRest() });
       if (guess.length) items.push({ kind: 'guess', photo: byId.get(guess[0]), title: tr('lx.work.guessTitle'), sub: tr('v38.azi.guess.sub', { count: guess.length }), go: () => { markGuessDone(); lx.openSort(guess, tr('lx.work.guessTitle'), true, false); }, dismiss: markGuessDone });
       // Același lucru cerut o singură dată: antrenamentul sau minutul, nu amândouă (Muse val 5).
       if (training && mode !== 'train') items.push({ kind: 'training', icon: 'target', title: tr('v38.azi.train.row', { count: training.left }), sub: tr('v38.azi.train.rowSub'), go: training.start });
@@ -279,9 +282,14 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       });
       if (autonomyOfferNow(premiumLocked)) items.push({ kind: 'autonomy', node: <AutonomyOfferCard /> });
       // „Am sortat N poze noi” repeta titlul zilei: doar când azi nu are pozele ei sus.
-      if (autoResult && autoResult.day === todayStart && mode !== 'choose' && mode !== 'done') items.push({
-        kind: 'auto', icon: 'sparkle', title: tr('lx.auto.title', { kept: autoResult.kept, added: autoResult.added }), sub: tr(autoResult.waiting ? 'lx.auto.waiting' : 'lx.auto.done', { count: autoResult.waiting }),
-        go: () => { lx.setAutoResult(null); lx.setTab('days'); lx.setOpenDay(todayStart); }, dismiss: () => lx.setAutoResult(null)
+      if (autoResult && autoResult.day === todayStart && (autoResult.ids || (mode !== 'choose' && mode !== 'done'))) items.push({
+        kind: 'auto', icon: 'sparkle', title: tr(autoResult.ids ? 'v41.away.title' : 'lx.auto.title', { kept: autoResult.kept, added: autoResult.added, count: autoResult.added }), sub: tr(autoResult.waiting ? 'lx.auto.waiting' : 'lx.auto.done', { count: autoResult.waiting }),
+        go: () => {
+          lx.setAutoResult(null);
+          const { ids, waiting } = autoResult;
+          if (ids?.length) { if (waiting) lx.openSort(ids, tr('v41.away.sort')); else lx.openViewer(ids, 0); return; }
+          lx.setTab('days'); lx.setOpenDay(todayStart);
+        }, dismiss: () => lx.setAutoResult(null)
       });
     }
     const year = stories.find(s => s.kind === 'year');

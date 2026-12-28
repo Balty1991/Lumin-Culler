@@ -51,7 +51,8 @@ export function dailyAssistantCounts(photos: readonly AssistantPhoto[], now: num
   let known = 0;
   for (const p of photos) {
     if (photoDay(p) !== day) continue;
-    known++;
+    // Capturile nu se numără nici în nativ (DailyDigestReceiver.kt photosToday), altfel cifrele nu s-ar potrivi.
+    if (p.aside !== 'screenshot') known++;
     // Capturile și documentele stau deoparte: nu sunt „poze sortate ca tine”.
     if (p.aside) continue;
     if ((p.status === 'selected' || p.status === 'rejected') && p.aiDecided === true) sure++;

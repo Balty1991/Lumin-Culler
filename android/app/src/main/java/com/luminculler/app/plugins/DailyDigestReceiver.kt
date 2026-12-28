@@ -117,7 +117,9 @@ class DailyDigestReceiver : BroadcastReceiver() {
                 context.contentResolver.query(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     arrayOf(MediaStore.Images.Media._ID),
-                    "${MediaStore.Images.Media.DATE_TAKEN} >= ?",
+                    // Fără capturi de ecran: „Ai făcut 5 poze azi” ducea la o zi doar cu capturi.
+                    "${MediaStore.Images.Media.DATE_TAKEN} >= ? AND (${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} IS NULL" +
+                        " OR ${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} NOT LIKE '%screenshot%')",
                     arrayOf(start.toString()),
                     null
                 )?.use { it.count } ?: 0

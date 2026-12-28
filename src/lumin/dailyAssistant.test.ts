@@ -25,7 +25,8 @@ describe('dailyAssistantCounts', () => {
       { capturedAt: today, importedAt: today, status: 'review', aside: 'screenshot' },
       { importedAt: today, status: 'review' }
     ]), now);
-    expect(c).toEqual({ sorted: 6, sure: 3, ask: 3, known: 10 });
+    // Captura nu e poză făcută azi: nici aici, nici în numărătoarea nativă (DailyDigestReceiver.kt).
+    expect(c).toEqual({ sorted: 6, sure: 3, ask: 3, known: 9 });
   });
 });
 

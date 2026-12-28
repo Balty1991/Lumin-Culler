@@ -775,7 +775,8 @@ interface AppState {
    */
   importNewSinceLastCull: () => Promise<number | null>;
   /** „Ziua de azi”: aduce și sortează pozele făcute azi (cele deja aduse sunt sărite). Întoarce câte s-au adus. */
-  importToday: () => Promise<number | null>;
+  /** `since`: și zilele în care omul n-a deschis aplicația (lumin/autoSort.ts), cel mult CATCH_UP_MAX odată. */
+  importToday: (since?: number) => Promise<number | null>;
   /** Sare peste o perioada FARA sa o aduca — avanseaza cursorul ca si cum ar fi fost acoperita, ca supervizorul sa nu o mai recomande. */
   skipGalleryPeriod: (period: GalleryPeriod) => void;
   /** Panoul complet (lungime perioada, selector calendaristic, foldere) — vezi GallerySupervisorPanel.tsx. Redeschis oricand din Meniu, chiar daca bannerul de pe Acasa a fost inchis pentru ziua curenta. */
@@ -1589,6 +1590,8 @@ function makeFieldBatchEvent(
  */
 /** Pozele de azi care n-au putut intra (dubluri sub alt fișier): ținute până mâine. */
 const TODAY_SKIPPED_KEY = 'lumin-today-skipped';
+/** Câte poze din zilele sărite se aduc la o deschidere: destul pentru un weekend, fără să țină telefonul ocupat. */
+const CATCH_UP_MAX = 150;
 function readTodaySkipped(): Set<string> {
   try {
     const raw = JSON.parse(localStorage.getItem(TODAY_SKIPPED_KEY) ?? 'null') as { day: number; uris: string[] } | null;
@@ -2847,7 +2850,7 @@ export const useStore = create<AppState>((set, get) => ({
    * Semnul de carte nu se avanseaza aici: o face runImport la finalul oricarui
    * import reusit, si tot de acolo, dintr-un singur loc.
    */
-  importToday: async () => {
+  importToday: async since => {
     if (get().supervisorImporting) return null;
     if (!isNativeMediaLibraryAvailable()) return null;
     if ((await getPhotosAccess()) === 'limited') {
@@ -2863,14 +2866,16 @@ export const useStore = create<AppState>((set, get) => ({
       // se treceau prin import TOATE pozele zilei, la fiecare câteva minute, iar
       // importul le sărea abia la final (raportat: „Mă uit la fiecare poză… 0 din
       // 119” revenea chiar după ce galeria era sortată).
-      const list = await listPhotosInRange(startOfDay(), Date.now() + 1);
+      const list = await listPhotosInRange(Math.min(since ?? Infinity, startOfDay()), Date.now() + 1);
       if (!list.granted) {
         set({ notice: t(locale, 'gallerySupervisor.noAccess') });
         return null;
       }
       const known = new Set(get().photos.map(p => p.mediaUri).filter(Boolean));
       const skipped = readTodaySkipped();
-      const missing = list.photos.filter(p => !known.has(p.uri) && !skipped.has(p.uri));
+      const open = list.photos.filter(p => !known.has(p.uri) && !skipped.has(p.uri));
+      // Azi întreagă; din zilele sărite, cele mai noi. Restul vin la deschiderea următoare.
+      const missing = since === undefined ? open : [...open].sort((a, b) => b.capturedAt - a.capturedAt).filter((p, i) => i < CATCH_UP_MAX || p.capturedAt >= startOfDay());
       if (!missing.length) return 0;
       const files = await readPhotoFiles(missing);
       if (!files.length) return 0;

@@ -6,6 +6,7 @@ import { quizReady } from './quizReady';
 import { allowGalleryPrompt, getPhotosAccess, isNativeMediaLibraryAvailable, listPhotosInRange, readPhotoFiles } from '../core/nativeMediaLibrary';
 import { useStore } from '../state/store';
 import { useLx } from './lxStore';
+import { startOfDay } from '../core/todayDigest';
 import { t } from '../i18n';
 import { analysisPool } from '../core/workerPool';
 import { userActive } from '../core/userIdle';
@@ -89,9 +90,19 @@ function readSampleRun(): Set<string> | null {
   try { const v = JSON.parse(localStorage.getItem(SAMPLE_RUN_KEY) ?? 'null') as unknown; return Array.isArray(v) ? new Set(v as string[]) : null; } catch { return null; }
 }
 /** Rezultatul primei priviri, și după repornirea aplicației (până pornește citirea întreagă). */
-export function storedSampleResult(): { ids: string[]; left: number; read?: number } | null {
+type SampleResult = NonNullable<ReturnType<typeof useLx.getState>['sampleResult']>;
+export function storedSampleResult(): SampleResult | null {
   if (!sampleDone() || fullReadAccepted()) return null;
-  try { return JSON.parse(localStorage.getItem(SAMPLE_RESULT_KEY) ?? 'null') as { ids: string[]; left: number; read?: number } | null; } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(SAMPLE_RESULT_KEY) ?? 'null') as SampleResult | null; } catch { return null; }
+}
+/**
+ * Rezultatul primei priviri ține Azi doar în ziua lui (și câteva ore după miezul nopții). Înainte rămânea până la
+ * „Analizează toată galeria”: cine nu apăsa acolo vedea în fiecare zi „Am văzut primele tale poze”, iar pozele noi,
+ * amintirile și minutul zilei nu mai apăreau deloc.
+ */
+export function sampleOfToday(live: SampleResult | null = useLx.getState().sampleResult, now = Date.now()): SampleResult | null {
+  const r = live ?? storedSampleResult();
+  return r?.at && (startOfDay(r.at) === startOfDay(now) || now - r.at < 6 * 3_600_000) ? r : null;
 }
 function flag(k: string): boolean { try { return localStorage.getItem(k) === '1'; } catch { return true; } }
 function setFlag(k: string): void { try { localStorage.setItem(k, '1'); } catch { /* fără stocare */ } }
@@ -548,7 +559,7 @@ export async function readWholeGallery(byUser = false): Promise<void> {
     const fresh = useStore.getState().photos.filter(p => !beforeIds.has(p.id));
     if (sampling) {
       // `read`: câte s-au citit; diferența față de cele intrate e spusă pe card (raportat: „a scris 150, a terminat 56”).
-      const result = { ids: fresh.map(p => p.id), left: allMissing.length - missing.length, read: already.length + missing.length };
+      const result = { ids: fresh.map(p => p.id), left: allMissing.length - missing.length, read: already.length + missing.length, at: Date.now() };
       // Scris înainte de așteptarea de mai jos: aplicația închisă chiar acum își găsește rezultatul la repornire.
       if (fresh.length) { try { localStorage.setItem(SAMPLE_RESULT_KEY, JSON.stringify(result)); } catch { /* fără stocare */ } }
       setFlag(SAMPLE_DONE_KEY);

@@ -16,7 +16,7 @@ import { usePeopleFaces } from './faces';
 import { sharpUrl, TILE_SIZE } from './sharp';
 import { getCachedThumbUrl } from '../core/thumbUrlCache';
 import { seriesExtras } from './LumiFeed';
-import { continueWithoutTraining, galleryReadEstimate, lastReaderBlock, lastReaderStage, readWholeGallery, startFullRead, storedSampleResult, type ReaderBlock } from './galleryReader';
+import { continueWithoutTraining, galleryReadEstimate, lastReaderBlock, lastReaderStage, readWholeGallery, sampleOfToday, startFullRead, type ReaderBlock } from './galleryReader';
 import { formatBytes } from '../core/freedSpace';
 import { getPhotosAccess, listPhotosInRange, openAppSettings } from '../core/nativeMediaLibrary';
 import { devUnlimitedAvailable } from '../core/entitlement';
@@ -48,13 +48,11 @@ const NO_PHOTOS: PhotoView[] = [];
 export function SampleResultCard() {
   const tr = useTr();
   const live = useLx(s => s.sampleResult);
-  const setSampleResult = useLx(s => s.setSampleResult);
-  const setWorkMode = useLx(s => s.setWorkMode);
   const reader = useLx(s => s.reader);
   const photos = useLxPhotos();
   const locale = useStore(s => s.locale);
   const premiumLocked = useStore(s => s.premiumLocked);
-  const result = live ?? storedSampleResult();
+  const result = sampleOfToday(live);
   const sum = useMemo(() => {
     if (!result) return null;
     const ids = new Set(result.ids);
@@ -103,12 +101,6 @@ export function SampleResultCard() {
     return () => { alive = false; };
   }, [left, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!result || !sum || !look.shown || reader) return null;
-  const full = async () => {
-    if (!(await batteryOkForFullRead())) return;
-    setSampleResult(null);
-    setWorkMode(true);
-    void startFullRead();
-  };
   const checkGuesses = () => {
     rememberGuess(sum.photos, guessIds);
     markGuessDone();
@@ -120,6 +112,8 @@ export function SampleResultCard() {
   const facts: { icon: string; text: string; count: number; run: () => void }[] = [
     // Dublurile se deschid la alegere, cu seria dedesubt și „Compară”, nu ca poze simple (raportat).
     ...(sum.seriesIds.length ? [{ icon: 'copy', text: tr('v39.fix.row.dups'), count: sum.seriesIds.length, run: () => useLx.getState().openSort([...sum.seriesIds], tr('lx.sample.series', { count: sum.seriesIds.length })) }] : []),
+    // Capturile și documentele, cu numărul lor la vedere: la multe galerii sunt mai multe decât pozele, iar lista le tăcea.
+    ...(sum.aside ? [{ icon: 'text', text: tr('v41.row.shots'), count: sum.aside, run: () => { useLx.getState().setTab('days'); useLx.getState().setGalleryView('aside'); } }] : []),
     ...(sum.blurryIds.length ? [{ icon: 'zoom', text: tr('v39.fix.row.blurry'), count: sum.blurryIds.length, run: () => useLx.getState().openViewer([...sum.blurryIds], 0) }] : []),
     ...(sum.blinksIds.length ? [{ icon: 'smile', text: tr('v39.fix.row.blinks'), count: sum.blinksIds.length, run: () => useLx.getState().openViewer([...sum.blinksIds], 0) }] : []),
     // Coada eșantionului, cu „Decide tu” (gratuit), întâlnită în primele minute (Muse val 17, D3).
@@ -164,7 +158,7 @@ export function SampleResultCard() {
           {(result.read ?? 0) > sum.total ? ' ' + tr('lx.sample.skippedRead', { read: result.read ?? 0, skipped: (result.read ?? 0) - sum.total }) : ''}
         </p></details>
         {guessFirst && <button className="v38p-cta" onClick={checkGuesses}>{tr('v38.pro.look.guess', { count: guessIds.length })}</button>}
-        <button className={guessFirst ? 'v38p-second' : 'v38p-cta'} onClick={() => void full()}>
+        <button className={guessFirst ? 'v38p-second' : 'v38p-cta'} onClick={() => void readTheRest()}>
           {left > 0 ? tr('lx.sample.full', { count: left }) : tr('lx.sample.fullPlain')}
         </button>
         {!guessFirst && <p className="v38p-small center">{eta ? `${tr('v38.pro.card.eta', { time: eta })} ` : ''}{tr('v38.pro.card.charge')}</p>}
@@ -561,7 +555,7 @@ export function GuessCard() {
   const photos = useLxPhotos();
   const sample = useLx(s => s.sampleResult);
   // Cardul „Prima privire” cere deja aceleași alegeri: un singur loc odată.
-  if (ids.length === 0 || sample || storedSampleResult()) return null;
+  if (ids.length === 0 || sampleOfToday(sample)) return null;
   const close = markGuessDone;
   return (
     <section className="lx-card lx-guess" role="status">
@@ -574,6 +568,14 @@ export function GuessCard() {
       </button>
     </section>
   );
+}
+
+/** „Analizează toată galeria”: același drum de pe cardul primei priviri și din rândul de pe Azi. */
+export async function readTheRest(): Promise<void> {
+  if (!(await batteryOkForFullRead())) return;
+  useLx.getState().setSampleResult(null);
+  useLx.getState().setWorkMode(true);
+  void startFullRead();
 }
 
 /**

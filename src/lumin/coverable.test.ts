@@ -31,6 +31,10 @@ describe('showable: ce poate sta pe tot ecranul la prima citire', () => {
     expect(showable({ ...p, sceneTags: ['Mountain'] })).toBe(true);
     expect(showable({ ...p, faceCount: 1, exposure: 4 })).toBe(false);
   });
+  it('câinele fotografiat de om, da; cel primit pe chat, nu', () => {
+    expect(showable({ ...p, sceneTags: ['Dog'] })).toBe(true);
+    expect(showable({ ...p, cameraMake: undefined, sceneTags: ['Dog'] })).toBe(false);
+  });
 });
 
 describe('ownPhoto', () => {

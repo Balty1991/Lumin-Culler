@@ -6,6 +6,7 @@
  * cardului „58 de poze de văzut”, iar textul ei se suprapunea peste al aplicației).
  */
 import { steady, type BeautyInput } from './beauty';
+import { hasAnimal } from '../core/life';
 
 const SCREEN_NAME = /^(screenshot|screen_shot|screnshot|captura|capture_|scrn|screenrecord|screen_record)/i;
 const SCREEN_TAGS = /^(screenshot|document|meme|receipt|text)$/i;
@@ -23,15 +24,16 @@ export interface ShowInput extends CoverInput {
 /** Clasată, și nu un ecran, un document sau un joc. */
 export const offScreen = (p: ShowInput): boolean => !p.facesPending && !p.poster && ownPhoto(p) && !p.sceneTags?.some(t => SCREENY.test(t));
 /**
- * Poate sta pe tot ecranul cât se citește galeria? Doar ce e dovedit deja: oameni, sau un loc fotografiat cu un
- * aparat. O captură cu păcănele și un calculator de la serviciu au stat acolo pentru că încă nu erau clasate
+ * Poate sta pe tot ecranul cât se citește galeria? Doar ce e dovedit deja: oameni, sau un animal ori un loc
+ * fotografiat cu un aparat. O captură cu păcănele și un calculator de la serviciu au stat acolo pentru că încă nu erau clasate
  * (raportat cu filmare): ce nu se știe ce e, nu se arată.
  */
 export function showable(p: ShowInput): boolean {
   if (p.status === 'rejected' || !offScreen(p) || !coverable(p)) return false;
   if (p.exposure !== undefined && p.exposure < 15) return false;
   if ((p.personNames?.length ?? 0) > 0 || (p.faceCount ?? 0) > 0) return true;
-  return !!p.cameraMake && !!p.sceneTags?.some(t => PLACE.test(t));
+  // Câinele și pisica omului, fotografiate de el: cine n-are copii nu-și vedea nicio poză dragă în primul minut.
+  return !!p.cameraMake && (hasAnimal(p) || !!p.sceneTags?.some(t => PLACE.test(t)));
 }
 
 /**

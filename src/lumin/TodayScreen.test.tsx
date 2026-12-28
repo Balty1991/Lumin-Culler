@@ -29,6 +29,22 @@ describe('ecranul Azi', () => {
     expect(useLx.getState().sortRitual).toBe(true);
   });
 
+  it('a doua zi după prima privire, Azi e despre azi, iar restul galeriei e un rând', () => {
+    const photos = [p('a'), p('b'), p('c', { status: 'review' })];
+    const day = 86_400_000;
+    localStorage.setItem('cp.sample.done', '1');
+    const store = (ago: number) => localStorage.setItem('cp.sample.result', JSON.stringify({ ids: ['a', 'b', 'c'], left: 8850, at: Date.now() - ago }));
+    useStore.setState({ photos });
+    store(0);
+    const first = render(<TodayScreen />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Am văzut primele tale poze.');
+    first.unmount();
+    store(2 * day);
+    render(<TodayScreen />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Azi ai făcut 3 poze. 2 merită păstrate.');
+    expect(screen.getByText('Mai am de văzut 8850 de poze')).toBeTruthy();
+  });
+
   it('nesigur: nu spune „merită”', () => {
     useStore.setState({ photos: ['a', 'b', 'c'].map(id => p(id, { facesPending: true })) });
     render(<TodayScreen />);

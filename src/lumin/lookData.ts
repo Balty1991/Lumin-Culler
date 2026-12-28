@@ -5,6 +5,7 @@
  */
 import { offScreen } from './coverable';
 import { byShow } from './beauty';
+import { hasAnimal } from '../core/life';
 import { seriesLeader, useStore, type PhotoView } from '../state/store';
 import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
 import { safeSeriesExtra } from '../core/trustGuard';
@@ -33,7 +34,8 @@ export interface FirstLookData {
 /** Pragul din sortare (SwipeSort): la nesigure, peste el AI-ul înclină spre păstrat. */
 const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
 
-const people = (p: PhotoView) => ((p.faceCount ?? 0) > 0 ? 1 : 0);
+/** Oamenii întâi, apoi câinele și pisica, apoi restul. */
+const dear = (p: PhotoView) => ((p.faceCount ?? 0) > 0 ? 2 : hasAnimal(p) ? 1 : 0);
 
 /**
  * Seriile sigure, cadru cu cadru: aproape aceeași imagine, sau CLIP care vede aceeași scenă. „Prima privire” e prima
@@ -87,14 +89,14 @@ export function firstLookOf(photos: readonly PhotoView[], sure?: ReadonlySet<str
     const drop = new Set(others.filter(p => safeSeriesExtra(p, best)).map(p => p.id));
     series.push({ best, others, drop, size: g.length });
   }
-  // Întâi seriile cu oameni, apoi cele cu mai multe cadre: acolo se vede cel mai bine alegerea.
-  series.sort((a, b) => Number(offScreen(b.best)) - Number(offScreen(a.best)) || people(b.best) - people(a.best) || b.drop.size - a.drop.size || b.others.length - a.others.length);
+  // Întâi seriile cu oameni, apoi cu animale, apoi cele cu mai multe cadre: acolo se vede cel mai bine alegerea.
+  series.sort((a, b) => Number(offScreen(b.best)) - Number(offScreen(a.best)) || dear(b.best) - dear(a.best) || b.drop.size - a.drop.size || b.others.length - a.others.length);
   const extras = series.flatMap(s => s.others.filter(p => s.drop.has(p.id)));
   const kept = real.filter(p => p.status === 'selected');
   const seen = kept.filter(offScreen), pool = seen.length ? seen : kept;
-  const withPeople = pool.filter(people);
-  // „Cele mai bune” înseamnă oameni: o cutie de pastile păstrată nu are ce căuta aici (raportat).
-  const best = [...(withPeople.length >= 2 ? withPeople : pool)].sort(byShow).slice(0, 5);
+  const alive = pool.filter(dear);
+  // „Cele mai bune” înseamnă oameni și animalele lor: o cutie de pastile păstrată nu are ce căuta aici (raportat).
+  const best = [...(alive.length >= 2 ? alive : pool)].sort(byShow).slice(0, 5);
   return { series, extras, bytes: extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0), best };
 }
 

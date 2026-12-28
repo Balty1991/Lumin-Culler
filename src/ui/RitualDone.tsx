@@ -12,6 +12,7 @@ import { Icon } from '../lumin/icons';
 import { Thumb } from '../lumin/Thumb';
 import { CloudNote } from '../lumin/CloudNote';
 import { nextMonthBatch } from '../lumin/nextBatch';
+import { tomorrowText } from '../lumin/minuteBatch';
 import { intlTag } from '../i18n';
 import '../lumin/v38-sort.css';
 import '../lumin/v40-wow.css';
@@ -174,6 +175,15 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
         )}
         {matchLine && <p className="v38r-match">{matchLine}</p>}
         {trashed !== null && <p className="v38r-note" role="status">{tr('ritual.trashed', { count: trashed })}</p>}
+        {/* Ce urmează mâine și anunțul de seară, aici sus: la capătul paginii, sub rânduri, nu le vedea nimeni pe un telefon mic. */}
+        {!partial && decided > 0 && <p className="v38r-note">{tomorrowText(photos, tr)}</p>}
+        {notify === 'ask' && (
+          <div className="v38r-notify">
+            <p>{tr('ritual.notify.ask')}</p>
+            <button className="lx-btn ghost" onClick={askNotify}>{tr('ritual.notify.yes')}</button>
+            <button className="v38r-link" onClick={() => { try { localStorage.setItem('lx.notifyAsked', '1'); } catch { /* */ } setNotify(null); }}>{tr('ritual.notify.no')}</button>
+          </div>
+        )}
         <div className="v38r-rows">
           {series && trashed === null && (
             <button className="v38r-series" disabled={sharing} onClick={() => void shareSeries()}>
@@ -214,13 +224,6 @@ export function RitualDone({ ids, decided, partial, whole = true, top, note, mat
         {canTrash && <CloudNote />}
         {canTrash && <p className="v38r-small body-hint">{tr('ritual.trashHint')}</p>}
         {streak > 1 && <p className="v38r-small">{tr('ritual.streakNote')}</p>}
-        {notify === 'ask' && (
-          <div className="v38r-notify">
-            <p>{tr('ritual.notify.ask')}</p>
-            <button className="lx-btn ghost" onClick={askNotify}>{tr('ritual.notify.yes')}</button>
-            <button className="v38r-link" onClick={() => { try { localStorage.setItem('lx.notifyAsked', '1'); } catch { /* */ } setNotify(null); }}>{tr('ritual.notify.no')}</button>
-          </div>
-        )}
       </div>
       {(canTrash || onFinish) && (
         <div className="v38r-foot">

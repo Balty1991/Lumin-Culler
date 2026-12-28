@@ -24,6 +24,14 @@ describe('Prima privire: ce se arată', () => {
     expect(look.bytes).toBe(2_000_000);
   });
 
+  it('fără oameni în galerie: seria cu câinele înaintea pizzei, iar câinele intră la cele mai bune', () => {
+    const pizza = ['p1', 'p2', 'p3'].map((id, i) => photo(id, { groupId: 'pizza', faceCount: 0, sceneTags: ['Pizza'], status: i ? 'review' : 'selected' }));
+    const rex = ['r1', 'r2'].map((id, i) => photo(id, { groupId: 'rex', faceCount: 0, sceneTags: ['Dog'], status: i ? 'review' : 'selected' }));
+    const look = firstLookOf([...pizza, ...rex, photo('r3', { faceCount: 0, sceneTags: ['Dog'], status: 'selected' })]);
+    expect(look.series[0].best.id).toBe('r1');
+    expect(look.best.map(p => p.id).sort()).toEqual(['r1', 'r3']);
+  });
+
   it('spune ce o deosebește de celelalte cadre, nu ce e adevărat la toată seria', () => {
     const best = photo('b', { faceCount: 4 });
     expect(seriesEdge(best, [photo('x', { faceCount: 4 })])).toBeNull();

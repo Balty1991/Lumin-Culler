@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { autopilotKeeps } from '../state/batchOps';
 import { useStore, type PhotoView } from '../state/store';
 import { groupDays, photoTime } from './days';
+import { storedSampleResult } from './galleryReader';
 import { readSafety, readAutonomy } from './twin';
 import { visiblePhotos } from './useLxPhotos';
 
@@ -26,7 +27,7 @@ const MIN_GAP_MS = 5 * 60_000;
 let lastRun = 0;
 let running = false;
 
-export interface AutoSortResult { day: number; added: number; kept: number; waiting: number }
+export interface AutoSortResult { day: number; added: number; kept: number; waiting: number; /** Pozele aduse și din zilele sărite; cele de întrebat întâi. */ ids?: string[] }
 
 /** Copia sortează singură doar dacă îi dai voie (lumin/twin.ts: autonomia). */
 export function autoSortEnabled(): boolean {
@@ -140,6 +141,31 @@ export async function decideRestIfAllowed(scope: 'today' | 'library' = 'today', 
   } finally { deciding = false; }
 }
 
+const CATCH_UP_DAYS = 14;
+/**
+ * De când se aduc singure pozele. După citirea întreagă, zilele sărite le aduce cititorul galeriei. Cine a
+ * rămas la prima privire primea însă doar ziua de azi: după un weekend fără aplicație, pozele lui nu mai
+ * apăreau nicăieri. Tot ce e mai nou decât prima privire e al lui de acum; ce e mai vechi, doar când cere.
+ */
+export function newSince(first: { ids: readonly string[]; left: number; at?: number } | null, photos: readonly { id: string; importedAt: number }[], now = Date.now()): number | undefined {
+  if (!first || first.left <= 0) return undefined;
+  const seen = new Set(first.ids);
+  // Rezultatele de dinainte de 4.1 nu-și știau ora: ora la care au intrat pozele lor.
+  const at = first.at ?? photos.reduce((m, p) => (seen.has(p.id) ? Math.max(m, p.importedAt) : m), 0);
+  if (!at) return undefined;
+  const from = Math.max(startOfDay(at), startOfDay(now) - CATCH_UP_DAYS * 86_400_000);
+  return from < startOfDay(now) ? from : undefined;
+}
+
+/** Ce s-a adus din zilele sărite; `null` = nimic de spus în plus față de azi. */
+export function summarizeCatchUp(photos: readonly PhotoView[], before: ReadonlySet<string>, day = startOfDay()): AutoSortResult | null {
+  const fresh = photos.filter(p => !before.has(p.id) && !p.aside);
+  if (!fresh.some(p => photoTime(p) < day)) return null;
+  const waiting = fresh.filter(p => p.status !== 'selected' && p.status !== 'rejected');
+  const kept = fresh.filter(p => p.status === 'selected');
+  return { day, added: fresh.length, kept: kept.length, waiting: waiting.length, ids: (waiting.length ? waiting : kept).map(p => p.id) };
+}
+
 /** Rezultatul pentru ziua de azi, după ce s-au adus `added` poze noi. */
 export function summarizeToday(added: number): AutoSortResult | null {
   const day = startOfDay();
@@ -161,14 +187,19 @@ export async function autoSortToday(force = false): Promise<AutoSortResult | nul
   try {
     if ((await getPhotosAccess()) === 'limited') return null;
     const day = startOfDay();
-    const r = await countGalleryPhotosSince(day);
-    const known = useStore.getState().photos.filter(p => photoTime(p) >= day).length;
-    if (!r.granted || r.count <= known) return null;
-    const added = await useStore.getState().importToday();
+    const since = newSince(storedSampleResult(), useStore.getState().photos);
+    const before = new Set(useStore.getState().photos.map(p => p.id));
+    // Zilele sărite nu se compară la număr: o poză ștearsă din aplicație ar ține locul uneia noi. Lista spune exact.
+    if (since === undefined) {
+      const r = await countGalleryPhotosSince(day);
+      const known = useStore.getState().photos.filter(p => photoTime(p) >= day).length;
+      if (!r.granted || r.count <= known) return null;
+    }
+    const added = await useStore.getState().importToday(since);
     if (!added) return null;
     await (await import('./trainingGate')).holdUntilLearned().catch(() => 0);
     await decideRestIfAllowed();
-    return summarizeToday(added);
+    return summarizeCatchUp(visiblePhotos(), before) ?? summarizeToday(added);
   } catch {
     return null;
   } finally {

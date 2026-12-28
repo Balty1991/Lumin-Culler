@@ -19,7 +19,7 @@ import { useLxPhotos } from './useLxPhotos';
 import { groupDays, photoTime, type Day } from './days';
 import { dayBreakdown, dayLabel, daySummary } from './format';
 import { reasonsFor } from './reasons';
-import { minuteBatch } from './minuteBatch';
+import { minuteBatch, tomorrowText } from './minuteBatch';
 import { isBeginner } from './beginner';
 import { pickDayPhoto } from './dayPhoto';
 import { coverFrom, heroMode, splitQuiet, todayNumbers, MAX_QUIET, type HeroMode } from './todayPlan';
@@ -27,7 +27,7 @@ import { PhotoHero, useGlimpse, WallHero, type HeroCopy } from './TodayHero';
 import { QuietList, useQuietItems } from './TodayQuiet';
 import { StoryStrip, useStories } from './TodayStories';
 import { useReaderYielding } from './readerYield';
-import { continueOnLowBattery, continueWithoutTraining, lastReaderBlock, readerStarted, readerStopped, resumeGalleryReader, stopGalleryReader, storedSampleResult } from './galleryReader';
+import { continueOnLowBattery, continueWithoutTraining, lastReaderBlock, readerStarted, readerStopped, resumeGalleryReader, sampleOfToday, stopGalleryReader } from './galleryReader';
 import { buildCoverage, useGalleryMonths } from './coverage';
 import { onThisDay } from './momentAlbums';
 import { readTwin } from './twin';
@@ -130,7 +130,7 @@ export function TodayScreen() {
 
   // Recitit când se închide sortarea: atunci se notează ritualul.
   const ritual = useMemo(() => { void sorting; const d = readRitualDays(); return { done: d.some(x => startOfDay(x) === todayStart), streak: streakOf(d) }; }, [sorting, todayStart]);
-  const sampleShown = !reader && (!!liveSample || !!storedSampleResult());
+  const sampleShown = !reader && !!sampleOfToday(liveSample);
   const mode = heroMode({ photos, today, busy, reading: !!reader && reader.paused !== 'import' && reader.paused !== 'training', sampling, sampleShown, inGallery, ritualDone: ritual.done, training: !!training, minute: minute.ids.length });
 
   const sortToday = async () => {
@@ -170,6 +170,8 @@ export function TodayScreen() {
     };
   }, [hero, mode, tr, todayStart, locale]);
 
+  // Ziua gata spune și ce urmează, altfel nimic nu te aduce înapoi.
+  const tomorrow = useMemo(() => tomorrowText(photos, tr), [photos, tr]);
   const copy: HeroCopy = (() => {
     const see = (list: readonly PhotoView[]) => () => openViewer(list.map(p => p.id), 0);
     const made = tr(plural(numbers.made, 'lx.today.from.one', 'lx.today.from'), { count: numbers.made });
@@ -219,7 +221,7 @@ export function TodayScreen() {
             // „Ai păstrat” doar când omul a hotărât; altfel e alegerea AI-ului și o spunem așa.
             : kept.some(p => p.aiDecided !== false) ? tr(kept.length === 1 ? 'lx.today.kept.one' : 'lx.today.kept', { count: kept.length })
             : tr(kept.length === 1 ? 'v38.azi.done.one' : 'v38.azi.done', { count: kept.length }),
-          sub: tr('v38.azi.done.sub'), cta: { label: tr('v38.azi.done.cta'), go: see(list) },
+          sub: tomorrow, cta: { label: tr('v38.azi.done.cta'), go: see(list) },
           paper: kept.length >= 2 ? { title: tr('v38.azi.paper.day', { count: kept.length }) } : undefined
         };
       }
@@ -234,7 +236,7 @@ export function TodayScreen() {
         const list = hero.cover ? [hero.cover, ...hero.strip.filter(p => p.id !== hero.cover!.id)] : hero.strip;
         const cta = list.length ? { label: tr('lx.story.see'), go: see(list) } : { label: tr(native ? 'lx.today.checkGallery' : 'lx.addPhotos'), go: () => { if (native) void sortToday(); else pick(); } };
         if (hero.years) return { title: tr(hero.years === 1 ? 'v38.azi.memory.one' : 'v38.azi.memory', { years: hero.years }), sub: tr('lx.story.count', { count: list.length }), cta };
-        return { title: tr(ritual.done ? 'v38.azi.rest.done' : 'v38.azi.none.title'), sub: !hero.cover ? tr('lx.today.emptySub') : hero.week ? tr('lx.hero.weekBest') : dayLabel(photoTime(hero.cover), locale), cta };
+        return { title: tr(ritual.done ? 'v38.azi.rest.done' : 'v38.azi.none.title'), sub: ritual.done ? tomorrow : !hero.cover ? tr('lx.today.emptySub') : hero.week ? tr('lx.hero.weekBest') : dayLabel(photoTime(hero.cover), locale), cta };
       }
     }
   })();

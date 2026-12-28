@@ -871,7 +871,7 @@ export const dict: Record<string, string> = {
   "lx.who.title": "Qui est sur ces {count} photos ?",
   "lx.who.sub": "Dis-moi son nom et je la reconnaîtrai désormais : sur les nouvelles photos, dans la recherche, les histoires et les albums.",
   "lx.who.name": "Ajouter le nom",
-  "lx.notify.share": "Envoyer à la famille",
+  "lx.notify.share": "Envoyer la photo",
   "lx.notify.day": "Voir la journée",
   "lx.widget.share": "Envoyer",
   "lx.autoBackup.title": "Sauvegarde automatique",
