@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { blendWithPrior, buildTasteModel, crossValidate, plattFit, predictTaste, preferModel, tasteLogit, trainLogistic, usableTaste, type TasteModel, type TastePair, type TasteSample } from './personalTaste';
+import { blendWithPrior, buildTasteModel, crossValidate, plattFit, predictTaste, preferModel, TASTE_SHARE, tasteLogit, trainLogistic, usableTaste, type TasteModel, type TastePair, type TasteSample } from './personalTaste';
 
 // Două „gusturi” separabile: păstrate în jurul unei direcții, scoase în jurul alteia.
 function rng(seed: number) { return () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }; }
@@ -65,6 +65,8 @@ describe('personalTaste', () => {
     const many = blendWithPrior({ ...base, n: 3000 }, keepDir, 0.5);
     expect(many).toBeGreaterThan(few);
     expect(few).toBeLessThan(0.6);
+    // Oricât de multe alegeri: gustul pe amprentă nu acoperă nota, care vede cât de reușită e poza.
+    expect(blendWithPrior({ ...base, n: 3000 }, keepDir, 0)).toBeLessThanOrEqual(TASTE_SHARE);
   });
 
   it('modelul nou îl înlocuiește pe cel vechi doar dacă nu e mai slab', () => {

@@ -62,6 +62,20 @@ describe('tasteActions: gustul nu păstrează singur ce un om n-ar păstra', () 
     expect(r).toEqual({ keep: [], toReview: ['peisaj'], drop: ['peisaj2'] });
   });
 
+  it('păstrată de AI, dar sub mijloc: te întreabă; cei din poze rămân păstrați', () => {
+    const list = [ph({ id: 'peisaj', faceCount: 0, status: 'selected' }), ph({ id: 'ana', status: 'selected' }), ph({ id: 'rex', faceCount: 0, status: 'selected', petNames: ['Rex'] })];
+    expect(tasteActions(list, () => 0.49)).toEqual({ keep: [], toReview: ['peisaj'], drop: [] });
+    expect(tasteActions(list, () => 0.51).toReview).toEqual([]);
+  });
+
+  it('regula „cei dragi” își are pragul ei: nota mică a unei poze neclare n-o mai ține pe loc', () => {
+    const learned = { rules: new Set(['loved'] as const), loved: new Set(['Mia']) };
+    const list = [ph({ id: 'mia', sharpness: 20, personNames: ['Mia'] }), ph({ id: 'ana', personNames: ['Ana'] })];
+    expect(tasteActions(list, () => 0.65, undefined, learned).keep).toEqual(['mia']);
+    expect(tasteActions(list, () => 0.65).keep).toEqual([]);
+    expect(tasteActions(list, () => 0.55, undefined, learned).keep).toEqual([]);
+  });
+
   it('nu scoate niciodată o poză cu un animal, numit sau doar recunoscut', () => {
     const r = tasteActions([
       ph({ id: 'caine', faceCount: 0, status: 'review', sceneTags: ['dog'] }),

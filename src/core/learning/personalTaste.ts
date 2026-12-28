@@ -42,6 +42,12 @@ export const MIN_ACCURACY = 0.7;
 const PAIR_WEIGHT = 1.5;
 /** Câte exemple valorează „priorul”: sub atât, părerea e trasă spre scorul general. */
 export const PRIOR_STRENGTH = 30;
+/**
+ * Cât poate cântări cel mult gustul pe amprentă. Și nota învață din aceleași alegeri, și doar ea vede cât de
+ * reușită e poza; amprenta vede ce e în ea. Măsurat pe oameni simulați (lumin/tasteSim.eval.test.ts): împreună
+ * nimeresc mai des decât oricare singură, iar pe la jumătate gustul începea să acopere nota.
+ */
+export const TASTE_SHARE = 0.3;
 
 function normalize(x: readonly number[]): number[] {
   let s = 0;
@@ -110,10 +116,10 @@ export function predictTaste(model: Pick<TasteModel, 'w' | 'b' | 'ca' | 'cb'>, x
 
 /**
  * Părerea finală pentru o poză: modelul personal, tras spre scorul general (`generic`, 0..1)
- * cât timp are puține exemple. La PRIOR_STRENGTH exemple, jumătate-jumătate; la 300, ~91% personal.
+ * cât timp are puține exemple, și niciodată peste TASTE_SHARE.
  */
 export function blendWithPrior(model: Pick<TasteModel, 'w' | 'b' | 'ca' | 'cb' | 'n'>, x: readonly number[], generic: number): number {
-  const k = model.n / (model.n + PRIOR_STRENGTH);
+  const k = Math.min(TASTE_SHARE, model.n / (model.n + PRIOR_STRENGTH));
   return k * predictTaste(model, x) + (1 - k) * Math.min(1, Math.max(0, generic));
 }
 

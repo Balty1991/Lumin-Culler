@@ -17,6 +17,8 @@ import type { PhotoRecord } from './db';
 
 /** Ce crede AI-ul despre o poză nesigură: de aici în sus ar păstra-o (aceeași linie ca în sortare). */
 export const PILOT_MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
+/** Spre ce înclină AI-ul la o poză nesigură: nota împreună cu gustul, unde există un model validat; altfel doar nota. */
+export const leansKeep = (p: { aiScore: number; tasteP?: number }): boolean => (p.tasteP ?? p.aiScore / 100) * 100 >= PILOT_MIDPOINT;
 /** Câte verificări cere etapa B. */
 export const PILOT_CHECKS = 15;
 /** Sub atâtea verificări pe o parte (păstrat / scos), partea aceea nu se atinge. */

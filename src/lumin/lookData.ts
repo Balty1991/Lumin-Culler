@@ -7,7 +7,7 @@ import { offScreen } from './coverable';
 import { byShow } from './beauty';
 import { hasAnimal } from '../core/life';
 import { seriesLeader, useStore, type PhotoView } from '../state/store';
-import { REJECT_THRESHOLD, SELECT_THRESHOLD } from '../core/importPipeline';
+import { leansKeep } from '../core/pilot';
 import { safeSeriesExtra } from '../core/trustGuard';
 import { twinEdge } from './why';
 import { plural } from '../i18n';
@@ -30,9 +30,6 @@ export interface FirstLookData {
   bytes: number;
   best: PhotoView[];
 }
-
-/** Pragul din sortare (SwipeSort): la nesigure, peste el AI-ul înclină spre păstrat. */
-const MIDPOINT = (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
 
 /** Oamenii întâi, apoi câinele și pisica, apoi restul. */
 const dear = (p: PhotoView) => ((p.faceCount ?? 0) > 0 ? 2 : hasAnimal(p) ? 1 : 0);
@@ -131,7 +128,7 @@ export const GUESS_MIN = 5;
 export function aiWouldKeep(p: PhotoView): boolean {
   if (p.status === 'selected') return true;
   if (p.status === 'rejected') return false;
-  return p.aiScore >= MIDPOINT;
+  return leansKeep(p);
 }
 
 /** Alegerile de verificat: jumătate păstrate, jumătate scoase, pe rând. */

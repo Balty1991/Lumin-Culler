@@ -23,6 +23,10 @@ describe('proba oarbă', () => {
     expect(blindPool([p('vechi-păstrată', 'selected', { aiDecided: undefined }), p('vechi-scoasă', 'rejected', { aiDecided: undefined }),
       p('nehotărâtă', 'review', { aiDecided: undefined })]).map(x => x.id)).toEqual(['nehotărâtă']);
   });
+  it('la nesigure, părerea AI-ului e nota împreună cu gustul, unde există', () => {
+    const pool = blindPool([p('a', 'review', { aiScore: 60, tasteP: 0.4 }), p('b', 'review', { aiScore: 40, tasteP: 0.6 }), p('c', 'review', { aiScore: 60 })]);
+    expect(pool.map(x => x.aiKeep)).toEqual([false, true, true]);
+  });
   it('20 de poze diferite, cu cel puțin 6 din fiecare părere; sub 10, nicio probă', () => {
     const got = blindSample([...many(200, 'selected'), ...many(8, 'rejected')]);
     expect(new Set(got.map(x => x.id)).size).toBe(BLIND_SIZE);

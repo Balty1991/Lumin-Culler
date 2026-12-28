@@ -16,8 +16,8 @@ import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
  *  - se antrenează din pozele hotărâte de om (păstrate / scoase) care au amprentă CLIP;
  *  - dacă ghicește bine alegeri nevăzute (≥70%), ajustează deciziile AI-ului:
  *      foarte probabil păstrată (≥85%), încă „de ales” și fără cusur → păstrată (vezi tasteActions);
- *      foarte probabil scoasă (≤15%), fără oameni → „Nu păstrez” (din „de ales”) sau „de ales” (din păstrate);
- *      cu oameni, niciodată scoasă: cel mult rămâne „de ales”.
+ *      foarte probabil scoasă (≤15%), fără oameni → „Nu păstrez” (din „de ales”);
+ *      păstrată de AI, dar sub 50% → „de ales”; cu oameni, niciodată scoasă.
  * Deciziile omului nu se ating.
  */
 let running = false;
@@ -50,6 +50,10 @@ const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster)$/i;
 /** Peste atât, gustul tău spune „ai păstra-o”; sub TASTE_DROP, „n-ai păstra-o”. */
 const TASTE_KEEP = 0.85;
 const TASTE_DROP = 0.15;
+/** Cu cineva drag, când omul a spus că asta bate claritatea: nota mică a unei poze neclare n-o mai ține pe loc. */
+const DEAR_KEEP = 0.6;
+/** Sub mijloc, AI-ul înclină spre „nu”: nu mai are voie s-o țină singur la „Păstrate”. */
+const TASTE_DOUBT = 0.5;
 
 /**
  * Ce mută gustul, din pozele încă hotărâte de AI. Pură, ca să se poată testa.
@@ -83,19 +87,22 @@ export function tasteActions(
     // de gust imediat după ce plasa de după CLIP îl adusese înapoi „de decis”).
     const people = (p.faceCount ?? 0) > 0 || (p.petNames?.length ?? 0) > 0 || (p.sceneTags ?? []).some(t => PET.test(t) || PEOPLE_TAG.test(t))
       || (p.contentNotes ?? []).includes('peopleFar') || (peopleOf?.(p) ?? false);
-    if (prob >= TASTE_KEEP) {
+    const dear = learned.rules.has('loved') && (p.personNames ?? []).some(n => learned.loved.has(n));
+    if (prob >= (dear ? DEAR_KEEP : TASTE_KEEP)) {
       const undecided = p.status !== 'selected' && p.status !== 'rejected';
       if (!undecided || p.allEyesOpen === false) continue;
       const names = p.personNames ?? [];
       // Omul a spus de mai multe ori că un om drag contează mai mult decât claritatea.
-      if (hasNamedDefect(p) && !(learned.rules.has('loved') && names.some(n => learned.loved.has(n)))) continue;
+      if (hasNamedDefect(p) && !dear) continue;
       if (learned.rules.has('strangers') && (p.faceCount ?? 0) > 0 && !names.length) continue;
       if (p.groupId && seriesKept.has(p.groupId)) continue;
       keep.push(p.id);
       if (p.groupId) seriesKept.add(p.groupId);
-    } else if (prob <= TASTE_DROP && !people) {
-      if (p.status === 'selected') toReview.push(p.id);
-      else if (p.status !== 'rejected') drop.push(p.id);
+    } else if (prob <= TASTE_DROP && !people && p.status !== 'selected' && p.status !== 'rejected') {
+      drop.push(p.id);
+    } else if (p.status === 'selected' && prob < TASTE_DOUBT) {
+      // Fără oameni și animale: o poză cu ei păstrată în plus nu pierde pe nimeni, iar întrebată din nou doar obosește.
+      if (!people) toReview.push(p.id);
     }
   }
   return { keep, toReview, drop };

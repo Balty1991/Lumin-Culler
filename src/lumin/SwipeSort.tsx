@@ -15,7 +15,7 @@ import { recordDailyGuess } from '../core/tasteScore';
 import { recordPersonDecision } from '../core/personTaste';
 import { readTwin, recordTwinDecision } from './twin';
 import { notePilotCheck } from './autoSort';
-import { forgetPilotVerdict } from '../core/pilot';
+import { forgetPilotVerdict, leansKeep } from '../core/pilot';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/importPipeline';
 import { personalWhy, useWhyContext } from './why';
 import { edgeText } from './lookData';
@@ -399,7 +399,7 @@ export function SwipeSort() {
     // iar ghicirile de pe cadrele aduse din serie (peek) numărau fără decizie pereche —
     // putea ieși X > Y. O privire din serie învață, dar nu e o decizie a pachetului.
     const counted = !(peek && peek !== current?.id);
-    const aiKeepEarly = ai === 'unsure' ? shown.aiScore >= MIDPOINT : ai === 'keep';
+    const aiKeepEarly = ai === 'unsure' ? leansKeep(shown) : ai === 'keep';
     remember(index, [shown.id], { counted, hit: counted && aiKeepEarly === keep });
     notePilotCheck(shown, keep);
     passed.current.add(shown.id);
@@ -415,7 +415,7 @@ export function SwipeSort() {
     // Și la pozele „nesigure” AI-ul are o înclinație (scorul față de mijloc), luată ÎNAINTE de
     // alegerea omului. Fără ea, sesiunile (făcute mai ales din poze nesigure) nu numărau nimic,
     // iar după 90 de alegeri tot scria „Antrenează-l” (raportat).
-    const aiKeep = ai === 'unsure' ? shown.aiScore >= MIDPOINT : ai === 'keep';
+    const aiKeep = ai === 'unsure' ? leansKeep(shown) : ai === 'keep';
     const generic = shown.aiScore - (shown.aiPersonalDelta ?? 0);
     recordDailyGuess({ personal: aiKeep, generic: generic >= MIDPOINT }, keep);
     recordTwinDecision(aiKeep, keep, { firm: ai !== 'unsure', people: (shown.faceCount ?? 0) > 0, id: lockedFromAutoDecision(shown) ? undefined : shown.id, score: shown.aiScore });

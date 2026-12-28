@@ -1,4 +1,4 @@
-import { PILOT_MIDPOINT } from '../core/pilot';
+import { leansKeep } from '../core/pilot';
 import type { PhotoView } from '../state/store';
 import { claimPaywall } from './paywallMoment';
 
@@ -16,7 +16,7 @@ const MIN_SIDE = 6;
 export interface BlindItem { id: string; aiKeep: boolean; /** Hotărâse singur, nu doar înclina. */ firm: boolean }
 export interface BlindResult { at: number; total: number; hits: number; firm: number; firmHits: number }
 
-type P = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aiScore' | 'aside' | 'groupId' | 'facesPending' | 'rating'>;
+type P = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aiScore' | 'aside' | 'groupId' | 'facesPending' | 'rating' | 'tasteP'>;
 
 export function blindPool(photos: readonly P[]): BlindItem[] {
   return photos.filter(p => !p.aside && !p.facesPending && p.aiDecided !== false && !((p.rating ?? 0) > 0)
@@ -24,7 +24,7 @@ export function blindPool(photos: readonly P[]): BlindItem[] {
     && (p.status === 'review' || ((p.status === 'selected' || p.status === 'rejected') && p.aiDecided === true))
     // Dintr-o serie, doar cadrul păstrat: „scoasă fiindcă am una la fel” nu se poate judeca văzând o singură poză.
     && (!p.groupId || p.status === 'selected'))
-    .map(p => ({ id: p.id, aiKeep: p.status === 'selected' || (p.status === 'review' && p.aiScore >= PILOT_MIDPOINT), firm: p.status !== 'review' }));
+    .map(p => ({ id: p.id, aiKeep: p.status === 'selected' || (p.status === 'review' && leansKeep(p)), firm: p.status !== 'review' }));
 }
 
 const shuffled = <T,>(list: readonly T[], random: () => number): T[] => {
