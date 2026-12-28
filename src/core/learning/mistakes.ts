@@ -13,7 +13,7 @@ export interface Mistake {
   /** Omul a fost întrebat deja „De ce?” (a răspuns sau a trecut mai departe). */
   asked?: boolean;
 }
-const KEY = 'cp.mistakes.v1';
+const KEY = 'cp.wrong.v1';
 const MAX = 200;
 const MIDDLE = 50;
 export const LESSON_SIZE = 3;
