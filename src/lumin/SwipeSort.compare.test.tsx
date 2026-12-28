@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { useStore, type PhotoView } from '../state/store';
 import { useLx } from './lxStore';
+import { readReasons } from '../core/learning/reasons';
 import { SwipeSort } from './SwipeSort';
 import { readPairs } from '../core/learning/pairs';
 
@@ -54,6 +55,20 @@ describe('sortatorul zilnic: anulări, verdict AI, pachet curat', () => {
     fireEvent.click(screen.getByLabelText('Anulează ultima'));
     expect(restoreDecisions).toHaveBeenCalledWith([{ id: 'c', status: 'selected', aiDecided: true }]);
     expect(screen.queryByText('De ce?')).toBeNull();
+  });
+
+  it('„Înapoi” după un motiv spus îi ia și motivul (altfel ținea o regulă dintr-o alegere anulată)', async () => {
+    localStorage.removeItem('cp.reasons.v1');
+    const aiPick = { ...photo('r', 80), status: 'selected', groupId: undefined } as unknown as PhotoView;
+    useStore.setState({ photos: [aiPick], setStatus: vi.fn(async () => undefined), restoreDecisions: vi.fn(async () => undefined), locale: 'ro' } as never);
+    act(() => { useLx.getState().openSort(['r']); });
+    const { container } = render(<SwipeSort />);
+    fireEvent.click(container.querySelector('.lx-round.drop') as HTMLElement);
+    await wait(300);
+    fireEvent.click(await screen.findByText('nu știu cine e'));
+    expect(readReasons().map(e => e.id)).toEqual(['r']);
+    fireEvent.click(screen.getByLabelText('Anulează ultima'));
+    expect(readReasons()).toEqual([]);
   });
 
   /** Ca în aplicație: hotărârea omului ajunge pe poză. */

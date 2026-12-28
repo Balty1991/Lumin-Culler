@@ -74,6 +74,11 @@ export function recordReason(id: string, reason: CorrectionReason, features: Rea
   try { localStorage.setItem(KEY, JSON.stringify(list.slice(-MAX_REASONS))); } catch { /* fără stocare */ }
 }
 
+/** „Înapoi” pe alegerea corectată: motivul ei pleacă odată cu ea, altfel ar ține o regulă dintr-o hotărâre anulată. */
+export function forgetReason(id: string): void {
+  try { localStorage.setItem(KEY, JSON.stringify(readReasons().filter(e => e.id !== id))); } catch { /* fără stocare */ }
+}
+
 /** Câte corecturi are fiecare motiv (toate motivele apar, cu 0 dacă lipsesc). */
 export function reasonCounts(list: readonly ReasonEntry[] = readReasons()): Record<CorrectionReason, number> {
   const out = Object.fromEntries(ALL.map(r => [r, 0])) as Record<CorrectionReason, number>;

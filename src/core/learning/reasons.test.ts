@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { featuresOf, isReason, readReasons, reasonCounts, reasonsFor, recordReason, MAX_REASONS, activeRules, forgetReasons, rulesFrom, setRuleOff, type CorrectionReason, type ReasonEntry } from './reasons';
+import { featuresOf, isReason, readReasons, reasonCounts, reasonsFor, recordReason, MAX_REASONS, activeRules, forgetReason, forgetReasons, rulesFrom, setRuleOff, type CorrectionReason, type ReasonEntry } from './reasons';
 
 const f = featuresOf({ aiScore: 30, faceCount: 2, sharpness: 0.4, bestSmile: 0.8, personNames: ['Ana', 'Ion'], aiFactors: [{ feature: 'smile' }, { feature: 'blur' }, { feature: 'eyes' }, { feature: 'x' }] });
 
@@ -68,6 +68,10 @@ describe('reguli din motive', () => {
     setRuleOff('loved', true);
     expect([...activeRules()]).toEqual([]);
     setRuleOff('loved', false);
+    // „Înapoi” pe o alegere îi ia și motivul: regula nu se ține dintr-o hotărâre anulată.
+    forgetReason('person0');
+    expect(readReasons()).toHaveLength(2);
+    expect([...activeRules()]).toEqual([]);
     forgetReasons();
     expect([...activeRules()]).toEqual([]);
   });

@@ -32,8 +32,8 @@ import { readerStarted, readerStopped, resumeGalleryReader } from './galleryRead
 import { AutonomyOfferCard, autonomyOfferNow } from './TwinParts';
 import { FirstMinuteCard } from './FirstMinuteCard';
 import { firstWeekSummary, markFirstWeekSeen } from './firstWeek';
-import { openMistakes } from '../core/learning/mistakes';
-import { BLIND_MIN, blindPool, readBlind } from './blindTest';
+import { LESSON_SIZE, openMistakes } from '../core/learning/mistakes';
+import { BLIND_MIN, BLIND_SIZE, blindPool, readBlind } from './blindTest';
 import { learningNow } from './learning';
 import { EventCard, useEventOffer } from './EventCard';
 import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
@@ -172,6 +172,22 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
   // Un eveniment gata de pus în album, cel mult unul pe zi; doar când pozele stau pe loc.
   const event = useEventOffer(photos, mode !== 'sample' && mode !== 'reading' && mode !== 'empty' && !working && !beginner && !reader);
 
+  // Săptămâna, greșelile ei și proba oarbă trec prin toată galeria: doar la poze noi sau când s-a închis un
+  // ecran de unde se schimbă răspunsul (lecția, proba), nu la fiecare redesenare.
+  const layer = usePilotUi(s => s.open);
+  const ended = !working && !beginner && weekOrderShown();
+  const mayTest = !working && !beginner && !readBlind().length && learningNow()?.goal === 'done';
+  const own = useMemo(() => {
+    void layer;
+    const order = ended && mode !== 'choose' ? weekOrder(photos) : null;
+    const wrong = ended ? openMistakes(photos, todayStart - 7 * DAY) : [];
+    return {
+      order, orderPic: order ? photos.find(p => p.id === order.ask[0]) : undefined,
+      wrong, wrongPic: wrong.length ? photos.find(p => p.id === wrong[0].id) : undefined,
+      blind: mayTest ? blindPool(photos).length : 0
+    };
+  }, [photos, layer, ended, mode, mayTest, todayStart]);
+
   const items: QuietItem[] = [];
   const lx = useLx.getState();
   const refresh = () => bump(version + 1);
@@ -215,20 +231,19 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       go: () => lx.openViewer(memory.photos.map(p => p.id), 0)
     });
     // Fără rândul acesta cât azi se cere deja alegerea zilei cu butonul mare: un singur pas.
-    const order = !working && !beginner && mode !== 'choose' && weekOrderShown() ? weekOrder(photos) : null;
+    const { order, wrong } = own;
     const orderText = order && weekOrderText(order, tr);
     if (order && orderText) items.push({
-      kind: 'weekOrder', photo: photos.find(p => p.id === order.ask[0]), icon: 'check', title: orderText.title, sub: orderText.body,
+      kind: 'weekOrder', photo: own.orderPic, icon: 'check', title: orderText.title, sub: orderText.body,
       go: () => { if (order.ask.length) lx.openSort(order.ask, tr('v41.week.sort')); else lx.setTab('days'); }
     });
     // Lecția din greșeli, tot la sfârșitul săptămânii: cele mai mari trei din ultimele 8 zile.
-    const wrong = !working && !beginner && weekOrderShown() ? openMistakes(photos, Date.now() - 8 * DAY) : [];
     if (wrong.length >= 2) items.push({
-      kind: 'lesson', photo: photos.find(p => p.id === wrong[0].id), title: tr('v41.lesson.today'), sub: tr('v41.lesson.rowSub'),
-      go: () => usePilotUi.getState().show('lesson')
+      kind: 'lesson', photo: own.wrongPic, title: tr('v41.lesson.today'), sub: tr('v41.lesson.rowSub'),
+      go: () => usePilotUi.getState().show('lesson', null, wrong.slice(0, LESSON_SIZE).map(m => m.id))
     });
-    if (!working && !beginner && !readBlind().length && learningNow()?.goal === 'done' && blindPool(photos).length >= BLIND_MIN) items.push({
-      kind: 'blind', icon: 'target', title: tr('v41.blind.title'), sub: tr('v41.proof.sub'), go: () => usePilotUi.getState().show('blind')
+    if (own.blind >= BLIND_MIN) items.push({
+      kind: 'blind', icon: 'target', title: tr('v41.blind.title'), sub: tr('v41.proof.sub', { count: Math.min(BLIND_SIZE, own.blind) }), go: () => usePilotUi.getState().show('blind')
     });
     if (facts.week.length) items.push({ kind: 'week', photo: coverFrom(facts.week) ?? facts.week[0], title: tr('v38.azi.week.title', { count: facts.week.length }), sub: tr('v38.azi.week.sub'), go: () => setCollage({ ids: facts.week.map(p => p.id), title: tr('lx.studio.week.collageTitle') }) });
     if (facts.bytes >= SPACE_MIN_BYTES) items.push({

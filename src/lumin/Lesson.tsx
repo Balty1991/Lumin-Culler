@@ -59,7 +59,7 @@ export function Lesson() {
     </div>
   );
   if (cur) return createPortal(
-    <div className="lx rc v39p-layer" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v41.lesson.title')}>
+    <div className="lx rc v39p-layer v41-lesson" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v41.lesson.title')}>
       {top}
       <div className="v39p-photo"><Thumb key={cur.p.id} id={cur.p.id} lqip={cur.p.lqip} edits={cur.p.edits} full /></div>
       <div className="v39p-say">
@@ -74,7 +74,8 @@ export function Lesson() {
     document.body
   );
   return createPortal(
-    <div className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v41.lesson.title')}>
+    // `key`: alt strat, deci focusul intră în rezultat; motivul apăsat ultima dată nu mai există.
+    <div key="done" className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v41.lesson.title')}>
       {top}
       <div className="v39p-end">
         <h2>{told > 0 ? tr(plural(told, 'v41.lesson.done.one', 'v41.lesson.done'), { count: told }) : tr('v41.lesson.none')}</h2>

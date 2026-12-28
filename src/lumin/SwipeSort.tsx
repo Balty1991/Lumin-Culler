@@ -39,8 +39,9 @@ import { readRitualDays } from '../core/ritualStreak';
 import { startOfDay } from '../core/todayDigest';
 import { beautyScore } from './beauty';
 import { recordPair } from '../core/learning/pairs';
+import { lockedFromAutoDecision } from '../core/aiDecision';
 import { markAsked } from '../core/learning/mistakes';
-import { activeRules, featuresOf, reasonsFor, recordReason, type CorrectionReason, type ReasonFeatures } from '../core/learning/reasons';
+import { activeRules, featuresOf, forgetReason, reasonsFor, recordReason, type CorrectionReason, type ReasonFeatures } from '../core/learning/reasons';
 import { db } from '../core/db';
 import { SortCard, paintDrag, clearDrag, type StageSize } from './SortCard';
 import { fitPhoto, loadGeo, peekGeo } from './sortFit';
@@ -151,6 +152,8 @@ export function SwipeSort() {
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
   /** Când s-a terminat ultima tragere: click-ul de după ea nu deschide motivul. */
   const draggedAt = useRef(0);
+  /** Pozele cu motiv spus în sesiunea asta: „Înapoi” le ia și motivul. */
+  const told = useRef(new Set<string>());
   /**
    * Ce a schimbat fiecare pas, cu starea de dinainte (status + cine îl pusese), ca „Înapoi” să
    * desfacă exact pasul acela. Înainte „Înapoi” chema anularea globală: dacă ultima alegere nu
@@ -414,7 +417,7 @@ export function SwipeSort() {
     const aiKeep = ai === 'unsure' ? shown.aiScore >= MIDPOINT : ai === 'keep';
     const generic = shown.aiScore - (shown.aiPersonalDelta ?? 0);
     recordDailyGuess({ personal: aiKeep, generic: generic >= MIDPOINT }, keep);
-    recordTwinDecision(aiKeep, keep, { firm: ai !== 'unsure', people: (shown.faceCount ?? 0) > 0, id: shown.id, score: shown.aiScore });
+    recordTwinDecision(aiKeep, keep, { firm: ai !== 'unsure', people: (shown.faceCount ?? 0) > 0, id: lockedFromAutoDecision(shown) ? undefined : shown.id, score: shown.aiScore });
     if (counted && aiKeep === keep) setGuessed(n => n + 1);
     if (peek && peek !== current?.id) { setPeek(null); return; }
     setDecisions(n => n + 1);
@@ -427,6 +430,7 @@ export function SwipeSort() {
     haptic('tick');
     const had = activeRules();
     recordReason(ask.id, r, ask.f);
+    told.current.add(ask.id);
     markAsked([ask.id]);
     const learned = [...activeRules()].find(x => !had.has(x));
     if (r === 'person' && ask.names.length) recordPersonDecision(ask.names, true);
@@ -512,7 +516,7 @@ export function SwipeSort() {
     if (step.hit) setGuessed(n => Math.max(0, n - 1));
     setAsk(null);
     setPending(null);
-    for (const b of step.before) { forgetPilotVerdict(b.id); doneIds.current.delete(b.id); passed.current.delete(b.id); unmarkPostponed(b.id); }
+    for (const b of step.before) { if (told.current.delete(b.id)) forgetReason(b.id); forgetPilotVerdict(b.id); doneIds.current.delete(b.id); passed.current.delete(b.id); unmarkPostponed(b.id); }
     void restoreDecisions(step.before);
     setPeek(null);
     resetCard();

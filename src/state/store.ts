@@ -4013,6 +4013,8 @@ export const useStore = create<AppState>((set, get) => ({
   restoreDecisions: async items => {
     if (!items.length) return;
     const ids = new Set(items.map(i => i.id));
+    // O alegere care a lăsat statusul la fel („Păstrez” la una păstrată de AI) nu e în istoric, dar motorul a învățat din ea.
+    const confirmed = items.filter(it => it.aiDecided !== false && get().photos.some(p => p.id === it.id && p.aiDecided === false && p.status === it.status && (p.status === 'selected' || p.status === 'rejected')));
     for (const it of items) {
       await db.photos.update(it.id, { status: it.status, aiDecided: it.aiDecided });
       await syncOriginal(it.id, it.status);
@@ -4026,6 +4028,7 @@ export const useStore = create<AppState>((set, get) => ({
     for (const e of undone.reverse()) {
       if (e.newStatus === 'selected' || e.newStatus === 'rejected') await contextEngine.unlearn([e.photoId]).catch(() => false);
     }
+    for (const it of confirmed.reverse()) await contextEngine.unlearn([it.id]).catch(() => false);
     set(state => ({
       history,
       photos: state.photos.map(p => { const it = byId.get(p.id); return it ? { ...p, status: it.status, aiDecided: it.aiDecided } : p; })

@@ -35,6 +35,12 @@ export function BlindTest() {
   });
   const [answers, setAnswers] = useState<boolean[]>([]);
   const latest = useRef<boolean[]>([]);
+  // Ultima greșeală se poate explica abia după ce alegerea ei a ajuns pe poză.
+  const live = useStore(s => s.photos);
+  // „Înapoi” și alt răspuns, repede: anularea așteaptă alegerea de dinainte, iar răspunsul nou, anularea.
+  // Altfel anularea, care schimbă ecranul abia după bază, ștergea răspunsul nou.
+  const saved = useRef<Promise<unknown>>(Promise.resolve());
+  const undoing = useRef<Promise<unknown> | null>(null);
   const at = answers.length;
   const p = photos[at];
   const result = useMemo(() => blindResult(items, answers, startedAt), [items, answers, startedAt]);
@@ -47,8 +53,14 @@ export function BlindTest() {
     haptic(keep ? 'confirm' : 'reject');
     notePilotCheck(shot, keep);
     recordTwinDecision(item.aiKeep, keep, { firm: item.firm, people: (shot.faceCount ?? 0) > 0, id: shot.id, score: shot.aiScore });
-    const st = useStore.getState();
-    if (st.photos.some(x => x.id === shot.id)) void st.setStatus(shot.id, keep ? 'selected' : 'rejected').then(() => st.clearNotice());
+    const write = async () => {
+      const st = useStore.getState();
+      if (!st.photos.some(x => x.id === shot.id)) return;
+      await st.setStatus(shot.id, keep ? 'selected' : 'rejected');
+      st.clearNotice();
+    };
+    const run = (undoing.current ? undoing.current.then(write) : write()).catch(() => undefined);
+    saved.current = Promise.all([saved.current, run]);
     const next = [...latest.current, keep];
     set(next);
     if (next.length === items.length) saveBlind(blindResult(items, next, startedAt));
@@ -57,14 +69,19 @@ export function BlindTest() {
     const last = photos[latest.current.length - 1];
     if (!last) return;
     forgetPilotVerdict(last.id);
-    void useStore.getState().restoreDecisions([{ id: last.id, status: last.status, aiDecided: last.aiDecided }]);
+    const run: Promise<unknown> = saved.current
+      .then(() => useStore.getState().restoreDecisions([{ id: last.id, status: last.status, aiDecided: last.aiDecided }]))
+      .catch(() => undefined)
+      .then(() => { if (undoing.current === run) undoing.current = null; });
+    undoing.current = run;
+    saved.current = run;
     set(latest.current.slice(0, -1));
   };
 
   const top = (
     <div className="v39p-top">
       <button className="v38p-round plain" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
-      <b>{p ? tr('v39.pro.check.count', { index: at + 1, total: items.length }) : tr('v41.blind.title')}</b>
+      <b aria-live="polite">{p ? tr('v39.pro.check.count', { index: at + 1, total: items.length }) : tr('v41.blind.title')}</b>
       <button className="v38p-round plain" onClick={back} disabled={!at} aria-label={tr('lx.undo')}><Icon name="reset" size={20} /></button>
     </div>
   );
@@ -87,14 +104,15 @@ export function BlindTest() {
   );
 
   const wrong = photos.filter((_, i) => i < at && items[i].aiKeep !== answers[i]);
-  const askable = openMistakes(useStore.getState().photos).filter(m => wrong.some(w => w.id === m.id)).map(m => m.id);
+  const askable = openMistakes(live).filter(m => wrong.some(w => w.id === m.id)).map(m => m.id);
   const unsure = { n: result.total - result.firm, hits: result.hits - result.firmHits };
   const line = (key: string, hits: number, n: number) => n > 0 && (
     <li className="ok"><b>{tr(key)}</b><em>{tr('v41.blind.of', { hits, total: n })}</em></li>
   );
   const share = result.hits / Math.max(1, result.total);
   return createPortal(
-    <div className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v41.blind.title')}>
+    // `key`: alt strat, deci focusul intră în rezultat; butonul apăsat ultima dată nu mai există.
+    <div key="done" className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v41.blind.title')}>
       {top}
       <div className="v39p-end">
         <h2>{items.length ? tr('v41.blind.result', { hits: result.hits, total: result.total }) : tr('v41.blind.none')}</h2>

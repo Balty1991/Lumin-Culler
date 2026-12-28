@@ -424,6 +424,19 @@ describe('PremiumPanel — bun-venitul de după plată', () => {
     useStore.setState({ photos: [], premiumReason: null } as never);
   });
 
+  it('Pilotul poate deja păstra oameni, dar nu hotărăște restul: panoul spune asta lângă „Hotărăște acum”', async () => {
+    const { recordPilotVerdicts } = await import('../core/pilot');
+    localStorage.setItem('lumin-autonomy', 'all');
+    recordPilotVerdicts(Array.from({ length: 10 }, (_, i) => ({ id: `v${i}`, score: 64 - i, keep: true, via: 'check' as const, life: true })));
+    const loved = ['l1', 'l2'].map(id => ({ id, status: 'review', aiDecided: true, aiScore: 62, faceCount: 1, sceneTags: [], personNames: [], importedAt: 1, fileName: id }));
+    useStore.setState({ premium: true, photos: loved } as never);
+    render(<PremiumPanel />);
+    expect(screen.getByText('Hotărăște acum 2 poze nesigure')).toBeInTheDocument();
+    expect(screen.getByText(/Pe cei dragi îi păstrez singur/)).toBeInTheDocument();
+    localStorage.removeItem('lumin-autonomy'); localStorage.removeItem('cp.pilot.log.v1');
+    useStore.setState({ photos: [] } as never);
+  });
+
   it('oferta numără la curățenie doar ce cere poarta: seriile și „Nu păstrez” nu intră', async () => {
     mockPlay([LUNAR]);
     const shot = (id: string, o = {}) => ({ id, status: 'review', aiScore: 40, faceCount: 0, sceneTags: [], personNames: [], capturedAt: 1, importedAt: 1, mediaUri: `content://${id}`, sizeBytes: 1_000_000, sharpness: 80, fileName: id, ...o });

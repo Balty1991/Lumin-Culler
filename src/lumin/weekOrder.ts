@@ -38,6 +38,7 @@ export function weekOrderText(w: WeekOrder, tr: Tr): { title: string; body: stri
   const looking = w.made - w.sorted - w.ask.length;
   const title = tr('v41.week.title', { count: w.made });
   // Cât mai sunt poze necitite, „e în ordine” ar fi fals.
-  if (!w.ask.length) return looking > 0 ? null : { title, body: tr('v41.week.done', { kept: w.kept }) };
-  return { title, body: tr(w.ask.length === 1 ? 'v41.week.askOne' : 'v41.week.ask', { sorted: w.sorted, ask: w.ask.length }) };
+  if (!w.ask.length) return looking > 0 ? null : { title, body: tr(w.kept === 0 ? 'v41.week.doneNone' : w.kept === 1 ? 'v41.week.doneOne' : 'v41.week.done', { kept: w.kept }) };
+  const sorted = w.sorted === 1 ? tr('v41.week.one') : w.sorted;
+  return { title, body: tr(w.ask.length === 1 ? 'v41.week.askOne' : 'v41.week.ask', { sorted, ask: w.ask.length }) };
 }

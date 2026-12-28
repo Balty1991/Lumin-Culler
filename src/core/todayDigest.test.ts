@@ -47,6 +47,8 @@ describe('parseLaunchAction', () => {
   it('desparte albumul de acțiune și ignoră ce nu cunoaște', () => {
     expect(parseLaunchAction('month_album:2026-12')).toEqual({ action: 'month_album', arg: '2026-12' });
     expect(parseLaunchAction('today')).toEqual({ action: 'today' });
+    // Mesajul de duminică: fără ea, atingerea notificării deschidea aplicația și nu făcea nimic.
+    expect(parseLaunchAction('review_week')).toEqual({ action: 'review_week' });
     expect(parseLaunchAction('altceva:1')).toBeNull();
     expect(parseLaunchAction(undefined)).toBeNull();
   });

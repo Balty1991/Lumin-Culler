@@ -19,7 +19,8 @@ type P = Pick<PhotoView, 'id' | 'status' | 'aiDecided' | 'aiScore' | 'aside' | '
 
 export function blindPool(photos: readonly P[]): BlindItem[] {
   return photos.filter(p => !p.aside && !p.facesPending && p.aiDecided !== false && !((p.rating ?? 0) > 0)
-    && (p.status === 'selected' || p.status === 'rejected' || p.status === 'review')
+    // Fără semn cine a ales = o alegere veche a omului (core/aiDecision.ts), nu părerea AI-ului.
+    && (p.status === 'review' || ((p.status === 'selected' || p.status === 'rejected') && p.aiDecided === true))
     // Dintr-o serie, doar cadrul păstrat: „scoasă fiindcă am una la fel” nu se poate judeca văzând o singură poză.
     && (!p.groupId || p.status === 'selected'))
     .map(p => ({ id: p.id, aiKeep: p.status === 'selected' || (p.status === 'review' && p.aiScore >= PILOT_MIDPOINT), firm: p.status !== 'review' }));

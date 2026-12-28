@@ -55,10 +55,11 @@ export function ProMember({ reason, hero, junk, junkBytes, plan, onClose, childr
   const month = useMemo(() => albumMonth(photos), [photos]);
   const needsChecks = pilot.rules.missing > 0 && pilot.toCheck > 0;
   const toDecide = pilot.plan.keep + pilot.plan.drop;
-  const pilotSub = !autoOn ? tr('v39.pro.pilot.off')
-    : pilot.rules.ready ? tr(pilot.rules.keep.at === null ? 'v39.pro.pilot.onDrop' : pilot.rules.drop.at === null ? 'v39.pro.pilot.onKeep' : 'v39.pro.pilot.onBoth')
+  const pilotNow = pilot.rules.ready ? tr(pilot.rules.keep.at === null ? 'v39.pro.pilot.onDrop' : pilot.rules.drop.at === null ? 'v39.pro.pilot.onKeep' : 'v39.pro.pilot.onBoth')
     : needsChecks ? tr(plural(pilot.rules.missing, 'v39.pro.pilot.onA.one', 'v39.pro.pilot.onA.other'), { count: pilot.rules.missing })
     : tr(pilot.rules.missing > 0 ? 'v39.pro.pilot.onAFew' : 'v39.pro.pilot.onANot');
+  // Ca în Setări (TwinParts.tsx): altfel „încă te întreb” stătea lângă „Hotărăște acum 12 poze”.
+  const pilotSub = !autoOn ? tr('v39.pro.pilot.off') : pilot.rules.life.at === null ? pilotNow : `${pilotNow} ${tr('v41.pro.pilot.life')}`;
   /**
    * CALEA INAPOI: cine lovea o poarta, platea si primea confirmarea... si atat; functia pentru care
    * tocmai platise trebuia cautata din nou in meniu. Vezi ui/premiumResume.ts.

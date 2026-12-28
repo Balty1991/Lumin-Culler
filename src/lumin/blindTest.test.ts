@@ -19,6 +19,10 @@ describe('proba oarbă', () => {
       { id: 'k', aiKeep: true, firm: true }, { id: 'd', aiKeep: false, firm: true }, { id: 'sus', aiKeep: true, firm: false },
       { id: 'jos', aiKeep: false, firm: false }, { id: 'aleasa', aiKeep: true, firm: true }]);
   });
+  it('o alegere veche a omului, de dinainte să notăm cine a ales, nu trece drept părerea AI-ului', () => {
+    expect(blindPool([p('vechi-păstrată', 'selected', { aiDecided: undefined }), p('vechi-scoasă', 'rejected', { aiDecided: undefined }),
+      p('nehotărâtă', 'review', { aiDecided: undefined })]).map(x => x.id)).toEqual(['nehotărâtă']);
+  });
   it('20 de poze diferite, cu cel puțin 6 din fiecare părere; sub 10, nicio probă', () => {
     const got = blindSample([...many(200, 'selected'), ...many(8, 'rejected')]);
     expect(new Set(got.map(x => x.id)).size).toBe(BLIND_SIZE);

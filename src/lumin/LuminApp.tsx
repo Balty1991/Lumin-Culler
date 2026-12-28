@@ -10,6 +10,7 @@ import { Capacitor } from '@capacitor/core';
 import { takeInterruptedRestore, useStore } from '../state/store';
 import { onTodayLaunch, eveningTexts, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, startOfDay, updateHomeWidget } from '../core/todayDigest';
 import { isSunday, weekOrder, weekOrderText } from './weekOrder';
+import { openWeek } from './openWeek';
 import { composeDailyAssistant, dailyAssistantCounts, localDayKey } from './dailyAssistant';
 import { aroundDays, onThisDay } from './momentAlbums';
 import { framePicks, updateFrameWidget } from './frameWidget';
@@ -397,12 +398,7 @@ export function LuminApp() {
         if (arg) lx.openMonthAlbum(arg); else lx.setTab('brain');
         return;
       }
-      if (action === 'review_week') {
-        const week = weekOrder(visiblePhotos());
-        useLx.getState().setTab('today');
-        if (week?.ask.length) useLx.getState().openSort(week.ask, t(useStore.getState().locale, 'v41.week.sort'));
-        return;
-      }
+      if (action === 'review_week') { openWeek(); return; }
       useLx.getState().setTab('today');
       if (action === 'share_memory' || action === 'see_memory') { void openMemoryAction(action); return; }
       if (action !== 'today' && action !== 'review_today') { void openDayAction(action); return; }

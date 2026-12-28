@@ -23,6 +23,11 @@ describe('săptămâna, în ordine', () => {
     expect(weekOrderText({ made: 12, kept: 5, sorted: 8, ask: [] }, tr)).toBeNull();
     expect(weekOrderText({ made: 30, kept: 12, sorted: 30, ask: [] }, tr)).toEqual({ title: 'Săptămâna ta: 30 de poze', body: 'E în ordine: au rămas 12.' });
   });
+  it('una sau niciuna: spus corect, fără „au rămas 1”', () => {
+    expect(weekOrderText({ made: 12, kept: 1, sorted: 12, ask: [] }, tr)?.body).toBe('E în ordine: a rămas una.');
+    expect(weekOrderText({ made: 12, kept: 0, sorted: 12, ask: [] }, tr)?.body).toBe('E în ordine: nu a rămas niciuna.');
+    expect(weekOrderText({ made: 12, kept: 1, sorted: 1, ask: ['a', 'b'] }, tr)?.body).toBe('Am pus în ordine una. Te întreb doar de 2.');
+  });
   it('apare doar duminica și luni', () => {
     expect([SUNDAY, MONDAY, MONDAY + DAY].map(weekOrderShown)).toEqual([true, true, false]);
   });

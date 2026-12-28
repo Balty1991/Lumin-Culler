@@ -107,6 +107,20 @@ describe('alegerile omului rămân ale lui', () => {
     expect(await db.photos.get('x2')).toMatchObject({ status: 'selected', aiDecided: true });
     expect(useStore.getState().history.map(h => h.photoId)).toEqual(['x1']);
   });
+
+  it('„Înapoi” dezvață și alegerea care n-a schimbat statusul („Păstrez” la una deja păstrată de AI)', async () => {
+    vi.mocked(contextEngine.recordCorrection).mockRestore();
+    await db.corrections.clear();
+    await seed([
+      [record('y1', { status: 'review' }), analysis('y1')],
+      [record('y2', { status: 'selected' }), analysis('y2')]
+    ]);
+    await useStore.getState().setStatus('y1', 'rejected');
+    await useStore.getState().setStatus('y2', 'selected');
+    expect(await db.corrections.count()).toBe(2);
+    await useStore.getState().restoreDecisions([{ id: 'y2', status: 'selected', aiDecided: true }]);
+    expect((await db.corrections.toArray()).map(c => c.photoId)).toEqual(['y1']);
+  });
 });
 
 describe('ștergerea (Curățenie, Deoparte)', () => {

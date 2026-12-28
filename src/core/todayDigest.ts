@@ -140,11 +140,11 @@ export async function scheduleMorningMemory(texts: Record<string, string>, picks
 
 /**
  * Cu ce a fost deschisă aplicația din notificarea de seară sau din widget:
- * „today” (sortează ziua), „review_today” (pozele de ales ale zilei), „share_pod” (trimite poza zilei), „see_day” (vezi ziua).
+ * „today” (sortează ziua), „review_today” (pozele de ales ale zilei), „review_week” (cele ale săptămânii), „share_pod” (trimite poza zilei), „see_day” (vezi ziua).
  */
 export type LaunchAction = 'today' | 'review_today' | 'review_week' | 'share_pod' | 'see_day' | 'share_memory' | 'see_memory' | 'search' | 'map' | 'month_album';
 /** „search” și „map” vin din scurtăturile de pe iconiță (res/xml/shortcuts.xml). */
-const LAUNCH_ACTIONS: readonly string[] = ['today', 'review_today', 'share_pod', 'see_day', 'share_memory', 'see_memory', 'search', 'map', 'month_album'];
+const LAUNCH_ACTIONS: readonly string[] = ['today', 'review_today', 'review_week', 'share_pod', 'see_day', 'share_memory', 'see_memory', 'search', 'map', 'month_album'];
 
 /** „month_album:2026-12” → acțiunea și albumul ei; o acțiune necunoscută → null. */
 export function parseLaunchAction(raw: string | undefined): { action: LaunchAction; arg?: string } | null {

@@ -3,6 +3,7 @@ import { useCoverFit } from './coverFit';
 import { NotSoSheet } from './NotSoSheet';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { useHoldAnalysis } from './useHoldAnalysis';
+import { lockedFromAutoDecision } from '../core/aiDecision';
 import { recordTwinDecision } from './twin';
 import { SELECT_THRESHOLD, REJECT_THRESHOLD } from '../core/scoreThresholds';
 import { memo, startTransition, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
@@ -61,7 +62,8 @@ import { selectBlinks, selectBlurry } from '../state/batchOps';
  * (statusul pus de el sau, la cele nehotărâte, scorul față de mijloc). Doar prima decizie a omului.
  */
 function noteTwin(p: { id: string; status: string; aiScore: number; aiDecided?: boolean; faceCount?: number }, keep: boolean): void {
-  if (p.aiDecided === false) return;
+  // Fără semn cine a ales = o alegere veche a omului, nu o părere a AI-ului (core/aiDecision.ts).
+  if (p.aiDecided === false || lockedFromAutoDecision(p as Parameters<typeof lockedFromAutoDecision>[0])) return;
   const aiKeep = p.status === 'selected' ? true : p.status === 'rejected' ? false : p.aiScore >= (SELECT_THRESHOLD + REJECT_THRESHOLD) / 2;
   recordTwinDecision(aiKeep, keep, { firm: p.status === 'selected' || p.status === 'rejected', people: (p.faceCount ?? 0) > 0, id: p.id, score: p.aiScore });
 }

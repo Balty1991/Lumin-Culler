@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { openMistakes } from '../core/learning/mistakes';
 import { plural } from '../i18n';
-import { BLIND_MIN, blindPool, lastBlind } from './blindTest';
+import { BLIND_MIN, BLIND_SIZE, blindPool, lastBlind } from './blindTest';
 import { useTr } from './context';
 import { usePilotUi } from './pilotUi';
 import { useLxPhotos } from './useLxPhotos';
@@ -16,7 +16,8 @@ export function ProofSection() {
   const show = usePilotUi(s => s.show);
   // Se recitește după ce se închide un ecran: atunci s-a schimbat rezultatul.
   const open = usePilotUi(s => s.open);
-  const { last, enough, wrong } = useMemo(() => { void open; return { last: lastBlind(), enough: blindPool(photos).length >= BLIND_MIN, wrong: openMistakes(photos).length }; }, [photos, open]);
+  const { last, pool, wrong } = useMemo(() => { void open; return { last: lastBlind(), pool: blindPool(photos).length, wrong: openMistakes(photos).length }; }, [photos, open]);
+  const enough = pool >= BLIND_MIN;
   if (!last && !enough && !wrong) return null;
   return (
     <section className="v38-ai-block">
@@ -24,7 +25,7 @@ export function ProofSection() {
       {(enough || last) && (
         <button className="lx-row button" disabled={!enough} onClick={() => show('blind')}>
           <span><b>{last ? tr('v41.blind.result', { hits: last.hits, total: last.total }) : tr('v41.blind.title')}</b>
-            <small>{tr(!enough ? 'v41.proof.few' : last ? 'v41.proof.again' : 'v41.proof.sub')}</small></span>
+            <small>{tr(!enough ? 'v41.proof.few' : last ? 'v41.proof.again' : 'v41.proof.sub', { count: Math.min(BLIND_SIZE, pool) })}</small></span>
           {enough && <span aria-hidden="true">›</span>}
         </button>
       )}
