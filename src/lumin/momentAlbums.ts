@@ -8,6 +8,7 @@
 import { byShow, flaw } from './beauty';
 import { pickFolderSceneTag, translateSceneTag } from '../core/sceneTagLabels';
 import { hiddenPeople } from './hiddenPeople';
+import { birthdayOf } from './birthdays';
 
 export interface AlbumPhoto {
   id: string;
@@ -31,6 +32,8 @@ export interface MomentAlbum<P extends AlbumPhoto = AlbumPhoto> {
   part: 'morning' | 'afternoon' | 'evening' | 'night';
   /** Numele unui eveniment (Crăciun, zi de naștere, vacanță); când e dat, e titlul albumului. */
   title?: string;
+  /** Colecția din care vine, când e un album păstrat de om (eventOffer.ts). */
+  album?: string;
   /** Felul evenimentului, pentru pictogramă. */
   kind?: EventKind;
 }
@@ -235,7 +238,7 @@ export function buildEvents<P extends AlbumPhoto>(photos: readonly P[], locale: 
     if (bday >= 2) {
       const who = topName(list);
       used.add(d);
-      out.push(albumOf(list, `bday-${d}`, who ? (ro ? `Ziua lui ${who} · ${date}` : `${who}'s birthday · ${date}`) : (ro ? `Zi de naștere · ${date}` : `Birthday · ${date}`), 'birthday'));
+      out.push(albumOf(list, `bday-${d}`, who ? `${birthdayOf(who, ro ? 'ro' : 'en')} · ${date}` : (ro ? `Zi de naștere · ${date}` : `Birthday · ${date}`), 'birthday'));
     } else if (party >= 2) {
       used.add(d);
       out.push(albumOf(list, `party-${d}`, ro ? `Petrecere · ${date}` : `Party · ${date}`, 'party'));

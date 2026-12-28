@@ -6,6 +6,7 @@ import { cachedWrite, cloudEnabled, cloudWrite } from './cloud';
 import { useStore } from '../state/store';
 import { bestSpread, buildEvents, buildMomentAlbums, type MomentAlbum } from './momentAlbums';
 import { useTripPlaces } from './tripPlaces';
+import { eventPhotos, goodPhotos, savedAlbums, savedEvents, saveEvent } from './eventOffer';
 import { capitalizeFirst } from './format';
 import { useLx } from './lxStore';
 import { useTr } from './context';
@@ -49,7 +50,10 @@ export function MomentsView() {
     [paced, collections, archived, range, locale, photos]
   );
   // Vacanțele cu numele locului din poze („Vacanță · Grecia · 12–18 aug.”).
-  const events = useTripPlaces(rawEvents, photos, locale);
+  const placed = useTripPlaces(rawEvents, photos, locale);
+  // Albumele păstrate de om stau primele; evenimentul din care s-au făcut nu se mai arată încă o dată.
+  const saved = useMemo(() => savedAlbums(collections, photos), [collections, photos]);
+  const events = useMemo(() => { const has = savedEvents(collections); return placed.filter(e => !has({ id: e.id, kind: e.kind!, start: e.start, end: e.end })); }, [placed, collections]);
   const [shownAlbums, setShownAlbums] = useState(ALBUM_PAGE);
   const albumSentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -62,27 +66,15 @@ export function MomentsView() {
     io.observe(el);
     return () => io.disconnect();
   }, [shownAlbums, albums.length, open]);
-  const album = open ? (events.find(a => a.id === open) ?? albums.find(a => a.id === open)) : undefined;
+  const album = open ? (saved.find(a => a.id === open) ?? events.find(a => a.id === open) ?? albums.find(a => a.id === open)) : undefined;
 
-  if (album) return <AlbumView album={album} onBack={() => setOpen(null)} />;
-  if (!albums.length) return <p className="lx-empty">{tr('lx.moments.empty')}</p>;
+  if (album) return <AlbumView key={album.id} album={album} onBack={() => setOpen(null)} />;
+  if (!albums.length && !saved.length) return <p className="lx-empty">{tr('lx.moments.empty')}</p>;
 
   return (
     <>
-    {events.length > 0 && (
-      <section className="lx-section">
-        <div className="lx-section-head"><h2>{tr('lx.events.title')}</h2></div>
-        <div className="lx-events">
-          {events.map(e => (
-            <button key={e.id} className="lx-event" onClick={() => setOpen(e.id)}>
-              <Thumb id={e.cover.id} lqip={e.cover.lqip} edits={e.cover.edits} />
-              <span className="lx-album-shade" />
-              <span className="lx-event-text"><b>{e.title}</b><span>{tr('lx.moments.meta', { count: e.photos.length, kept: e.photos.filter(p => p.status === 'selected').length })}</span></span>
-            </button>
-          ))}
-        </div>
-      </section>
-    )}
+    <AlbumStrip title={tr('v41.event.mine')} list={saved} onOpen={setOpen} />
+    <AlbumStrip title={tr('lx.events.title')} list={events} onOpen={setOpen} />
     <div className="lx-albums">
       {albums.slice(0, shownAlbums).map((a, i) => (
         <button key={a.id} className="lx-album" style={{ animationDelay: `${Math.min(i, 10) * 50}ms` }} onClick={() => setOpen(a.id)}>
@@ -97,6 +89,26 @@ export function MomentsView() {
     </div>
     {shownAlbums < albums.length && <div ref={albumSentinel} className="lx-grid-sentinel" aria-hidden="true" style={{ height: 1 }} />}
     </>
+  );
+}
+
+/** Un rând de coperte care se derulează într-o parte: albumele omului sau evenimentele găsite. */
+function AlbumStrip({ title, list, onOpen }: { title: string; list: readonly MomentAlbum<PhotoView>[]; onOpen: (id: string) => void }) {
+  const tr = useTr();
+  if (!list.length) return null;
+  return (
+    <section className="lx-section">
+      <div className="lx-section-head"><h2>{title}</h2></div>
+      <div className="lx-events">
+        {list.map(e => (
+          <button key={e.id} className="lx-event" onClick={() => onOpen(e.id)}>
+            <Thumb id={e.cover.id} lqip={e.cover.lqip} edits={e.cover.edits} />
+            <span className="lx-album-shade" />
+            <span className="lx-event-text"><b>{e.title}</b><span>{tr('lx.moments.meta', { count: e.photos.length, kept: e.photos.filter(p => p.status === 'selected').length })}</span></span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -148,6 +160,26 @@ function BestOf({ album, title }: { album: MomentAlbum<PhotoView>; title: string
   );
 }
 
+/** Un eveniment găsit se poate păstra și de aici; un album păstrat se redenumește sau se desface. */
+function AlbumKeep({ album, title, onBack }: { album: MomentAlbum<PhotoView>; title: string; onBack: () => void }) {
+  const tr = useTr();
+  const { askPrompt, askConfirm, renameCollection, deleteCollection } = useStore.getState();
+  const id = album.album;
+  if (!id) {
+    const good = goodPhotos(eventPhotos(album.photos));
+    if (!good.length) return null;
+    return <button className="lx-link center v41-event-link" onClick={() => { void saveEvent({ id: album.id, kind: album.kind!, start: album.start, end: album.end }, title, good).then(ok => { if (ok) onBack(); }); }}>{tr('v41.event.keep')}</button>;
+  }
+  const rename = async () => { const name = await askPrompt(tr('v41.event.prompt'), title, { confirmLabel: tr('v41.event.rename') }); if (name?.trim()) await renameCollection(id, name); };
+  const remove = async () => { if (await askConfirm(tr('v41.event.removeAsk', { name: title }), { confirmLabel: tr('v41.event.remove') })) { await deleteCollection(id); onBack(); } };
+  return (
+    <div className="v41-event-links">
+      <button className="lx-link v41-event-link" onClick={() => void rename()}>{tr('v41.event.rename')}</button>
+      <button className="lx-link v41-event-link" onClick={() => void remove()}>{tr('v41.event.remove')}</button>
+    </div>
+  );
+}
+
 function AlbumView({ album, onBack }: { album: MomentAlbum<PhotoView>; onBack: () => void }) {
   const locale = useStore(s => s.locale);
   const exportSelection = useStore(s => s.exportSelection);
@@ -157,9 +189,10 @@ function AlbumView({ album, onBack }: { album: MomentAlbum<PhotoView>; onBack: (
   const kept = album.photos.filter(p => p.status === 'selected');
   // Titlul și rândul de album scrise de AI-ul online (cu acord), din cele mai bune 4 poze.
   const aiIds = [...(kept.length ? kept : album.photos)].sort(byShow).slice(0, 4).map(p => p.id);
-  const [ai, setAi] = useState<{ title?: string; line?: string } | null>(() => cachedWrite('describe', aiIds) as { title?: string; line?: string } | null);
+  const [ai, setAi] = useState<{ title?: string; line?: string } | null>(() => (album.album ? null : cachedWrite('describe', aiIds) as { title?: string; line?: string } | null));
   useEffect(() => {
-    if (ai || !cloudEnabled()) return;
+    // Numele pus de om rămâne al lui.
+    if (ai || album.album || !cloudEnabled()) return;
     let alive = true;
     const names = [...new Set(album.photos.flatMap(p => p.personNames))].slice(0, 3);
     const ctx = `${title}. ${album.photos.length} photos.${names.length ? ` People (named by the user): ${names.join(', ')}.` : ''}`;
@@ -186,6 +219,7 @@ function AlbumView({ album, onBack }: { album: MomentAlbum<PhotoView>; onBack: (
         <StoryButton className="lx-btn ghost" ids={(kept.length >= 3 ? kept : album.photos).map(p => p.id)} title={title} subtitle={tr('lx.moments.meta', { count: album.photos.length, kept: kept.length })} />
         <CollageButton className="lx-btn ghost" photos={kept.length >= 3 ? kept : album.photos} title={title} subtitle={tr('lx.moments.meta', { count: album.photos.length, kept: kept.length })} />
       </div>
+      {(album.album || album.kind) && <AlbumKeep album={album} title={title} onBack={onBack} />}
       {album.photos.length >= 40 && <BestOf album={album} title={title} />}
       <div className="lx-wall">
         {album.photos.map((p, i) => (

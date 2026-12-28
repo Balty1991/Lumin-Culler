@@ -106,7 +106,7 @@ galeriei, să antrenezi AI-ul. Modul de început (`beginner.ts`) ascunde blocuri
 | **Poze** (peretele) | toate pozele, pe luni, cu coperta lunii; filtre Toate / Păstrate / De ales / Nu păstrez; ⋯ = mărimea grilei (2–5); chips: Galerie 3D, Neclare, Ochi închiși, dosarele inteligente, „Capturi și documente →”. La „De ales”: „Alege-le pe rând”; la „Nu păstrez”: cardul de ștergere. Apăsare lungă = selecție (Trimite, Colaj, Reel). |
 | **Zile** | o carte pe zi: câte a păstrat, câte așteaptă; o zi deschisă: păstrate (Trimite, În galeria telefonului, Poveste, Colaj), de ales („Verifică”), serii, „Nu păstrez” (cu ștergerea), puse deoparte |
 | **Oameni** | „Legăturile familiei” + grila fețelor (numești, unești). Un om deschis: Toate / Pe luni, Corectează (Nu e el / E altcineva / Păstrează ca astea), grup (Familie/Prieteni/Colegi), ziua de naștere, „Caută-l în toată galeria”, „Trimite un colaj”, album în telefon, Cum a crescut, Cu cine seamănă, Premierele, Jurnalul (PDF), film „de-a lungul timpului”, „Atunci și azi” |
-| **Momente** | albumele făcute singure (excursii, evenimente) |
+| **Momente** | „Albumele tale” (păstrate de om; se redenumesc sau se desfac, pozele rămân), evenimentele găsite și momentele făcute singure. Evenimentele se propun pe Azi, cel mult unul pe zi: „Da, păstrează albumul” / „Alt nume” / „Nu” (`eventOffer.ts`) |
 | ⋯ **Capturi și documente** | capturi de ecran, bonuri, documente, ținute separat; dosare, selecție multiplă, ștergere; intrarea în **Arhivă** |
 | ⋯ **Cât e sortat** | lună de lună: cât din galeria telefonului e văzut și sortat; „Sortează” / „Verifică” pe lună; luna deschisă: cele mai bune (colaj, „printează” în album) |
 | ⋯ **Hartă** | pozele pe hartă (online, OpenFreeMap) |

@@ -16,7 +16,6 @@ import { groupDays, photoTime } from './days';
 import { monthLabel } from './format';
 import { monthStart } from './coverage';
 import { useLx } from './lxStore';
-import { buildEvents } from './momentAlbums';
 import { Orb } from './Orb';
 import { learnFromShare } from './signals';
 import { StoryButton } from './Story';
@@ -107,7 +106,6 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
   const openSort = useLx(s => s.openSort);
   const openViewer = useLx(s => s.openViewer);
   const setTab = useLx(s => s.setTab);
-  const setView = useLx(s => s.setGalleryView);
   const reader = useLx(s => s.reader);
   const why = useWhyContext();
   const [, bump] = useState(0);
@@ -278,16 +276,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
       });
     }
 
-    // 4. Un eveniment din ultimele două luni.
-    const event = buildEvents(photos, baseLocale(locale)).find(e => e.end >= Date.now() - 60 * DAY);
-    if (event) {
-      out.push({
-        id: `event-${event.id}`, photoId: event.cover.id,
-        text: tr('lx.feed.event', { title: event.title ?? '', count: event.photos.length }),
-        action: tr('lx.feed.eventGo'),
-        run: () => { setTab('days'); setView('moments'); }
-      });
-    }
+    // 4. Evenimentele se propun pe Azi, o dată pe zi (eventOffer.ts).
 
     // 5. Capturi de ecran vechi.
     const shots = photos.filter(p => p.aside === 'screenshot' && p.status !== 'selected' && p.mediaUri && photoTime(p) < Date.now() - 30 * DAY);
@@ -415,7 +404,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
     const now = Date.now();
     const snoozed = readSnooze();
     return out.filter(i => !(snoozed[i.id] > now));
-  }, [canPin, canTile, photos, lessons, locale, premiumLocked, why, tr, exportSelection, exportBackup, trashPhotos, gatePremium, askConfirm, openSort, openViewer, setTab, setView]);
+  }, [canPin, canTile, photos, lessons, locale, premiumLocked, why, tr, exportSelection, exportBackup, trashPhotos, gatePremium, askConfirm, openSort, openViewer, setTab]);
 
   const shown = ideas.slice(0, limit);
   if (!shown.length || reader) return null;

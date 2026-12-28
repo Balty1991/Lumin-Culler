@@ -638,8 +638,6 @@ export const dict: Record<string, string> = {
   "lx.feed.series": "Ho trovato {sets} gruppi di foto quasi uguali ({count} in più). Tengo la migliore di ognuno?",
   "lx.feed.seriesGo": "Sì, tieni la migliore",
   "lx.feed.frees": "Libera {size}. Vanno nel cestino della galleria e si possono recuperare.",
-  "lx.feed.event": "Ho creato l'album «{title}» con {count} foto. Vuoi vederlo o farne un film?",
-  "lx.feed.eventGo": "Apri l'album",
   "lx.feed.shots": "Hai {count} screenshot più vecchi di un mese. Li butto?",
   "lx.feed.shotsGo": "Butta",
   "lx.feed.proGo": "Scopri Pro",

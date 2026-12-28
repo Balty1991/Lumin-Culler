@@ -11,8 +11,8 @@ import { baseLocale } from '../i18n';
  */
 interface GeoPhoto { gpsLatitude?: number; gpsLongitude?: number }
 
-/** Ce loc apare cel mai des în poze: localitatea și țara (null fără coordonate). */
-export function mainPlace(index: PlaceIndex, photos: readonly GeoPhoto[]): { name: string; country: string } | null {
+/** Ce loc apare cel mai des în poze: localitatea, țara și ce parte din poze sunt acolo (null fără coordonate). */
+export function mainPlace(index: PlaceIndex, photos: readonly GeoPhoto[]): { name: string; country: string; share: number } | null {
   const counts = new Map<string, { name: string; country: string; n: number }>();
   for (const p of photos) {
     if (p.gpsLatitude === undefined || p.gpsLongitude === undefined || (p.gpsLatitude === 0 && p.gpsLongitude === 0)) continue;
@@ -24,7 +24,7 @@ export function mainPlace(index: PlaceIndex, photos: readonly GeoPhoto[]): { nam
     counts.set(key, c);
   }
   const best = [...counts.values()].sort((a, b) => b.n - a.n)[0];
-  return best ? { name: best.name, country: best.country } : null;
+  return best ? { name: best.name, country: best.country, share: best.n / [...counts.values()].reduce((s, c) => s + c.n, 0) } : null;
 }
 
 /** Țara în care sunt cele mai multe poze: „acasă”. */

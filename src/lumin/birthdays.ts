@@ -56,3 +56,19 @@ export function ageAt(b: Birthday, at: number): { years: number; months: number 
   if (months < 0) return null;
   return { years: Math.floor(months / 12), months: months % 12 };
 }
+
+/** Nume de băiat în „-a”: „Ziua lui Luca”, nu „Ziua Lucăi”. */
+const BOYS_IN_A = new Set(['luca', 'toma', 'mircea', 'horia', 'mihnea', 'costea', 'sava', 'dima', 'oprea', 'nicola', 'zaharia', 'ilia', 'elia', 'isaia', 'ieremia', 'matia', 'mattia', 'nikita', 'petrea', 'sasha', 'sașa', 'mișa', 'misha', 'tata']);
+const IRREGULAR: Record<string, string> = { bunica: 'Bunicii', 'străbunica': 'Străbunicii', 'mătușa': 'Mătușii', sora: 'Surorii' };
+
+/** „Ziua Miei”, „Ziua Anei”, „Ziua lui Luca”; engleza: „Mia’s birthday”. */
+export function birthdayOf(name: string, locale: 'ro' | 'en'): string {
+  const n = name.trim();
+  if (locale === 'en') return `${n}’s birthday`;
+  const [first, ...rest] = n.split(/\s+/);
+  const low = first.toLowerCase();
+  if (!low.endsWith('a') || BOYS_IN_A.has(low)) return `Ziua lui ${n}`;
+  const stem = first.slice(0, -1);
+  const own = IRREGULAR[low] ?? (/[cg]a$/.test(low) ? `${stem}ăi` : low.endsWith('eea') ? `${stem}i` : `${stem}ei`);
+  return `Ziua ${[own, ...rest].join(' ')}`;
+}

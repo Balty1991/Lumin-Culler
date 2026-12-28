@@ -35,6 +35,7 @@ import { firstWeekSummary, markFirstWeekSeen } from './firstWeek';
 import { openMistakes } from '../core/learning/mistakes';
 import { BLIND_MIN, blindPool, readBlind } from './blindTest';
 import { learningNow } from './learning';
+import { EventCard, useEventOffer } from './EventCard';
 import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
 import type { Story } from './stories';
 import type { Training } from './TrainingCard';
@@ -168,6 +169,9 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     return new Map(photos.filter(p => want.has(p.id)).map(p => [p.id, p]));
   }, [photos, minute, sinceLast, guess]);
 
+  // Un eveniment gata de pus în album, cel mult unul pe zi; doar când pozele stau pe loc.
+  const event = useEventOffer(photos, mode !== 'sample' && mode !== 'reading' && mode !== 'empty' && !working && !beginner && !reader);
+
   const items: QuietItem[] = [];
   const lx = useLx.getState();
   const refresh = () => bump(version + 1);
@@ -201,6 +205,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       kind: 'album', photo: albumPics[0], title: readyAlbum.from ? spanTitle(readyAlbum.id, readyAlbum.from, locale) : tr('v39.album.ready', { month: albumMonthName(readyAlbum.id, locale) }), sub: tr('v39.album.today.sub', { count: albumPics.length }),
       go: () => lx.openMonthAlbum(readyAlbum.id), dismiss: () => { void import('./monthAlbumStore').then(m => m.markAlbumSeen(readyAlbum.id)); }
     });
+    if (event.offer) items.push({ kind: 'event', node: <EventCard key={event.offer.id} offer={event.offer} onDone={event.clear} /> });
     const memory = stories.find(s => s.kind === 'memory');
     // Pe eroul „rest”, amintirea e chiar poza mare.
     if (memory && mode !== 'rest') items.push({

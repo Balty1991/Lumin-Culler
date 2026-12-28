@@ -231,3 +231,13 @@ html[data-text-scale] .rc .lx-dock { zoom: 1; }
 html[data-text-scale] .rc .v38-hero .v38-hero-title { font-size: clamp(27px, 8vw, 34px); }
 html[data-text-scale] .rc .v38-collage { height: clamp(180px, calc(var(--v38-screen) * .34), 300px); }
 
+
+/* ── 4.1 · Albumul propus (EventCard) și albumele păstrate (MomentsView) ── */
+.rc .v41-event { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.rc .v41-event .v38-row-main { width: 100%; }
+.rc .v41-event-go { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc .v41-event-go .lx-btn { min-height: 48px; padding-inline: 18px; }
+.rc .v41-event-go .lx-btn.primary { flex: 1 1 100%; }
+.rc .v41-event-go .lx-btn.ghost { flex: 1; }
+.rc .v41-event-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
+.rc .v41-event-link { min-height: 48px; color: var(--rc-ink); }
