@@ -32,6 +32,9 @@ import { readerStarted, readerStopped, resumeGalleryReader } from './galleryRead
 import { AutonomyOfferCard, autonomyOfferNow } from './TwinParts';
 import { FirstMinuteCard } from './FirstMinuteCard';
 import { firstWeekSummary, markFirstWeekSeen } from './firstWeek';
+import { openMistakes } from '../core/learning/mistakes';
+import { BLIND_MIN, blindPool, readBlind } from './blindTest';
+import { learningNow } from './learning';
 import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
 import type { Story } from './stories';
 import type { Training } from './TrainingCard';
@@ -212,6 +215,15 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     if (order && orderText) items.push({
       kind: 'weekOrder', photo: photos.find(p => p.id === order.ask[0]), icon: 'check', title: orderText.title, sub: orderText.body,
       go: () => { if (order.ask.length) lx.openSort(order.ask, tr('v41.week.sort')); else lx.setTab('days'); }
+    });
+    // Lecția din greșeli, tot la sfârșitul săptămânii: cele mai mari trei din ultimele 8 zile.
+    const wrong = !working && !beginner && weekOrderShown() ? openMistakes(photos, Date.now() - 8 * DAY) : [];
+    if (wrong.length >= 2) items.push({
+      kind: 'lesson', photo: photos.find(p => p.id === wrong[0].id), title: tr('v41.lesson.today'), sub: tr('v41.lesson.rowSub'),
+      go: () => usePilotUi.getState().show('lesson')
+    });
+    if (!working && !beginner && !readBlind().length && learningNow()?.goal === 'done' && blindPool(photos).length >= BLIND_MIN) items.push({
+      kind: 'blind', icon: 'target', title: tr('v41.blind.title'), sub: tr('v41.proof.sub'), go: () => usePilotUi.getState().show('blind')
     });
     if (facts.week.length) items.push({ kind: 'week', photo: coverFrom(facts.week) ?? facts.week[0], title: tr('v38.azi.week.title', { count: facts.week.length }), sub: tr('v38.azi.week.sub'), go: () => setCollage({ ids: facts.week.map(p => p.id), title: tr('lx.studio.week.collageTitle') }) });
     if (facts.bytes >= SPACE_MIN_BYTES) items.push({

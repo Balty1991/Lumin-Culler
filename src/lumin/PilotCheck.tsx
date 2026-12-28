@@ -49,7 +49,7 @@ export function PilotCheck() {
     haptic(keep ? 'confirm' : 'reject');
     steps.current.push(p);
     notePilotCheck(p, keep);
-    recordTwinDecision(aiKeep, keep, { firm: false, people: false });
+    recordTwinDecision(aiKeep, keep, { firm: false, people: false, id: p.id, score: p.aiScore });
     if (alive.has(p.id)) {
       // Mesajele motorului („Văd un tipar…”) ar acoperi rezultatul de la final.
       const st = useStore.getState();

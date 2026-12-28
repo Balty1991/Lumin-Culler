@@ -81,6 +81,16 @@ export function reasonCounts(list: readonly ReasonEntry[] = readReasons()): Reco
   return out;
 }
 
+/**
+ * Cât cântărește o alegere în gustul personal, care vede doar CE e în poză. „E neclară” sau „am alta mai
+ * bună” nu spune nimic despre subiect: poza nu mai strică gustul (0). „Nu e o amintire” sau „îmi place
+ * momentul” e chiar despre subiect și valorează cât două alegeri fără motiv.
+ */
+const ABOUT_QUALITY: ReadonlySet<CorrectionReason> = new Set(['blurry', 'dark', 'better', 'looks', 'useful']);
+export function tasteWeight(reason: CorrectionReason | undefined): 0 | 1 | 2 {
+  return reason === undefined ? 1 : ABOUT_QUALITY.has(reason) ? 0 : 2;
+}
+
 // ── Reguli din motive ────────────────────────────────────────────────────────
 
 /**

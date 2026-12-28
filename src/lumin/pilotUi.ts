@@ -6,20 +6,24 @@ import { withoutHidden } from './hiddenPeople';
 
 /**
  * lumin/pilotUi.ts
- * Ce ecran al Pilotului Pro e deschis (PilotCheck.tsx, PilotReport.tsx) și drumul spre „Albumul lunii”.
+ * Ce ecran al Pilotului Pro sau al dovezii e deschis (PilotCheck, PilotReport, BlindTest, Lesson) și drumul spre „Albumul lunii”.
  */
+export type PilotScreen = 'check' | 'report' | 'blind' | 'lesson';
 interface PilotUi {
-  open: 'check' | 'report' | null;
+  open: PilotScreen | null;
   /** Un lot anume, din jurnalul AI; fără el, tot ce a hotărât azi. */
   entryId: number | null;
-  show: (open: 'check' | 'report', entryId?: number | null) => void;
+  /** Greșelile de întrebat (după proba oarbă); fără ele, cele mai mari din jurnal. */
+  ids: readonly string[] | null;
+  show: (open: PilotScreen, entryId?: number | null, ids?: readonly string[] | null) => void;
   close: () => void;
 }
 export const usePilotUi = create<PilotUi>(set => ({
   open: null,
   entryId: null,
-  show: (open, entryId = null) => set({ open, entryId }),
-  close: () => set({ open: null, entryId: null })
+  ids: null,
+  show: (open, entryId = null, ids = null) => set({ open, entryId, ids }),
+  close: () => set({ open: null, entryId: null, ids: null })
 }));
 
 /** Povestea copilului (KidStory.tsx) e gata: oferta o poate pomeni. */

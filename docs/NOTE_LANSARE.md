@@ -6,15 +6,17 @@ Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximu
 
 ```
 <ro>
-• Învăț și din „De ce?”. Dacă îmi spui că cei dragi contează mai mult decât claritatea, țin minte. Vezi și schimbi regula în „AI-ul tău”.
+• Proba oarbă: alegi 20 de poze, iar la final vezi la câte am ales la fel.
+• Îmi spui de ce am greșit și învăț. Regulile le vezi și le schimbi în „AI-ul tău”.
 • Dacă din zece poze la rând păstrezi cinci, îți las cinci, nu două.
-• Pilotul Pro poate păstra singur și pozele cu cei dragi, după ce alegem la fel. Dintre cele nesigure nu îi scoate niciodată.
+• Pilotul Pro poate păstra singur și pozele cu cei dragi, după ce alegem la fel.
 • Duminica vezi săptămâna pusă în ordine și de câte poze te mai întreb.
 </ro>
 <en-US>
-• I learn from “Why?” too. Tell me loved ones matter more than sharpness and I’ll remember. See and change the rule in “Your AI”.
+• The blind test: you choose 20 photos, then see on how many we chose the same.
+• Tell me why I was wrong and I learn. See and change the rules in “Your AI”.
 • If you usually keep five photos out of ten, I leave you five, not two.
-• Pilot Pro can now keep photos of loved ones by itself once we agree. It never leaves out the unsure ones.
+• Pilot Pro can now keep photos of loved ones by itself once we agree.
 • On Sundays, see your week put in order and how many photos I still ask about.
 </en-US>
 ```

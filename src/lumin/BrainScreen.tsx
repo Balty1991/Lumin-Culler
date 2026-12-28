@@ -15,6 +15,9 @@ import { ShadowMode } from './ShadowMode';
 import { AiJournal } from './AiJournal';
 import { TastePortrait } from './TastePortrait';
 import { LearnedRules } from './LearnedRules';
+import { ProofSection } from './ProofSection';
+import { forgetBlind } from './blindTest';
+import { forgetMistakes } from '../core/learning/mistakes';
 import { forgetReasons } from '../core/learning/reasons';
 import { SafetyLine } from './TwinParts';
 import { learningLine, useLearning } from './learning';
@@ -60,6 +63,8 @@ export function BrainScreen() {
     if (!await askConfirm(tr('lx.brain.forgetConfirm'), { confirmLabel: tr('lx.brain.forget'), danger: true })) return;
     await contextEngine.reset();
     forgetReasons();
+    forgetMistakes();
+    forgetBlind();
     await rescorePhotos({ asked: true });
     showLatestPhotos();
     setRefresh(n => n + 1);
@@ -82,6 +87,7 @@ export function BrainScreen() {
       <button className="v38-ai-cta" onClick={openTasteQuiz}>{tr(training.total > 0 ? 'lx.brain.trainMore' : 'lx.brain.train')}</button>
       <p className="v38-ai-count">{tr(plural(photos.length, 'v38.ai.seen.one', 'v38.ai.seen'), { count: photos.length })}{lessons > 0 ? ` ${tr(plural(lessons, 'v38.ai.lessons.one', 'v38.ai.lessons'), { count: lessons })}` : ''}</p>
 
+      <ProofSection />
       <ShadowMode />
       <TastePortrait />
       <LearnedRules key={refresh} />

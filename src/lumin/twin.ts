@@ -1,4 +1,5 @@
 import { markPilotRuleTold, resetProven } from '../core/pilot';
+import { recordMistake } from '../core/learning/mistakes';
 import { readDailyScore, readTasteScore } from '../core/tasteScore';
 
 /**
@@ -39,7 +40,8 @@ function readLog(): TwinEntry[] {
 }
 
 /** Notează o decizie: `aiKeep` = ce credea AI-ul înainte, `userKeep` = ce ai ales tu. */
-export function recordTwinDecision(aiKeep: boolean, userKeep: boolean, extra: { firm?: boolean; people?: boolean } = {}, now = Date.now()): void {
+export function recordTwinDecision(aiKeep: boolean, userKeep: boolean, extra: { firm?: boolean; people?: boolean; id?: string; score?: number } = {}, now = Date.now()): void {
+  if (aiKeep !== userKeep && extra.id && extra.score !== undefined) recordMistake({ id: extra.id, aiKeep, score: extra.score, t: now });
   const log = [...readLog(), { t: now, same: aiKeep === userKeep, aiKeep, userKeep, firm: extra.firm, people: extra.people }].slice(-MAX_LOG);
   try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { /* fără stocare */ }
 }

@@ -5,7 +5,7 @@ import { useStore, type PhotoView } from '../state/store';
 import { hasNamedDefect } from '../core/importPipeline';
 import { blendWithPrior, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
 import { readPairs } from '../core/learning/pairs';
-import { activeRules, type ReasonRule } from '../core/learning/reasons';
+import { activeRules, readReasons, tasteWeight, type ReasonRule } from '../core/learning/reasons';
 import { favoritePeople } from '../core/personTaste';
 import { photoTime } from './days';
 import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
@@ -134,12 +134,15 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     const seen: { id: string; y: 0 | 1 }[] = [];
     // Grupul = ziua: validarea nu pune poze din același eveniment și la antrenare și la test.
     const day = (p: (typeof decided)[number]) => { const d = new Date(photoTime(p)); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+    const whyOf = new Map(readReasons().map(r => [r.id, r]));
     decided.forEach(p => {
       const e = decidedV.get(p.id);
       if (!e?.length) return;
       const y = p.status === 'selected' ? 1 : 0;
-      samples.push({ x: e, y, g: day(p) });
-      seen.push({ id: p.id, y });
+      const why = whyOf.get(p.id);
+      // Motivul rămas de la o alegere pe care omul a întors-o între timp nu mai contează.
+      const times = tasteWeight(why && why.kept === (y === 1) ? why.r : undefined);
+      for (let k = 0; k < times; k++) { samples.push({ x: e, y, g: day(p) }); seen.push({ id: p.id, y }); }
     });
     // Perechile „asta, nu aia” din compararea cadrelor.
     // Plus perechile implicite din serii: în aceeași rafală, ce a păstrat omul față de ce a scos.
