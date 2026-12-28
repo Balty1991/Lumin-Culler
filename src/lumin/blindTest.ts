@@ -72,3 +72,8 @@ export function claimBlindOffer(r: BlindResult): boolean {
 }
 /** Odată cu „Uită ce a învățat”: „Data trecută: 17 din 20” ar vorbi despre alt AI. */
 export function forgetBlind(): void { try { localStorage.removeItem(KEY); } catch { /* fără stocare */ } }
+
+const ROW_KEY = 'cp.blind.row';
+/** „✕” pe rândul de pe Azi: nu mai revine; proba rămâne în „AI-ul tău”. */
+export const blindRowHidden = (): boolean => { try { return localStorage.getItem(ROW_KEY) === '1'; } catch { return true; } };
+export function hideBlindRow(): void { try { localStorage.setItem(ROW_KEY, '1'); } catch { /* fără stocare */ } }

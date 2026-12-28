@@ -169,6 +169,15 @@ function dateFormat(ro: boolean): Intl.DateTimeFormat {
   return f;
 }
 
+/** `toLocaleDateString` face un formator nou la fiecare apel; la o sută de vacanțe se simțea. */
+const short = new Map<string, Intl.DateTimeFormat>();
+function shortDate(at: number, ro: boolean, o: Intl.DateTimeFormatOptions): string {
+  const key = `${ro}|${o.month ?? ''}|${o.year ?? ''}`;
+  let f = short.get(key);
+  if (!f) { f = new Intl.DateTimeFormat(ro ? 'ro-RO' : 'en-GB', o); short.set(key, f); }
+  return f.format(new Date(at));
+}
+
 const BIRTHDAY_TAGS = new Set(['birthday', 'cake', 'candle', 'balloon', 'gift', 'confetti']);
 const PARTY_TAGS = new Set(['party', 'wedding', 'celebration', 'ceremony', 'festival', 'fireworks']);
 const TRIP_TAGS = new Set(['beach', 'sea', 'ocean', 'mountain', 'travel', 'holiday', 'pool', 'lake', 'hotel', 'airport', 'island', 'snow']);
@@ -176,7 +185,7 @@ const TRIP_TAGS = new Set(['beach', 'sea', 'ocean', 'mountain', 'travel', 'holid
 function albumOf<P extends AlbumPhoto>(list: P[], id: string, title: string, kind: EventKind): MomentAlbum<P> {
   const g = [...list].sort((a, b) => a.capturedAt! - b.capturedAt!);
   const kept = g.filter(p => p.status === 'selected');
-  const cover = [...(kept.length ? kept : g)].sort(byShow)[0];
+  const cover = (kept.length ? kept : g).reduce((a, b) => (byShow(b, a) < 0 ? b : a));
   return { id, start: g[0].capturedAt!, end: g[g.length - 1].capturedAt!, photos: g, cover, part: partOfDay(g[0].capturedAt!), title, kind };
 }
 
@@ -196,14 +205,17 @@ export function buildEvents<P extends AlbumPhoto>(photos: readonly P[], locale: 
   const ro = locale !== 'en';
   const timed = photos.filter(p => p.capturedAt !== undefined && !p.aside);
   const byDay = new Map<number, P[]>();
+  // Pozele vin aproape mereu în ordine: ziua celei dinainte ține și pentru următoarele, fără încă un calendar pentru
+  // fiecare (la 30.000 de poze, jumătate din timp). Sub 20 de ore de la miezul nopții, ora de vară nu o poate muta.
+  let day = NaN;
   for (const p of timed) {
-    const d = dayStart(p.capturedAt!);
-    const list = byDay.get(d);
-    if (list) list.push(p); else byDay.set(d, [p]);
+    if (!(p.capturedAt! >= day && p.capturedAt! < day + 20 * 3_600_000)) day = dayStart(p.capturedAt!);
+    const list = byDay.get(day);
+    if (list) list.push(p); else byDay.set(day, [p]);
   }
   const out: MomentAlbum<P>[] = [];
   const used = new Set<number>();
-  const years = [...new Set(timed.map(p => new Date(p.capturedAt!).getFullYear()))];
+  const years = [...new Set([...byDay.keys()].map(at => new Date(at).getFullYear()))];
   const span = (from: Date, days: number) => Array.from({ length: days }, (_, i) => dayStart(from.getTime() + i * DAY + 3_600_000));
   const holiday = (days: number[], id: string, title: string, kind: EventKind) => {
     const list = days.flatMap(d => byDay.get(d) ?? []);
@@ -261,7 +273,7 @@ export function buildEvents<P extends AlbumPhoto>(photos: readonly P[], locale: 
     if (j > i) {
       const run = days.slice(i, j + 1);
       const list = run.flatMap(d => byDay.get(d)!);
-      const fmt = (d: number, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString(ro ? 'ro-RO' : 'en-GB', o);
+      const fmt = (d: number, o: Intl.DateTimeFormatOptions) => shortDate(d, ro, o);
       // Peste granița de lună (sau de an), și începutul primește luna lui:
       // „30–2 feb. 2026” se citea ca și cum vacanța ar fi început în februarie.
       const first = new Date(run[0]);

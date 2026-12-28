@@ -95,6 +95,8 @@
 html:is([data-text-scale], [data-sysfont-large]) .rc .v38s :is(.v38s-fit, .v38s-glass) small { display: none; }
 html:is([data-text-scale], [data-sysfont-large]) .rc .v38s .v38s-glass.undo { padding: 0; }
 .rc .lx-sort.v38s .lx-verdict { white-space: nowrap; }
+/* Cu scris mare, „Nu sunt sigur” intra peste „Nu e așa?”. */
+html:is([data-text-scale], [data-sysfont-large]) .rc .lx-sort.v38s .lx-verdict { font-size: 14px; gap: 6px; }
 .rc .v38s-fit { flex: none; min-width: 48px; height: 48px; margin-right: -14px; padding: 0 14px; border: 0; background: none; color: var(--v38-cream); display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .rc .v38s-fit small { font-size: 13.5px; font-weight: 600; }
 .rc .lx-sort.v38s .v38s-why { margin: 0; color: var(--v38-cream); font: 560 28px/1.16 var(--rc-font-display); letter-spacing: -.015em; text-wrap: pretty; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

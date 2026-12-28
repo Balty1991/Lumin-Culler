@@ -15,7 +15,7 @@ import { trialEndSub } from './trialReminder';
 import { isNativeMediaLibraryAvailable } from '../core/nativeMediaLibrary';
 import { photoTime } from './days';
 import { capitalizeFirst, monthInText, monthLabel } from './format';
-import { intlTag } from '../i18n';
+import { intlTag, plural } from '../i18n';
 import { pilotHead } from './dailyAssistant';
 import { markPilotRuleTold, pilotRuleTold, pilotToday } from '../core/pilot';
 import { startOfDay } from '../core/todayDigest';
@@ -33,14 +33,14 @@ import { AutonomyOfferCard, autonomyOfferNow } from './TwinParts';
 import { FirstMinuteCard } from './FirstMinuteCard';
 import { firstWeekSummary, markFirstWeekSeen } from './firstWeek';
 import { LESSON_SIZE, openMistakes } from '../core/learning/mistakes';
-import { BLIND_MIN, BLIND_SIZE, blindPool, readBlind } from './blindTest';
+import { BLIND_MIN, BLIND_SIZE, blindPool, blindRowHidden, hideBlindRow, readBlind } from './blindTest';
 import { learningNow } from './learning';
 import { EventCard, useEventOffer } from './EventCard';
 import { MINUTE_MIN, type Minute } from './minuteBatch';
 import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
 import type { Story } from './stories';
 import type { Training } from './TrainingCard';
-import { coverFrom, type HeroMode, type QuietKind } from './todayPlan';
+import { coverFrom, heroAsksOlder, type HeroMode, type QuietAsk, type QuietKind } from './todayPlan';
 
 // Colajul vine cu codul Creațiilor, la atingere: pornirea rămâne ușoară.
 const CollageCreator = lazy(() => import('./CollageCreator').then(m => ({ default: m.CollageCreator })));
@@ -61,6 +61,8 @@ export interface QuietItem {
   go?: () => void;
   href?: string;
   dismiss?: () => void;
+  /** Ce îi cere omului; la vedere, cel mult un rând din fiecare fel (todayPlan.ts splitQuiet). */
+  asks?: QuietAsk;
 }
 
 const DAY = 86_400_000;
@@ -170,6 +172,15 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     return new Map(photos.filter(p => want.has(p.id)).map(p => [p.id, p]));
   }, [photos, minute, sinceLast, guess]);
 
+  // „Cât ai lipsit”, cu cifrele de acum: ce ai ales între timp cu butonul mare nu se mai cere încă o dată.
+  const away = useMemo(() => {
+    if (!autoResult?.ids || autoResult.day !== todayStart) return null;
+    const set = new Set(autoResult.ids), mine = photos.filter(p => set.has(p.id));
+    // Cele de azi le cere deja butonul mare.
+    const waiting = new Set(mine.filter(p => p.status !== 'selected' && p.status !== 'rejected' && (mode !== 'choose' || photoTime(p) < todayStart)).map(p => p.id));
+    return { added: autoResult.added, show: autoResult.waiting ? [] : autoResult.ids, waiting: autoResult.ids.filter(id => waiting.has(id)), kept: autoResult.waiting ? autoResult.kept + mine.filter(p => p.status === 'selected').length : autoResult.kept };
+  }, [autoResult, photos, todayStart, mode]);
+
   // Un eveniment gata de pus în album, cel mult unul pe zi; doar când pozele stau pe loc.
   const event = useEventOffer(photos, mode !== 'sample' && mode !== 'reading' && mode !== 'empty' && !working && !beginner && !reader);
 
@@ -177,7 +188,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
   // ecran de unde se schimbă răspunsul (lecția, proba), nu la fiecare redesenare.
   const layer = usePilotUi(s => s.open);
   const ended = !working && !beginner && weekOrderShown();
-  const mayTest = !working && !beginner && !readBlind().length && learningNow()?.goal === 'done';
+  const mayTest = !working && !beginner && !readBlind().length && !blindRowHidden() && learningNow()?.goal === 'done';
   const own = useMemo(() => {
     void layer;
     const order = ended && mode !== 'choose' ? weekOrder(photos) : null;
@@ -213,6 +224,8 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
   if (reader && wow && wow.duplicates > 0) items.push({ kind: 'wow', node: <FirstMinuteCard /> });
   if (isNativeMediaLibraryAvailable() && !reader && readerStopped() && readerStarted() && mode !== 'empty') items.push({ kind: 'stopped', icon: 'clock', title: tr('v38.azi.stopped.title'), sub: tr('v38.azi.stopped.sub'), go: () => { void resumeGalleryReader(); refresh(); } });
 
+  const older = heroAsksOlder(mode);
+  const sortedText = (n: number) => tr('v41.week.sorted', { sorted: n === 1 ? tr('v41.week.one') : n });
   // Cât stă rezultatul primei priviri, el e singurul pas (raportat: „ecranul de acasă e prea încărcat”).
   const calm = mode !== 'sample' && mode !== 'reading' && mode !== 'empty';
   if (calm) {
@@ -222,7 +235,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       kind: 'album', photo: albumPics[0], title: readyAlbum.from ? spanTitle(readyAlbum.id, readyAlbum.from, locale) : tr('v39.album.ready', { month: albumMonthName(readyAlbum.id, locale) }), sub: tr('v39.album.today.sub', { count: albumPics.length }),
       go: () => lx.openMonthAlbum(readyAlbum.id), dismiss: () => { void import('./monthAlbumStore').then(m => m.markAlbumSeen(readyAlbum.id)); }
     });
-    if (event.offer) items.push({ kind: 'event', node: <EventCard key={event.offer.id} offer={event.offer} onDone={event.clear} /> });
+    if (event.offer) items.push({ kind: 'event', asks: 'answer', node: <EventCard key={event.offer.id} offer={event.offer} onDone={event.clear} /> });
     const memory = stories.find(s => s.kind === 'memory');
     // Pe eroul „rest”, amintirea e chiar poza mare.
     if (memory && mode !== 'rest') items.push({
@@ -234,17 +247,21 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     // Fără rândul acesta cât azi se cere deja alegerea zilei cu butonul mare: un singur pas.
     const { order, wrong } = own;
     const orderText = order && weekOrderText(order, tr);
+    // Sub butonul care cere deja pozele mai vechi, săptămâna spune doar ce e gata.
+    const weekAsks = !!order?.ask.length && !older;
     if (order && orderText) items.push({
-      kind: 'weekOrder', photo: own.orderPic, icon: 'check', title: orderText.title, sub: orderText.body,
-      go: () => { if (order.ask.length) lx.openSort(order.ask, tr('v41.week.sort')); else lx.setTab('days'); }
+      kind: 'weekOrder', asks: weekAsks ? 'choose' : undefined, photo: own.orderPic, icon: 'check', title: orderText.title,
+      sub: order.ask.length && !weekAsks ? sortedText(order.sorted) : orderText.body,
+      go: () => { if (weekAsks) lx.openSort(order.ask, tr('v41.week.sort')); else lx.setTab('days'); }
     });
     // Lecția din greșeli, tot la sfârșitul săptămânii: cele mai mari trei din ultimele 8 zile.
     if (wrong.length >= 2) items.push({
-      kind: 'lesson', photo: own.wrongPic, title: tr('v41.lesson.today'), sub: tr('v41.lesson.rowSub'),
+      kind: 'lesson', asks: 'answer', photo: own.wrongPic, title: tr('v41.lesson.today'), sub: tr('v41.lesson.rowSub'),
       go: () => usePilotUi.getState().show('lesson', null, wrong.slice(0, LESSON_SIZE).map(m => m.id))
     });
     if (own.blind >= BLIND_MIN) items.push({
-      kind: 'blind', icon: 'target', title: tr('v41.blind.title'), sub: tr('v41.proof.sub', { count: Math.min(BLIND_SIZE, own.blind) }), go: () => usePilotUi.getState().show('blind')
+      kind: 'blind', asks: 'answer', icon: 'target', title: tr('v41.blind.title'), sub: tr('v41.proof.sub', { count: Math.min(BLIND_SIZE, own.blind) }), go: () => usePilotUi.getState().show('blind'),
+      dismiss: () => { hideBlindRow(); refresh(); }
     });
     if (facts.week.length) items.push({ kind: 'week', photo: coverFrom(facts.week) ?? facts.week[0], title: tr('v38.azi.week.title', { count: facts.week.length }), sub: tr('v38.azi.week.sub'), go: () => setCollage({ ids: facts.week.map(p => p.id), title: tr('lx.studio.week.collageTitle') }) });
     if (facts.bytes >= SPACE_MIN_BYTES) items.push({
@@ -255,7 +272,7 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     if (!working) {
       const m = facts.morning;
       if (m && new Date().getHours() < 12 && !morningSeen(m.day) && (m.kept.length || m.waiting.length)) items.push({
-        kind: 'morning', photo: m.kept[0] ?? m.waiting[0], title: tr('lx.morning.title', { kept: m.kept.length, total: m.total }),
+        kind: 'morning', asks: m.waiting.length ? 'choose' : undefined, photo: m.kept[0] ?? m.waiting[0], title: tr('lx.morning.title', { kept: m.kept.length, total: m.total }),
         sub: m.waiting.length ? tr('lx.morning.waiting', { count: m.waiting.length }) : tr('lx.morning.allDone'),
         go: () => { markMorningSeen(m.day); refresh(); if (m.waiting.length) lx.openSort(m.waiting.map(p => p.id), tr('lx.morning.eyebrow')); else lx.openViewer(m.kept.map(p => p.id), 0); },
         dismiss: () => { markMorningSeen(m.day); refresh(); }
@@ -267,17 +284,18 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
           sub: [fw.byYou > 0 ? tr('lx.firstWeek.decided', { you: fw.byYou, ai: fw.byAi }) : tr('v38.azi.firstWeek.ai', { count: fw.byAi }), fw.freed > 0 ? tr('lx.firstWeek.freed', { size: formatBytes(fw.freed, locale) }) : ''].filter(Boolean).join(' '),
           go: () => { done(); lx.setTab('clean'); }, dismiss: done });
       }
-      if (sinceLast) items.push({ kind: 'return', photo: byId.get(sinceLast[0]), title: tr('v38.azi.return.title', { count: sinceLast.length }), sub: tr('v38.azi.return.sub'), go: () => lx.openSort(sinceLast, tr('lx.sort.title')) });
+      // Cu „Cât ai lipsit” pe ecran, „N poze noi” ar fi aceleași poze, cu altă cifră.
+      if (sinceLast && !away) items.push({ kind: 'return', asks: 'choose', photo: byId.get(sinceLast[0]), title: tr('v38.azi.return.title', { count: sinceLast.length }), sub: tr('v38.azi.return.sub'), go: () => lx.openSort(sinceLast, tr('lx.sort.title')) });
       // Prima privire a trecut, iar restul galeriei n-a fost cerut: un rând liniștit, nu ecranul de ieri.
       const rest = !reader && !readerStopped() ? storedSampleResult()?.left ?? 0 : 0;
       if (rest > 0) items.push({ kind: 'restGallery', icon: 'folder', title: tr('v41.rest.title', { count: rest }), sub: tr('v41.rest.sub'), go: () => void readTheRest() });
-      if (guess.length) items.push({ kind: 'guess', photo: byId.get(guess[0]), title: tr('lx.work.guessTitle'), sub: tr('v38.azi.guess.sub', { count: guess.length }), go: () => { markGuessDone(); lx.openSort(guess, tr('lx.work.guessTitle'), true, false); }, dismiss: markGuessDone });
+      if (guess.length) items.push({ kind: 'guess', asks: 'choose', photo: byId.get(guess[0]), title: tr('lx.work.guessTitle'), sub: tr('v38.azi.guess.sub', { count: guess.length }), go: () => { markGuessDone(); lx.openSort(guess, tr('lx.work.guessTitle'), true, false); }, dismiss: markGuessDone });
       // Același lucru cerut o singură dată: antrenamentul sau minutul, nu amândouă (Muse val 5).
-      if (training && mode !== 'train') items.push({ kind: 'training', icon: 'target', title: tr('v38.azi.train.row', { count: training.left }), sub: tr('v38.azi.train.rowSub'), go: training.start });
+      if (training && mode !== 'train') items.push({ kind: 'training', asks: 'choose', icon: 'target', title: tr('v38.azi.train.row', { count: training.left }), sub: tr('v38.azi.train.rowSub'), go: training.start });
       else if (!training && mode !== 'minute' && mode !== 'choose' && minute.cards >= MINUTE_MIN) items.push(minute.month !== null ? {
-        kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('v41.past.hero', { month: monthInText(minute.month, locale) }), sub: tr('v41.past.ask', { count: minute.ids.length }),
+        kind: 'minute', asks: 'choose', photo: byId.get(minute.ids[0]), title: tr('v41.past.hero', { month: monthInText(minute.month, locale) }), sub: tr('v41.past.ask', { count: minute.ids.length }),
         go: () => lx.openSort(minute.ids, monthLabel(minute.month!, locale), true, true, minute.month)
-      } : { kind: 'minute', photo: byId.get(minute.ids[0]), title: tr('lx.minute.title'), sub: tr(minute.left > minute.ids.length ? 'lx.minute.sub' : 'v39.om.minute.all', { count: minute.ids.length, left: minute.left }), go: () => lx.openSort(minute.ids, tr('lx.minute.title'), true) });
+      } : { kind: 'minute', asks: 'choose', photo: byId.get(minute.ids[0]), title: tr('lx.minute.title'), sub: tr(minute.left > minute.ids.length ? 'lx.minute.sub' : 'v39.om.minute.all', { count: minute.ids.length, left: minute.left }), go: () => lx.openSort(minute.ids, tr('lx.minute.title'), true) });
       // Un singur rând despre Pro, doar cu o coadă adevărată și cât omul n-a refuzat de curând. Nu lângă
       // oferta de autonomie și nu în primele zile.
       if (!training && premiumLocked && !beginner && facts.queue >= 30 && !paywallSilenced() && !autonomyOfferNow(premiumLocked)) items.push({
@@ -286,14 +304,19 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
       });
       if (autonomyOfferNow(premiumLocked)) items.push({ kind: 'autonomy', node: <AutonomyOfferCard /> });
       // „Am sortat N poze noi” repeta titlul zilei: doar când azi nu are pozele ei sus.
-      if (autoResult && autoResult.day === todayStart && (autoResult.ids || (mode !== 'choose' && mode !== 'done'))) items.push({
-        kind: 'auto', icon: 'sparkle', title: tr(autoResult.ids ? 'v41.away.title' : 'lx.auto.title', { kept: autoResult.kept, added: autoResult.added, count: autoResult.added }), sub: tr(autoResult.waiting ? 'lx.auto.waiting' : 'lx.auto.done', { count: autoResult.waiting }),
-        go: () => {
-          lx.setAutoResult(null);
-          const { ids, waiting } = autoResult;
-          if (ids?.length) { if (waiting) lx.openSort(ids, tr('v41.away.sort')); else lx.openViewer(ids, 0); return; }
-          lx.setTab('days'); lx.setOpenDay(todayStart);
-        }, dismiss: () => lx.setAutoResult(null)
+      if (away) {
+        const asks = away.waiting.length > 0 && !older;
+        items.push({
+          kind: 'away', asks: asks ? 'choose' : undefined, icon: 'sparkle', title: tr(plural(away.added, 'v41.away.title.one', 'v41.away.title'), { kept: away.kept, count: away.added }),
+          sub: !away.waiting.length ? (mode !== 'choose' && away.kept < away.added ? tr('lx.auto.done') : undefined) : asks ? tr('lx.auto.waiting', { count: away.waiting.length }) : away.waiting.length < away.added ? sortedText(away.added - away.waiting.length) : undefined,
+          go: () => {
+            lx.setAutoResult(null);
+            if (asks) lx.openSort(away.waiting, tr('v41.away.sort')); else if (away.show.length) lx.openViewer(away.show, 0); else lx.setTab('days');
+          }, dismiss: () => lx.setAutoResult(null)
+        });
+      } else if (autoResult && autoResult.day === todayStart && !autoResult.ids && mode !== 'choose' && mode !== 'done') items.push({
+        kind: 'auto', asks: autoResult.waiting ? 'choose' : undefined, icon: 'sparkle', title: tr('lx.auto.title', { kept: autoResult.kept, added: autoResult.added }), sub: tr(autoResult.waiting ? 'lx.auto.waiting' : 'lx.auto.done', { count: autoResult.waiting }),
+        go: () => { lx.setAutoResult(null); lx.setTab('days'); lx.setOpenDay(todayStart); }, dismiss: () => lx.setAutoResult(null)
       });
     }
     const year = stories.find(s => s.kind === 'year');

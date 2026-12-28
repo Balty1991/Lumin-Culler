@@ -31,7 +31,8 @@ html:root .lx.rc.v39p-layer { min-height: 0; height: auto; }
 .rc .v41-why .v38p-mini-btn { min-height: 48px; }
 /* Șapte motive, pe ecran mic sau cu scris mare: poza rămâne la vedere, iar motivele se derulează (altfel „Treci mai departe” ieșea din ecran). */
 .rc.v41-lesson .v39p-photo { min-height: 30%; }
-.rc.v41-lesson .v39p-say { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+/* `max-content`: altfel, cu înălțimea limitată, rândul „Tu ai păstrat-o. De ce?” se strângea la 0 și motivele îl acopereau. */
+.rc.v41-lesson .v39p-say { flex: 0 1 auto; min-height: 0; overflow-y: auto; grid-auto-rows: max-content; }
 .rc .v41-wrong { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .rc .v41-wrong > * { aspect-ratio: 1; min-width: 0; border-radius: 12px; overflow: hidden; object-fit: cover; width: 100%; }
 

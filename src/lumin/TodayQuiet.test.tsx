@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { recordMistake } from '../core/learning/mistakes';
 import { useStore, type PhotoView } from '../state/store';
+import { useLx } from './lxStore';
 import { usePilotUi } from './pilotUi';
 
 const calls = vi.hoisted(() => ({ week: 0, mistakes: 0 }));
@@ -32,6 +33,25 @@ describe('rândurile de duminică de pe Azi', () => {
     const before = { ...calls };
     rerender(); rerender();
     expect(calls).toEqual(before);
+  });
+
+  it('când butonul mare cere deja pozele mai vechi, săptămâna spune doar ce e gata', () => {
+    useStore.setState(s => ({ photos: s.photos.map((x, i) => (i < 3 ? { ...x, status: 'review' as const } : x)) }));
+    const row = (mode: 'rest' | 'minute') => renderHook(() => useQuietItems({ ...input, mode })).result.current.items.find(i => i.kind === 'weekOrder')!;
+    expect(row('rest')).toMatchObject({ asks: 'choose', sub: 'Am pus în ordine 10. Te întreb doar de 3.' });
+    expect(row('minute')).toMatchObject({ asks: undefined, sub: 'Am pus în ordine 10.' });
+  });
+
+  it('„Cât ai lipsit” ține pasul cu ce ai ales între timp și nu cere din nou aceleași poze', () => {
+    useStore.setState(s => ({ photos: s.photos.map((x, i) => (i < 3 ? { ...x, status: i ? 'review' as const : 'selected' as const } : x)) }));
+    act(() => useLx.getState().setAutoResult({ day: input.todayStart, added: 5, kept: 2, waiting: 3, ids: ['w0', 'w1', 'w2'] }));
+    const { result } = renderHook(() => useQuietItems({ ...input, sinceLast: ['w1', 'w2'] }));
+    const row = result.current.items.find(i => i.kind === 'away')!;
+    expect(row).toMatchObject({ title: 'Cât ai lipsit: 5 poze, 3 păstrate', sub: 'Te întreb doar de 2 — câteva secunde.' });
+    expect(result.current.items.some(i => i.kind === 'return')).toBe(false);
+    act(() => row.go!());
+    expect(useLx.getState().sortIds).toEqual(['w1', 'w2']);
+    act(() => useLx.setState({ sortIds: null, autoResult: null }));
   });
 
   it('„Unde am greșit săptămâna asta” deschide greșelile săptămânii, iar după lecție rândul se reîmprospătează', () => {

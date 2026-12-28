@@ -22,7 +22,7 @@ import { reasonsFor } from './reasons';
 import { minuteBatch, tomorrowText } from './minuteBatch';
 import { isBeginner } from './beginner';
 import { pickDayPhoto } from './dayPhoto';
-import { coverFrom, heroMode, splitQuiet, todayNumbers, MAX_QUIET, type HeroMode } from './todayPlan';
+import { coverFrom, heroAsksOlder, heroMode, splitQuiet, todayNumbers, MAX_QUIET, type HeroMode } from './todayPlan';
 import { PhotoHero, useGlimpse, WallHero, type HeroCopy } from './TodayHero';
 import { QuietList, useQuietItems } from './TodayQuiet';
 import { StoryStrip, useStories } from './TodayStories';
@@ -151,7 +151,7 @@ export function TodayScreen() {
   // Bara de lucru și rezultatul citirii țin și ele loc: sub erou rămân cel mult trei lucruri.
   const statusOn = !!wait || (!!reader && reader.paused !== 'import');
   const resultOn = !!readerResult && !reader;
-  const { shown, rest } = splitQuiet(items, mode === 'sample' ? 0 : MAX_QUIET - Number(statusOn) - Number(resultOn));
+  const { shown, rest } = splitQuiet(items, mode === 'sample' ? 0 : MAX_QUIET - Number(statusOn) - Number(resultOn), undefined, heroAsksOlder(mode));
 
   const glimpse = useGlimpse(native && !photos.length);
   const date = `${dayLabel(todayStart, locale)}${ritual.streak > 1 ? ` · ${tr('lx.streak', { count: ritual.streak })}` : ''}`;
@@ -172,7 +172,7 @@ export function TodayScreen() {
   }, [hero, mode, tr, todayStart, locale]);
 
   // Ziua gata spune și ce urmează, altfel nimic nu te aduce înapoi.
-  const tomorrow = useMemo(() => tomorrowText(photos, tr), [photos, tr]);
+  const tomorrow = useMemo(() => (mode === 'done' || (mode === 'rest' && ritual.done) ? tomorrowText(photos, tr) : ''), [mode, ritual.done, photos, tr]);
   const copy: HeroCopy = (() => {
     const see = (list: readonly PhotoView[]) => () => openViewer(list.map(p => p.id), 0);
     const made = tr(plural(numbers.made, 'lx.today.from.one', 'lx.today.from'), { count: numbers.made });

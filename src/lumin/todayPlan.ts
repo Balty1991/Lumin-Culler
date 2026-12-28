@@ -101,6 +101,9 @@ export function heroMode(i: PlanInput): HeroMode {
   return i.today && i.today.aside.length > 0 ? 'captures' : 'rest';
 }
 
+/** Butonul mare cere deja alegeri dintre pozele mai vechi: niciun rând de sub el nu le cere încă o dată. */
+export const heroAsksOlder = (mode: HeroMode): boolean => mode === 'minute' || mode === 'train';
+
 /** Imaginea mare: o poză care poate fi copertă, cea mai frumoasă; fără una, `null`. */
 export function coverFrom(list: readonly PhotoView[]): PhotoView | null {
   const ok = list.filter(coverable);
@@ -112,7 +115,7 @@ export function coverFrom(list: readonly PhotoView[]): PhotoView | null {
 
 export type QuietKind =
   | 'pilot' | 'pilotRule' | 'payIssue' | 'trialEnd' | 'result' | 'birthday' | 'wow' | 'memory' | 'year' | 'week' | 'morning'
-  | 'firstWeek' | 'guess' | 'return' | 'auto' | 'training' | 'autonomy' | 'space' | 'minute' | 'stopped' | 'pro' | 'album' | 'weekOrder' | 'lesson' | 'blind' | 'event' | 'restGallery';
+  | 'firstWeek' | 'guess' | 'return' | 'auto' | 'training' | 'autonomy' | 'space' | 'minute' | 'stopped' | 'pro' | 'album' | 'weekOrder' | 'lesson' | 'blind' | 'event' | 'restGallery' | 'away';
 
 /**
  * Ce contează azi, întâi. Contul (plata, proba) nu așteaptă; ce ține de o zi anume (amintirea,
@@ -136,6 +139,8 @@ export function quietWeight(kind: QuietKind, now = Date.now()): number {
     case 'event': return 83;
     // Duminica și lunea, săptămâna pusă în ordine e chiar treaba aplicației (weekOrder.ts).
     case 'weekOrder': return 82;
+    // Pozele aduse din zilele sărite: la prima deschidere după ele, spuse înaintea celorlalte cifre.
+    case 'away': return 82.5;
     case 'lesson': return 81;
     // O singură dată, când a învățat destul ca să merite proba.
     case 'blind': return 71;
@@ -160,9 +165,25 @@ export function quietWeight(kind: QuietKind, now = Date.now()): number {
 
 export const MAX_QUIET = 3;
 
-/** Primele `slots` după greutate; restul merge la „Mai multe”, nu se pierde. */
-export function splitQuiet<T extends { kind: QuietKind }>(items: readonly T[], slots = MAX_QUIET, now = Date.now()): { shown: T[]; rest: T[] } {
+/**
+ * Ce îi cere un rând omului: să aleagă poze nehotărâte („choose”) sau să răspundă la o întrebare („answer”).
+ * Fără semn, doar arată ceva.
+ */
+export type QuietAsk = 'choose' | 'answer';
+
+/**
+ * Primele `slots` după greutate; restul merge la „Mai multe”, nu se pierde. La vedere, din fiecare fel de cerere
+ * cel mult una: lunea stăteau unul sub altul „8 te așteaptă”, „te întreb doar de 6” și „2 te așteaptă”, toate despre
+ * aceleași poze. `heroAsks`: butonul mare cere deja poze mai vechi, deci niciun rând nu le mai cere.
+ */
+export function splitQuiet<T extends { kind: QuietKind; asks?: QuietAsk }>(items: readonly T[], slots = MAX_QUIET, now = Date.now(), heroAsks = false): { shown: T[]; rest: T[] } {
   const ordered = [...items].sort((a, b) => quietWeight(b.kind, now) - quietWeight(a.kind, now));
-  const n = Math.max(0, slots);
-  return { shown: ordered.slice(0, n), rest: ordered.slice(n) };
+  const n = Math.max(0, slots), asked = new Set<QuietAsk>(heroAsks ? ['choose'] : []);
+  const shown: T[] = [], rest: T[] = [];
+  for (const i of ordered) {
+    if (shown.length >= n || (i.asks && asked.has(i.asks))) { rest.push(i); continue; }
+    if (i.asks) asked.add(i.asks);
+    shown.push(i);
+  }
+  return { shown, rest };
 }

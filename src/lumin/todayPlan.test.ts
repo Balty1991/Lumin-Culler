@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PhotoView } from '../state/store';
 import { groupDays } from './days';
 import { startOfDay } from '../core/todayDigest';
-import { coverFrom, heroMode, quietWeight, splitQuiet, todayNumbers, type PlanInput, type QuietKind } from './todayPlan';
+import { coverFrom, heroAsksOlder, heroMode, quietWeight, splitQuiet, todayNumbers, type PlanInput, type QuietKind } from './todayPlan';
 
 const now = new Date(2026, 11, 24, 20, 0).getTime();
 const p = (id: string, extra: Partial<PhotoView> = {}): PhotoView => ({
@@ -62,6 +62,17 @@ describe('rândurile liniștite', () => {
     expect(shown.map(i => i.kind)).toEqual(['payIssue', 'memory', 'guess']);
     expect(rest.map(i => i.kind)).toEqual(['space', 'minute']);
     expect(splitQuiet(all, -1, now).rest).toHaveLength(5);
+  });
+  it('lunea, aceleași poze se cer o singură dată, iar întrebările vin pe rând', () => {
+    const all = [{ kind: 'weekOrder', asks: 'choose' }, { kind: 'morning', asks: 'choose' }, { kind: 'event', asks: 'answer' }, { kind: 'lesson', asks: 'answer' }, { kind: 'memory' }, { kind: 'space' }] as const;
+    const { shown, rest } = splitQuiet(all, 3, now);
+    expect(shown.map(i => i.kind)).toEqual(['event', 'weekOrder', 'memory']);
+    expect(rest.map(i => i.kind)).toEqual(['lesson', 'morning', 'space']);
+  });
+  it('butonul mare cere deja pozele mai vechi: niciun rând nu le mai cere', () => {
+    const all = [{ kind: 'weekOrder' }, { kind: 'morning', asks: 'choose' }, { kind: 'return', asks: 'choose' }, { kind: 'space' }] as const;
+    expect(splitQuiet(all, 3, now, heroAsksOlder('minute')).shown.map(i => i.kind)).toEqual(['weekOrder', 'space']);
+    expect(heroAsksOlder('rest')).toBe(false);
   });
   it('săptămâna urcă duminica, anul după Crăciun', () => {
     const sunday = new Date(2026, 9, 4, 10).getTime(), wednesday = new Date(2026, 9, 7, 10).getTime();

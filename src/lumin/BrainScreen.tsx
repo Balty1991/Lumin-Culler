@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../state/store';
-import { db } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { readTasteScore } from '../core/tasteScore';
 import { translateSceneTag } from '../core/sceneTagLabels';
@@ -20,7 +19,7 @@ import { forgetBlind } from './blindTest';
 import { forgetMistakes } from '../core/learning/mistakes';
 import { forgetReasons } from '../core/learning/reasons';
 import { SafetyLine } from './TwinParts';
-import { learningLine, useLearning } from './learning';
+import { learningLine, refreshLearning, useLearning, useLessons } from './learning';
 import { readTwin } from './twin';
 import { beautyScore } from './beauty';
 import { coverable } from './coverable';
@@ -39,17 +38,17 @@ export function BrainScreen() {
   const locale = useStore(s => s.locale);
   const askConfirm = useStore(s => s.askConfirm);
   const rescorePhotos = useStore(s => s.rescorePhotos);
-  const [lessons, setLessons] = useState(0);
   const [subjects, setSubjects] = useState<string[]>([]);
   const [refresh, setRefresh] = useState(0);
   const twin = readTwin();
   const learning = useLearning();
+  // Același număr ca în titlu: citit o singură dată la deschidere, după proba oarbă rămânea „Am învățat din 11 alegeri”.
+  const lessons = useLessons() ?? 0;
   const training = readTasteScore();
   const loved = favoritePeople();
 
   useEffect(() => {
     let alive = true;
-    void db.corrections.count().then(n => { if (alive) setLessons(n); }).catch(() => {});
     void contextEngine.keptSubjects().then(list => {
       if (alive) setSubjects([...new Set(list.map(x => translateSceneTag(x.tag, baseLocale(locale))))].slice(0, 6));
     }).catch(() => {});
@@ -67,6 +66,7 @@ export function BrainScreen() {
     forgetBlind();
     await rescorePhotos({ asked: true });
     showLatestPhotos();
+    void refreshLearning();
     setRefresh(n => n + 1);
   };
 
