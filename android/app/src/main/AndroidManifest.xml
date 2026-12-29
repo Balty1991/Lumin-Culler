@@ -86,6 +86,19 @@
             android:name=".plugins.CapsuleReceiver"
             android:exported="false" />
 
+        <!-- Alarmele de mai sus, puse la loc după repornirea telefonului, actualizare sau schimbarea ceasului:
+             plugins/AlarmRestoreReceiver.kt. Neexportat: sistemul ajunge oricum la el, alte aplicații nu. -->
+        <receiver
+            android:name=".plugins.AlarmRestoreReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
         <!-- „Decembrie e gata”: albumul lunii, pe 1 seara, vezi plugins/MonthAlbumReceiver.kt. -->
         <receiver
             android:name=".plugins.MonthAlbumReceiver"
@@ -180,4 +193,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Fără dialog: după repornirea telefonului, mementoul de sfârșit de probă și celelalte notificări
+         se pierdeau până la prima deschidere (plugins/AlarmRestoreReceiver.kt). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

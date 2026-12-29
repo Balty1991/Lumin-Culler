@@ -73,6 +73,7 @@ interface DigestPluginApi {
   scheduleDailyDigest(options: { hour: number; minute: number; title: string; body: string; channelName: string; shareLabel?: string; dayLabel?: string }): Promise<void>;
   cancelDailyDigest(): Promise<void>;
   setDailyAssistant(options: { day: string; title: string; body: string; action: string; known: number }): Promise<void>;
+  setWeekNote(options: { day: string; title: string; body: string }): Promise<void>;
   scheduleMorningMemory(options: { hour: number; minute: number; texts: Record<string, string>; picks: Record<string, { uri: string; years: number }> }): Promise<void>;
   consumeLaunchAction(): Promise<{ action?: string }>;
   updateWidget(options: { title: string; subtitle: string; uri?: string; shareLabel?: string }): Promise<void>;
@@ -123,6 +124,12 @@ export async function setDailyAssistant(options: { day: string; title: string; b
   } catch {
     // o versiune nativă mai veche: rămâne notificarea de seară obișnuită
   }
+}
+
+/** Mesajul de duminică seara pentru cine n-a deschis aplicația (lumin/weekOrder.ts: weekNote). Unul singur, mereu cel mai nou. */
+export async function setWeekNote(options: { day: string; title: string; body: string }): Promise<void> {
+  if (!available()) return;
+  try { await Native.setWeekNote(options); } catch { /* o versiune nativă mai veche: duminica tace, ca până acum */ }
 }
 
 /** „Acum un an”, dimineața (MorningMemoryReceiver.kt): după ce te-ai trezit, înainte de muncă. */

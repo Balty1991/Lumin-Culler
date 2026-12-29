@@ -57,14 +57,24 @@ class ClipPlugin : Plugin() {
     private var vocab: Map<String, Int>? = null
 
     override fun handleOnDestroy() {
-        executor.opresteSiInchide {
-            runCatching { session?.close() }
-            runCatching { textSession?.close() }
-            session = null
-            textSession = null
-        }
+        executor.opresteSiInchide { closeModels() }
         downloads.shutdown()
         super.handleOnDestroy()
+    }
+
+    /** Doar pe firul `executor`: acolo rulează și amprentele, deci niciun model nu se închide în timpul uneia. */
+    private fun closeModels() {
+        runCatching { session?.close() }
+        runCatching { textSession?.close() }
+        session = null
+        textSession = null
+        vocab = null
+    }
+
+    /** Eliberează memoria după trecerea din fundal (telefoane slabe); următoarea poză sau căutare le încarcă din nou. */
+    @PluginMethod
+    fun release(call: PluginCall) {
+        executor.ruleaza(call, "release") { closeModels(); call.resolve() }
     }
 
     private fun modelFile(): File = File(context.filesDir, CLIP_FILE)

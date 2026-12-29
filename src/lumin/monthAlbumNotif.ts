@@ -9,7 +9,7 @@ import { capitalizeFirst } from './format';
  * lumin/monthAlbumNotif.ts
  * „Decembrie e gata”: o notificare pe lună, pe 1 la 19:00, doar dacă albumul lunii are destule poze și
  * omul a dat voie la notificări. Ziua ocupată (o capsulă, o amintire) o trece pe 2: MonthAlbumReceiver.kt.
- * Se cheamă la pornire și când se schimbă albumul; Android pierde alarma la repornirea telefonului.
+ * Se cheamă la pornire și când se schimbă albumul.
  */
 interface MonthApi {
   scheduleMonthAlbum(o: { at: number; title: string; body: string; id: string; channelName: string }): Promise<void>;

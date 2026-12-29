@@ -9,8 +9,8 @@ import { lazy, memo, startTransition, Suspense, useEffect, useLayoutEffect, useM
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { takeInterruptedRestore, useStore } from '../state/store';
-import { onTodayLaunch, eveningTexts, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, startOfDay, updateHomeWidget } from '../core/todayDigest';
-import { isSunday, weekOrder, weekOrderText } from './weekOrder';
+import { onTodayLaunch, eveningTexts, scheduleDailyDigest, scheduleMorningMemory, setDailyAssistant, setWeekNote, startOfDay, updateHomeWidget } from '../core/todayDigest';
+import { isSunday, weekNote, weekOrder, weekOrderText } from './weekOrder';
 import { openWeek } from './openWeek';
 import { composeDailyAssistant, dailyAssistantCounts, localDayKey } from './dailyAssistant';
 import { aroundDays, onThisDay } from './momentAlbums';
@@ -499,6 +499,16 @@ export function LuminApp() {
     }, 1500);
     return () => window.clearTimeout(timer);
   }, [photos, booted, locale]);
+
+  // Duminica viitoare, un singur mesaj, doar dacă aplicația nu e deschisă până atunci: fiecare deschidere îl mută.
+  useEffect(() => {
+    if (!booted) return;
+    const move = () => { if (useStore.getState().photos.length) void setWeekNote(weekNote((key, params) => t(locale, key, params))); };
+    move();
+    if (!Capacitor.isNativePlatform()) return;
+    const sub = CapacitorApp.addListener('resume', move);
+    return () => { void sub.then(h => h.remove()); };
+  }, [booted, locale]);
 
   // Sortarea care se face singură: la pornire și de fiecare dată când revii în aplicație.
   // Abia după primii pași (raportat: analiza pornea cât omul încă alegea pe ecranul de

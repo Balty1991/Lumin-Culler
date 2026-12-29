@@ -22,6 +22,7 @@ interface ClipPluginApi {
   embed(o: NativeImageParams): Promise<{ embedding: number[] }>;
   prepareText(o?: { anyNetwork?: boolean }): Promise<{ ready: boolean; reason?: string }>;
   embedText(o: { text: string }): Promise<{ pooled: number[] }>;
+  release(): Promise<void>;
 }
 
 export const ClipNative = registerPlugin<ClipPluginApi>('Clip');
@@ -231,6 +232,11 @@ export async function prepareClip(anyNetwork = false): Promise<boolean> {
     readyCache = r.ready;
     return r.ready;
   } catch { return false; }
+}
+
+/** Modelele CLIP (~225 MB) ies din memorie; se încarcă singure la următoarea poză sau căutare. */
+export async function releaseClip(): Promise<void> {
+  if (isClipPlatform()) await ClipNative.release().catch(() => undefined);
 }
 
 export interface ClipResult { aesthetic: number; quality: number; embedding: number[] }

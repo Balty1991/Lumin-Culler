@@ -33,8 +33,8 @@ import java.util.Locale
  * Alarmă inexactă zilnică (fără permisiunea de alarme exacte), numărare
  * MediaStore pe ziua de azi, fără să citească nicio poză. Sub MIN_PHOTOS nu
  * deranjează. Textele vin din JS, în limba aplicației (scheduleDailyDigest).
- * Programarea se reface la fiecare pornire a aplicației, deci nu e nevoie de
- * BOOT_COMPLETED.
+ * Programarea se reface la fiecare pornire a aplicației și, după repornirea
+ * telefonului, din AlarmRestoreReceiver.
  *
  * Când aplicația a văzut deja ziua, vorbește copia: „Azi am sortat 23 de poze
  * ca tine. Pe 19 sunt sigur — te întreb doar de 4.” (setAssistant), iar
@@ -48,6 +48,8 @@ class DailyDigestReceiver : BroadcastReceiver() {
         private const val NOTIFICATION_ID = 4203
         private const val REQUEST_CODE = 4203
         private const val MIN_PHOTOS = 3
+        private const val HOUR = 20
+        private const val MINUTE = 30
         const val EXTRA_ACTION = "lumin_action"
         const val ACTION_TODAY = "today"
         /** „Trimite familiei”: deschide aplicația direct pe trimiterea pozei zilei. */
@@ -72,16 +74,22 @@ class DailyDigestReceiver : BroadcastReceiver() {
                 .putString("channel", channelName)
                 .putString("share", shareLabel)
                 .putString("day", dayLabel)
+                .putInt("hour", hour).putInt("minute", minute).putBoolean("armed", true)
                 .apply()
-            val next = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, hour)
-                set(Calendar.MINUTE, minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-            }
+            setAlarm(context, AlarmTimes.next(System.currentTimeMillis(), hour, minute))
+        }
+
+        private fun setAlarm(context: Context, at: Long) {
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarms.setInexactRepeating(AlarmManager.RTC_WAKEUP, next.timeInMillis, AlarmManager.INTERVAL_DAY, alarmIntent(context))
+            alarms.setInexactRepeating(AlarmManager.RTC_WAKEUP, at, AlarmManager.INTERVAL_DAY, alarmIntent(context))
+        }
+
+        /** Alarma pusă la loc (AlarmRestoreReceiver) sau pe ora exactă de mâine, după fiecare rulare. */
+        fun rearm(context: Context, lateOk: Boolean) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("armed", false)) return
+            val ran = prefs.getString("ran", null) == todayKey()
+            setAlarm(context, AlarmTimes.next(System.currentTimeMillis(), prefs.getInt("hour", HOUR), prefs.getInt("minute", MINUTE), lateOk && !ran))
         }
 
         /**
@@ -99,11 +107,22 @@ class DailyDigestReceiver : BroadcastReceiver() {
                 .apply()
         }
 
+        /**
+         * Mesajul pentru duminica `day` („2027-01-03”), dacă aplicația nu e deschisă până atunci. Se mută la
+         * fiecare deschidere; spus o dată, tace până la următoarea.
+         */
+        fun setWeekNote(context: Context, day: String, title: String, body: String) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("week_day", day).putString("week_title", title).putString("week_body", body)
+                .apply()
+        }
+
         private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
         fun cancel(context: Context) {
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             alarms.cancel(alarmIntent(context))
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("armed", false).apply()
         }
 
         private fun photosToday(context: Context): Int {
@@ -167,12 +186,17 @@ class DailyDigestReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putString("ran", todayKey()).apply()
+        runCatching { rearm(context, false) }
         val count = photosToday(context)
         // Aplicația a văzut ziua de azi: vorbește copia, cu cifrele ei. Fără nimic de spus
         // tace, afară de cazul în care s-au mai făcut destule poze pe care nu le-a văzut.
         val aiToday = prefs.getString("ai_day", null) == todayKey()
         val aiTitle = if (aiToday) prefs.getString("ai_title", null)?.takeIf { it.isNotBlank() } else null
-        if (aiTitle == null) {
+        // Duminica, fără aplicație deschisă azi și fără destule poze ca seara să vorbească despre ele.
+        val week = if (!aiToday && count < MIN_PHOTOS && prefs.getString("week_day", null) == todayKey())
+            prefs.getString("week_title", null)?.takeIf { it.isNotBlank() } else null
+        if (aiTitle == null && week == null) {
             if (count < MIN_PHOTOS) return
             if (aiToday && count - prefs.getInt("ai_known", 0) < MIN_PHOTOS) return
         }
@@ -183,10 +207,13 @@ class DailyDigestReceiver : BroadcastReceiver() {
         // O singură chemare pe zi (Muse val 5, V2-1): dacă a vorbit deja capsula sau proba, seara tace.
         if (NotificationDay.taken(context)) return
         NotificationDay.take(context, "evening")
+        if (week != null) prefs.edit().remove("week_day").apply()
 
-        val title = aiTitle ?: (prefs.getString("title", null) ?: "{n} photos today").replace("{n}", count.toString())
+        val title = aiTitle ?: week ?: (prefs.getString("title", null) ?: "{n} photos today").replace("{n}", count.toString())
         val body = if (aiTitle != null) {
             prefs.getString("ai_body", null) ?: ""
+        } else if (week != null) {
+            prefs.getString("week_body", null) ?: ""
         } else {
             (prefs.getString("body", null) ?: "Tap and the AI picks the best ones.").replace("{n}", count.toString())
         }
@@ -207,15 +234,15 @@ class DailyDigestReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setContentIntent(open)
         // Cu poza zilei în notificare: îți amintește de ce merită deschisă.
-        latestThumbToday(context)?.let { thumb ->
+        if (week == null) latestThumbToday(context)?.let { thumb ->
             builder.setLargeIcon(thumb)
                 .setStyle(NotificationCompat.BigPictureStyle().bigPicture(thumb).bigLargeIcon(null as Bitmap?).setSummaryText(body))
         }
         // Butoanele de sub poză: trimisă familiei sau văzută, fără să cauți prin aplicație.
-        prefs.getString("share", null)?.takeIf { it.isNotEmpty() }?.let {
+        if (week == null) prefs.getString("share", null)?.takeIf { it.isNotEmpty() }?.let {
             builder.addAction(0, it, LuminWidgetProvider.launch(context, ACTION_SHARE, REQUEST_CODE + 1))
         }
-        prefs.getString("day", null)?.takeIf { it.isNotEmpty() }?.let {
+        if (week == null) prefs.getString("day", null)?.takeIf { it.isNotEmpty() }?.let {
             builder.addAction(0, it, LuminWidgetProvider.launch(context, ACTION_DAY, REQUEST_CODE + 2))
         }
         val notification = builder.build()

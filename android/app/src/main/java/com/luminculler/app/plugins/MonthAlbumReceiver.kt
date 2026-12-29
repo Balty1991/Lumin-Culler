@@ -20,8 +20,7 @@ import java.util.Calendar
  * JS, src/lumin/monthAlbumNotif.ts). Atingerea deschide albumul.
  *
  * O singură chemare pe zi (NotificationDay): dacă ziua de 1 e deja ocupată, trece pe 2, la aceeași
- * oră; dacă și ziua de 2 e ocupată, tace. Alarma nu supraviețuiește repornirii telefonului și se
- * reface la următoarea deschidere a aplicației, ca și celelalte (fără BOOT_COMPLETED).
+ * oră; dacă și ziua de 2 e ocupată, tace. După repornirea telefonului o reface AlarmRestoreReceiver.
  */
 class MonthAlbumReceiver : BroadcastReceiver() {
 
@@ -66,6 +65,20 @@ class MonthAlbumReceiver : BroadcastReceiver() {
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             alarms.set(AlarmManager.RTC_WAKEUP, at, alarmIntent(context))
             NotificationDay.reserveMonth(context, at)
+        }
+
+        /** Alarma pusă la loc (AlarmRestoreReceiver): ziua ei, ce s-a pierdut azi, sau a doua zi. */
+        fun rearm(context: Context, lateOk: Boolean) {
+            val saved = prefs(context)
+            if (saved.getString("title", null) == null) return
+            val at = saved.getLong("at", 0L)
+            val now = System.currentTimeMillis()
+            val next = when {
+                at > now -> at
+                lateOk && AlarmTimes.sameDay(at, now) -> now + AlarmTimes.SOON_MS
+                else -> nextTry(at)?.takeIf { it > now } ?: return
+            }
+            setAlarm(context, next)
         }
 
         fun cancel(context: Context) {

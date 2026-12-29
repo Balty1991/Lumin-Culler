@@ -86,4 +86,12 @@ describe('cablajul plugin-urilor native', () => {
     }
     expect(lipsa).toEqual([]);
   });
+
+  it('alarmele se pun la loc după repornirea telefonului, fără ca alte aplicații să poată chema receptorul', () => {
+    const manifest = readFileSync(join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+    expect(manifest).toContain('android.permission.RECEIVE_BOOT_COMPLETED');
+    const receiver = /<receiver[^>]*AlarmRestoreReceiver[\s\S]*?<\/receiver>/.exec(manifest)?.[0] ?? '';
+    expect(receiver).toContain('android:exported="false"');
+    for (const a of ['BOOT_COMPLETED', 'MY_PACKAGE_REPLACED', 'TIMEZONE_CHANGED', 'TIME_SET']) expect(receiver).toContain(`android.intent.action.${a}"`);
+  });
 });

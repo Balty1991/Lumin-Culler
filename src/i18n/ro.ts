@@ -450,6 +450,8 @@ export const ro = {
   'v41.tomorrow.memory': "Mâine: {countDe} poze de acum {years} ani.",
   'v41.tomorrow.minute': "Mâine: încă {count} poze de ales. Cam un minut.",
   'v41.tomorrow.none': "Când faci poze noi, le găsești pe Azi.",
+  'v41.sunday.title': "Un minut pentru pozele tale?",
+  'v41.sunday.body': "Dacă ai făcut poze săptămâna asta, le punem în ordine împreună. Te întreb doar unde nu sunt sigur.",
   'v41.past.hero': "Punem în ordine {month}?",
   'v41.past.ask': "Te întreb doar de {countDe} poze. Cam un minut.",
   'v41.past.done': "{month} e gata.",

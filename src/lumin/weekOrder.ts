@@ -1,5 +1,6 @@
 import { startOfDay } from '../core/todayDigest';
 import { photoTime } from './days';
+import { localDayKey } from './dailyAssistant';
 import type { PhotoView } from '../state/store';
 
 /**
@@ -35,6 +36,16 @@ export function weekOrder(photos: readonly PhotoView[], now = Date.now()): WeekO
 export function last7(now = Date.now()): number {
   const d = new Date(startOfDay(now));
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6).getTime();
+}
+
+/**
+ * Mesajul pentru duminica următoare (nu cea de azi), dacă aplicația nu e deschisă până atunci: fiecare deschidere îl
+ * mută cu o săptămână. Fără nicio cifră: ce e adevărat azi poate să nu mai fie duminică.
+ */
+export function weekNote(tr: Tr, now = Date.now()): { day: string; title: string; body: string } {
+  const d = new Date(now);
+  const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 - d.getDay(), 12);
+  return { day: localDayKey(sunday.getTime()), title: tr('v41.sunday.title'), body: tr('v41.sunday.body') };
 }
 
 type Tr = (key: string, params?: Record<string, string | number>) => string;

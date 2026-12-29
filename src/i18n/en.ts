@@ -453,6 +453,8 @@ export const en: Record<TranslationKey, string> = {
   'v41.tomorrow.memory': "Tomorrow: {count} photos from {years} years ago.",
   'v41.tomorrow.minute': "Tomorrow: {count} more to choose. About a minute.",
   'v41.tomorrow.none': "When you take new photos, you’ll find them on Today.",
+  'v41.sunday.title': "A minute for your photos?",
+  'v41.sunday.body': "If you took photos this week, let’s put them in order together. I’ll only ask where I’m not sure.",
   'v41.past.hero': "Shall we tidy up {month}?",
   'v41.past.ask': "I’ll only ask about {count} photos. About a minute.",
   'v41.past.done': "{month} is done.",

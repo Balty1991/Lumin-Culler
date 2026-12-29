@@ -41,15 +41,6 @@ object NotificationDay {
         edit.apply()
     }
 
-    /** Capsula sau proba programate pentru ziua de `at` (ca amintirea de dimineață să le lase locul). */
-    fun reserve(context: Context, at: Long) {
-        val cal = Calendar.getInstance().apply { timeInMillis = at }
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val days = (prefs.getStringSet("reserved", emptySet()) ?: emptySet()).toMutableSet()
-        days.add(key(cal))
-        prefs.edit().putStringSet("reserved", days).apply()
-    }
-
     /** Ziua albumului lunar (una singură, separat de capsule, ca să poată fi și eliberată); null = niciuna. */
     fun reserveMonth(context: Context, at: Long?) {
         val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -57,9 +48,10 @@ object NotificationDay {
         edit.apply()
     }
 
+    /** Azi e ziua albumului lunii, a unei capsule sau a mementoului de probă: amintirea de dimineață le lasă locul. */
     fun reservedToday(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("reserved_month", null) == todayKey() ||
-            (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("reserved", emptySet()) ?: emptySet()).contains(todayKey())
+            CapsuleReceiver.dueToday(context)
 
     fun memoryAllowed(context: Context): Boolean {
         if (taken(context) || reservedToday(context)) return false

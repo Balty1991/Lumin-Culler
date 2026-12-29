@@ -10,7 +10,7 @@
 import { corrected } from '../core/notSo';
 import { db } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
-import { clipAnalyze, prepareClip, refineTags, isClipPlatform } from '../core/clip/clipEngine';
+import { clipAnalyze, prepareClip, refineTags, releaseClip, isClipPlatform } from '../core/clip/clipEngine';
 import { contentNotesOf, peopleInFrame, type ContentNote } from '../core/contentNotes';
 import { receivedGraphic } from '../core/photoVerdict';
 import { clipPaper } from '../core/singletonVerdict';
@@ -194,6 +194,11 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
   } finally {
     if (holding) { holding = false; void releaseBackgroundAnalysis(); }
     running = false;
+    // Pe 3–4 GB, modelele rămase în memorie făceau ca Android să închidă aplicația din fundal.
+    if (await weakDevice()) {
+      const p = useStore.getState().progress;
+      if (!p || p.phase === 'finalizat') void releaseClip();
+    }
   }
 }
 

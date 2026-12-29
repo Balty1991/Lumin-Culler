@@ -222,6 +222,15 @@ class NotificationsPlugin : Plugin() {
         call.resolve()
     }
 
+    /** Mesajul pentru duminica următoare, dacă aplicația nu e deschisă până atunci — vezi DailyDigestReceiver.setWeekNote. */
+    @PluginMethod
+    fun setWeekNote(call: PluginCall) {
+        runCatching {
+            DailyDigestReceiver.setWeekNote(context, call.getString("day") ?: "", call.getString("title") ?: "", call.getString("body") ?: "")
+        }
+        call.resolve()
+    }
+
     /**
      * „Acum un an” dimineața: textele (în limba aplicației) și poza aleasă
      * pentru fiecare din zilele următoare ({"MM-DD": {uri, years}}).

@@ -29,7 +29,7 @@ import java.util.Calendar
  * fiecare pornire (schedule). Dacă aplicația n-a mai fost deschisă de mult și
  * ziua nu e în listă, se ia prima poză găsită în MediaStore din aceeași zi.
  * Alarmă inexactă zilnică, ca DailyDigestReceiver; programarea se reface la
- * fiecare pornire.
+ * fiecare pornire și după repornirea telefonului (AlarmRestoreReceiver).
  */
 class MorningMemoryReceiver : BroadcastReceiver() {
 
@@ -39,6 +39,8 @@ class MorningMemoryReceiver : BroadcastReceiver() {
         private const val NOTIFICATION_ID = 4204
         private const val REQUEST_CODE = 4204
         private const val MAX_YEARS = 15
+        private const val HOUR = 9
+        private const val MINUTE = 15
         const val ACTION_SHARE = "share_memory"
         const val ACTION_SEE = "see_memory"
 
@@ -56,21 +58,28 @@ class MorningMemoryReceiver : BroadcastReceiver() {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("texts", texts.toString())
                 .putString("picks", picks.toString())
+                .putInt("hour", hour).putInt("minute", minute).putBoolean("armed", true)
                 .apply()
-            val next = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, hour)
-                set(Calendar.MINUTE, minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-            }
+            setAlarm(context, AlarmTimes.next(System.currentTimeMillis(), hour, minute))
+        }
+
+        private fun setAlarm(context: Context, at: Long) {
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarms.setInexactRepeating(AlarmManager.RTC_WAKEUP, next.timeInMillis, AlarmManager.INTERVAL_DAY, alarmIntent(context))
+            alarms.setInexactRepeating(AlarmManager.RTC_WAKEUP, at, AlarmManager.INTERVAL_DAY, alarmIntent(context))
+        }
+
+        /** Alarma pusă la loc (AlarmRestoreReceiver) sau pe ora exactă de mâine, după fiecare rulare. */
+        fun rearm(context: Context, lateOk: Boolean) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("armed", false)) return
+            val ran = prefs.getString("ran", null) == dayKey(Calendar.getInstance())
+            setAlarm(context, AlarmTimes.next(System.currentTimeMillis(), prefs.getInt("hour", HOUR), prefs.getInt("minute", MINUTE), lateOk && !ran))
         }
 
         fun cancel(context: Context) {
             val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             alarms.cancel(alarmIntent(context))
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("armed", false).apply()
         }
 
         fun dayKey(cal: Calendar): String =
@@ -101,11 +110,13 @@ class MorningMemoryReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putString("ran", dayKey(Calendar.getInstance())).apply()
+        runCatching { rearm(context, false) }
         val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
         val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (!enabled || !permitted) return
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val texts = runCatching { JSONObject(prefs.getString("texts", "{}")!!) }.getOrDefault(JSONObject())
         val picks = runCatching { JSONObject(prefs.getString("picks", "{}")!!) }.getOrDefault(JSONObject())
         val today = picks.optJSONObject(dayKey(Calendar.getInstance()))

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PhotoView } from '../state/store';
 import { t } from '../i18n';
-import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
+import { weekNote, weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
 
 const SUNDAY = new Date(2026, 11, 27, 20).getTime(), MONDAY = new Date(2026, 11, 28, 9).getTime(), DAY = 86_400_000;
 const p = (id: string, status: string, o: Partial<PhotoView> = {}) => ({ id, status, aiScore: 50, capturedAt: SUNDAY - DAY, importedAt: 1, ...o }) as unknown as PhotoView;
@@ -30,5 +30,21 @@ describe('săptămâna, în ordine', () => {
   });
   it('apare doar duminica și luni', () => {
     expect([SUNDAY, MONDAY, MONDAY + DAY].map(weekOrderShown)).toEqual([true, true, false]);
+  });
+});
+
+describe('mesajul pentru duminica viitoare', () => {
+  const tr = (k: string) => k;
+  const day = (y: number, m: number, d: number, h = 12) => weekNote(tr, new Date(y, m, d, h).getTime()).day;
+  it('se mută la fiecare deschidere; deschisă chiar duminica, sare la cealaltă', () => {
+    expect(day(2026, 11, 28)).toBe('2027-01-03'); // luni
+    expect(day(2027, 0, 2, 23)).toBe('2027-01-03'); // sâmbătă seara
+    expect(day(2027, 0, 3, 0)).toBe('2027-01-10');
+  });
+  it('nu spune nicio cifră: până duminică poate fi falsă', () => {
+    for (const locale of ['ro', 'en'] as const) {
+      const n = weekNote((k, p) => t(locale, k, p));
+      expect(n.title + n.body).not.toMatch(/\d|\{/);
+    }
   });
 });
