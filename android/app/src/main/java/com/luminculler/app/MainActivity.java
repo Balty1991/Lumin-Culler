@@ -152,6 +152,41 @@ public class MainActivity extends BridgeActivity {
         f.delete();
     }
 
+    /** Procesul paginii a murit, iar WebView-ul acesta nu mai poate arăta nimic. */
+    private boolean pageGone = false;
+    /** O notificare atinsă (sau poze trimise) cât pagina era moartă: e a paginii noi, nu a celei vechi. */
+    private static boolean intentForNewPage = false;
+
+    /**
+     * Un WebView al cărui proces a murit nu se mai poate folosi: reload() pe el nu face nimic, iar omul
+     * rămânea cu un ecran gol până închidea singur aplicația. Ecranul se face din nou, cu un WebView nou;
+     * cel vechi e distrus de Capacitor (Bridge.onDetachedFromWindow). Alegerile sunt deja în baza de date.
+     * În fundal, unde pagina moare de obicei din lipsă de memorie, așteptăm întoarcerea omului (onStart).
+     */
+    private void reopenPage() {
+        if (pageGone || isFinishing() || isDestroyed()) return;
+        pageGone = true;
+        // Citirea galeriei a murit cu pagina: notificarea ei și lacătul de procesor pleacă acum, nu la întoarcere.
+        com.getcapacitor.PluginHandle analysis = getBridge().getPlugin("BackgroundAnalysis");
+        if (analysis != null && analysis.getInstance() instanceof BackgroundAnalysisPlugin) ((BackgroundAnalysisPlugin) analysis.getInstance()).pageIsGone();
+        if (!com.luminculler.app.plugins.RendererRecovery.INSTANCE.mayReopen(android.os.SystemClock.elapsedRealtime())) { finish(); return; }
+        if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) recreate();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (pageGone && !isFinishing()) recreate();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        if (!pageGone) { super.onNewIntent(intent); return; }
+        setIntent(intent);
+        intentForNewPage = true;
+        super.onNewIntent(new android.content.Intent());
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         final long splashStart = android.os.SystemClock.uptimeMillis();
@@ -162,7 +197,9 @@ public class MainActivity extends BridgeActivity {
         // Android ne-a închis în fundal și omul s-a întors din Recente: intentul vechi vine din nou, iar
         // acțiunea lui („Trimite familiei”) sau pozele trimise atunci se făceau a doua oară. O notificare
         // atinsă acum vine separat, prin onNewIntent.
-        if (savedInstanceState != null && getIntent() != null) {
+        final boolean freshIntent = intentForNewPage;
+        intentForNewPage = false;
+        if (savedInstanceState != null && !freshIntent && getIntent() != null) {
             getIntent().removeExtra("lumin_action");
             String sent = getIntent().getAction();
             if (android.content.Intent.ACTION_SEND.equals(sent) || android.content.Intent.ACTION_SEND_MULTIPLE.equals(sent)) getIntent().setAction(android.content.Intent.ACTION_MAIN);
@@ -289,13 +326,12 @@ public class MainActivity extends BridgeActivity {
         // din workerPool.ts), aplicatia iese singura, desi acelasi cod JS ruleaza
         // corect intr-un tab de browser pe acelasi telefon — asta arata ca
         // problema e specifica randarii native WebView, nu logicii JS. Returnand
-        // true si reincarcand pagina, aplicatia ramane in viata si utilizatorul
-        // primeste o noua incercare in loc de o iesire silentioasa completa.
+        // true, aplicatia ramane in viata; pagina o redeschide reopenPage().
         getBridge().addWebViewListener(new WebViewListener() {
             @Override
             public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
-                Log.e("LuminCuller", "WebView render process gone (didCrash=" + detail.didCrash() + ") — reincarc pagina in loc sa las aplicatia sa cada.");
-                webView.post(webView::reload);
+                Log.e("LuminCuller", "WebView render process gone (didCrash=" + detail.didCrash() + ") — redeschid ecranul cu o pagina noua.");
+                reopenPage();
                 return true;
             }
         });

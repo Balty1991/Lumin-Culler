@@ -9,7 +9,7 @@ import { startOfDay } from '../core/todayDigest';
 import { photoTime } from './days';
 import { onThisDay } from './momentAlbums';
 import { yearSeason, yearStats } from './yearStats';
-import { beautyScore, frameOf } from './beauty';
+import { coverScore, frameOf } from './beauty';
 import { coverable } from './coverable';
 import { withoutHidden } from './hiddenPeople';
 
@@ -34,21 +34,26 @@ export interface Story {
 }
 
 const DAY = 86_400_000;
-// Nota o dată pe poză (obiectele nu se schimbă pe loc): sortările de mai jos o cereau de mii de ori.
-const scores = new WeakMap<PhotoView, number>();
-const score = (p: PhotoView): number => {
-  let s = scores.get(p);
-  if (s === undefined) { s = beautyScore(p) + (p.personNames?.length ? 0.6 : 0); scores.set(p, s); }
-  return s;
-};
-const byScore = (a: PhotoView, b: PhotoView) => score(b) - score(a);
+const byScore = (a: PhotoView, b: PhotoView) => coverScore(b) - coverScore(a);
+/** Ca `sort(byScore).slice(0, n)`, dintr-o trecere: din zece mii de poze păstrate trebuie doar câteva. */
+export function topOf(list: readonly PhotoView[], n: number): PhotoView[] {
+  const top: PhotoView[] = [];
+  for (const p of list) {
+    if (top.length === n && byScore(p, top[n - 1]) >= 0) continue;
+    let i = top.length;
+    while (i > 0 && byScore(p, top[i - 1]) < 0) i--;
+    top.splice(i, 0, p);
+    if (top.length > n) top.pop();
+  }
+  return top;
+}
 /** Coperta unei povești: întâi o poză cu oameni (o captură de ecran nu are ce căuta acolo — raportat). */
 const coverOf = (list: readonly PhotoView[]): PhotoView => {
   // Fără capturi, documente sau meme ca imagine mare, chiar nemarcate la import.
   const ok = list.filter(coverable);
   const pool = ok.length ? ok : list;
   const people = pool.filter(p => (p.faceCount ?? 0) > 0);
-  return [...(people.length ? people : pool)].sort(byScore)[0];
+  return topOf(people.length ? people : pool, 1)[0];
 };
 
 export function buildStories(allPhotos: readonly PhotoView[], now = Date.now(), ritualDoneToday = false): Story[] {
@@ -104,7 +109,7 @@ export function buildStories(allPhotos: readonly PhotoView[], now = Date.now(), 
   const week = kept.filter(p => photoTime(p) >= now - 7 * DAY).sort(byScore);
   if (week.length >= 2) push({ id: 'best-week', kind: 'best', cover: week[0], photos: week.slice(0, 12), recent: true });
   else if (kept.length >= 3) {
-    const top = [...kept].sort(byScore).slice(0, 30);
+    const top = topOf(kept, 30);
     const star = top[Math.floor(now / DAY) % top.length];
     const day = startOfDay(photoTime(star));
     const same = kept.filter(p => p.id !== star.id && startOfDay(photoTime(p)) === day).sort(byScore);
@@ -147,7 +152,7 @@ export function buildStories(allPhotos: readonly PhotoView[], now = Date.now(), 
   }
 
   // 6. O poză frumoasă, mai veche de un an.
-  const old = kept.filter(p => photoTime(p) < now - 365 * DAY && !used.has(p.id)).sort(byScore).slice(0, 12);
+  const old = topOf(kept.filter(p => photoTime(p) < now - 365 * DAY && !used.has(p.id)), 12);
   if (old.length) {
     const star = old[Math.floor(now / (7 * DAY)) % old.length];
     push({ id: `forgotten-${star.id}`, kind: 'forgotten', cover: star, photos: [star, ...old.filter(p => p !== star)] });

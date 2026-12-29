@@ -5,6 +5,7 @@
  * ca sa ramana usor de gasit sursa unui text la nevoie.
  */
 export const ro = {
+  'v41.phone.old': "Android 8 și 9 nu mă lasă să fac albume în galeria telefonului. Folosește „{copy}” din Setări: pozele ajung într-un folder ales de tine.",
   // ── 4.0.2: mesajul cu „Anulează”, pagina unui om cu puține poze ──
   'v402.undo.photo': "Am mutat o poză în coș",
   'v402.undo.photos': "Am mutat {countDe} poze în coș",

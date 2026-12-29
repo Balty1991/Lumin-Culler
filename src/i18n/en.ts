@@ -8,6 +8,7 @@
 import type { TranslationKey } from './ro';
 
 export const en: Record<TranslationKey, string> = {
+  'v41.phone.old': "Android 8 and 9 don’t let me create albums in your phone gallery. Use “{copy}” in Settings: the photos go to a folder you choose.",
   // ── 4.0.2: the “Undo” message, a person with few photos ──
   'v402.undo.photo': "Moved one photo to the bin",
   'v402.undo.photos': "Moved {count} photos to the bin",

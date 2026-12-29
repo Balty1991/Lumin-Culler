@@ -24,8 +24,8 @@ interface MediaLibraryPluginApi {
   pickPhotos(): Promise<{ cancelled: boolean; photos: { uri: string; name: string }[] }>;
   deletePhotos(options: { uris: string[] }): Promise<{ cancelled: boolean; skippedUris: string[] }>;
   trashSupport(): Promise<{ supported: boolean }>;
-  missingPhotos(options: { uris: string[] }): Promise<{ missing: string[] }>;
-  favoritePhotos(options: { uris: string[] }): Promise<{ favorites: string[] }>;
+  missingPhotos(options: { uris: string[] }): Promise<{ missing: string[]; moved?: MovedPhoto[] }>;
+  favoritePhotos(options: { uris: string[] }): Promise<{ favorites: string[]; away?: string[] }>;
   untrashPhotos(options: { uris: string[] }): Promise<{ cancelled: boolean }>;
   trashedPhotos(): Promise<{ photos: { uri: string; capturedAt: number; expiresAt: number; thumb?: string }[]; complete?: boolean }>;
   galleryOverview(): Promise<{ granted: boolean; totalCount: number }>;
@@ -178,10 +178,20 @@ export async function untrashNativePhotos(uris: string[]): Promise<{ cancelled: 
   return withNativeTimeout(MediaLibraryNative.untrashPhotos({ uris }), DIALOG_MS);
 }
 
-/** Pozele din aplicație care nu mai sunt în galeria telefonului (șterse din altă parte). */
-export async function missingNativePhotos(uris: string[]): Promise<string[]> {
+/** Aceeași poză de pe cardul SD, cu altă adresă în galerie după ce cardul s-a întors. */
+export interface MovedPhoto { from: string; to: string }
+
+/**
+ * Pozele din aplicație care nu mai sunt în galeria telefonului (șterse din altă parte). Cele de pe un card
+ * scos nu sunt șterse, deci nu apar aici (CardPhotos.kt); cele întoarse cu altă adresă vin prin `onMoved`.
+ */
+export async function missingNativePhotos(uris: string[], onMoved?: (moved: MovedPhoto[]) => Promise<void>): Promise<string[]> {
   if (!uris.length || !isNativeMediaLibraryAvailable()) return [];
-  try { return (await MediaLibraryNative.missingPhotos({ uris })).missing ?? []; } catch { return []; }
+  try {
+    const r = await MediaLibraryNative.missingPhotos({ uris });
+    if (r.moved?.length) await onMoved?.(r.moved);
+    return r.missing ?? [];
+  } catch { return []; }
 }
 
 /** Pozele marcate cu inimă în galeria telefonului (Android 11+). Eroare → listă goală. */
@@ -194,9 +204,13 @@ export async function favoriteNativePhotos(uris: string[]): Promise<string[]> {
  * Plasele de siguranță (coșul, autonomia) trebuie să cadă ÎNCHIS la necunoscut —
  * „n-am putut verifica” nu are voie să însemne „nu sunt favorite” (raport Muse val 1, R1-1).
  */
-export async function favoriteNativePhotosChecked(uris: string[]): Promise<string[] | null> {
+export async function favoriteNativePhotosChecked(uris: string[], /** Pozele de pe un card SD scos acum: nu se știe dacă sunt favorite. */ onAway?: (uris: string[]) => void): Promise<string[] | null> {
   if (!uris.length || !isNativeMediaLibraryAvailable()) return [];
-  try { return (await MediaLibraryNative.favoritePhotos({ uris })).favorites ?? []; } catch { return null; }
+  try {
+    const r = await MediaLibraryNative.favoritePhotos({ uris });
+    if (r.away?.length) onAway?.(r.away);
+    return r.favorites ?? [];
+  } catch { return null; }
 }
 
 /**

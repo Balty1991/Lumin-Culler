@@ -6,27 +6,28 @@
  */
 import type { PhotoView } from '../state/store';
 import { photoTime } from './days';
-import { beautyScore } from './beauty';
+import { coverScore } from './beauty';
+import { startOfDay } from '../core/todayDigest';
 
 export interface YearStats { year: number; total: number; kept: number; days: number; topMonth: number | null; topPerson: string | null; best: PhotoView[] }
 
 export function yearStats(photos: readonly PhotoView[], year: number): YearStats | null {
-  const list = photos.filter(p => !p.aside && new Date(photoTime(p)).getFullYear() === year);
+  // Marginile anului, o dată: un Date pentru fiecare poză din galerie se simțea la 30.000.
+  const from = new Date(year, 0, 1).getTime(), to = new Date(year + 1, 0, 1).getTime();
+  const list = photos.filter(p => !p.aside && photoTime(p) >= from && photoTime(p) < to);
   if (list.length < 20) return null;
   const kept = list.filter(p => p.status === 'selected');
   const months = new Array<number>(12).fill(0);
-  const days = new Set<string>();
+  const days = new Set<number>();
   const people = new Map<string, number>();
   for (const p of list) {
-    const d = new Date(photoTime(p));
-    months[d.getMonth()]++;
-    days.add(`${d.getMonth()}-${d.getDate()}`);
+    months[new Date(photoTime(p)).getMonth()]++;
+    days.add(startOfDay(photoTime(p)));
   }
   for (const p of kept) for (const n of p.personNames ?? []) people.set(n, (people.get(n) ?? 0) + 1);
   const top = [...people.entries()].sort((a, b) => b[1] - a[1])[0];
-  const score = (p: PhotoView) => beautyScore(p) + (p.personNames?.length ? 0.6 : 0);
   // Cele mai bune trei, din luni diferite când se poate: anul, nu o singură zi.
-  const sorted = [...(kept.length >= 3 ? kept : list)].sort((a, b) => score(b) - score(a));
+  const sorted = [...(kept.length >= 3 ? kept : list)].sort((a, b) => coverScore(b) - coverScore(a));
   const best: PhotoView[] = [];
   const usedMonths = new Set<number>();
   for (const p of sorted) { const m = new Date(photoTime(p)).getMonth(); if (!usedMonths.has(m)) { usedMonths.add(m); best.push(p); } if (best.length === 3) break; }

@@ -52,8 +52,12 @@ export function ownPhoto(p: CoverInput): boolean {
   return true;
 }
 
+// O dată pe poză, ca nota ei (beauty.ts, `flaw`): Azi întreabă de toată galeria la fiecare sortare închisă.
+const covers = new WeakMap<CoverInput, boolean>();
 /** `ownPhoto`, și destul de curată cât să stea mare. */
 export function coverable(p: CoverInput): boolean {
+  let ok = covers.get(p);
   // Mișcată, chiar păstrată de om: mare, pe tot ecranul, se vede doar cusurul (raportat).
-  return ownPhoto(p) && !p.poster && steady({ aiScore: 0, ...p });
+  if (ok === undefined) covers.set(p, ok = ownPhoto(p) && !p.poster && steady({ aiScore: 0, ...p }));
+  return ok;
 }

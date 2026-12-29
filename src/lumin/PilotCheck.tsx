@@ -1,7 +1,7 @@
 import { useLearning } from './learning';
 import './v38-pro.css';
 import './v39-pilot.css';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { haptic } from '../core/device';
 import { forgetPilotVerdict, markPilotRuleTold, PILOT_MIDPOINT, type PilotSide } from '../core/pilot';
@@ -27,7 +27,8 @@ export function PilotCheck() {
   const tr = useTr();
   const close = usePilotUi(s => s.close);
   const layer = useLayerA11y<HTMLDivElement>();
-  const photos = useStore(s => s.photos);
+  // Planul de la final se socotește din pozele de acum: ultimul răspuns ajunge pe ele după ce s-a scris.
+  useStore(s => s.photos);
   const why = useWhyContext();
   const learning = useLearning();
   // Părerea AI-ului se ține de la deschidere: alegerile de acum învață motorul și ar muta notele sub ele.
@@ -37,45 +38,56 @@ export function PilotCheck() {
     return pilotCheckIds().map(id => byId.get(id)).filter((p): p is PhotoView => !!p);
   });
   const [at, setAt] = useState(0);
+  // La câta poză suntem chiar acum: două atingeri repezi sunt pentru două poze, nu de două ori pentru aceeași.
+  const pos = useRef(0);
+  const go = (i: number) => { pos.current = i; setAt(i); };
   const [busy, setBusy] = useState(false);
-  const steps = useRef<PhotoView[]>([]);
-  const alive = useMemo(() => new Set(photos.map(p => p.id)), [photos]);
+  // „Înapoi” și alt răspuns, repede: scrierile merg una după alta. Altfel anularea ajungea la bază înaintea
+  // alegerii (lecția și istoricul ei rămâneau) sau peste răspunsul nou dat aceleiași poze.
+  const saved = useRef<Promise<unknown>>(Promise.resolve());
+  const save = (write: () => Promise<unknown>) => { saved.current = saved.current.then(write).catch(() => undefined); };
   const p = frozen[at];
   const aiKeep = !!p && p.aiScore >= PILOT_MIDPOINT;
 
   const answer = (agree: boolean) => {
-    if (!p) return;
-    const keep = agree === aiKeep;
+    const shot = frozen[pos.current];
+    if (!shot) return;
+    const aiKept = shot.aiScore >= PILOT_MIDPOINT, keep = agree === aiKept;
     haptic(keep ? 'confirm' : 'reject');
-    steps.current.push(p);
-    notePilotCheck(p, keep);
-    recordTwinDecision(aiKeep, keep, { firm: false, people: false, id: p.id, score: p.aiScore });
-    if (alive.has(p.id)) {
-      // Mesajele motorului („Văd un tipar…”) ar acoperi rezultatul de la final.
-      const st = useStore.getState();
-      void st.setStatus(p.id, keep ? 'selected' : 'rejected').then(() => st.clearNotice());
-    }
-    setAt(i => i + 1);
+    notePilotCheck(shot, keep);
+    recordTwinDecision(aiKept, keep, { firm: false, people: false, id: shot.id, score: shot.aiScore });
+    save(async () => {
+      const st = useStore.getState(), to = keep ? 'selected' : 'rejected';
+      if (!st.photos.some(x => x.id === shot.id)) return;
+      await st.setStatus(shot.id, to);
+      // Mesajele motorului („Văd un tipar…”) ar acoperi rezultatul de la final. „Nu mai e loc pe telefon” rămâne.
+      if (useStore.getState().photos.find(x => x.id === shot.id)?.status === to) st.clearNotice();
+    });
+    go(pos.current + 1);
   };
   const back = () => {
-    const last = steps.current.pop();
+    const last = frozen[pos.current - 1];
     if (!last) return;
     forgetPilotVerdict(last.id);
-    void useStore.getState().restoreDecisions([{ id: last.id, status: last.status, aiDecided: last.aiDecided }]);
-    setAt(i => Math.max(0, i - 1));
+    save(async () => {
+      const st = useStore.getState();
+      if (st.photos.some(x => x.id === last.id)) await st.restoreDecisions([{ id: last.id, status: last.status, aiDecided: last.aiDecided }]);
+    });
+    go(pos.current - 1);
+    // La prima poză, „Înapoi” se stinge sub deget și focusul ar ieși din ecran.
+    if (!pos.current) document.activeElement?.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
   };
   const more = () => {
     const byId = new Map(useStore.getState().photos.map(x => [x.id, x]));
-    steps.current = [];
     setFrozen(pilotCheckIds().map(id => byId.get(id)).filter((x): x is PhotoView => !!x));
-    setAt(0);
+    go(0);
   };
 
-  const undo = <button className="v38p-round plain" onClick={back} disabled={!steps.current.length} aria-label={tr('lx.undo')}><Icon name="reset" size={20} /></button>;
+  const undo = <button className="v38p-round plain" onClick={back} disabled={!at} aria-label={tr('lx.undo')}><Icon name="reset" size={20} /></button>;
   const top = (
     <div className="v39p-top">
       <button className="v38p-round plain" onClick={close} aria-label={tr('lx.close')}><Icon name="x" size={22} /></button>
-      <b>{p ? tr('v39.pro.check.count', { index: at + 1, total: frozen.length }) : tr('v39.om.check.title')}</b>
+      <b aria-live="polite">{p ? tr('v39.pro.check.count', { index: at + 1, total: frozen.length }) : tr('v39.om.check.title')}</b>
       {undo}
     </div>
   );
@@ -111,6 +123,8 @@ export function PilotCheck() {
   const left = pilotCheckIds().length;
   const start = async () => {
     setBusy(true);
+    // Ultimul răspuns e încă pe drum spre bază: Pilotul hotărăște după el.
+    await saved.current;
     writeAutonomy('all');
     // Cifrele sunt chiar deasupra butonului: el e confirmarea, nu mai urmează un dialog.
     const n = await decideRestIfAllowed('library', true).catch(() => 0);
@@ -125,7 +139,8 @@ export function PilotCheck() {
     </li>
   );
   return createPortal(
-    <div className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v39.om.check.title')}>
+    // `key`: alt strat, deci focusul intră în rezultat; butonul apăsat ultima dată nu mai există.
+    <div key="done" className="lx rc v39p-layer done" ref={layer} role="dialog" aria-modal="true" aria-label={tr('v39.om.check.title')}>
       {top}
       <div className="v39p-end">
         <h2>{rules.ready ? tr('v39.pro.res.ready') : rules.missing > 0

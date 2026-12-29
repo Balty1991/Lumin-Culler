@@ -213,6 +213,9 @@ html[data-text-scale] .rc .lx-dock { zoom: 1; }
   html[data-text-scale="1.3"] .rc .lx-dock > button > span { font-size: 10px; }
   html[data-text-scale] .rc .lx-dock > button > i { height: 26px; }
   html[data-sysfont-large] .rc .lx-dock > button > span { font-size: 10px; letter-spacing: -0.03em; }
+  /* „Curățenie” se tăia („Curățe…”) cu scrisul telefonului la 200% și „Foarte mare” din aplicație, sau pe un ecran
+     de 320: depășea celula cu 1–8 px. Vecinii au loc între ei, deci cuvântul se vede întreg, pe mijlocul butonului. */
+  html:is([data-text-scale], [data-sysfont-large]) .rc .lx-dock > button > span { max-width: none; overflow: visible; }
 }
 
 /* ── Trecerea între file ─────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useSyncExternalStore } from 'react';
+import { createContext, startTransition, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useStore, type PhotoView } from '../state/store';
 import { useArchive } from './archive';
 import { useLx } from './lxStore';
@@ -21,6 +21,25 @@ import { holdBackground } from './heldPhotos';
  */
 /** Se vede ecranul acesta acum? Filele îl pun pe `false` cât sunt ascunse; în afara lor e `true`. */
 export const PaneActive = createContext(true);
+/**
+ * `true` cât fila e acoperită de sortare, de poza mare sau de o poveste, și încă un desen după închidere.
+ * La 30.000 de poze, fila de dedesubt își refăcea toate cifrele înainte ca sortarea să dispară: „X” părea
+ * mort peste o secundă. Acum întâi se închide, apoi se recalculează (cu aceleași rezultate).
+ */
+export function useCovered(open: boolean): boolean {
+  const held = useRef(open);
+  if (open) held.current = true;
+  const [, uncover] = useState(0);
+  useEffect(() => {
+    if (open || !held.current) return;
+    let timer = 0;
+    const go = () => { timer = window.setTimeout(() => { held.current = false; startTransition(() => uncover(n => n + 1)); }, 0); };
+    // Cu aplicația ascunsă nu se desenează nimic, deci n-are ce aștepta.
+    const frame = document.visibilityState === 'visible' ? requestAnimationFrame(go) : (go(), 0);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
+  }, [open]);
+  return held.current;
+}
 /** Filtrul pe dată al Galeriei (lumin/galleryWhen.ts): doar în ecranele din interiorul ei. */
 export const PhotoRange = createContext<[number, number] | null>(null);
 

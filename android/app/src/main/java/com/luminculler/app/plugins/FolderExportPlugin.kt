@@ -275,8 +275,11 @@ class FolderExportPlugin : Plugin() {
         val album = sanitizeAlbum(call.getString("album"))
         val uris = call.getArray("uris")?.toList<String>() ?: emptyList()
         val names = call.getArray("names")?.toList<String>() ?: emptyList()
-        if (uris.isEmpty()) {
-            call.resolve(JSObject().put("copied", 0).put("skipped", 0))
+        // Android 8–9: fără RELATIVE_PATH, copia se scrie direct în Pictures, iar pentru asta trebuie o permisiune pe
+        // care aplicația nu o cere. Fiecare poză eșua în tăcere, iar omul vedea „Gata: 0 poze”. Spus pe față.
+        val blocked = cannotWriteAlbums(Build.VERSION.SDK_INT, context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        if (blocked || uris.isEmpty()) {
+            call.resolve(JSObject().put("copied", 0).put("skipped", uris.size).put("failed", JSArray(uris.indices.toList())).put("blocked", blocked))
             return
         }
         Thread {
@@ -284,7 +287,8 @@ class FolderExportPlugin : Plugin() {
             // buclei respinge apelul — altfel exportul rămânea „în lucru” la nesfârșit.
             try {
                 var copied = 0
-                var skipped = 0
+                // Locul fiecărei poze necopiate: doar ele se mai încearcă data viitoare.
+                val failed = JSArray()
                 val used = HashSet<String>()
                 for (i in uris.indices) {
                     val raw = uris[i]
@@ -295,9 +299,9 @@ class FolderExportPlugin : Plugin() {
                         null
                     }
                     val ok = source != null && runCatching { copyOne(source, album, name) }.getOrDefault(false)
-                    if (ok) copied++ else skipped++
+                    if (ok) copied++ else failed.put(i)
                 }
-                call.resolve(JSObject().put("copied", copied).put("skipped", skipped))
+                call.resolve(JSObject().put("copied", copied).put("skipped", failed.length()).put("failed", failed).put("blocked", false))
             } catch (e: Exception) {
                 call.reject("Nu am putut copia albumul: ${e.message}", e)
             }
@@ -375,3 +379,6 @@ class FolderExportPlugin : Plugin() {
         }
     }
 }
+
+/** Până la Android 9, albumele din Pictures se scriu doar cu permisiunea veche de scriere; de la 10 trec prin MediaStore. */
+internal fun cannotWriteAlbums(sdk: Int, mayWrite: Boolean): Boolean = sdk < Build.VERSION_CODES.Q && !mayWrite

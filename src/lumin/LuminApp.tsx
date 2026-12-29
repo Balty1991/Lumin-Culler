@@ -35,7 +35,7 @@ import { LxActionsContext } from './context';
 import { groupDays, photoTime } from './days';
 import { learnFromShare } from './signals';
 import { readyScreen, waitScreen, type ReadyScreen } from './readyScreen';
-import { PaneActive, usePacedPhotos, visiblePhotos } from './useLxPhotos';
+import { PaneActive, useCovered, usePacedPhotos, visiblePhotos } from './useLxPhotos';
 import { autoBackupIfDue, markRestoreAsked, restorableBackup, setAutoBackup } from './autoBackup';
 import { superviseUnsure } from './cloud';
 import { autoSortToday, decideRestIfAllowed, summarizeToday } from './autoSort';
@@ -258,7 +258,7 @@ export function LuminApp() {
   const setTab = useLx(s => s.setTab);
   const sortOpen = useLx(s => s.sortIds !== null);
   // Sub sortare sau sub poza mare, fila din spate nu se vede: stă pe loc (vezi PaneActive).
-  const overlayOpen = useLx(s => s.sortIds !== null || s.viewer !== null || s.story !== null || s.monthAlbum !== null || s.kidStory !== null);
+  const overlayOpen = useCovered(useLx(s => s.sortIds !== null || s.viewer !== null || s.story !== null || s.monthAlbum !== null || s.kidStory !== null));
   const monthAlbum = useLx(s => s.monthAlbum);
   const kidStory = useLx(s => s.kidStory);
   const storyOpen = useLx(s => s.story !== null);

@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { useStore } from '../state/store';
-import { useLxPhotos } from './useLxPhotos';
+import { PaneActive, useLxPhotos } from './useLxPhotos';
 import { useLx } from './lxStore';
 import { useTr } from './context';
 import { Thumb } from './Thumb';
@@ -21,13 +21,12 @@ import { startOfDay } from '../core/todayDigest';
  */
 export function useStories(): Story[] {
   const photos = useLxPhotos();
-  // Ritualul de azi dispare după ce l-ai terminat: recitim când se închide sortarea.
-  const sorting = useLx(s => !!s.sortIds);
-  return useMemo(() => {
-    const now = Date.now();
-    const done = !sorting && readRitualDays().some(d => startOfDay(d) === startOfDay(now));
-    return buildStories(photos, now, done);
-  }, [photos, sorting]);
+  // Ritualul de azi dispare după ce l-ai terminat: recitim când se închide sortarea. Doar răspunsul contează:
+  // o sortare deschisă și închisă, singură, nu mai reface poveștile din toată galeria.
+  const active = useContext(PaneActive);
+  const sorting = useLx(s => !!s.sortIds) && active;
+  const done = useMemo(() => { void active; return !sorting && readRitualDays().some(d => startOfDay(d) === startOfDay(Date.now())); }, [sorting, active]);
+  return useMemo(() => buildStories(photos, Date.now(), done), [photos, done]);
 }
 
 export function StoryStrip({ stories }: { stories: readonly Story[] }) {

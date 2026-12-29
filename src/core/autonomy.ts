@@ -128,11 +128,13 @@ async function nativeFavorites(candidateIds: readonly string[]): Promise<Set<str
     const uriToId = new Map<string, string>();
     for (const p of photos) if (p?.mediaUri) uriToId.set(p.mediaUri, p.id);
     if (uriToId.size) {
-      const favs = await favoriteNativePhotosChecked([...uriToId.keys()]);
+      const mark = (uris: readonly string[]) => { for (const uri of uris) { const id = uriToId.get(uri); if (id) nativeFavorite.add(id); } };
+      // Card SD scos: inima nu se vede, deci poza se socotește favorită până se întoarce cardul.
+      const favs = await favoriteNativePhotosChecked([...uriToId.keys()], mark);
       // Necunoscut = toate candidatele din galerie sunt tratate ca favorite: autonomia nu
       // atinge nimic din galerie decât când știe sigur (raport Muse val 1, R1-1).
       if (favs === null) { for (const id of uriToId.values()) nativeFavorite.add(id); }
-      else for (const uri of favs) { const id = uriToId.get(uri); if (id) nativeFavorite.add(id); }
+      else mark(favs);
     }
   } catch {
     // Orice eroare aici: aceeași cădere închisă — nicio poză din galerie nu se atinge.

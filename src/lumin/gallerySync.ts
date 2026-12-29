@@ -1,5 +1,5 @@
 import { useStore } from '../state/store';
-import { missingNativePhotos, trashedNativeList } from '../core/nativeMediaLibrary';
+import { missingNativePhotos, trashedNativeList, type MovedPhoto } from '../core/nativeMediaLibrary';
 import { clearTrashIntent, interruptedTrash } from '../core/trashIntent';
 import { db } from '../core/db';
 import { t } from '../i18n';
@@ -38,6 +38,21 @@ async function settleInterruptedTrash(): Promise<void> {
   clearTrashIntent();
 }
 
+/** Cardul SD s-a întors, iar galeria i-a dat pozei alt număr: aceeași poză, cu tot ce a hotărât omul despre ea. */
+async function relink(moved: readonly MovedPhoto[]): Promise<void> {
+  const photos = useStore.getState().photos;
+  const at = new Map(photos.map(p => [p.mediaUri, p.id]));
+  const to = new Map<string, string>();
+  for (const m of moved) {
+    // Citită între timp ca poză nouă: două rânduri pentru același fișier ar putea șterge unul poza păstrată de celălalt.
+    const id = at.get(m.from);
+    if (id && !at.has(m.to)) to.set(id, m.to);
+  }
+  if (!to.size) return;
+  await db.transaction('rw', db.photos, async () => { for (const [id, mediaUri] of to) await db.photos.update(id, { mediaUri }); });
+  useStore.setState(s => ({ photos: s.photos.map(p => (to.has(p.id) ? { ...p, mediaUri: to.get(p.id) } : p)) }));
+}
+
 export async function syncGalleryDeletions(onlyIds?: string[]): Promise<number> {
   if (running) return 0;
   running = true;
@@ -47,7 +62,7 @@ export async function syncGalleryDeletions(onlyIds?: string[]): Promise<number> 
     const only = onlyIds ? new Set(onlyIds) : null;
     const list = st.photos.filter(p => p.mediaUri && (!only || only.has(p.id)));
     if (!list.length) return 0;
-    const missing = new Set(await missingNativePhotos(list.map(p => p.mediaUri!)));
+    const missing = new Set(await missingNativePhotos(list.map(p => p.mediaUri!), relink));
     if (!missing.size) return 0;
     const ids = list.filter(p => missing.has(p.mediaUri!)).map(p => p.id);
     // Plasă de siguranță: dacă „lipsește” aproape toată galeria, e o problemă de permisiune,

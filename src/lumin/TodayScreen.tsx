@@ -1,5 +1,5 @@
 import { learningLine, useLearning } from './learning';
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { todayMissingCount, useStore } from '../state/store';
 import { startOfDay } from '../core/todayDigest';
 import { readRitualDays, streakOf } from '../core/ritualStreak';
@@ -15,7 +15,7 @@ import { ProThisMonth } from '../ui/ProThisMonth';
 import { plural, intlTag } from '../i18n';
 import { useLx } from './lxStore';
 import { useLxActions, useTr } from './context';
-import { useLxPhotos } from './useLxPhotos';
+import { PaneActive, useLxPhotos } from './useLxPhotos';
 import { groupDays, photoTime, type Day } from './days';
 import { dayBreakdown, dayLabel, daySummary, monthInText, monthLabel } from './format';
 import { reasonsFor } from './reasons';
@@ -85,7 +85,8 @@ export function TodayScreen() {
   const openSort = useLx(s => s.openSort);
   const openViewer = useLx(s => s.openViewer);
   const setTab = useLx(s => s.setTab);
-  const sorting = useLx(s => s.sortIds !== null);
+  const active = useContext(PaneActive);
+  const sorting = useLx(s => s.sortIds !== null) && active;
   const reader = useLx(s => s.reader);
   const readerResult = useLx(s => s.readerResult);
   // Citit după ce se închide ecranul de lucru, unde s-a aflat că telefonul n-are poze.
@@ -129,8 +130,8 @@ export function TodayScreen() {
     return () => { alive = false; };
   }, [native, busy, photos.length, todayStart]);
 
-  // Recitit când se închide sortarea: atunci se notează ritualul.
-  const ritual = useMemo(() => { void sorting; const d = readRitualDays(); return { done: d.some(x => startOfDay(x) === todayStart), streak: streakOf(d) }; }, [sorting, todayStart]);
+  // Recitit când se închide sortarea: atunci se notează ritualul. Odată cu pozele (PaneActive), nu înaintea lor.
+  const ritual = useMemo(() => { void sorting; void active; const d = readRitualDays(); return { done: d.some(x => startOfDay(x) === todayStart), streak: streakOf(d) }; }, [sorting, active, todayStart]);
   const sampleShown = !reader && !!sampleOfToday(liveSample);
   const mode = heroMode({ photos, today, busy, reading: !!reader && reader.paused !== 'import' && reader.paused !== 'training', sampling, sampleShown, inGallery, ritualDone: ritual.done, training: !!training, minute: minute.cards });
 

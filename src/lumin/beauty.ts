@@ -34,8 +34,16 @@ export function eyesShut(p: BeautyInput): boolean {
   return (blinkers(seen) ?? 0) > 0 || p.allEyesOpen === false;
 }
 
+// O dată pe poză: sortările o cer de zeci de ori pentru fiecare, iar la 30.000 de poze se simțea la închiderea sortării.
+// O poză schimbată e alt obiect (magazinul nu scrie peste cel vechi), deci nota veche nu rămâne niciodată.
+const flaws = new WeakMap<BeautyInput, number>();
 /** Cât coboară cusurul pe scara 1–10: destul cât, dintre cadrele aceleiași clipe, să câștige cel curat. */
 export function flaw(p: BeautyInput): number {
+  let f = flaws.get(p);
+  if (f === undefined) flaws.set(p, f = measureFlaw(p));
+  return f;
+}
+function measureFlaw(p: BeautyInput): number {
   return (p.poster ? 6 : 0) + (blurry(p) ? 4 : steady(p) ? 0 : 2) + (eyesShut(p) ? (p.allEyesOpen === false ? 2.5 : 1.75) : 0);
 }
 
@@ -56,4 +64,12 @@ export function beautyScore(p: BeautyInput): number {
   // Citită doar pe miniatură: nota ei nu vede mișcarea (raportat la test: coperta era o fetiță mișcată).
   const read = p.facesPending ? base - 6 : base;
   return p.tasteP === undefined ? read : read + 3 * (p.tasteP - 0.5);
+}
+
+const scores = new WeakMap<BeautyInput, number>();
+/** Nota pentru copertele poveștilor: frumusețea, plus un avans pentru pozele cu cineva numit. Socotită o dată pe poză, ca `flaw`. */
+export function coverScore(p: BeautyInput & { personNames?: readonly string[] }): number {
+  let s = scores.get(p);
+  if (s === undefined) scores.set(p, s = beautyScore(p) + (p.personNames?.length ? 0.6 : 0));
+  return s;
 }

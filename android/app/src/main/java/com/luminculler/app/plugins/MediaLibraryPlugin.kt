@@ -812,7 +812,14 @@ class MediaLibraryPlugin : Plugin() {
                         while (c.moveToNext()) byId[c.getLong(0)]?.forEach { fav.put(it) }
                     }
                 }
-                call.resolve(JSObject().put("favorites", fav))
+                // De pe un card scos: poate fi favorită, nu se vede acum. Spus separat, ca nimic automat să n-o atingă.
+                val away = JSArray()
+                val onCard = CardPhotos.load(context)
+                if (onCard.isNotEmpty()) {
+                    val mounted = CardPhotos.mounted(context)
+                    for ((id, raws) in byId) if (CardPhotos.isAway(onCard[id], mounted)) raws.forEach { away.put(it) }
+                }
+                call.resolve(JSObject().put("favorites", fav).put("away", away))
             } catch (e: Exception) {
                 // O eroare trecătoare nu are voie să însemne „nicio favorită” (K3-1).
                 call.reject("Nu am putut verifica favoritele: ${e.message}", e)
@@ -858,7 +865,8 @@ class MediaLibraryPlugin : Plugin() {
                         }
                         out.put(o)
                     }
-                    complete = true
+                    // Cu cardul scos, pozele lui din coș nu se văd: lista nu e întreagă, iar jurnalul nostru le păstrează.
+                    complete = !CardPhotos.cardAway(context)
                 }
             } catch (_: Exception) { /* lista goală, marcată incompletă */ }
             call.resolve(JSObject().put("photos", out).put("complete", complete))
@@ -883,18 +891,43 @@ class MediaLibraryPlugin : Plugin() {
                 val present = HashSet<Long>()
                 val ids = byId.keys.toList()
                 val base = MediaStore.Files.getContentUri("external")
+                // Unde stă fiecare poză de pe card: cu cardul scos, „nu mai e în galerie” nu înseamnă ștearsă (CardPhotos.kt).
+                val onCard = CardPhotos.load(context)
+                val before = HashMap(onCard)
+                @Suppress("DEPRECATION") val pathCol = MediaStore.MediaColumns.DATA
                 for (chunk in ids.chunked(400)) {
                     val sel = "${MediaStore.MediaColumns._ID} IN (${chunk.joinToString(",")})"
                     // Fără răspuns nu înseamnă „toate lipsesc”: mai bine nu spunem nimic acum.
-                    val cursor = context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID), sel, null, null)
+                    val cursor = context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID, pathCol), sel, null, null)
                         ?: throw IllegalStateException("fără răspuns de la galerie")
                     cursor.use { c ->
-                        while (c.moveToNext()) present.add(c.getLong(0))
+                        while (c.moveToNext()) {
+                            val id = c.getLong(0)
+                            present.add(id)
+                            val path = c.getString(1)
+                            if (path != null && CardPhotos.volumeOf(path) != CardPhotos.PHONE) onCard[id] = path else onCard.remove(id)
+                        }
                     }
                 }
+                val mounted = CardPhotos.mounted(context)
+                val verdict = CardPhotos.judge(ids.filter { it !in present }, onCard, mounted, CardPhotos.cardAway(context, mounted), { paths ->
+                    val at = HashMap<String, Long>()
+                    for (chunk in paths.chunked(200)) {
+                        context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID, pathCol), "$pathCol IN (${chunk.joinToString(",") { "?" }})", chunk.toTypedArray(), null)
+                            ?.use { c -> while (c.moveToNext()) at[c.getString(1)] = c.getLong(0) }
+                            ?: throw IllegalStateException("fără răspuns de la galerie")
+                    }
+                    at
+                }, { path -> java.io.File(path).exists() })
                 val missing = JSArray()
-                for ((id, raws) in byId) if (id !in present) raws.forEach { missing.put(it) }
-                call.resolve(JSObject().put("missing", missing))
+                for (id in verdict.gone) byId[id]?.forEach { missing.put(it) }
+                val moved = JSArray()
+                for ((id, now) in verdict.moved) {
+                    val to = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, now).toString()
+                    byId[id]?.forEach { moved.put(JSObject().put("from", it).put("to", to)) }
+                }
+                if (onCard != before) CardPhotos.save(context, onCard)
+                call.resolve(JSObject().put("missing", missing).put("moved", moved))
             } catch (e: Exception) {
                 call.resolve(JSObject().put("missing", JSArray()))
             }
