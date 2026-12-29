@@ -6,6 +6,7 @@ import { intlTag, plural } from '../i18n';
 import { useStore, type PhotoView } from '../state/store';
 import { useLayerA11y } from '../ui/useLayerA11y';
 import { beautyScore, byShow } from './beauty';
+import { joinBest } from './bestOf';
 import { ageAt, formatBirthday, parseBirthday, readBirthdays, writeBirthday, type Birthday } from './birthdays';
 import { makeJournal, shareYearBook } from './yearBook';
 import { makeLayoutCollage, shareCollage } from './collage';
@@ -27,6 +28,7 @@ import { kidRecordId } from './kidStory';
 import { LookalikeSheet } from './Lookalike';
 import { useLx } from './lxStore';
 import { FirstsSheet } from './Moments';
+import { PersonBest, useBest } from './PersonBest';
 import { PERSON_GROUPS, readPersonGroups, setPersonGroup, type PersonGroup } from './personGroups';
 import { canMakePhoneAlbums, copyToPhoneAlbum } from './phoneAlbums';
 import { appCaption } from './shareCards';
@@ -191,8 +193,7 @@ function FirstsButton({ name }: { name: string }) {
 function SharePersonButton({ name, list }: { name: string; list: PhotoView[] }) {
   const tr = useTr();
   const [busy, setBusy] = useState(false);
-  const best = useMemo(() => list.filter(p => p.status === 'selected' && !p.aside)
-    .sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 6), [list]);
+  const best = useMemo(() => [...list].sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 6), [list]);
   if (best.length < 3) return null;
   return (
     <button className="lx-btn ghost wide" disabled={busy} onClick={() => {
@@ -258,6 +259,7 @@ export async function joinPeople(name: string, other: string): Promise<void> {
   const bdays = readBirthdays();
   if (!bdays[name] && bdays[other]) writeBirthday(name, bdays[other]);
   writeBirthday(other, null);
+  joinBest(name, other);
   const kept = useStore.getState().persons.find(p => p.name === name)?.id;
   const gone = kept === a.id ? b.id : a.id;
   if (kept) {
@@ -293,6 +295,7 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
   const age = (at: number) => { const a = bday ? ageAt(bday, at) : null; return a ? tr(a.years > 0 ? (a.months > 0 ? 'v40.om.ageYm' : 'v40.om.ageY') : 'v40.om.ageM', { years: a.years, months: a.months }) : ''; };
 
   const me = people.find(p => p.name === name);
+  const best = useBest(name, list);
   const story = useMemo(() => {
     const good = list.filter(clear);
     // Coperta: portretul lui cel mai limpede, de preferat singur în poză. Înainte era fața cea mai mare
@@ -307,10 +310,13 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
     const days = groupDays(good).filter(d => d.photos.length >= 2 && (d.photos[0].capturedAt !== undefined))
       .sort((a, b) => b.photos.length - a.photos.length || b.start - a.start).slice(0, 6).sort((a, b) => b.start - a.start)
       .map(d => ({ start: photoTime(d.photos[0]), photos: d.photos, cover: [...d.photos].sort((a, b) => beautyScore(b) - beautyScore(a))[0] }));
-    // Filmul: câte una din fiecare zi plină și marginile, în ordinea timpului.
-    const reel = [...new Set([...(pair ?? []), ...days.map(d => d.cover), ...[...good].filter(kept).sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 12)])].sort((a, b) => photoTime(a) - photoTime(b)).slice(0, 15);
-    return { cover, first, last, pair, days, reel };
+    return { cover, first, last, pair, days };
   }, [list, me]);
+  // Filmul: marginile și cele mai bune ale lui; restul umple locurile rămase, fără ce a scos omul. În ordinea timpului.
+  const reel = useMemo(() => {
+    const fill = [...story.days.map(d => d.cover), ...list.filter(p => kept(p) && clear(p)).sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 12)].filter(p => !best.mine.out.includes(p.id));
+    return [...new Set([...(story.pair ?? []), ...best.picks, ...fill])].slice(0, 15).sort((a, b) => photoTime(a) - photoTime(b));
+  }, [story, list, best.picks, best.mine]);
   // Banda „Cum a crescut” (câte o poză pe an) spune deja „atunci” și „acum”.
   const grown = useMemo(() => growthTimeline(list, bday).length > 0, [list, bday]);
   const near = useMemo(() => {
@@ -336,7 +342,8 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
           <p>{tr('v402.om.next')}</p>
           {list.length === 1 && <button className="lx-btn ghost" onClick={() => view(list)}>{tr('v402.om.open')}</button>}
         </section>
-      ) : <PersonStory name={name} list={story.reel} count={count} onView={() => view(story.reel)} />}
+      ) : reel.length > 0 && <StoryButton className="lx-btn primary v40-main" ids={reel.map(p => p.id)} title={name} subtitle={count} label={tr('v40.om.film')} />}
+      <PersonBest name={name} list={list} best={best} />
 
       {story.pair && !grown && (
         <section className="v40-then">
@@ -390,23 +397,13 @@ export function PersonPage({ name, list: all, people, onBack, onRenamed }: { nam
         {byMonth ? <PersonMonths name={name} list={list} bday={bday} /> : <PersonGrid list={list} />}
       </section>}
 
-      {more && <PersonMore name={name} list={list} people={people} onClose={() => { setMore(false); setBdayAt(n => n + 1); }} onFix={() => { setMore(false); setEditing(true); }} />}
+      {more && <PersonMore name={name} list={list} best={best.picks.length < MIN_STORY ? list.filter(kept) : best.picks} people={people} onClose={() => { setMore(false); setBdayAt(n => n + 1); }} onFix={() => { setMore(false); setEditing(true); }} />}
     </div>
   );
 }
 
-/** Sub atâtea poze nu e nici film, nici „cele mai frumoase”: se spune ce urmează, fără un buton mare în gol. */
+/** Sub atâtea poze nu e nici film, nici „cele mai bune”: se spune ce urmează, fără un buton mare în gol. */
 const MIN_STORY = 3;
-function PersonStory({ name, list, count, onView }: { name: string; list: PhotoView[]; count: string; onView: () => void }) {
-  const tr = useTr();
-  if (!list.length) return null;
-  return (
-    <div className="v40-person-go">
-      <StoryButton className="lx-btn primary v40-main" ids={list.map(p => p.id)} title={name} subtitle={count} label={tr('v40.om.film')} />
-      <button className="lx-btn primary v40-main alt" onClick={onView}>{tr('v40.om.best')}</button>
-    </div>
-  );
-}
 
 const cellLabel = (p: PhotoView, tr: ReturnType<typeof useTr>, locale: string) =>
   `${new Date(photoTime(p)).toLocaleDateString(intlTag(locale as never), { day: 'numeric', month: 'long' })} · ${tr(`lx.wall.state.${p.status === 'selected' ? 'kept' : p.status === 'rejected' ? 'notToday' : 'waiting'}`)}`;
@@ -524,7 +521,7 @@ function FixPhotos({ name, list, people, onDone }: { name: string; list: PhotoVi
 }
 
 /** „⋯”: ce faci cu pozele lui, ce știm despre el, ce e de îndreptat. */
-function PersonMore({ name, list, people, onClose, onFix }: { name: string; list: PhotoView[]; people: readonly PersonFace[]; onClose: () => void; onFix: () => void }) {
+function PersonMore({ name, list, best, people, onClose, onFix }: { name: string; list: PhotoView[]; best: PhotoView[]; people: readonly PersonFace[]; onClose: () => void; onFix: () => void }) {
   const tr = useTr();
   const ref = useLayerA11y<HTMLDivElement>();
   const [same, setSame] = useState(false);
@@ -547,7 +544,7 @@ function PersonMore({ name, list, people, onClose, onFix }: { name: string; list
         <header><h2>{name}</h2><button className="v40-round" onClick={onClose} aria-label={tr('lx.close')}><Icon name="x" size={20} /></button></header>
         <h3>{tr('v40.om.make')}</h3>
         <div className="v40-make">
-          <SharePersonButton name={name} list={list} />
+          <SharePersonButton name={name} list={best} />
           <PersonTimeButtons name={name} list={list} />
           {canMakePhoneAlbums() && list.some(kept) && <button className="lx-btn ghost small" onClick={() => void copyToPhoneAlbum(name, list.filter(kept))}>{tr('v40.ask.album')}</button>}
         </div>
