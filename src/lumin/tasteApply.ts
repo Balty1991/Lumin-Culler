@@ -7,6 +7,7 @@ import { blendWithPrior, preferModel, readTasteModel, usableTaste, writeTasteMod
 import { readPairs } from '../core/learning/pairs';
 import { activeRules, readReasons, tasteWeight, type ReasonRule } from '../core/learning/reasons';
 import { favoritePeople } from '../core/personTaste';
+import { likesShift, readLikes, withoutSaid } from '../core/likes';
 import { photoTime } from './days';
 import { settledAt } from '../core/settled';
 import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
@@ -182,6 +183,7 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     const tasteById = new Map<string, number>();
     const probById = new Map<string, number>();
     const people = new Set<string>();
+    const likes = readLikes();
     for (let i = 0; i < st.photos.length; i += APPLY_PAGE) {
       const page = st.photos.slice(i, i + APPLY_PAGE);
       const vectors = await vectorsOf(page.map(p => p.id));
@@ -189,7 +191,9 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
         const e = vectors.get(p.id);
         if (!e?.length) continue;
         const prob = blendWithPrior(model, e, p.aiScore / 100);
-        probById.set(p.id, prob);
+        // Ce a bifat omul coboară poza, dar nu o scoate: pentru „Nu păstrez” trebuie să ajungă gustul și fără el.
+        const said = prob <= TASTE_DROP ? likesShift({ ...p, clipEmbedding: e }, likes).z : 0;
+        probById.set(p.id, said < 0 && blendWithPrior(model, e, withoutSaid(p.aiScore / 100, said)) > TASTE_DROP ? TASTE_DROP + 0.01 : prob);
         tasteById.set(p.id, Math.round(prob * 1000) / 1000);
         // Oamenii fără față contează doar la ce ar scoate gustul: acolo se caută, nu la fiecare poză.
         if (prob <= TASTE_DROP && (p.faceCount ?? 0) === 0 && peopleInFrame({ clipEmbedding: e })) people.add(p.id);

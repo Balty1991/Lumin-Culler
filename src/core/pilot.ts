@@ -8,6 +8,7 @@
  * De ce separat de lumin/twin.ts: acolo se măsoară respingerile FERME ale AI-ului, iar „Decid tot”
  * lucra pe pozele nesigure. O dovadă despre unele nu spune nimic despre celelalte.
  */
+import { withoutSaid } from './likes';
 import { findExactDuplicates, identicalDuplicateSets, type DuplicateCandidate } from './exactDuplicates';
 import { cryingSeen, type FaceSignals } from './evidence';
 import { hasAnimal, hasLife, type LifeInput } from './life';
@@ -151,6 +152,7 @@ export interface PilotPhoto extends LifeInput {
   facesPending?: boolean;
   groupId?: string;
   aiScore: number;
+  aiFactors?: readonly { feature: string; contribution: number }[];
   rating?: number;
   sizeBytes?: number;
   capturedAt?: number;
@@ -224,12 +226,18 @@ export function planProven(photos: readonly PilotPhoto[], rows: ReadonlyMap<stri
   return [...out.values()];
 }
 
+/** Nota pentru „Nu păstrez”: fără ce a coborât-o o bifă lipsă la „Ce păstrezi de obicei?” (core/likes.ts). Vorbele nu scot poze. */
+function dropScore(p: PilotPhoto): number {
+  const said = p.aiFactors?.find(f => f.feature === 'said')?.contribution ?? 0;
+  return said < 0 ? 100 * withoutSaid(p.aiScore / 100, said) : p.aiScore;
+}
+
 /** Etapa B: în ambele sensuri, doar unde acordul e măsurat; mijlocul rămâne la om. */
 export function planUnsure(unsure: readonly PilotPhoto[], rules: PilotRules, skip: ReadonlySet<string>): PilotPick[] {
   const out: PilotPick[] = [];
   for (const p of unsure) {
     if (!pilotMayTouch(p, skip) || hasLife(p)) continue;
-    const side = rules.keep.at !== null && p.aiScore >= rules.keep.at ? 'keep' : rules.drop.at !== null && p.aiScore <= rules.drop.at ? 'drop' : null;
+    const side = rules.keep.at !== null && p.aiScore >= rules.keep.at ? 'keep' : rules.drop.at !== null && dropScore(p) <= rules.drop.at ? 'drop' : null;
     if (side) out.push({ id: p.id, to: side === 'keep' ? 'selected' : 'rejected', why: side, hits: rules[side].proof?.hits, of: rules[side].proof?.of });
   }
   return out;

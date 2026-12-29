@@ -12,10 +12,11 @@ import { PILOT_MIDPOINT } from '../core/pilot';
 import { toView, useStore } from '../state/store';
 import { blindPool } from './blindTest';
 import { trainAndApplyTaste } from './tasteApply';
-import { chooses, LIFE, makeGallery, makeWorld, MIX, OUTING, PEOPLE, rng, yesShare, type SimPhoto } from './tasteSim';
+import { chooses, LIFE, makeGallery, makeWorld, MIX, OUTING, PEOPLE, rng, yesShare, type Kind, type Latent, type SimPhoto } from './tasteSim';
 import { aiWouldKeep } from './lookData';
 import { MIN_LESSONS, holdRejectsUntilTrained, holdUntilLearned, keepBestOfDays, protectNamedPeople, redecideIfJustTrained, typicalTrainingSample } from './trainingGate';
 import { recordTwinDecision } from './twin';
+import { LIKE_KINDS, writeLikes, type LikeKind, type Likes } from '../core/likes';
 
 const env = (k: string, or: string) => process.env[k] ?? or;
 const SEEDS = env('SIM_SEEDS', '1').split(',').map(Number);
@@ -72,6 +73,23 @@ function measure(test: readonly SimPhoto[], want: (typeof PEOPLE)[string], cut: 
   return t;
 }
 
+/**
+ * Ce ar răspunde omul la „Ce păstrezi de obicei?”: felurile din care ține măcar SAYS din pozele curate, într-o altă galerie.
+ * SIM_LIKES=1 pornește răspunsul, SIM_FLIP=.3 = trei bife din zece sunt pe dos, SIM_SAYS=.35 = bifează cu mâna largă.
+ */
+const KIND_OF: Record<Kind, LikeKind> = { kid: 'people', kidBack: 'people', group: 'people', selfie: 'people', pet: 'pets', place: 'places', city: 'places', food: 'food', thing: 'things' };
+const SAYS = Number(env('SIM_SAYS', '.5')), FLIP = Number(env('SIM_FLIP', '0'));
+function answer(world: ReturnType<typeof makeWorld>, seed: number, want: (typeof PEOPLE)[string]): Likes {
+  const g = makeGallery(world, seed * 977 + 3, 500, 'q', 0).map(p => p.truth), r = rng(seed * 53 + 11);
+  const share = (l: Latent[]) => l.reduce((s, t) => s + yesShare(want(t)), 0) / Math.max(1, l.length);
+  const clean = (t: Latent) => !t.blurry && !t.dark && !t.eyesShut;
+  const real = LIKE_KINDS.filter(k => share(g.filter(t => KIND_OF[t.kind] === k && clean(t))) >= SAYS);
+  const kinds = LIKE_KINDS.filter(k => real.includes(k) !== r() < FLIP);
+  // „Amintirile, chiar dacă-s neclare”: ține măcar jumătate dintre cele neclare, la felurile lui.
+  const blurry = (real.length > 0 && share(g.filter(t => t.blurry && real.includes(KIND_OF[t.kind]))) >= .5) !== r() < FLIP;
+  return { kinds, blurry, seen: {} };
+}
+
 async function live(who: string, seed: number): Promise<Record<string, unknown>[]> {
   const want = PEOPLE[who], world = makeWorld(seed), r = rng(seed * 31 + 7), out: Record<string, unknown>[] = [];
   vi.spyOn(Math, 'random').mockImplementation(rng(seed * 17 + 3));
@@ -81,6 +99,7 @@ async function live(who: string, seed: number): Promise<Record<string, unknown>[
   await contextEngine.reload();
   contextEngine.setEnrolledPersonCount(3);
   const pool = makeGallery(world, seed * 101, POOL, 'a', DAY0), test = makeGallery(world, seed * 101 + 50, TEST, 't', DAY0 + 200 * 86_400_000);
+  if (process.env.SIM_LIKES) writeLikes(answer(world, seed, want));
   const truth = new Map(pool.map(p => [p.record.id, p.truth]));
   await importAll(pool);
   let done = 0;
@@ -103,7 +122,7 @@ async function live(who: string, seed: number): Promise<Record<string, unknown>[
     const before = useStore.getState().photos, saved = await db.photos.toArray();
     const cut = await importAll(test);
     const model = readTasteModel();
-    out.push({ who, seed, step, done, ...measure(test, want, cut), cv: model?.accuracy, mn: model?.n });
+    out.push({ who, seed, step, likes: localStorage.getItem('cp.likes.v1'), done, ...measure(test, want, cut), cv: model?.accuracy, mn: model?.n });
     // Pozele de probă dispar cu tot cu ce au mișcat ele: omul nu le-a văzut.
     await db.photos.clear(); await db.photos.bulkPut(saved); await db.analyses.bulkDelete(test.map(p => p.record.id));
     useStore.setState({ photos: before });

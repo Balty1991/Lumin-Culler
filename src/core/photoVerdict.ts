@@ -17,6 +17,7 @@ import { qualityOf } from './clip/clipEngine';
 import { sleepingSubject } from './sleeping';
 import { cryingIn } from './evidence';
 import { peopleInFrame } from './contentNotes';
+import { likesShift, readLikes, withoutSaid } from './likes';
 import { isMoment, MOMENT_MARGIN } from './momentKind';
 import { FIXED_THRESHOLDS, type Thresholds } from './scoreThresholds';
 
@@ -253,12 +254,12 @@ export function shaky(a: Parameters<typeof hasNamedDefect>[0]): boolean {
   return softEdges(a) || cameraShake(a) || doubtfulEdges(a) || lensCovered(a);
 }
 
-export function decidePhotoStatus(
+function verdictOf(
   score: number,
   analysis: Pick<AnalysisRecord, 'faceCount' | 'knownFaceCount' | 'sceneTags' | 'textCoverage' | 'subjectInFocus'
     | 'sharpness' | 'exposure' | 'highlightClipping' | 'shadowClipping' | 'allEyesOpen' | 'groupEyesOpenRatio'>
     & Partial<Pick<AnalysisRecord, 'peakSharpness' | 'motionRatio' | 'brightLevel' | 'clipEmbedding' | EdgeField>>,
-  thresholds: Thresholds = FIXED_THRESHOLDS
+  thresholds: Thresholds
 ): PhotoRecord['status'] {
   if (receivedGraphic(analysis as Partial<AnalysisRecord>) && (analysis.faceCount > 0 || (analysis.sceneTags ?? []).some(t => /^meme$/i.test(t)))) return 'review';
   const moment = isMoment(analysis as Parameters<typeof isMoment>[0]);
@@ -335,4 +336,19 @@ export function decidePhotoStatus(
     && eyesAcceptable(analysis)
   ) return 'selected';
   return 'review';
+}
+
+/**
+ * Starea unei poze. Ce a bifat omul la „Ce păstrezi de obicei?” (core/likes.ts) îi poate coborî nota, dar nu o scoate:
+ * dacă fără vorbele lui ar fi rămas, e întrebat.
+ */
+export function decidePhotoStatus(
+  score: number,
+  analysis: Parameters<typeof verdictOf>[1],
+  thresholds: Thresholds = FIXED_THRESHOLDS
+): PhotoRecord['status'] {
+  const status = verdictOf(score, analysis, thresholds);
+  if (status !== 'rejected') return status;
+  const { z } = likesShift(analysis, readLikes());
+  return z < 0 && verdictOf(100 * withoutSaid(score / 100, z), analysis, thresholds) !== 'rejected' ? 'review' : status;
 }

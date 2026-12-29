@@ -13,6 +13,14 @@ const base: WhySignals = {
 const none = { loved: [] };
 
 describe('explainWhy', () => {
+  it('ce a bifat omul la „Ce păstrezi de obicei?” se spune doar când a mutat nota și în sensul verdictului', () => {
+    const plate: WhySignals = { ...base, faceCount: 0, bestSmile: 0, status: 'review', aiScore: 30, sharpness: 55 };
+    const said = (contribution: number, o: Partial<WhySignals> = {}) => explainWhy({ ...plate, ...o, aiFactors: [{ feature: 'said', contribution }] }, none, tr).sentence;
+    expect(said(-2)).toContain('nu e printre felurile de poze pe care mi-ai spus că le păstrezi');
+    expect(said(1.4, { status: 'selected', aiScore: 80 })).toContain('e genul de poză pe care mi-ai spus că îl păstrezi');
+    for (const s of [said(-.2), said(1.4), said(-2, { status: 'rejected', aiDecided: false })]) expect(s).not.toContain('mi-ai spus');
+  });
+
   it('la tort, privirea în jos nu e un cusur', () => {
     const suflă: WhySignals = { ...base, status: 'review', aiScore: 37, bestSmile: 0, allEyesOpen: false, contentNotes: ['lookingAway', 'noSmile', 'eyesDown'], sceneTags: ['Cake', 'Candle', 'Birthday'] };
     const r = explainWhy(suflă, none, tr).sentence;

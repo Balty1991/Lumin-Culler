@@ -42,6 +42,7 @@ import {
 import type { PairGuess } from '../core/tasteScore';
 import { keepHabit, momentChanges, splitMoments, type MomentOptions } from '../core/moments';
 import { readSortMode } from '../core/sortMode';
+import { readLikes, saidKept } from '../core/likes';
 import { favoritePeople } from '../core/personTaste';
 import { classifyPhoto } from '../core/smartInbox';
 
@@ -5049,6 +5050,7 @@ export const useStore = create<AppState>((set, get) => ({
     const byId = new Map(get().photos.map(p => [p.id, p]));
     // Pentru ce folosești pozele (core/sortMode.ts) și la cine ții (core/personTaste.ts).
     const mode = readSortMode();
+    const likes = readLikes();
     const favorites = new Set(favoritePeople().map(f => f.name));
     const closed = readClosedMonths(), settled = settledAt();
     const input = records.map(r => {
@@ -5065,6 +5067,8 @@ export const useStore = create<AppState>((set, get) => ({
         pet: (view?.petNames?.length ?? 0) > 0 || (view?.sceneTags ?? []).some(tag => PET_SCENE_TAG.test(tag)),
         // Oameni fără față găsită (core/contentNotes.ts): nici ei nu se aruncă după oră.
         people: (view?.faceCount ?? 0) === 0 && ((view?.contentNotes ?? []).includes('peopleFar') || (view?.sceneTags ?? []).some(tag => PEOPLE_TAG.test(tag))),
+        // Omul a spus că ține la felul ăsta de poze: nici ele nu se aruncă după oră.
+        said: !!view && saidKept(view, likes),
         hash: r.dHash,
         sceneTags: view?.sceneTags,
         persons: view?.personNames,

@@ -1,6 +1,7 @@
 import { postponedToday } from './postponed';
 import { hasLife } from '../core/life';
 import { db } from '../core/db';
+import { FOOD_TAG, PLACE_TAG } from '../core/likes';
 import { useStore, type PhotoView } from '../state/store';
 
 /**
@@ -107,11 +108,17 @@ export async function redecideIfJustTrained(): Promise<boolean> {
   try { if (localStorage.getItem(REDECIDED_KEY) === '1') return false; } catch { return false; }
   if (!(await trainedEnough())) return false;
   try { localStorage.setItem(REDECIDED_KEY, '1'); } catch { /* fără stocare */ }
+  await redecideAll();
+  return true;
+}
+
+/** Hotărârile AI-ului luate din nou, pe toate pozele citite, cu aceleași plase ca la citire. */
+export async function redecideAll(): Promise<void> {
   await useStore.getState().rescorePhotos();
+  await holdRejectsUntilTrained(useStore.getState().photos.map(p => p.id));
   await holdUntilLearned();
   await protectNamedPeople();
   await keepBestOfDays();
-  return true;
 }
 
 /**
@@ -122,15 +129,13 @@ export async function redecideIfJustTrained(): Promise<boolean> {
  */
 export type TasteKind = 'people' | 'pet' | 'food' | 'place' | 'thing';
 const PET = /^(cat|kitten|dog|puppy|pet|animal|bird|horse|rabbit|hamster|fish)$/i;
-const FOOD = /^(food|dish|meal|cuisine|pizza|cake|dessert|coffee|latte|cappuccino|espresso|tea|drink|beverage|cup|mug|breakfast|lunch|dinner|fruit|vegetable|bread|pancake|salad|soup|burger|pasta|sushi|wine|beer|cocktail|baked goods|snack|plate|tableware|cookie|ice cream|chocolate)$/i;
-const PLACE = /^(landscape|mountain|lake|sea|beach|ocean|sky|sunset|sunrise|nature|forest|tree|river|waterfall|field|park|garden|city|street|building|architecture|town|road|bridge|church|castle|tower|snow|cloud|hill|desert|valley|skyline|alley|house)$/i;
 
 export function tasteKind(p: Pick<PhotoView, 'faceCount' | 'sceneTags'> & { personNames?: readonly string[] }): TasteKind {
   if ((p.faceCount ?? 0) > 0 || (p.personNames?.length ?? 0) > 0) return 'people';
   const tags = p.sceneTags ?? [];
   if (tags.some(t => PET.test(t))) return 'pet';
-  if (tags.some(t => FOOD.test(t))) return 'food';
-  if (tags.some(t => PLACE.test(t))) return 'place';
+  if (tags.some(t => FOOD_TAG.test(t))) return 'food';
+  if (tags.some(t => PLACE_TAG.test(t))) return 'place';
   return 'thing';
 }
 

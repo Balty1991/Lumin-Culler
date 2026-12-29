@@ -10,10 +10,12 @@ import { PeopleGrid } from './People';
 import { CloudSection } from './CloudParts';
 import { ShadowMode } from './ShadowMode';
 import { AiJournal } from './AiJournal';
+import { LikesRow } from './LikesRow';
 import { Portrait } from './Portrait';
 import { ProofSection } from './ProofSection';
 import { forgetBlind } from './blindTest';
 import { forgetMistakes } from '../core/learning/mistakes';
+import { forgetLikes } from '../core/likes';
 import { forgetReasons } from '../core/learning/reasons';
 import { forgetPeopleTaste } from '../core/personTaste';
 import { learningLine, refreshLearning, useLearning, useLessons } from './learning';
@@ -57,6 +59,7 @@ export function BrainScreen() {
     forgetPeopleTaste();
     forgetMistakes();
     forgetBlind();
+    forgetLikes();
     await rescorePhotos({ asked: true });
     showLatestPhotos();
     void refreshLearning();
@@ -81,6 +84,7 @@ export function BrainScreen() {
       <p className="v38-ai-count">{tr(plural(photos.length, 'v38.ai.seen.one', 'v38.ai.seen'), { count: photos.length })}{lessons > 0 ? ` ${tr(plural(lessons, 'v38.ai.lessons.one', 'v38.ai.lessons'), { count: lessons })}` : ''}</p>
 
       <Portrait key={refresh} photos={photos} />
+      <LikesRow key={`said${refresh}`} />
       <ProofSection />
       <ShadowMode />
       <AiJournal />

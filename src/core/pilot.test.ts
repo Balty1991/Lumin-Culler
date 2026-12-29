@@ -98,6 +98,11 @@ describe('etapa B: pragurile din verificări', () => {
     expect(plan.map(k => [k.id, k.to])).toEqual([['sus', 'selected'], ['jos', 'rejected']]);
     expect(plan[0]).toMatchObject({ why: 'keep', hits: 8, of: 8 });
   });
+  it('o notă coborâtă doar de o bifă lipsă la „Ce păstrezi de obicei?” nu scoate poza; una slabă și fără ea, da', () => {
+    const rules = pilotRulesFrom([...side(true, 8), ...side(false, 8)]);
+    const said = [{ feature: 'said', contribution: -2.5 }];
+    expect(ids(planUnsure([p('bifa', { aiScore: 30, aiFactors: said }), p('slaba', { aiScore: 3, aiFactors: said }), p('jos', { aiScore: 30 })], rules, none))).toEqual(['slaba', 'jos']);
+  });
 });
 
 describe('cei dragi: doar păstrați, cu dovada lor', () => {

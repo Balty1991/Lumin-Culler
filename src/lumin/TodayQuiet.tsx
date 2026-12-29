@@ -35,6 +35,7 @@ import { firstWeekSummary, markFirstWeekSeen } from './firstWeek';
 import { LESSON_SIZE, openMistakes } from '../core/learning/mistakes';
 import { BLIND_MIN, BLIND_SIZE, blindPool, blindRowHidden, hideBlindRow, readBlind } from './blindTest';
 import { learningNow } from './learning';
+import { hideLikesRow, likesRowHidden, readLikes } from '../core/likes';
 import { EventCard, useEventOffer } from './EventCard';
 import { MINUTE_MIN, type Minute } from './minuteBatch';
 import { weekOrder, weekOrderShown, weekOrderText } from './weekOrder';
@@ -262,6 +263,11 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     if (own.blind >= BLIND_MIN) items.push({
       kind: 'blind', asks: 'answer', icon: 'target', title: tr('v41.blind.title'), sub: tr('v41.proof.sub', { count: Math.min(BLIND_SIZE, own.blind) }), go: () => usePilotUi.getState().show('blind'),
       dismiss: () => { hideBlindRow(); refresh(); }
+    });
+    // „Ce păstrezi de obicei?”: doar cât mai are de învățat și doar până răspunde sau sare peste.
+    if (!working && !reader && learningNow()?.goal === 'sort' && !likesRowHidden() && !readLikes()) items.push({
+      kind: 'likes', asks: 'answer', icon: 'heart', title: tr('v41.like.title'), sub: tr('v41.like.row'), go: () => usePilotUi.getState().show('likes'),
+      dismiss: () => { hideLikesRow(); refresh(); }
     });
     if (facts.week.length) items.push({ kind: 'week', photo: coverFrom(facts.week) ?? facts.week[0], title: tr('v38.azi.week.title', { count: facts.week.length }), sub: tr('v38.azi.week.sub'), go: () => setCollage({ ids: facts.week.map(p => p.id), title: tr('lx.studio.week.collageTitle') }) });
     if (facts.bytes >= SPACE_MIN_BYTES) items.push({

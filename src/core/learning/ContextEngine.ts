@@ -26,6 +26,7 @@ import { judgedExposure, judgedSharpness, personInFrame, softEdges } from '../qu
 import { sleepingSubject } from '../sleeping';
 import { cryingIn } from '../evidence';
 import { qualityOf } from '../clip/clipEngine';
+import { likesShift, MEMORY_BLUR_CAP, noteLikeChoice, readLikes, restoreLikeSeen, type LikeSeen } from '../likes';
 import { t, type Locale } from '../../i18n';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -910,6 +911,8 @@ interface LearningCheckpoint {
   embedding: EmbeddingMemoryRecord | undefined;
   clip: EmbeddingMemoryRecord | undefined;
   tags: TagMemoryRecord | undefined;
+  /** Câte alegeri numărase core/likes.ts la fiecare fel de poză. */
+  likes: LikeSeen | undefined;
   corrections: number[];
 }
 
@@ -931,7 +934,7 @@ export class ContextEngine {
   private checkpoint(ids: string[], contextKeys: string[]): LearningCheckpoint {
     let c = this.groupCheckpoint;
     if (!c) {
-      c = { ids: new Set(), models: new Map(), embedding: this.embeddingMemory, clip: this.clipMemory, tags: this.tagMemory, corrections: [] };
+      c = { ids: new Set(), models: new Map(), embedding: this.embeddingMemory, clip: this.clipMemory, tags: this.tagMemory, likes: readLikes()?.seen, corrections: [] };
       this.checkpoints.push(c);
       if (this.checkpoints.length > UNLEARN_DEPTH) this.checkpoints.shift();
       if (this.groupOpen) this.groupCheckpoint = c;
@@ -966,6 +969,7 @@ export class ContextEngine {
       this.embeddingMemory = last.embedding;
       this.clipMemory = last.clip;
       this.tagMemory = last.tags;
+      restoreLikeSeen(last.likes);
       await db.transaction('rw', [db.contextModels, db.corrections, db.embeddingMemory, db.tagMemory], async () => {
         for (const [key, model] of last.models) await (model ? db.contextModels.put(model) : db.contextModels.delete(key));
         await db.corrections.bulkDelete(last.corrections);
@@ -1079,6 +1083,11 @@ export class ContextEngine {
       z += contribution;
       contributions.push({ feature: k, contribution });
     }
+    // Ce a spus omul că păstrează (core/likes.ts). Intră și în reperul „fără tine”: personalDelta numără doar ce s-a
+    // învățat din alegeri. Antrenarea nu îl vede, deci greutățile învață ca și cum n-ar fi spus nimic.
+    const said = likesShift(analysis, readLikes());
+    z += said.z;
+    zPrior += said.z;
     const probability = Number.isFinite(z) ? 1 / (1 + Math.exp(-z)) : 0.5;
     const priorProbability = Number.isFinite(zPrior) ? 1 / (1 + Math.exp(-zPrior)) : 0.5;
     contributions.sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
@@ -1110,10 +1119,13 @@ export class ContextEngine {
       const sharp = qualityOf(e).parts.sharp;
       blurSeen = sharp !== undefined && sharp < CLIP_BLUR_CAP_AT;
     }
-    if (blurSeen && score > BLUR_SCORE_CAP) {
-      score = BLUR_SCORE_CAP;
+    const blurCap = said.blurOk ? MEMORY_BLUR_CAP : BLUR_SCORE_CAP;
+    if (blurSeen && score > blurCap) {
+      score = blurCap;
       top = [{ feature: 'sharpness', contribution: -1 }, ...top.filter(f => f.feature !== 'sharpness')].slice(0, 4);
     }
+    // Peste cele patru măsurate, nu în locul uneia: motivul din whyText.ts îl spune cu cuvintele lui.
+    if (said.z) top = [...top, { feature: 'said', contribution: said.z }];
 
     return {
       score,
@@ -1160,6 +1172,7 @@ export class ContextEngine {
     const disagreement = input.aiDecision !== input.userDecision;
     const weightsBefore = disagreement ? { ...model.weights } : null;
 
+    noteLikeChoice(input.analysis, input.userDecision);
     this.trainOne(model, features, input);
     // backbone-ul global invata din FIECARE corectie, indiferent de context —
     // vezi comentariul de la GLOBAL_CONTEXT_KEY si blending-ul din predict().

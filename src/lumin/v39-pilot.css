@@ -78,3 +78,19 @@ html:root .lx.rc.v39p-layer { min-height: 0; height: auto; }
 
 .rc .v38p-vis h4 { text-wrap: balance; }
 .rc .v38p-row .v38p-link.left { display: flex; width: 100%; }
+
+/* „Ce păstrezi de obicei?”: foaia cu bife. Doar culori --rc-*. */
+html:root:root .lx.rc.lx-sheet-wrap.v41-like { background: rgb(0 0 0 / .32); z-index: 1200; }
+.rc.v41-like .lx-sheet { background: var(--rc-card, var(--rc-bg)); color: var(--rc-ink); max-height: 90dvh; padding: 22px 20px calc(18px + var(--safe-bottom, 0px)); gap: 10px; }
+.rc.v41-like h2 { margin: 0; font: 560 26px/1.15 var(--rc-font-display); letter-spacing: -.02em; }
+.rc.v41-like :is(p, small) { margin: 0; font-size: 15px; line-height: 1.4; color: var(--rc-dim); text-wrap: pretty; }
+.rc.v41-like small { font-size: 13.5px; }
+.rc .v41-like-list button { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--rc-hair); border-radius: 0; background: none; color: var(--rc-ink); font: inherit; font-size: 17px; text-align: left; }
+.rc .v41-like-list i { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1.5px solid var(--rc-dim); border-radius: 9px; }
+.rc .v41-like-list [aria-checked="true"] { font-weight: 600; }
+.rc .v41-like-list [aria-checked="true"] i { border-color: var(--rc-pill-bg); background: var(--rc-pill-bg); color: var(--rc-pill-ink); }
+.rc .v41-like-list button:focus-visible { outline: 2px solid var(--rc-ink); outline-offset: 2px; border-radius: 8px; }
+.rc .v41-like-go { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; padding-top: 6px; }
+/* Cu scris mare foaia se derulează: butoanele rămân la vedere. */
+.rc.v41-like .v41-like-go { position: sticky; bottom: 0; padding-bottom: 4px; background: var(--rc-card, var(--rc-bg)); }
+.rc .v41-like-go button { min-height: 54px; }

@@ -31,6 +31,8 @@ import { GUESS_MIN, guessOutcome, pickGuessIds, rememberGuess } from './lookData
 import { readPct } from './readFindings';
 import { FacePhoto } from './FacePhoto';
 import { offScreen, showable } from './coverable';
+import { likesRowHidden, readLikes } from '../core/likes';
+import { usePilotUi } from './pilotUi';
 import { openBatterySettings, readBatteryRestriction, type BatteryRestriction } from '../core/backgroundAnalysis';
 
 /** Lista goală, cu identitate stabilă: altfel memourile s-ar recalcula la fiecare randare. */
@@ -83,6 +85,8 @@ export function SampleResultCard() {
     };
   }, [result, photos]);
   const fmtDay = (t: number) => new Date(t).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' });
+  usePilotUi(s => s.open); // se recitește după ce se închide foaia
+  const answered = !!readLikes() || likesRowHidden();
   const { unknown } = usePeopleFaces(useStore(s => s.persons), useLx(s => s.faceVersion));
   const unnamed = unknown.filter(c => new Set(c.members.map(m => m.photoId)).size >= 2).length;
   const look = useLook(sum?.photos ?? NO_PHOTOS);
@@ -162,7 +166,9 @@ export function SampleResultCard() {
           {left > 0 ? tr('lx.sample.full', { count: left }) : tr('lx.sample.fullPlain')}
         </button>
         {!guessFirst && <p className="v38p-small center">{eta ? `${tr('v38.pro.card.eta', { time: eta })} ` : ''}{tr('v38.pro.card.charge')}</p>}
-        {outcome && !readTasteQuizDone() && !trainingInvitedThisSession() && <button className="v38p-link dark" onClick={openTasteQuiz}>{tr('v38.pro.card.train')}</button>}
+        {/* Un singur rând discret: întâi ce păstrează de obicei, apoi, după verificare, testul. */}
+        {!answered ? <button className="v38p-link dark" onClick={() => usePilotUi.getState().show('likes')}>{tr('v41.like.link')}</button>
+          : outcome && !readTasteQuizDone() && !trainingInvitedThisSession() && <button className="v38p-link dark" onClick={openTasteQuiz}>{tr('v38.pro.card.train')}</button>}
         {premiumLocked && <ProHintLink />}
       </div>
     </section>

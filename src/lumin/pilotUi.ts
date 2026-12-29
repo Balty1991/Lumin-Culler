@@ -6,9 +6,9 @@ import { withoutHidden } from './hiddenPeople';
 
 /**
  * lumin/pilotUi.ts
- * Ce ecran al Pilotului Pro sau al dovezii e deschis (PilotCheck, PilotReport, BlindTest, Lesson) și drumul spre „Albumul lunii”.
+ * Ce ecran al Pilotului Pro sau al dovezii e deschis (PilotCheck, PilotReport, BlindTest, Lesson, LikesSheet) și drumul spre „Albumul lunii”.
  */
-export type PilotScreen = 'check' | 'report' | 'blind' | 'lesson';
+export type PilotScreen = 'check' | 'report' | 'blind' | 'lesson' | 'likes';
 interface PilotUi {
   open: PilotScreen | null;
   /** Un lot anume, din jurnalul AI, sau ultimele 7 zile; fără el, tot ce a hotărât azi. */

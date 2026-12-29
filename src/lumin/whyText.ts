@@ -83,6 +83,8 @@ interface Part { text: string; chip: WhyChip }
 /** Pragurile la care gustul omului e destul de limpede ca să fie spus cu voce tare. */
 export const TASTE_LIKE = 0.7;
 export const TASTE_UNLIKE = 0.3;
+/** De aici în sus (logiți), ce a bifat omul a mutat nota destul cât să fie spus. */
+const SAID_MOVED = 0.5;
 
 /** Factorii pe care știm să-i spunem pe înțeles (lx.whyDown.* / lx.whyUp.*). */
 const SOFT_SMILE = 0.3;
@@ -306,6 +308,12 @@ export function explainWhy(p: WhySignals, k: WhyKnowledge, tr: Tr): WhyResult {
   // Orizontul strâmb măsurat se spune oricâte laude ar fi (V5).
   const tilted = Math.abs(p.horizonTiltDeg ?? 0) >= 3;
   if (!keep && tilted) add(tr('lx.whyDown.horizonLevel'), '', 'bad');
+  // Ce a spus omul la „Ce păstrezi de obicei?” (core/likes.ts), când chiar a mutat nota. La urmă: întâi ce se vede în poză.
+  const said = p.aiFactors?.find(f => f.feature === 'said')?.contribution ?? 0;
+  if (byAi || !decided) {
+    if (keep && said >= SAID_MOVED && p.faceCount === 0 && parts.length < 2) add(tr('v41.like.why.up'), tr('lx.why2.chip.taste'), 'good');
+    else if (!keep && said <= -SAID_MOVED && !parts.length) add(tr('v41.like.why.down'), tr('lx.why2.chip.notTaste'), 'bad');
+  }
   if (tasteLast) add(tr('lx.why.subject'), tr('lx.why2.chip.subject'), 'good');
 
   // Spus cinstit și cusurul unei poze păstrate („deși e mișcată”).

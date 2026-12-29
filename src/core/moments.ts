@@ -42,6 +42,8 @@ export interface MomentPhoto {
   pet?: boolean;
   /** Oameni în cadru fără față găsită (din spate, departe, cu glugă — CLIP sau etichete): ca oamenii. */
   people?: boolean;
+  /** De un fel pe care omul a spus că-l păstrează (core/likes.ts), cât timp alegerile nu-l contrazic. */
+  said?: boolean;
   /** Judecată deja de o versiune dinainte de 4.1 (core/settled.ts): obiceiul învățat după aceea nu mai scoate din momentul ei. */
   old?: boolean;
   /** Cum arată: amprenta dHash, vectorul CLIP (când e citit) și etichetele de scenă. */
@@ -196,7 +198,7 @@ export function momentChanges(photos: readonly MomentPhoto[], strictness: Cullin
       // închiși, ieșea la „Nu păstrez” fiindcă altcineva, cu 2 minute înainte, avea ochii deschiși).
       // La fel pentru oamenii fără față găsită (copilul din spate, în zăpadă): găsit la verificare,
       // ieșeau „Nu păstrez” doar pentru că momentul își umpluse locurile.
-      const life = (p.faceCount ?? 0) > 0 || p.pet || p.people;
+      const life = (p.faceCount ?? 0) > 0 || p.pet || p.people || p.said;
       // Locurile momentului sunt ocupate: ce arată la fel nu mai merită păstrat sau întrebat.
       if (!life && free === 0 && (options.byTimeOnly || covered(p, kept, few))) out.set(p.id, 'rejected');
       else if (p.status === 'selected') kept.push(p);

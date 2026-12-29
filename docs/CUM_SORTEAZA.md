@@ -120,6 +120,10 @@ Apar în Galerie la „Capturi și documente”, nu în „De ales”. Nicio tre
 - **Gustul personal** (din amprentele CLIP ale pozelor hotărâte de tine): când ghicește bine ≥70% din
   alegerile nevăzute, poate păstra o poză nehotărâtă fără cusur sau poate coborî un pas o poză fără
   oameni și fără animale (reparat la QA: animalele nu erau ocrotite).
+- **„Ce păstrezi de obicei?”** (core/likes.ts): câteva bife, de sărit și de schimbat oricând din „AI-ul tău”. Felurile
+  bifate urcă nota, celelalte o coboară, cu atât mai puțin cu cât ai ales deja mai multe poze de felul lor; o alegere pe dos
+  stinge bifa repede. Bifele nu scot nicio poză: ce ar pleca doar din cauza lor rămâne „De decis”, iar pozele de felul
+  bifat nu ies din momentul lor.
 - **Toleranța la „mișcat”**: dacă salvezi des poze scoase ca mișcate, pragul devine cu până la 25% mai blând.
 
 ### 8. Cât hotărăște singur (autonomia)
