@@ -1,7 +1,7 @@
 import { db } from '../core/db';
 import { clipVectorsOf } from '../core/photoVectors';
 import { splitSeries } from '../core/seriesSplit';
-import { useStore } from '../state/store';
+import { humanChoice, useStore, writeAuto } from '../state/store';
 
 /**
  * lumin/seriesCheck.ts
@@ -39,8 +39,9 @@ export async function checkSeriesByClip(): Promise<number> {
   }
   if (!changes.size) return 0;
   await db.transaction('rw', db.photos, async () => {
-    for (const [id, c] of changes) await db.photos.update(id, { groupId: c.groupId, ...(c.review ? { status: 'review' as const } : {}) });
+    for (const [id, c] of changes) await db.photos.update(id, { groupId: c.groupId });
   });
-  useStore.setState(s => ({ photos: s.photos.map(p => { const c = changes.get(p.id); return c ? { ...p, groupId: c.groupId || undefined, ...(c.review ? { status: 'review' as const } : {}) } : p; }) }));
+  const back = await writeAuto([...changes].filter(([, c]) => c.review).map(([id]) => [id, { status: 'review' }] as const));
+  useStore.setState(s => ({ photos: s.photos.map(p => { const c = changes.get(p.id); return c ? { ...p, groupId: c.groupId || undefined, ...(back.has(p.id) && !humanChoice(p) ? { status: 'review' as const } : {}) } : p; }) }));
   return changes.size;
 }

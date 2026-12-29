@@ -62,7 +62,9 @@ describe('finalul lunii pe ecran', () => {
     await waitFor(() => expect(inClosedMonth({ ...mia, status: 'selected' }, readClosedMonths())).toBe(true));
     expect(await useStore.getState().softenAutoKeeps(['mia'])).toBe(0);
     expect(inClosedMonth({ ...mia, status: 'selected', importedAt: NOW + 1 }, readClosedMonths())).toBe(false);
-    fireEvent.click(await screen.findByText('Pune înapoi ce am ales eu (2)'));
+    const back = await screen.findByText('Pune înapoi ce am ales eu (2)');
+    await waitFor(() => expect((back as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(back);
     await waitFor(() => expect([status('mia'), status('a')]).toEqual(['review', 'review']));
     expect(screen.queryByText('Iulie 2023 e gata.')).toBeNull();
     expect(readClosedMonths()).toEqual({});
@@ -82,7 +84,10 @@ describe('finalul lunii pe ecran', () => {
     fireEvent.click(await screen.findByText(/Pun eu restul în ordine/));
     await screen.findByText('Pune înapoi ce am ales eu (2)');
     await act(async () => { await useStore.getState().setStatus('a', 'selected'); });
-    fireEvent.click(await screen.findByText('Pune înapoi ce am ales eu (1)'));
+    // Cât luna se închide, butonul e vizibil, dar oprit: pe o mașină lentă, atingerea venea prea devreme și se pierdea.
+    const back = await screen.findByText('Pune înapoi ce am ales eu (1)');
+    await waitFor(() => expect((back as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(back);
     await waitFor(() => expect(status('mia')).toBe('review'));
     expect(useStore.getState().photos.find(x => x.id === 'a')).toMatchObject({ status: 'selected', aiDecided: false });
   });

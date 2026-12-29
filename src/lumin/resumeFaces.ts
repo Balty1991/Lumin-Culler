@@ -22,7 +22,7 @@ import { readCullingStrictness } from '../state/cullingStrictness';
 import { decidePhotoStatus } from '../core/photoVerdict';
 import { waitForUserIdle } from '../core/userIdle';
 import { lockedFromAutoDecision } from '../core/aiDecision';
-import { toView, useStore, type PhotoView } from '../state/store';
+import { toView, humanChoice, useStore, writeAuto, type PhotoView } from '../state/store';
 import { t } from '../i18n';
 
 let running = false;
@@ -108,10 +108,10 @@ async function run(ids: readonly string[], old4: boolean, onFound?: () => void):
         const status = lockedFromAutoDecision(now) || now.groupId || now.aside ? now.status
           : old4 ? (now.status === 'selected' && blurry(toView(now, analysis)) ? 'review' : now.status)
           : decidePhotoStatus(prediction.score, analysis, thresholds);
-        if (status !== now.status) await db.photos.update(id, { status });
+        if (status !== now.status) await writeAuto([[id, { status }]]);
         // Din bază: acolo fețele și-au păstrat numele date de om (core/faceKeep.ts).
         const view = toView({ ...now, status }, await db.analyses.get(id) ?? analysis);
-        useStore.setState(s => ({ photos: s.photos.map(p => (p.id === id ? view : p)) }));
+        useStore.setState(s => ({ photos: s.photos.map(p => (p.id !== id ? p : humanChoice(p) ? { ...view, status: p.status, aiDecided: p.aiDecided } : view)) }));
         done++;
         if (done % LEARN_EVERY === 0) onFound?.();
         failedInARow = 0;

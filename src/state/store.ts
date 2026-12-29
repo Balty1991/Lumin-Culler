@@ -1714,16 +1714,48 @@ function yieldToUi(): Promise<void> {
  * Echivalent cu syncOriginal(id, 'review'): originalul și legătura spre fișier pleacă, doar dacă
  * poza nu e într-un dosar al omului.
  */
-async function markReviewInBulk(ids: string[], collections: readonly { memberIds: string[] }[]): Promise<void> {
+async function markReviewInBulk(ids: string[], collections: readonly { memberIds: string[] }[]): Promise<Set<string>> {
+  const done = new Set<string>();
   const kept = new Set(collections.flatMap(c => c.memberIds));
   for (const part of slices(ids, 500)) {
-    const free = part.filter(id => !kept.has(id));
     await db.transaction('rw', db.photos, db.originals, db.fileHandles, async () => {
-      await db.photos.where(':id').anyOf(part).modify({ status: 'review', aiDecided: true });
+      const mine = await writeAuto(part.map(id => [id, { status: 'review' }] as const));
+      const free = [...mine].filter(id => !kept.has(id));
+      for (const id of mine) done.add(id);
       if (free.length) { await db.originals.bulkDelete(free); await db.fileHandles.bulkDelete(free); }
     });
     if (ids.length > 500) await yieldToUi();
   }
+  return done;
+}
+
+/** Alegerea explicită a omului, pusă chiar și în timp ce AI-ul lucra: nicio operație automată n-o atinge. */
+export const humanChoice = (p: Pick<PhotoRecord, 'status' | 'aiDecided'>) => p.aiDecided === false && isUserDecided(p.status);
+
+/**
+ * Scrierea unei hotărâri a AI-ului. Între citirea planului și scriere trec secunde la o galerie mare, iar omul
+ * sortează în timpul ăsta: starea se verifică din nou în aceeași tranzacție (și pe ecran, unde alegerea lui apare
+ * prima), iar ce a ales el rămâne. Întoarce doar pozele scrise de fapt.
+ */
+export async function writeAuto(changes: readonly (readonly [string, Pick<PhotoRecord, 'status'> & Partial<Pick<PhotoRecord, 'aside'>>])[]): Promise<Set<string>> {
+  if (!changes.length) return new Set();
+  return db.transaction('rw', db.photos, async () => {
+    const records = await db.photos.bulkGet(changes.map(([id]) => id));
+    const want = new Set(changes.map(([id]) => id));
+    const chosen = new Set(useStore.getState().photos.filter(p => want.has(p.id) && humanChoice(p)).map(p => p.id));
+    const free = changes.filter(([id], i) => { const rec = records[i]; return !(rec && humanChoice(rec)) && !chosen.has(id); });
+    if (free.length) await db.photos.bulkUpdate(free.map(([key, c]) => ({ key, changes: { ...c, aiDecided: true } })));
+    return new Set(free.map(([id]) => id));
+  });
+}
+
+/** `writeAuto` plus originalul păstrat ori eliberat după noua stare. */
+async function writeAutoStatus(changes: readonly (readonly [string, PhotoRecord['status']])[]): Promise<{ done: Map<string, PhotoRecord['status']>; quotaError: boolean }> {
+  const written = await writeAuto(changes.map(([id, status]) => [id, { status }] as const));
+  const done = new Map(changes.filter(([id]) => written.has(id)));
+  let quotaError = false;
+  await Promise.all([...done].map(async ([id, status]) => { if ((await syncOriginal(id, status)).quotaError) quotaError = true; }));
+  return { done, quotaError };
 }
 
 function quotaNotice(locale: Locale): string {
@@ -4422,16 +4454,16 @@ export const useStore = create<AppState>((set, get) => ({
     records.forEach((rec, i) => { const a = analyses[i]; if (rec && a) items.push({ record: rec, analysis: a, locked: lockedFromAutoDecision(rec) }); });
     const updates = redecideLibrary(items, thresholds);
     // Ramane o decizie a motorului, deci urmatoarea apasare o poate rescrie.
-    await Promise.all([...updates].map(([id, status]) => db.photos.update(id, { status, aiDecided: true })));
+    const done = await writeAuto([...updates].map(([id, status]) => [id, { status }] as const));
 
-    if (updates.size > 0) {
+    if (done.size > 0) {
       set(state => ({
-        photos: state.photos.map(p => updates.has(p.id) ? { ...p, status: updates.get(p.id)!, aiDecided: true } : p)
+        photos: state.photos.map(p => done.has(p.id) && !humanChoice(p) ? { ...p, status: updates.get(p.id)!, aiDecided: true } : p)
       }));
     }
     // Fără mesaj când nu s-a schimbat nimic (raportat: „Severitate schimbată — 0 poze” la prima pornire).
-    if (updates.size > 0) set({
-      notice: t(locale, updates.size === 1 ? 'strictness.applied.one' : 'strictness.applied.other', { count: updates.size })
+    if (done.size > 0) set({
+      notice: t(locale, done.size === 1 ? 'strictness.applied.one' : 'strictness.applied.other', { count: done.size })
     });
     await get().applyMoments();
     // Schimbarea modului (Părinte / Vânzător / Creator) nu mută pragul, deci
@@ -4478,10 +4510,9 @@ export const useStore = create<AppState>((set, get) => ({
       if (maybe.length > MOMENT_SLICE * 4) await yieldToUi();
     }
     if (!soft.length) return 0;
-    await markReviewInBulk(soft, get().collections);
-    const set_ = new Set(soft);
-    set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'review' } : p)) }));
-    return soft.length;
+    const done = await markReviewInBulk(soft, get().collections);
+    set(state => ({ photos: state.photos.map(p => (done.has(p.id) && !humanChoice(p) ? { ...p, status: 'review' } : p)) }));
+    return done.size;
   },
 
   dissolveWeakSeries: async () => {
@@ -4506,9 +4537,10 @@ export const useStore = create<AppState>((set, get) => ({
       }
     }
     if (!out.length) return 0;
-    await Promise.all(out.map(o => db.photos.update(o.id, { groupId: '', ...(o.status ? { status: o.status } : {}) })));
-    const byId = new Map(out.map(o => [o.id, o]));
-    set(state => ({ photos: state.photos.map(p => { const o = byId.get(p.id); return o ? { ...p, groupId: undefined, ...(o.status ? { status: o.status } : {}) } : p; }) }));
+    await Promise.all(out.map(o => db.photos.update(o.id, { groupId: '' })));
+    const back = await writeAuto(out.filter(o => o.status).map(o => [o.id, { status: 'review' }] as const));
+    const ids = new Set(out.map(o => o.id));
+    set(state => ({ photos: state.photos.map(p => (ids.has(p.id) ? { ...p, groupId: undefined, ...(back.has(p.id) && !humanChoice(p) ? { status: 'review' as const } : {}) } : p)) }));
     return out.length;
   },
 
@@ -4542,13 +4574,13 @@ export const useStore = create<AppState>((set, get) => ({
     const down = open.filter(id => !marked.has(id));
     if (!down.length) return 0;
     // Pe felii (val 14): la pornire, gustul și „cele mai bune ale zilei” pot atinge mii de poze.
+    const set_ = new Set<string>();
     for (const part of slices(down, MOMENT_SLICE)) {
-      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'rejected', aiDecided: true }); await syncOriginal(id, 'rejected'); }));
+      for (const id of (await writeAutoStatus(part.map(id => [id, 'rejected'] as const))).done.keys()) set_.add(id);
       if (down.length > MOMENT_SLICE) await yieldToUi();
     }
-    const set_ = new Set(down);
-    set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'rejected' } : p)) }));
-    return down.length;
+    set(state => ({ photos: state.photos.map(p => (set_.has(p.id) && !humanChoice(p) ? { ...p, status: 'rejected' } : p)) }));
+    return set_.size;
   },
 
   promoteAutoPicks: async ids => {
@@ -4556,13 +4588,13 @@ export const useStore = create<AppState>((set, get) => ({
     const up = recs.filter((r): r is PhotoRecord => !!r && r.status !== 'selected' && r.aiDecided !== false && !r.aside).map(r => r.id);
     if (!up.length) return 0;
     // Pe felii (val 14): la pornire, gustul și „cele mai bune ale zilei” pot atinge mii de poze.
+    const set_ = new Set<string>();
     for (const part of slices(up, MOMENT_SLICE)) {
-      await Promise.all(part.map(async id => { await db.photos.update(id, { status: 'selected', aiDecided: true }); await syncOriginal(id, 'selected'); }));
+      for (const id of (await writeAutoStatus(part.map(id => [id, 'selected'] as const))).done.keys()) set_.add(id);
       if (up.length > MOMENT_SLICE) await yieldToUi();
     }
-    const set_ = new Set(up);
-    set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'selected' } : p)) }));
-    return up.length;
+    set(state => ({ photos: state.photos.map(p => (set_.has(p.id) && !humanChoice(p) ? { ...p, status: 'selected' } : p)) }));
+    return set_.size;
   },
 
   softenAutoKeeps: async ids => {
@@ -4578,10 +4610,9 @@ export const useStore = create<AppState>((set, get) => ({
       if (maybe.length > MOMENT_SLICE * 4) await yieldToUi();
     }
     if (!soft.length) return 0;
-    await markReviewInBulk(soft, get().collections);
-    const set_ = new Set(soft);
-    set(state => ({ photos: state.photos.map(p => (set_.has(p.id) ? { ...p, status: 'review' } : p)) }));
-    return soft.length;
+    const done = await markReviewInBulk(soft, get().collections);
+    set(state => ({ photos: state.photos.map(p => (done.has(p.id) && !humanChoice(p) ? { ...p, status: 'review' } : p)) }));
+    return done.size;
   },
 
   rescorePhotos: async opts => {
@@ -4630,23 +4661,22 @@ export const useStore = create<AppState>((set, get) => ({
     const statusChanges = redecideLibrary(items, thresholds);
     const previous = new Map(items.map(it => [it.record.id, it.record]));
     for (const part of slices([...statusChanges], MOMENT_SLICE)) {
-      await Promise.all(part.map(async ([id, newStatus]) => {
+      // Re-scorarea e tot motorul — vezi core/aiDecision.ts.
+      const res = await writeAutoStatus(part);
+      if (res.quotaError) quotaError = true;
+      for (const [id, newStatus] of res.done) {
         const before = previous.get(id)!;
         changes.push({ photoId: id, previousStatus: before.status, previousAiDecided: before.aiDecided });
-        // Re-scorarea e tot motorul — vezi core/aiDecision.ts.
-        await db.photos.update(id, { status: newStatus, aiDecided: true });
-        const res = await syncOriginal(id, newStatus);
-        if (res.quotaError) quotaError = true;
         const u = updates.get(id);
         if (u) u.status = newStatus;
-      }));
+      }
       if (statusChanges.size > MOMENT_SLICE) await yieldToUi();
     }
 
     set(state => ({
       photos: state.photos.map(p => {
         const u = updates.get(p.id);
-        return u ? { ...p, aiScore: u.aiScore, aiFactors: u.aiFactors, aiUncertainty: u.aiUncertainty, status: u.status } : p;
+        return u ? { ...p, aiScore: u.aiScore, aiFactors: u.aiFactors, aiUncertainty: u.aiUncertainty, status: humanChoice(p) ? p.status : u.status } : p;
       }),
       batchHistory: changes.length
         ? pushBatchHistory(state.batchHistory, makeBatchEvent(t(locale, 'store.batchEvent.rescore', { count: changes.length }), changes))
@@ -5058,8 +5088,8 @@ export const useStore = create<AppState>((set, get) => ({
     } catch { /* fără stocare */ }
     if (restored.length) {
       const ids = new Set(restored);
-      await db.photos.where('id').anyOf(restored).modify({ status: 'review' });
-      set(state => ({ photos: state.photos.map(p => (ids.has(p.id) ? { ...p, status: 'review' as const } : p)) }));
+      await writeAuto(restored.map(id => [id, { status: 'review' }] as const));
+      set(state => ({ photos: state.photos.map(p => (ids.has(p.id) && !humanChoice(p) ? { ...p, status: 'review' as const } : p)) }));
       for (const r of records) if (ids.has(r.id)) r.status = 'review';
       for (const p of input) if (ids.has(p.id)) p.status = 'review';
     }
@@ -5137,21 +5167,17 @@ export const useStore = create<AppState>((set, get) => ({
     // care îngheța ecranul dacă omul atingea exact atunci (Muse val 12, E-3). Rezultatul e același.
     if (asides.size) {
       for (const slice of slices([...asides], MOMENT_SLICE)) {
-        await Promise.all(slice.map(([id, aside]) => db.photos.update(id, { aside, status: 'review', aiDecided: true })));
-        const done = new Map(slice);
-        set(state => ({ photos: state.photos.map(p => (done.has(p.id) ? { ...p, aside: done.get(p.id), status: 'review' as const, aiDecided: true } : p)) }));
+        const written = await writeAuto(slice.map(([id, aside]) => [id, { aside, status: 'review' }] as const));
+        const done = new Map(slice.filter(([id]) => written.has(id)));
+        set(state => ({ photos: state.photos.map(p => (done.has(p.id) && !humanChoice(p) ? { ...p, aside: done.get(p.id), status: 'review' as const, aiDecided: true } : p)) }));
         await yieldToUi();
       }
     }
     if (!changes.size) return asides.size;
     for (const slice of slices([...changes], MOMENT_SLICE)) {
-      await Promise.all(slice.map(async ([id, status]) => {
-        await db.photos.update(id, { status, aiDecided: true });
-        await syncOriginal(id, status);
-      }));
-      const done = new Map(slice);
+      const { done } = await writeAutoStatus(slice);
       set(state => ({
-        photos: state.photos.map(p => { const status = done.get(p.id); return status ? { ...p, status, aiDecided: true } : p; })
+        photos: state.photos.map(p => { const status = done.get(p.id); return status && !humanChoice(p) ? { ...p, status, aiDecided: true } : p; })
       }));
       await yieldToUi();
     }
@@ -5186,12 +5212,10 @@ export const useStore = create<AppState>((set, get) => ({
     let quotaError = false;
     // Fără antrenare: omul n-a privit pozele, doar a avut încredere în AI.
     for (const part of slices(list, MOMENT_SLICE)) {
-      await Promise.all(part.map(async k => {
-        await db.photos.update(k.id, { status: k.to, aiDecided: true });
-        if ((await syncOriginal(k.id, k.to)).quotaError) quotaError = true;
-      }));
-      const done = new Map(part.map(k => [k.id, k.to]));
-      set(state => ({ photos: state.photos.map(p => { const to = done.get(p.id); return to ? { ...p, status: to, aiDecided: true } : p; }) }));
+      const res = await writeAutoStatus(part.map(k => [k.id, k.to] as const));
+      if (res.quotaError) quotaError = true;
+      const { done } = res;
+      set(state => ({ photos: state.photos.map(p => { const to = done.get(p.id); return to && !humanChoice(p) ? { ...p, status: to, aiDecided: true } : p; }) }));
       if (list.length > MOMENT_SLICE) await yieldToUi();
     }
     addPilotToday(list.length);
@@ -5644,10 +5668,10 @@ export const useStore = create<AppState>((set, get) => ({
     const hasPeople = (p: PhotoView | undefined) => !!p && (p.faceCount > 0 || p.personNames.length > 0 || (p.contentNotes ?? []).includes('peopleFar'));
     const changes = verdicts.filter(v => byId.get(v.id)?.status === 'review' && !(v.status === 'rejected' && hasPeople(byId.get(v.id))));
     if (!changes.length) return 0;
-    await Promise.all(changes.map(c => db.photos.update(c.id, { status: c.status, aiDecided: true })));
-    const map = new Map(changes.map(c => [c.id, c.status]));
-    set(state => ({ photos: state.photos.map(p => (map.has(p.id) ? { ...p, status: map.get(p.id)!, aiDecided: true } : p)) }));
-    return changes.length;
+    const done = await writeAuto(changes.map(c => [c.id, { status: c.status }] as const));
+    const map = new Map(changes.filter(c => done.has(c.id)).map(c => [c.id, c.status]));
+    set(state => ({ photos: state.photos.map(p => (map.has(p.id) && !humanChoice(p) ? { ...p, status: map.get(p.id)!, aiDecided: true } : p)) }));
+    return map.size;
   },
 
   trashPhotos: async (ids, trashOpts) => {

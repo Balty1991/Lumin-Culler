@@ -239,19 +239,22 @@ export async function applyAutonomousDecisions(): Promise<{ applied: number; ids
   const changedIds: string[] = [];
   const consumed = new Set<string>();
   for (const proposal of open) {
-    const undo: AutoUndoItem[] = [];
+    const planned: AutoUndoItem[] = [];
     for (const id of proposal.photoIds) {
       if (id === proposal.keeperId) continue; // copia care rămâne nu se atinge niciodată
       const photo = photos.get(id);
       if (!photo || photo.status === 'rejected') continue;
       if (autonomyBlockReason(photo, protections)) continue;
-      undo.push({ id, prev: photo.status });
+      planned.push({ id, prev: photo.status });
     }
+    // Starea se citește din nou în aceeași tranzacție cu scrierea: ce a hotărât omul între timp rămâne al lui.
+    const undo = await db.transaction('rw', db.photos, async () => {
+      const fresh = await db.photos.bulkGet(planned.map(u => u.id));
+      const free = planned.filter((u, i) => fresh[i]?.status === u.prev && fresh[i]?.aiDecided === photos.get(u.id)?.aiDecided);
+      await db.photos.bulkUpdate(free.map(u => ({ key: u.id, changes: { status: 'rejected' as const, aiDecided: true } })));
+      return free;
+    });
     if (!undo.length) continue; // blocată integral: rămâne deschisă, pentru om
-    await db.photos.bulkUpdate(undo.map(u => ({
-      key: u.id,
-      changes: { status: 'rejected' as const, aiDecided: true }
-    })));
     applied += undo.length;
     for (const u of undo) changedIds.push(u.id);
     consumed.add(proposal.id);

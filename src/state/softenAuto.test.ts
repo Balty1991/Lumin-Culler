@@ -29,13 +29,14 @@ describe('softenAutoRejects / softenAutoKeeps — fără citirea întregii baze'
     const n = await useStore.getState().softenAutoRejects(recs.map(r => r.id));
     expect(n).toBe(2);
     const asked = spy.mock.calls.flatMap(c => c[0] as string[]);
-    expect(asked.sort()).toEqual(['ai-no', 'ai-no2']);
+    // De două ori candidații (planul, apoi starea de acum, la scriere), niciodată restul bibliotecii.
+    expect([...new Set(asked)].sort()).toEqual(['ai-no', 'ai-no2']);
     expect((await db.photos.get('ai-no'))?.status).toBe('review');
     expect((await db.photos.get('human-no'))?.status).toBe('rejected');
     expect(useStore.getState().photos.find(p => p.id === 'ai-no2')?.status).toBe('review');
     spy.mockClear();
     expect(await useStore.getState().softenAutoKeeps(recs.map(r => r.id))).toBe(1);
-    expect(spy.mock.calls.flatMap(c => c[0] as string[])).toEqual(['ai-yes']);
+    expect([...new Set(spy.mock.calls.flatMap(c => c[0] as string[]))]).toEqual(['ai-yes']);
     spy.mockRestore();
   });
 });

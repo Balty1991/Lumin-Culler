@@ -16,7 +16,7 @@ import { receivedGraphic } from '../core/photoVerdict';
 import { clipPaper } from '../core/singletonVerdict';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { downloadModels, getModelsState, refreshModels, setModelsState, syncDownloadGate } from './aiModels';
-import { useStore, sampleOnlyLibrary } from '../state/store';
+import { humanChoice, useStore, writeAuto, sampleOnlyLibrary } from '../state/store';
 import { holdBackgroundAnalysis, releaseBackgroundAnalysis, updateHeldBackground } from '../core/backgroundAnalysis';
 import { t } from '../i18n';
 import { waitForUserIdle } from '../core/userIdle';
@@ -263,10 +263,9 @@ async function rescueMisrejected(): Promise<number> {
     if ((a.faceCount ?? 0) > 0 || p.personNames.length > 0 || peopleInFrame(a)) back.push(p.id);
   }
   if (!back.length) return 0;
-  await db.photos.bulkUpdate(back.map(id => ({ key: id, changes: { status: 'review' as const } })));
-  const set = new Set(back);
-  useStore.setState(s => ({ photos: s.photos.map(p => (set.has(p.id) ? { ...p, status: 'review' } : p)) }));
-  return back.length;
+  const set = await writeAuto(back.map(id => [id, { status: 'review' }] as const));
+  useStore.setState(s => ({ photos: s.photos.map(p => (set.has(p.id) && !humanChoice(p) ? { ...p, status: 'review' } : p)) }));
+  return set.size;
 }
 
 const DEEP_SKIP_KEY = 'cherrypic.deepSkip.v1'; // gitleaks:allow — nume de cheie localStorage, nu un secret
