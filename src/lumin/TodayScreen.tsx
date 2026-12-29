@@ -172,7 +172,7 @@ export function TodayScreen() {
   }, [hero, mode, tr, todayStart, locale]);
 
   // Ziua gata spune și ce urmează, altfel nimic nu te aduce înapoi.
-  const tomorrow = useMemo(() => (mode === 'done' || (mode === 'rest' && ritual.done) ? tomorrowText(photos, tr) : ''), [mode, ritual.done, photos, tr]);
+  const tomorrow = useMemo(() => (mode === 'done' || (mode === 'rest' && ritual.done) ? tomorrowText(photos, tr, undefined, !!training) : ''), [mode, ritual.done, photos, tr, training]);
   const copy: HeroCopy = (() => {
     const see = (list: readonly PhotoView[]) => () => openViewer(list.map(p => p.id), 0);
     const made = tr(plural(numbers.made, 'lx.today.from.one', 'lx.today.from'), { count: numbers.made });

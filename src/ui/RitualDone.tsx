@@ -17,6 +17,8 @@ import { pastMonth } from '../lumin/pastMonth';
 import { pilotRules } from '../lumin/autoSort';
 import { readPilotSkip } from '../core/pilot';
 import { setMonthClosed } from '../core/closedMonths';
+import { userMarked } from '../core/autonomy';
+import { learningNow } from '../lumin/learning';
 import { visiblePhotos } from '../lumin/useLxPhotos';
 import { monthInText, monthLabel } from '../lumin/format';
 import { intlTag } from '../i18n';
@@ -150,10 +152,20 @@ export function RitualDone({ ids, decided, partial, whole = true, month = null, 
 
   // Fără „Poze private” și fără arhivă: nici în cifrele lunii, nici în ce promitem pentru mâine.
   const visible = useMemo(() => { void photos; return visiblePhotos(); }, [photos]);
-  const past = useMemo(() => (month === null || partial ? null : pastMonth(visible, month, pilotRules(), readPilotSkip())), [visible, month, partial]);
+  const plan = useMemo(() => (month === null || partial ? null : pastMonth(visible, month, pilotRules(), readPilotSkip())), [visible, month, partial]);
+  // Favoritele și pozele din albumele omului se păstrează; până se știe care sunt, butonul așteaptă.
+  const dropKey = plan?.drop.join(',') ?? '';
+  const [marked, setMarked] = useState<{ key: string; ids: ReadonlySet<string> }>({ key: '', ids: new Set() });
+  useEffect(() => {
+    if (!dropKey) return;
+    let alive = true;
+    void userMarked(dropKey.split(',')).then(ids => { if (alive) setMarked({ key: dropKey, ids }); });
+    return () => { alive = false; };
+  }, [dropKey]);
+  const past = plan && { ...plan, keep: [...plan.keep, ...plan.drop.filter(id => marked.ids.has(id))], drop: plan.drop.filter(id => !marked.ids.has(id)) };
   const [closed, setClosed] = useState<{ id: string; status: PhotoView['status']; aiDecided?: boolean }[] | null>(null);
   const [closing, setClosing] = useState(false);
-  useEffect(() => { if (past && !past.open) setMonthClosed(month!, true); }, [past, month]);
+  useEffect(() => { if (plan && !plan.open) setMonthClosed(month!, true); }, [plan, month]);
   /** Restul lunii: hotărârile AI-ului rămân ale lui (nu învață din ele) și se pot pune înapoi de aici. */
   const closeMonth = async () => {
     if (!past) return;
@@ -162,11 +174,13 @@ export function RitualDone({ ids, decided, partial, whole = true, month = null, 
     setClosed(st.photos.filter(p => want.has(p.id)).map(p => ({ id: p.id, status: p.status, aiDecided: p.aiDecided })));
     try { await st.promoteAutoPicks(past.keep); await st.demoteAutoPicks(past.drop); setMonthClosed(month!, true); } finally { setClosing(false); }
   };
+  /** Doar ce e încă hotărârea AI-ului: o poză aleasă de om între timp, din „Vezi încă…”, rămâne cum a pus-o el. */
+  const back = useMemo(() => { const own = new Set(photos.filter(p => p.aiDecided === false).map(p => p.id)); return closed?.filter(c => !own.has(c.id)) ?? []; }, [closed, photos]);
   const reopenMonth = async () => {
-    if (!closed) return;
+    if (!back.length) return;
     setClosing(true);
     setMonthClosed(month!, false);
-    try { await useStore.getState().restoreDecisions(closed); setClosed(null); } finally { setClosing(false); }
+    try { await useStore.getState().restoreDecisions(back); setClosed(null); } finally { setClosing(false); }
   };
 
   const trash = async () => {
@@ -206,7 +220,7 @@ export function RitualDone({ ids, decided, partial, whole = true, month = null, 
         {matchLine && <p className="v38r-match">{matchLine}</p>}
         {trashed !== null && <p className="v38r-note" role="status">{tr('ritual.trashed', { count: trashed })}</p>}
         {/* Ce urmează mâine și anunțul de seară, aici sus: la capătul paginii, sub rânduri, nu le vedea nimeni pe un telefon mic. */}
-        {!partial && decided > 0 && <p className="v38r-note">{tomorrowText(visible, tr)}</p>}
+        {!partial && decided > 0 && <p className="v38r-note">{tomorrowText(visible, tr, undefined, learningNow()?.goal === 'sort' && visible.length >= 50)}</p>}
         {notify === 'ask' && (
           <div className="v38r-notify">
             <p>{tr('ritual.notify.ask')}</p>
@@ -215,12 +229,12 @@ export function RitualDone({ ids, decided, partial, whole = true, month = null, 
           </div>
         )}
         <div className="v38r-rows">
-          {past && !closed && past.keep.length + past.drop.length > 0 && (
+          {past && !closed && (!dropKey || marked.key === dropKey) && past.keep.length + past.drop.length > 0 && (
             <button className="v38r-row" disabled={closing} onClick={() => void closeMonth()}>
               <Icon name="sparkle" size={20} /><span>{tr(!past.drop.length ? 'v41.past.closeKeep' : past.keep.length ? 'v41.past.close' : 'v41.past.closeDrop', { keep: past.keep.length, drop: past.drop.length })}</span>
             </button>
           )}
-          {closed && <button className="v38r-link" disabled={closing} onClick={() => void reopenMonth()}>{tr('v41.past.undo', { count: closed.length })}</button>}
+          {back.length > 0 && <button className="v38r-link" disabled={closing} onClick={() => void reopenMonth()}>{tr('v41.past.undo', { count: back.length })}</button>}
           {series && trashed === null && (
             <button className="v38r-series" disabled={sharing} onClick={() => void shareSeries()}>
               <span className="v38r-series-pics" aria-hidden="true">

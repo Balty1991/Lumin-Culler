@@ -6,18 +6,20 @@ Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximu
 
 ```
 <ro>
-• Proba oarbă: alegi 20 de poze, iar la final vezi la câte am ales la fel.
-• Îmi spui de ce am greșit și învăț. Regulile le vezi și le schimbi în „AI-ul tău”.
-• Dacă din zece poze la rând păstrezi cinci, îți las cinci, nu două.
-• Pilotul Pro poate păstra singur și pozele cu cei dragi, după ce alegem la fel.
-• Duminica vezi săptămâna pusă în ordine și de câte poze te mai întreb.
+• Dintr-un moment scot doar ce seamănă cu o poză păstrată. Peisajul și mâncarea din aceleași minute rămân.
+• Lunile vechi, pe rând: câteva întrebări, apoi pun eu restul în ordine. Poți da înapoi pe loc.
+• Îmi spui de ce am greșit și țin cont. Cu proba oarbă vezi la câte poze am ales la fel.
+• Ai lipsit câteva zile? La deschidere, aduc și sortez pozele noi.
+• Citirea galeriei continuă și după „Înapoi”.
+• Pilotul Pro păstrează singur și poze cu cei dragi, unde ai ales la fel.
 </ro>
 <en-US>
-• The blind test: you choose 20 photos, then see on how many we chose the same.
-• Tell me why I was wrong and I learn. See and change the rules in “Your AI”.
-• If you usually keep five photos out of ten, I leave you five, not two.
-• Pilot Pro can now keep photos of loved ones by itself once we agree.
-• On Sundays, see your week put in order and how many photos I still ask about.
+• From one moment, I only leave out photos that look like one you keep. The view and the food both stay.
+• Old months, one at a time: a few questions, then I tidy the rest. You can undo it right there.
+• Tell me why I was wrong and I’ll remember. The blind test shows how often we chose the same.
+• Away for a few days? Open the app and I bring in and sort the new photos.
+• Reading your gallery continues after you press Back.
+• Pilot Pro can keep photos of loved ones where you agreed.
 </en-US>
 ```
 

@@ -42,6 +42,8 @@ export interface MomentPhoto {
   pet?: boolean;
   /** Oameni în cadru fără față găsită (din spate, departe, cu glugă — CLIP sau etichete): ca oamenii. */
   people?: boolean;
+  /** Judecată deja de o versiune dinainte de 4.1 (core/settled.ts): obiceiul învățat după aceea nu mai scoate din momentul ei. */
+  old?: boolean;
   /** Cum arată: amprenta dHash, vectorul CLIP (când e citit) și etichetele de scenă. */
   hash?: string;
   clip?: ArrayLike<number>;
@@ -164,7 +166,7 @@ export function momentChanges(photos: readonly MomentPhoto[], strictness: Cullin
     if (moment.length < MIN_MOMENT) continue;
     const hasPriority = moment.some(p => p.priority);
     const base = keepPerMoment(moment.length, strictness);
-    const share = options.habit?.[kindOf(moment)];
+    const share = moment.every(p => p.old) ? undefined : options.habit?.[kindOf(moment)];
     let quota = share === undefined ? base : habitQuota(share, moment.length, base);
     if (options.maxPerMoment !== undefined) quota = Math.min(quota, options.maxPerMoment);
     // Obiceiul lui cu cei dragi e deja măsurat: bonusul ar fi pus de două ori.

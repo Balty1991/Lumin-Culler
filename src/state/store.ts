@@ -102,6 +102,7 @@ import { ownVerdict, redecideLibrary, type RedecideItem } from '../core/redecide
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { userMarked } from '../core/autonomy';
 import { inClosedMonth, readClosedMonths } from '../core/closedMonths';
+import { noteSettled, settledAt } from '../core/settled';
 import { PILOT, recordAiActivity } from '../core/aiJournal';
 import { addPilotToday, noteProven, pilotMayTouch, readPilotSkip, samePeople, type PilotPick } from '../core/pilot';
 import { facesNotMeasured, readLongAgo } from '../core/lightAnalysis';
@@ -3380,6 +3381,7 @@ export const useStore = create<AppState>((set, get) => ({
         db.history.orderBy('ts').toArray(),
         loadCollections()
       ]);
+      noteSettled(views.length > 0);
       set({ photos: views, persons, history, collections, booted: true });
       // Mutarea amprentelor din rândurile vechi în tabela lor (S9-1), în fundal, după ce galeria e
       // pe ecran: tranșe de 200, oprite cât rulează un import. Odată terminată nu mai rulează.
@@ -4534,7 +4536,10 @@ export const useStore = create<AppState>((set, get) => ({
 
   demoteAutoPicks: async ids => {
     const recs = await db.photos.bulkGet(ids);
-    const down = recs.filter((r): r is PhotoRecord => !!r && r.status !== 'rejected' && r.aiDecided !== false && !r.aside).map(r => r.id);
+    const open = recs.filter((r): r is PhotoRecord => !!r && r.status !== 'rejected' && r.aiDecided !== false && !r.aside).map(r => r.id);
+    // Favoritele și pozele din albumele omului nu se scot fără el (aceeași plasă ca la Pilot, core/autonomy.ts).
+    const marked = open.length ? await userMarked(open) : new Set<string>();
+    const down = open.filter(id => !marked.has(id));
     if (!down.length) return 0;
     // Pe felii (val 14): la pornire, gustul și „cele mai bune ale zilei” pot atinge mii de poze.
     for (const part of slices(down, MOMENT_SLICE)) {
@@ -5015,12 +5020,13 @@ export const useStore = create<AppState>((set, get) => ({
     // Pentru ce folosești pozele (core/sortMode.ts) și la cine ții (core/personTaste.ts).
     const mode = readSortMode();
     const favorites = new Set(favoritePeople().map(f => f.name));
+    const closed = readClosedMonths(), settled = settledAt();
     const input = records.map(r => {
       const view = byId.get(r.id);
       const loved = (view?.personNames ?? []).some(n => favorites.has(n));
       return {
         id: r.id, capturedAt: view?.capturedAt, capturedAtExact: r.capturedAtExact, status: r.status, aiScore: view?.aiScore ?? 0,
-        aside: view?.aside, groupId: view?.groupId, locked: lockedFromAutoDecision(r),
+        aside: view?.aside, groupId: view?.groupId, locked: lockedFromAutoDecision(r), old: r.importedAt <= settled,
         sharpness: view?.sharpness,
         faceCount: view?.faceCount,
         allEyesOpen: view?.allEyesOpen,
@@ -5065,6 +5071,8 @@ export const useStore = create<AppState>((set, get) => ({
       ...(mode === 'seller' || mode === 'creator' ? { maxPerMoment: 1 } : {}),
       ...(mode === 'seller' ? { rankBy: 'sharpness' as const } : {})
     };
+    // Lunile închise de om rămân cum le-a lăsat; ce e hotărât în ele nu e însă o alegere a lui, deci nu intră în obicei.
+    for (const [i, r] of records.entries()) if (inClosedMonth({ status: input[i].status, capturedAt: input[i].capturedAt, importedAt: r.importedAt }, closed)) input[i].locked = true;
     const changes = new Map<string, 'rejected' | 'review'>();
     // Ce ar ieși după oră, apoi cum arată: vectorii se citesc doar pentru momentele acelea, pe rând, nu ai bibliotecii.
     const crowded = momentChanges(input, strictness, { ...rule, byTimeOnly: true });

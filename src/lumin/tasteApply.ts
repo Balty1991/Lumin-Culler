@@ -8,6 +8,7 @@ import { readPairs } from '../core/learning/pairs';
 import { activeRules, readReasons, tasteWeight, type ReasonRule } from '../core/learning/reasons';
 import { favoritePeople } from '../core/personTaste';
 import { photoTime } from './days';
+import { settledAt } from '../core/settled';
 import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
 
 /**
@@ -201,7 +202,10 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     const { keep, toReview, drop } = tasteActions(useStore.getState().photos, p => probById.get(p.id), p => people.has(p.id),
       { rules: activeRules(), loved: new Set(favoritePeople().map(f => f.name)) });
     const kept = keep.length ? await st.promoteAutoPicks(keep) : 0;
-    if (toReview.length) await useStore.getState().softenAutoKeeps(toReview);
+    // Regula „sub mijloc te întreb” e din 4.1: păstratele de dinainte nu se golesc singure la actualizare.
+    const settled = settledAt(), newer = new Set(useStore.getState().photos.filter(p => p.importedAt > settled).map(p => p.id));
+    const doubt = toReview.filter(id => newer.has(id));
+    if (doubt.length) await useStore.getState().softenAutoKeeps(doubt);
     const dropped = drop.length ? await useStore.getState().demoteAutoPicks(drop) : 0;
     return { trained: !!fresh && model === fresh, accuracy: model.accuracy, n: model.n, kept, dropped };
   } catch {

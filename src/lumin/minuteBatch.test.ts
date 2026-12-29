@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { minuteBatch, tomorrowText } from './minuteBatch';
+import { onThisDay } from './momentAlbums';
 import type { PhotoView } from '../state/store';
 
 const day = 86_400_000;
@@ -43,6 +44,16 @@ describe('ce te așteaptă mâine: doar ce chiar va fi pe Azi', () => {
   it('amintirea zilei de mâine întâi; cea de azi nu se promite', () => {
     expect(tomorrowText([old('a', 2024, 13), old('b', 2024, 13), ...open(24)], tr, now)).toBe('v41.tomorrow.memory {"years":2,"count":2}');
     expect(tomorrowText([old('a', 2024, 12), old('b', 2024, 12)], tr, now)).toBe('v41.tomorrow.none {}');
+  });
+  it('exact câte poze arată mâine amintirea: cu vecinele de o zi, cel mult șase', () => {
+    const many = [...Array.from({ length: 9 }, (_, i) => old(`m${i}`, 2025, 13)), old('n', 2025, 14)];
+    const shown = onThisDay(many as never, now + day)[0];
+    expect(tomorrowText(many, tr, now)).toBe(`v41.tomorrow.memory.one {"years":1,"count":${shown.photos.length}}`);
+    const few = [old('a', 2025, 13), old('b', 2025, 13), old('c', 2025, 14)];
+    expect(tomorrowText(few, tr, now)).toContain('"count":3');
+  });
+  it('cât AI-ul mai cere exemple, mâine Azi cere antrenamentul: lotul lunii nu se promite', () => {
+    expect(tomorrowText(open(24), tr, now, true)).toBe('v41.tomorrow.none {}');
   });
   it('apoi chiar lotul de mâine (cele nouă din noiembrie); sub cinci, Azi nu cere minutul, deci nu se promite', () => {
     expect(tomorrowText(open(24), tr, now)).toBe('v41.tomorrow.minute {"count":9}');

@@ -15,6 +15,7 @@ vi.mock('../core/nativeMediaLibrary', async importOriginal => {
 import { useStore, type PhotoView } from './store';
 import { db, type AnalysisRecord, type PhotoRecord } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
+import { setMonthClosed } from '../core/closedMonths';
 
 const HASH = 'f0f0f0f0f0f0f0f0';
 
@@ -123,6 +124,16 @@ describe('alegerile omului rămân ale lui', () => {
   });
 });
 
+describe('ce scoate AI-ul singur', () => {
+  it('nu atinge o poză dintr-un album al omului', async () => {
+    await seed([[record('a1'), analysis('a1')], [record('a2'), analysis('a2')]]);
+    await db.collections.put({ id: 'c', name: 'Bunica', createdAt: 1, memberIds: ['a1'] } as never);
+    expect(await useStore.getState().demoteAutoPicks(['a1', 'a2'])).toBe(1);
+    expect((await db.photos.bulkGet(['a1', 'a2'])).map(p => p?.status)).toEqual(['review', 'rejected']);
+    await db.collections.clear();
+  });
+});
+
 describe('ștergerea (Curățenie, Deoparte)', () => {
   it('capturile alese pe ecran chiar pleacă; familia numită nu', async () => {
     const named = analysis('f1', { faceCount: 1, faces: [{ personName: 'Ana', personId: 'p', box: [0, 0, 1, 1] } as never] });
@@ -191,6 +202,30 @@ describe('momentele și seriile după import (applyMoments)', () => {
     await useStore.getState().applyMoments();
     const now = await db.photos.bulkGet(['o1', 'o2', 'o3', 'o4']);
     expect(now.map(p => p?.status)).toEqual(['selected', 'selected', 'selected', 'rejected']);
+  });
+
+  const valley = (from: number, n: number, o: Partial<PhotoRecord> = {}) => Array.from({ length: n }, (_, i): [PhotoRecord, AnalysisRecord] =>
+    [record(`p${from + i}`, { status: 'selected', capturedAt: at(from + i), ...o }), analysis(`p${from + i}`, { aiScore: 90 - i, clipEmbedding: axis(1) })]);
+  const statuses = async () => (await db.photos.toArray()).map(p => p.status);
+
+  it('o lună închisă de om („Păstrează și restul”) nu pierde poze la următorul import', async () => {
+    await seed(valley(0, 5));
+    setMonthClosed(at(0), true);
+    await useStore.getState().applyMoments();
+    expect(await statuses()).toEqual(Array(5).fill('selected'));
+  });
+
+  it('actualizarea de la 4.0.3: obiceiul învățat acum nu scoate din momentele vechi; din cele noi, da', async () => {
+    // Zece munți diferiți ca unghi, câte 5 în fiecare moment; omul a păstrat mereu unul din cinci.
+    const chosen = Array.from({ length: 5 }, (_, m) => Array.from({ length: 5 }, (_, i): [PhotoRecord, AnalysisRecord] =>
+      [record(`u${m}${i}`, { status: i ? 'rejected' : 'selected', aiDecided: false, capturedAt: at(0) - (m + 1) * 3_600_000 + i * 20_000 }), analysis(`u${m}${i}`)])).flat();
+    const other = (id: string, i: number, importedAt: number, hour: number): [PhotoRecord, AnalysisRecord] =>
+      [record(`${id}${i}`, { status: i < 2 ? 'selected' : 'rejected', importedAt, capturedAt: at(0) + hour * 3_600_000 + i * 20_000, dHash: i ? FAR : HASH }), analysis(`${id}${i}`, { aiScore: 90 - i, clipEmbedding: axis(i + 1, i ? .9 : 1) })];
+    localStorage.setItem('cp.v41.from', '1000');
+    await seed([...chosen, ...[0, 1, 2, 3, 4].flatMap(i => [other('vechi', i, 1, 2), other('nou', i, 2000, 5)])]);
+    await useStore.getState().applyMoments();
+    const s = Object.fromEntries((await db.photos.toArray()).map(p => [p.id, p.status]));
+    expect([s.vechi0, s.vechi1, s.nou0, s.nou1]).toEqual(['selected', 'selected', 'selected', 'rejected']);
   });
 
   it('ce hotărăște omul cât se compară pozele rămâne hotărârea lui', async () => {

@@ -8,7 +8,7 @@ import type { PhotoView } from '../state/store';
 import { startOfDay } from '../core/todayDigest';
 import { photoTime } from './days';
 import { postponedToday } from './postponed';
-import { hiddenPeople } from './hiddenPeople';
+import { onThisDay } from './momentAlbums';
 import { hasLife } from '../core/life';
 import { PILOT_MIDPOINT } from '../core/pilot';
 import { ownPhoto } from './coverable';
@@ -90,20 +90,14 @@ export function minuteBatch(photos: readonly PhotoView[], now = Date.now()): Min
  * Ce găsește omul mâine pe Azi, dintr-o frază: amintirea zilei de mâine, dacă are una, altfel până la zece poze de ales.
  * Doar ce e sigur că va fi acolo; fără nimic pregătit, spune doar că pozele noi apar aici.
  */
-export function tomorrowText(photos: readonly PhotoView[], tr: (key: string, params?: Record<string, string | number>) => string, now = Date.now()): string {
+export function tomorrowText(photos: readonly PhotoView[], tr: (key: string, params?: Record<string, string | number>) => string, now = Date.now(), /** AI-ul mai cere exemple: mâine Azi cere antrenamentul, nu luna. */ training = false): string {
   const d = new Date(now);
   d.setDate(d.getDate() + 1);
-  const byYears = new Map<number, number>();
-  const hidden = hiddenPeople();
-  for (const p of photos) {
-    if (p.aside || p.status === 'rejected' || p.personNames.some(n => hidden.has(n))) continue;
-    const t = new Date(photoTime(p));
-    const years = d.getFullYear() - t.getFullYear();
-    if (years > 0 && t.getMonth() === d.getMonth() && t.getDate() === d.getDate()) byYears.set(years, (byYears.get(years) ?? 0) + 1);
-  }
-  const memory = [...byYears].filter(([, n]) => n >= MEMORY_MIN).sort((a, b) => a[0] - b[0])[0];
-  if (memory) return tr(memory[0] === 1 ? 'v41.tomorrow.memory.one' : 'v41.tomorrow.memory', { years: memory[0], count: memory[1] });
+  // Chiar amintirea pe care o va arăta Azi mâine (stories.ts), cu tot atâtea poze; una venită doar din ziua vecină nu se promite.
+  const memory = onThisDay(photos, d.getTime())[0];
+  const ofTheDay = memory?.photos.filter(p => new Date(p.capturedAt!).getDate() === d.getDate()).length ?? 0;
+  if (ofTheDay >= MEMORY_MIN) return tr(memory.years === 1 ? 'v41.tomorrow.memory.one' : 'v41.tomorrow.memory', { years: memory.years, count: memory.photos.length });
   // Chiar lotul de mâine, cu tot cu pozele de azi rămase nehotărâte. Sub cinci, Azi nu mai cere minutul (todayPlan.ts).
   const next = minuteBatch(photos, d.getTime());
-  return next.cards >= MINUTE_MIN ? tr('v41.tomorrow.minute', { count: next.ids.length }) : tr('v41.tomorrow.none');
+  return !training && next.cards >= MINUTE_MIN ? tr('v41.tomorrow.minute', { count: next.ids.length }) : tr('v41.tomorrow.none');
 }

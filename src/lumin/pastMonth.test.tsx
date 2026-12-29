@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pilotRulesFrom, recordPilotVerdicts, type PilotVerdict } from '../core/pilot';
 import { inClosedMonth, readClosedMonths } from '../core/closedMonths';
@@ -54,7 +54,7 @@ describe('finalul lunii pe ecran', () => {
   it('restul dintr-o atingere, „Iulie 2023 e gata”, apoi pus înapoi', async () => {
     render(<RitualDone ids={['ana']} decided={1} month={JULY} onFinish={() => {}} />);
     expect(screen.getByText('Mai sunt 2 poze din iulie 2023.')).toBeTruthy();
-    fireEvent.click(screen.getByText('Pun eu restul în ordine: păstrez 1, pun 1 la „Nu păstrez”'));
+    fireEvent.click(await screen.findByText('Pun eu restul în ordine: păstrez 1, pun 1 la „Nu păstrez”'));
     expect(await screen.findByText('Iulie 2023 e gata.')).toBeTruthy();
     expect(screen.getByText('Mai ai o lună, când ai chef.')).toBeTruthy();
     expect([status('mia'), status('a'), status('iunie')]).toEqual(['selected', 'rejected', 'review']);
@@ -66,5 +66,24 @@ describe('finalul lunii pe ecran', () => {
     await waitFor(() => expect([status('mia'), status('a')]).toEqual(['review', 'review']));
     expect(screen.queryByText('Iulie 2023 e gata.')).toBeNull();
     expect(readClosedMonths()).toEqual({});
+  });
+
+  it('o poză dintr-un album al omului se păstrează, nu ajunge la „Nu păstrez”', async () => {
+    await db.collections.put({ id: 'c', name: 'Bunica', createdAt: 1, memberIds: ['a'] } as never);
+    render(<RitualDone ids={['ana']} decided={1} month={JULY} onFinish={() => {}} />);
+    fireEvent.click(await screen.findByText('Păstrează și restul: 2 poze'));
+    expect(await screen.findByText('Iulie 2023 e gata.')).toBeTruthy();
+    expect([status('mia'), status('a')]).toEqual(['selected', 'selected']);
+    await db.collections.clear();
+  });
+
+  it('„Pune înapoi” nu atinge poza pe care omul a hotărât-o el între timp', async () => {
+    render(<RitualDone ids={['ana']} decided={1} month={JULY} onFinish={() => {}} />);
+    fireEvent.click(await screen.findByText(/Pun eu restul în ordine/));
+    await screen.findByText('Pune înapoi ce am ales eu (2)');
+    await act(async () => { await useStore.getState().setStatus('a', 'selected'); });
+    fireEvent.click(await screen.findByText('Pune înapoi ce am ales eu (1)'));
+    await waitFor(() => expect(status('mia')).toBe('review'));
+    expect(useStore.getState().photos.find(x => x.id === 'a')).toMatchObject({ status: 'selected', aiDecided: false });
   });
 });
