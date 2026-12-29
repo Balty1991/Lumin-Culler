@@ -345,10 +345,12 @@ function verdictOf(
 export function decidePhotoStatus(
   score: number,
   analysis: Parameters<typeof verdictOf>[1],
-  thresholds: Thresholds = FIXED_THRESHOLDS
+  thresholds: Thresholds = FIXED_THRESHOLDS,
+  /** Cât a mutat nota ce a spus omul. Pentru o notă ținută în bază se dă cel de atunci (`saidIn`), nu cel de acum. */
+  said?: number
 ): PhotoRecord['status'] {
   const status = verdictOf(score, analysis, thresholds);
   if (status !== 'rejected') return status;
-  const { z } = likesShift(analysis, readLikes());
+  const z = said ?? likesShift(analysis, readLikes()).z;
   return z < 0 && verdictOf(100 * withoutSaid(score / 100, z), analysis, thresholds) !== 'rejected' ? 'review' : status;
 }

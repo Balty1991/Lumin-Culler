@@ -5,7 +5,7 @@ import { LookalikeSheet } from './Lookalike';
 import { FirstsSheet } from './Moments';
 import { Capacitor } from '@capacitor/core';
 import { autoNameFaces, canEmbedFaces, embedMissingFaces, suggestFaces } from './faceIdentity';
-import { PhotoRange, useLxPhotos } from './useLxPhotos';
+import { PhotoRange, useLxPhotos, useTuckedPhotos } from './useLxPhotos';
 import { rangeOf, WHEN, type When } from './galleryWhen';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './icons';
@@ -274,7 +274,7 @@ function MonthsView({ days }: { days: Day<PhotoView>[] }) {
   const openSort = useLx(s => s.openSort);
   const tr = useTr();
   const busy = !!progress && progress.phase !== 'finalizat';
-  const counts = useGalleryMonths(busy ? -1 : photos.length);
+  const counts = useGalleryMonths(busy ? -1 : photos.length, useTuckedPhotos());
   const rows = useMemo(() => buildCoverage(counts ?? new Map(), photos), [counts, photos]);
   const order = useMemo(() => monthsInOrder(rows, photos), [rows, photos]);
   const totals = rows.reduce((a, r) => ({ gallery: a.gallery + r.inGallery, seen: a.seen + r.seen, waiting: a.waiting + r.waiting }), { gallery: 0, seen: 0, waiting: 0 });

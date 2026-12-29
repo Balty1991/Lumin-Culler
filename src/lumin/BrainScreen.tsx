@@ -18,6 +18,8 @@ import { forgetMistakes } from '../core/learning/mistakes';
 import { forgetLikes } from '../core/likes';
 import { forgetReasons } from '../core/learning/reasons';
 import { forgetPeopleTaste } from '../core/personTaste';
+import { forgetPilotLog } from '../core/pilot';
+import { forgetTaste } from './tasteApply';
 import { learningLine, refreshLearning, useLearning, useLessons } from './learning';
 import { readTwin } from './twin';
 import { beautyScore } from './beauty';
@@ -60,6 +62,8 @@ export function BrainScreen() {
     forgetMistakes();
     forgetBlind();
     forgetLikes();
+    forgetTaste();
+    forgetPilotLog();
     await rescorePhotos({ asked: true });
     showLatestPhotos();
     void refreshLearning();

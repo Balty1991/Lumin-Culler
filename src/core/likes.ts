@@ -83,6 +83,8 @@ export function withoutSaid(probability: number, z: number): number {
   const p = Math.min(0.999, Math.max(0.001, probability));
   return 1 / (1 + Math.exp(z - Math.log(p / (1 - p))));
 }
+/** Cât a mutat ce a spus omul nota ținută deja în bază (logiți). Bifele și alegerile s-au schimbat poate de atunci, nota nu. */
+export const saidIn = (factors: readonly { feature: string; contribution: number }[] | undefined): number => factors?.find(f => f.feature === 'said')?.contribution ?? 0;
 /** De aici în sus, omul a spus că ține la felul ăsta și alegerile nu l-au contrazis. */
 const STILL_SAID = 0.5;
 export const saidKept = (p: LikeInput, likes: Likes | null): boolean => !!likes && likesShift(p, likes).z >= STILL_SAID;

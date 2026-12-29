@@ -1,5 +1,6 @@
 import type { PhotoView } from '../state/store';
 import { decidePhotoStatus } from './importPipeline';
+import { saidIn } from './likes';
 import { applyStrictness, type Thresholds, type CullingStrictness } from './scoreThresholds';
 import { lockedFromAutoDecision } from './aiDecision';
 
@@ -75,7 +76,7 @@ export function previewStrictness(
     if (lockedFromAutoDecision(p)) continue;
     // Documentele și capturile rămân la „Deoparte”: severitatea nu le atinge (core/redecide.ts).
     if (p.aside) continue;
-    const next = decidePhotoStatus(p.aiScore, p, thresholds);
+    const next = decidePhotoStatus(p.aiScore, p, thresholds, saidIn(p.aiFactors));
     if (next === 'selected') kept++;
     else if (next === 'rejected') rejected++;
     else review++;

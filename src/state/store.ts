@@ -42,7 +42,7 @@ import {
 import type { PairGuess } from '../core/tasteScore';
 import { keepHabit, momentChanges, splitMoments, type MomentOptions } from '../core/moments';
 import { readSortMode } from '../core/sortMode';
-import { readLikes, saidKept } from '../core/likes';
+import { readLikes, saidIn, saidKept, withoutSaid } from '../core/likes';
 import { favoritePeople } from '../core/personTaste';
 import { classifyPhoto } from '../core/smartInbox';
 
@@ -3528,7 +3528,8 @@ export const useStore = create<AppState>((set, get) => ({
           const next = incoming.get(p.id);
           if (!next) return p;
           seen.add(p.id);
-          return next;
+          // Lotul a așteptat până la câteva secunde: ce a ales omul între timp rămâne și pe ecran.
+          return humanChoice(p) && !humanChoice(next) ? { ...next, status: p.status, aiDecided: p.aiDecided, rating: p.rating } : next;
         });
         // Din `incoming` (o dată pe id), nu din `batch`: aceeași poză vine de două ori dintr-un
         // lot (vederea rapidă, apoi analiza completă) și ajungea de două ori în galerie
@@ -4635,7 +4636,7 @@ export const useStore = create<AppState>((set, get) => ({
     // secunde bune, exact clasa de bug deja reparata pentru applyBulkStatusChanges.
     const items: RedecideItem[] = [];
     // O lună pusă în ordine de om nu se redeschide singură (core/closedMonths.ts).
-    const closed = readClosedMonths();
+    const closed = readClosedMonths(), settled = settledAt();
     // Pe felii de 200, cu citiri și scrieri grupate (val 14, măsurat la 30.000 de poze și CPU ×4):
     // câte trei tranzacții pe poză, toate deodată, țineau interfața blocată ~17–20 s.
     for (const part of slices(photos.map(p => p.id), 200)) {
@@ -4651,6 +4652,10 @@ export const useStore = create<AppState>((set, get) => ({
         // Verdictul pozei singure se ia aici, pe felie; analiza cu vectorii ei se ține doar pentru serii.
         // Toate deodată, la final, blocau ecranul 3–4 s la 20.000 de poze și țineau toți vectorii în memorie.
         item.own = ownVerdict(item, thresholds);
+        // Ce era păstrat dinainte de 4.1 nu trece la „de ales” dintr-o bifă lipsă (core/likes.ts), nici acum, nici la o reluare din fundal.
+        const said = saidIn(prediction.topFactors);
+        if (said < 0 && item.own === 'review' && photoRecord.status === 'selected' && photoRecord.importedAt <= settled
+          && decidePhotoStatus(100 * withoutSaid(prediction.score / 100, said), analysis, thresholds, 0) === 'selected') item.own = 'selected';
         if (!photoRecord.groupId) item.analysis = { ...analysis, faces: [], clipEmbedding: undefined, imageEmbedding: undefined, petEmbedding: undefined };
         items.push(item);
         updates.set(photoRecord.id, { aiScore: prediction.score, aiFactors: prediction.topFactors, aiUncertainty: prediction.uncertainty, status: photoRecord.status });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { countGalleryPhotosSince, isNativeMediaLibraryAvailable, readGalleryDateRange } from '../core/nativeMediaLibrary';
 
 /**
@@ -70,7 +70,16 @@ export function buildCoverage(galleryCounts: Map<number, number>, photos: readon
 let cache: { key: number; at: number; counts: Map<number, number> } | null = null;
 const CACHE_MS = 60_000;
 
-export function useGalleryMonths(refresh: number): Map<number, number> | null {
+/** Fără pozele private și cele din arhivă (useTuckedPhotos): ecranele nu le numără la „citite”, deci nici aici. */
+export function withoutTucked(counts: Map<number, number>, tucked: readonly { capturedAt?: number; importedAt: number }[]): Map<number, number> {
+  if (!tucked.length) return counts;
+  const out = new Map(counts);
+  for (const p of tucked) { const m = monthStart(p.capturedAt ?? p.importedAt), n = out.get(m); if (n) out.set(m, n - 1); }
+  return out;
+}
+
+const NO_TUCKED: readonly { importedAt: number }[] = [];
+export function useGalleryMonths(refresh: number, tucked: readonly { capturedAt?: number; importedAt: number }[] = NO_TUCKED): Map<number, number> | null {
   const [counts, setCounts] = useState<Map<number, number> | null>(() => (cache && cache.key === refresh ? cache.counts : null));
   useEffect(() => {
     if (!isNativeMediaLibraryAvailable()) { setCounts(new Map()); return; }
@@ -124,5 +133,5 @@ export function useGalleryMonths(refresh: number): Map<number, number> | null {
     })().catch(() => { if (alive) setCounts(new Map()); });
     return () => { alive = false; };
   }, [refresh]);
-  return counts;
+  return useMemo(() => counts && withoutTucked(counts, tucked), [counts, tucked]);
 }

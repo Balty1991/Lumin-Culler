@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { plural } from '../i18n';
 import { sampleOnlyLibrary, useStore, type PhotoView } from '../state/store';
 import { readTheRest } from './SampleFlow';
-import { useLxPhotos } from './useLxPhotos';
+import { useLxPhotos, useTuckedPhotos } from './useLxPhotos';
 import { useLxActions, useTr } from './context';
 import { Icon } from './icons';
 import { BulkCleanButton } from './BulkClean';
@@ -51,7 +51,7 @@ export function CleanScreen() {
   // Câteva poze noi sau puse înapoi din coș, într-o galerie deja citită: cifrele rămân bune.
   const mostlyRead = photos.length > 0 && (reader ? photos.length >= reader.total * 0.8 : photos.length >= importLeft * 4);
   const reading = native && (!!reader || importing) && !mostlyRead;
-  const counts = useGalleryMonths(importing ? -1 : photos.length);
+  const counts = useGalleryMonths(importing ? -1 : photos.length, useTuckedPhotos());
   // Pe telefon, o numărătoare goală înseamnă că n-a mers: nu se poate spune nimic despre luni.
   const order = useGalleryOrder(photos, native && !counts?.size ? null : counts, later);
   const step = (some: boolean) => order && orderStep(order, { reading, sampleOnly, path: some, waiting: waiting.length > 0 });

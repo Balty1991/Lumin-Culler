@@ -15,7 +15,7 @@ import { ProThisMonth } from '../ui/ProThisMonth';
 import { plural, intlTag } from '../i18n';
 import { useLx } from './lxStore';
 import { useLxActions, useTr } from './context';
-import { PaneActive, useLxPhotos } from './useLxPhotos';
+import { PaneActive, useLxPhotos, useTuckedPhotos } from './useLxPhotos';
 import { groupDays, photoTime, type Day } from './days';
 import { dayBreakdown, dayLabel, daySummary, monthInText, monthLabel } from './format';
 import { reasonsFor } from './reasons';
@@ -543,7 +543,7 @@ function GallerySection() {
   const photos = useLxPhotos();
   const progress = useStore(s => s.progress);
   const busy = !!progress && progress.phase !== 'finalizat';
-  const counts = useGalleryMonths(busy ? -1 : photos.length);
+  const counts = useGalleryMonths(busy ? -1 : photos.length, useTuckedPhotos());
   const pilot = useMemo(() => ({ proposals: readShadowState().proposals.length }), [photos]); // eslint-disable-line react-hooks/exhaustive-deps -- se recitește când se schimbă galeria
   const twin = readTwin();
   const learning = useLearning();

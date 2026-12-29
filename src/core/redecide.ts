@@ -16,6 +16,7 @@
 import { cryingIn } from './evidence';
 import type { AnalysisRecord, PhotoRecord, PhotoStatus } from './db';
 import { decidePhotoStatus, hasNamedDefect } from './importPipeline';
+import { saidIn } from './likes';
 import { shaky } from './photoVerdict';
 import { seriesVerdict, type SeriesMember } from './seriesVerdict';
 import { facesNotMeasured } from './lightAnalysis';
@@ -39,7 +40,8 @@ export function ownVerdict(it: Pick<RedecideItem, 'record' | 'analysis' | 'score
   // Fără fețe căutate nu hotărăsc nimic nou: o poză întunecată cu oameni ajungea la „Nu păstrez” fără
   // să se fi uitat cineva după ei. O re-hotărăște analiza completă (importPipeline, lumin/resumeFaces.ts).
   if (facesNotMeasured(it.analysis)) return null;
-  return decidePhotoStatus(it.score ?? it.analysis.aiScore, it.analysis, thresholds);
+  return it.score !== undefined ? decidePhotoStatus(it.score, it.analysis, thresholds)
+    : decidePhotoStatus(it.analysis.aiScore, it.analysis, thresholds, saidIn(it.analysis.aiFactors));
 }
 
 export function redecideLibrary(items: readonly RedecideItem[], thresholds: Thresholds): Map<string, PhotoStatus> {

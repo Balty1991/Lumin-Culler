@@ -15,6 +15,8 @@ export function readPairs(): Pair[] {
   } catch { return []; }
 }
 
+export function forgetPairs(): void { try { localStorage.removeItem(KEY); } catch { /* fără stocare */ } }
+
 export function recordPair(winner: string, loser: string, now = Date.now()): void {
   if (winner === loser) return;
   // O pereche nouă înlocuiește o alegere veche între aceleași două poze.

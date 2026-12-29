@@ -72,7 +72,8 @@ export async function applyLikes(kinds: LikeKind[], blurry: boolean, notice: str
   await redecideAll();
   if (kept.length) {
     const now = new Map(useStore.getState().photos.map(p => [p.id, p]));
-    const back = kept.filter(id => now.get(id)?.status === 'review');
+    // O serie care și-a ales alt cadru rămâne cu el; restul se întorc, și de la „de ales”, și de la „Nu păstrez”.
+    const back = kept.filter(id => { const p = now.get(id); return p?.status === 'review' || (p?.status === 'rejected' && !p.groupId); });
     if (back.length) await useStore.getState().promoteAutoPicks(back);
   }
   await trainAndApplyTaste();

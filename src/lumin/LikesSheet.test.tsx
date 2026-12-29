@@ -5,6 +5,7 @@ import { likesRowHidden, readLikes, writeLikes } from '../core/likes';
 import { db, type AnalysisRecord, type PhotoRecord } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { toView, useStore } from '../state/store';
+import { afterClip } from './clipBackfill';
 import { refreshLearning } from './learning';
 import { LikesRow } from './LikesRow';
 import { applyLikes, LikesSheet } from './LikesSheet';
@@ -81,6 +82,34 @@ describe('„Ce păstrezi de obicei?”', () => {
     await act(() => applyLikes(['food'], false, 'gata'));
     expect(useStore.getState().photos[0].status).toBe('selected');
   });
+
+  it('nici la o reluare din fundal, mai târziu', async () => {
+    localStorage.setItem('cp.v41.from', String(T0 + 1));
+    await seed([[rec('marea', 0, 'selected', true), ana('marea', { sceneTags: ['beach'], subjectInFocus: true, sharpness: 95 })]]);
+    const again = () => act(() => useStore.getState().rescorePhotos().then(() => undefined));
+    await again();
+    expect(useStore.getState().photos[0].status).toBe('selected');
+    writeLikes({ kinds: ['food'], seen: {} });
+    await again();
+    expect(useStore.getState().photos[0].status).toBe('selected');
+  });
+
+  it('nici la „Nu păstrez” nu ajunge, dacă nota ei era veche', async () => {
+    localStorage.setItem('cp.v41.from', String(T0 + 1));
+    await seed([[rec('masa', 0, 'selected', true), ana('masa', { sceneTags: [], sharpness: 5, peakSharpness: 5, exposure: 3 })]]);
+    await act(() => useStore.getState().rescorePhotos().then(() => undefined));
+    expect(useStore.getState().photos[0].status).toBe('rejected');
+    await seed([[rec('masa', 0, 'selected', true), ana('masa', { sceneTags: [], sharpness: 5, peakSharpness: 5, exposure: 3 })]]);
+    await act(() => applyLikes(['people'], false, 'gata'));
+    expect(useStore.getState().photos[0].status).toBe('selected');
+  });
+});
+
+it('ce a văzut CLIP ajunge pe ecran cu motivele notei, fără să mute o alegere făcută între timp', () => {
+  const factors = [{ feature: 'said', contribution: -2.5 }], seen = { aiScore: 9, aiFactors: factors, aesthetic: 5, contentNotes: [], status: 'review' as const };
+  const p = toView(rec('cina', 0, 'selected', true), ana('cina', {}));
+  expect(afterClip(p, seen)).toMatchObject({ aiScore: 9, aiFactors: factors, status: 'review' });
+  expect(afterClip({ ...p, aiDecided: false }, seen).status).toBe('selected');
 });
 
 describe('rândul de pe Azi', () => {

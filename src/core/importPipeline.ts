@@ -1906,7 +1906,17 @@ export async function importFiles(
   }
   if (provisional) provisionalMemberIds = memberIdSet;
   const dbWrite = performance.now();
-  if (updates.length) await db.photos.bulkPut(updates);
+  if (updates.length) await db.transaction('rw', db.photos, async () => {
+    // Rândul de acum, nu cel citit înainte de socoteală: ce a ales omul între timp (și stelele lui) rămâne.
+    const now = await db.photos.bulkGet(updates.map(u => u.id));
+    now.forEach((rec, i) => {
+      if (!rec) return;
+      const chosen = rec.aiDecided === false && (rec.status === 'selected' || rec.status === 'rejected');
+      updates[i] = { ...rec, groupId: updates[i].groupId, status: chosen ? rec.status : updates[i].status };
+      if (chosen && rec.status === 'selected') { const at = demotedIds.indexOf(rec.id); if (at >= 0) demotedIds.splice(at, 1); }
+    });
+    await db.photos.bulkPut(updates.filter((_, i) => now[i]));
+  });
   // Verdictele venite din fundal ajung și pe ecran: altfel seria se vedea hotărâtă abia la următoarea citire.
   if (!provisional && firstLook) {
     const itemById = new Map([...committed.values()].map(c => [c.item.photo.id, c.item]));

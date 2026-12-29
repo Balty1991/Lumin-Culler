@@ -1,13 +1,14 @@
+import { db } from '../core/db';
 import { clipVectorsOf } from '../core/photoVectors';
 import { yieldToUi } from '../core/yieldToUi';
 import { trainTaste } from '../core/learning/tasteTrain';
 import { useStore, type PhotoView } from '../state/store';
 import { hasNamedDefect } from '../core/importPipeline';
-import { blendWithPrior, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
-import { readPairs } from '../core/learning/pairs';
+import { blendWithPrior, forgetTasteModel, preferModel, readTasteModel, usableTaste, writeTasteModel, type TastePair, type TasteSample } from '../core/learning/personalTaste';
+import { forgetPairs, readPairs } from '../core/learning/pairs';
 import { activeRules, readReasons, tasteWeight, type ReasonRule } from '../core/learning/reasons';
 import { favoritePeople } from '../core/personTaste';
-import { likesShift, readLikes, withoutSaid } from '../core/likes';
+import { saidIn, withoutSaid } from '../core/likes';
 import { photoTime } from './days';
 import { settledAt } from '../core/settled';
 import { PEOPLE_TAG, peopleInFrame } from '../core/contentNotes';
@@ -123,6 +124,26 @@ export function tasteSignature(samples: readonly { id: string; y: 0 | 1 }[], pai
 }
 function learnedFrom(): string | null { try { return localStorage.getItem(SIGNATURE_KEY); } catch { return null; } }
 
+const FORGOT_KEY = 'cp.taste.from';
+/**
+ * „Uită ce a învățat”: și modelul de gust. Alegerile vechi rămân pe poze, deci fără clipa asta s-ar fi învățat la loc,
+ * la fel, la prima pornire.
+ */
+export function forgetTaste(now = Date.now()): void {
+  forgetTasteModel(); forgetPairs();
+  try { localStorage.removeItem(SIGNATURE_KEY); localStorage.setItem(FORGOT_KEY, String(now)); } catch { /* fără stocare */ }
+  useStore.setState(s => ({ photos: s.photos.map(p => (p.tasteP === undefined ? p : { ...p, tasteP: undefined })) }));
+}
+/** Pozele alese de om de când a cerut să uit; `null` = n-a cerut niciodată, deci toate. */
+async function chosenSinceForgot(): Promise<ReadonlySet<string> | null> {
+  let from = 0;
+  try { from = Number(localStorage.getItem(FORGOT_KEY)) || 0; } catch { /* fără stocare */ }
+  if (!from) return null;
+  const ids = new Set<string>();
+  await db.corrections.where('ts').above(from).each(c => { ids.add(c.photoId); });
+  return ids;
+}
+
 const APPLY_PAGE = 400;
 async function vectorsOf(ids: readonly string[]): Promise<Map<string, number[]>> {
   const got = ids.length ? await clipVectorsOf(ids) : new Map<string, ArrayLike<number>>();
@@ -136,7 +157,8 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
   running = true;
   try {
     const st = useStore.getState();
-    const decided = st.photos.filter(p => p.aiDecided === false && !p.aside && (p.status === 'selected' || p.status === 'rejected'));
+    const since = await chosenSinceForgot();
+    const decided = st.photos.filter(p => (!since || since.has(p.id)) && p.aiDecided === false && !p.aside && (p.status === 'selected' || p.status === 'rejected'));
     // Doar vectorii, nu rândurile întregi (cu amprentele fețelor): la mii de alegeri, sute de MB degeaba.
     const decidedV = await vectorsOf(decided.map(p => p.id));
     const samples: TasteSample[] = [];
@@ -155,7 +177,7 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     });
     // Perechile „asta, nu aia” din compararea cadrelor.
     // Plus perechile implicite din serii: în aceeași rafală, ce a păstrat omul față de ce a scos.
-    const rawPairs = [...readPairs(), ...seriesPairs(st.photos)];
+    const rawPairs = [...readPairs(), ...seriesPairs(since ? decided : st.photos)];
     const pairIds = [...new Set(rawPairs.flatMap(p => [p.w, p.l]))];
     const embOf = await vectorsOf(pairIds);
     const byId = new Map(st.photos.map(p => [p.id, p]));
@@ -183,7 +205,6 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
     const tasteById = new Map<string, number>();
     const probById = new Map<string, number>();
     const people = new Set<string>();
-    const likes = readLikes();
     for (let i = 0; i < st.photos.length; i += APPLY_PAGE) {
       const page = st.photos.slice(i, i + APPLY_PAGE);
       const vectors = await vectorsOf(page.map(p => p.id));
@@ -192,7 +213,7 @@ export async function trainAndApplyTaste(): Promise<TasteRun | null> {
         if (!e?.length) continue;
         const prob = blendWithPrior(model, e, p.aiScore / 100);
         // Ce a bifat omul coboară poza, dar nu o scoate: pentru „Nu păstrez” trebuie să ajungă gustul și fără el.
-        const said = prob <= TASTE_DROP ? likesShift({ ...p, clipEmbedding: e }, likes).z : 0;
+        const said = prob <= TASTE_DROP ? saidIn(p.aiFactors) : 0;
         probById.set(p.id, said < 0 && blendWithPrior(model, e, withoutSaid(p.aiScore / 100, said)) > TASTE_DROP ? TASTE_DROP + 0.01 : prob);
         tasteById.set(p.id, Math.round(prob * 1000) / 1000);
         // Oamenii fără față contează doar la ce ar scoate gustul: acolo se caută, nu la fiecare poză.

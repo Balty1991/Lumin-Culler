@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import { db } from '../core/db';
 import { useStore } from '../state/store';
@@ -20,4 +20,13 @@ it('„Am învățat din N alegeri” ține pasul cu alegerile făcute cu ecranu
   await db.corrections.bulkAdd([2, 3, 4].map(lesson));
   act(() => useStore.setState({ photos: [] }));
   await waitFor(() => expect(container.querySelector('.v38-ai-count')!.textContent).toContain('din 5 alegeri'), { timeout: 3000 });
+});
+
+it('„Uită ce a învățat” șterge și modelul de gust, perechile, bifele și dovada Pilotului', async () => {
+  const keys = ['cp.taste.model.v1', 'cp.pairs.v1', 'cp.likes.v1', 'cp.pilot.log.v1', 'lumin-person-taste'];
+  useStore.setState({ askConfirm: async () => true } as never);
+  render(<BrainScreen />);
+  for (const k of keys) localStorage.setItem(k, '[]');
+  fireEvent.click(screen.getByText('Uită ce a învățat'));
+  await waitFor(() => expect(keys.filter(k => localStorage.getItem(k) !== null)).toEqual([]));
 });

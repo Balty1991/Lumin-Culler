@@ -5,6 +5,7 @@ const rows: AiJournalRecord[] = [];
 let nextId = 1;
 /** Stările pozelor, ca în tabela photos: id → status curent. */
 const photoStatuses = new Map<string, string>();
+const human = new Set<string>();
 
 vi.mock('./db', () => ({
   db: {
@@ -26,7 +27,7 @@ vi.mock('./db', () => ({
       }
     },
     photos: {
-      get: async (id: string) => (photoStatuses.has(id) ? { id, status: photoStatuses.get(id) } : undefined),
+      get: async (id: string) => (photoStatuses.has(id) ? { id, status: photoStatuses.get(id), aiDecided: !human.has(id) } : undefined),
       update: async (id: string, changes: { status?: string }) => {
         if (changes.status !== undefined) photoStatuses.set(id, changes.status);
         return 1;
@@ -200,4 +201,14 @@ describe('undoAiJournalEntry (val 9, Y3-4)', () => {
     expect((await undoAiJournalEntry((await last()).id!)).undone).toBe(false);
     expect(photoStatuses.get('p1')).toBe('rejected');
   });
+});
+
+it('undoAiAutoEntry: ce a hotarat omul intre timp ramane', async () => {
+  photoStatuses.set('mia', 'rejected'); photoStatuses.set('ana', 'selected');
+  human.add('ana');
+  await recordAiActivity({ kind: 'auto', count: 2, autoUndo: [{ id: 'mia', prev: 'review' }, { id: 'ana', prev: 'review' }] });
+  const [entry] = await recentAiActivity(1);
+  expect(await undoAiAutoEntry(entry.id!)).toBe(true);
+  expect([photoStatuses.get('mia'), photoStatuses.get('ana')]).toEqual(['review', 'selected']);
+  human.clear();
 });

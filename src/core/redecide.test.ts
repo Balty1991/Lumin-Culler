@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ownVerdict, redecideLibrary, type RedecideItem } from './redecide';
 import { FIXED_THRESHOLDS } from './scoreThresholds';
+import { previewStrictness } from './strictnessPreview';
 import { safeSeriesExtra } from './trustGuard';
 import { buildWeeklyReport } from '../lumin/weeklyReport';
 import type { AnalysisRecord } from './db';
@@ -87,5 +88,23 @@ describe('verdictul pozei singure, calculat pe felii', () => {
     const whole = redecideLibrary(list, FIXED_THRESHOLDS);
     expect(whole.size).toBeGreaterThan(1);
     expect([...redecideLibrary(sliced, FIXED_THRESHOLDS)]).toEqual([...whole]);
+  });
+});
+
+describe('nota ținută în bază și ce a spus omul la „Ce păstrezi de obicei?”', () => {
+  const blurred = { sharpness: 20, peakSharpness: 20, sceneTags: ['food'] };
+  const status = (said: number) => redecideLibrary([item('masa', {}, { ...blurred, aiScore: 9, aiFactors: said ? [{ feature: 'said', contribution: said }] : [] })], FIXED_THRESHOLDS).get('masa') ?? 'review';
+
+  it('scăderea din bifă se scoate cu cât a fost atunci, nu cu cât ar fi acum', () => {
+    // Bifele s-au uitat ori au pălit de atunci: nota mică a rămas, deci și motivul ei.
+    localStorage.clear();
+    expect(status(-2.5)).toBe('review');
+    expect(status(0)).toBe('rejected');
+  });
+
+  it('previzualizarea severității numără la fel', () => {
+    localStorage.clear();
+    const p = { ...a({ ...blurred, aiScore: 9, aiFactors: [{ feature: 'said', contribution: -2.5 }] }), id: 'masa', status: 'review', aiDecided: true } as unknown as PhotoView;
+    expect(previewStrictness([p], FIXED_THRESHOLDS, 'balanced')).toMatchObject({ rejected: 0, review: 1 });
   });
 });

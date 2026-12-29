@@ -228,6 +228,8 @@ export function writeTasteModel(m: TasteModel): void {
   try { localStorage.setItem(KEY, JSON.stringify({ ...m, w: m.w.map(v => Math.round(v * 1e4) / 1e4) })); } catch { /* fără loc */ }
 }
 
+export function forgetTasteModel(): void { try { localStorage.removeItem(KEY); } catch { /* fără stocare */ } }
+
 /** Modelul e destul de bun ca să schimbe decizii? */
 export function usableTaste(m: TasteModel | null): m is TasteModel {
   return !!m && m.accuracy >= MIN_ACCURACY;

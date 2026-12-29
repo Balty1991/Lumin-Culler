@@ -16,7 +16,7 @@ import { receivedGraphic } from '../core/photoVerdict';
 import { clipPaper } from '../core/singletonVerdict';
 import { safeToDropForDuplicate } from '../core/trustGuard';
 import { downloadModels, getModelsState, refreshModels, setModelsState, syncDownloadGate } from './aiModels';
-import { humanChoice, useStore, writeAuto, sampleOnlyLibrary } from '../state/store';
+import { humanChoice, useStore, writeAuto, sampleOnlyLibrary, type PhotoView } from '../state/store';
 import { holdBackgroundAnalysis, releaseBackgroundAnalysis, updateHeldBackground } from '../core/backgroundAnalysis';
 import { t } from '../i18n';
 import { waitForUserIdle } from '../core/userIdle';
@@ -60,6 +60,12 @@ async function waitImportDone(): Promise<void> {
     await sleep(3000);
   }
 }
+interface ClipSeen { sceneTags?: string[]; aiScore: number; aiFactors: PhotoView['aiFactors']; aesthetic: number; contentNotes: ContentNote[]; status?: 'review'; aside?: 'document' }
+/** Ce a văzut CLIP, pe ecran: nota cu tot cu motivele ei (pilot.ts le citește). Ce a ales omul cât a mers lotul rămâne. */
+export function afterClip(p: PhotoView, { status, aside, ...seen }: ClipSeen): PhotoView {
+  return { ...p, ...seen, ...(status && !humanChoice(p) ? { status } : {}), ...(aside ? { aside } : {}) };
+}
+
 /**
  * Pauza dintre poze, ca derularea să rămână fluidă — dar numai cât ecranul e aprins. Cu ecranul
  * stins (aplicația în fundal), WebView-ul încetinește temporizatoarele până la una pe minut, deci
@@ -110,7 +116,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
     const bgText = (d: number) => t(useStore.getState().locale, 'lx.models.scanning', { done: d, total: todo.length });
     if (todo.length > 0 && !holding) { await holdBackgroundAnalysis(todo.length, bgText(0)); holding = true; }
     for (let i = 0; i < todo.length; i += BATCH) {
-      const changed = new Map<string, { sceneTags?: string[]; aiScore: number; aesthetic: number; contentNotes: ContentNote[]; status?: 'review'; aside?: 'document' }>();
+      const changed = new Map<string, ClipSeen>();
       let k = i;
       for (const id of todo.slice(i, i + BATCH)) {
         k++;
@@ -140,7 +146,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         if (doubt) await db.photos.update(photo.id, { status: 'review', ...(paper ? { aside: 'document' as const } : {}) });
         // Și motivele din conținut: „oamenii sunt departe” se vede abia cu CLIP (altfel apărea doar
         // după repornirea aplicației, iar plasele care îl citesc din galerie nu-l vedeau).
-        changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aesthetic: clip.aesthetic, contentNotes: contentNotesOf(next), ...(doubt ? { status: 'review' as const, ...(paper ? { aside: 'document' as const } : {}) } : {}) });
+        changed.set(photo.id, { sceneTags: next.sceneTags, aiScore: next.aiScore, aiFactors: next.aiFactors, aesthetic: clip.aesthetic, contentNotes: contentNotesOf(next), ...(doubt ? { status: 'review' as const, ...(paper ? { aside: 'document' as const } : {}) } : {}) });
         // Notificarea se mișcă după fiecare poză, nu doar la final de pachet („0 din 8” pe loc, raportat).
         void updateHeldBackground(k, todo.length, bgText(k));
         await breathe();
@@ -151,7 +157,7 @@ export async function startClipBackfill(anyNetwork = dataMode() !== 'wifi'): Pro
         useStore.setState(s => ({
           photos: s.photos.map(p => {
             const c = changed.get(p.id);
-            return c ? { ...p, sceneTags: c.sceneTags, aiScore: c.aiScore, aesthetic: c.aesthetic, contentNotes: c.contentNotes, ...(c.status ? { status: c.status } : {}), ...(c.aside ? { aside: c.aside } : {}) } : p;
+            return c ? afterClip(p, c) : p;
           })
         }));
       }
@@ -341,7 +347,7 @@ async function deepPass(): Promise<void> {
   // „Ultimele detalii: x din N” pe loc la nesfârșit și bloca trecerile următoare (`running`).
   const florence = needFlorence ? (await capped(prepareFlorence())) === true : false;
   let done = 0;
-  const pending = new Map<string, { joy?: number; reading?: FaceReading; aiScore: number; sceneTags?: string[]; aiDescription?: string; aiDescriptionTr?: string; aiDescriptionLang?: string }>();
+  const pending = new Map<string, { joy?: number; reading?: FaceReading; aiScore: number; aiFactors: PhotoView['aiFactors']; sceneTags?: string[]; aiDescription?: string; aiDescriptionTr?: string; aiDescriptionLang?: string }>();
   const flush = () => {
     if (!pending.size) return;
     const ch = new Map(pending); pending.clear();
@@ -383,7 +389,7 @@ async function deepPass(): Promise<void> {
       next.aiScore = prediction.score;
       next.aiFactors = prediction.topFactors;
       await db.analyses.put(next);
-      pending.set(a.photoId, { joy: next.joy, reading: readFaces(next.faces), aiScore: next.aiScore, sceneTags: next.sceneTags, aiDescription: next.aiDescription, aiDescriptionTr: next.aiDescriptionTr, aiDescriptionLang: next.aiDescriptionLang });
+      pending.set(a.photoId, { joy: next.joy, reading: readFaces(next.faces), aiScore: next.aiScore, aiFactors: next.aiFactors, sceneTags: next.sceneTags, aiDescription: next.aiDescription, aiDescriptionTr: next.aiDescriptionTr, aiDescriptionLang: next.aiDescriptionLang });
     }
     done++;
     // Galeria se redesenează o dată la 10 poze, nu după fiecare (sacadări la derulare).

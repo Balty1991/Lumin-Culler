@@ -102,6 +102,8 @@ export async function undoAiAutoEntry(entryId: number): Promise<boolean> {
     if (!entry || entry.kind !== 'auto' || entry.undoneAt || !entry.autoUndo?.length) return false;
     if (entry.category === PILOT) return (await undoPilotEntry(entryId)).length > 0;
     for (const item of entry.autoUndo) {
+      // Ce a hotărât omul între timp rămâne, ca la undoPilotEntry.
+      if ((await db.photos.get(item.id))?.aiDecided === false) continue;
       await db.photos.update(item.id, { status: item.prev as PhotoRecord['status'] });
     }
     await db.aiJournal.put({ ...entry, undoneAt: Date.now() } as AiJournalRecord);

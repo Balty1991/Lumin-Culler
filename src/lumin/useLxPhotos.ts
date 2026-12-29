@@ -142,6 +142,19 @@ function hide(photos: PhotoView[], collections: { isPrivate?: boolean; memberIds
   return photos.filter(p => !hidden.has(p.id) && !archived.has(p.id));
 }
 
+const NONE: PhotoView[] = [];
+/** Ce ascunde `hide`: citit, dar nevăzut pe ecrane. Se scade din ce are telefonul, altfel ar părea poze necitite (coverage.ts). */
+export function useTuckedPhotos(): PhotoView[] {
+  const photos = usePacedPhotos();
+  const vault = useStore(s => s.collections).find(c => c.isPrivate)?.memberIds;
+  const archived = useArchive(s => s.ids);
+  return useMemo(() => {
+    if (!vault?.length && !archived.size) return NONE;
+    const ids = new Set(vault);
+    return photos.filter(p => p.mediaUri && (ids.has(p.id) || archived.has(p.id)));
+  }, [photos, vault, archived]);
+}
+
 /** La fel, în afara componentelor (widget, notificări, acțiuni din notificare). */
 export function visiblePhotos(): PhotoView[] {
   const { photos, collections } = useStore.getState();

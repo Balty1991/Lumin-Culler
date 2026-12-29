@@ -23,7 +23,7 @@ vi.mock('../core/exportPhotos', async importOriginal => {
   return { ...actual, exportOriginalFiles: (...args: unknown[]) => exportOriginalFilesMock(...args) };
 });
 
-import { ratingDecision, useStore, relabelFaces, matchFacesToPerson, selectMergedEmbeddings, isAnyOverlayOpen, type PhotoView } from './store';
+import { ratingDecision, useStore, relabelFaces, matchFacesToPerson, selectMergedEmbeddings, isAnyOverlayOpen, toView, type PhotoView } from './store';
 import { db, type AnalysisRecord, type FaceInsight, type KnownPerson, type PhotoRecord } from '../core/db';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { originalFiles } from '../core/importPipeline';
@@ -235,6 +235,19 @@ describe('runImport photo batching', () => {
     await runningImport;
 
     expect(useStore.getState().photos).toHaveLength(5); // flush final, nimic pierdut
+  });
+
+  it('alegerea făcută cât lotul aștepta rămâne pe ecran', async () => {
+    importFilesMock.mockClear();
+    const mia = importedPhoto(1);
+    useStore.setState({ progress: null, notice: '', photos: [] });
+    const runningImport = useStore.getState().runImport([new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
+    const [, , onPhoto] = importFilesMock.mock.calls[0] as [unknown, unknown, (item: { photo: PhotoRecord; analysis: AnalysisRecord }) => void];
+    onPhoto(mia);
+    useStore.setState({ photos: [{ ...toView(mia.photo, mia.analysis), status: 'selected', aiDecided: false }] });
+    resolveImportFiles?.();
+    await runningImport;
+    expect(useStore.getState().photos).toMatchObject([{ status: 'selected', aiDecided: false }]);
   });
 });
 

@@ -8,7 +8,7 @@
  * De ce separat de lumin/twin.ts: acolo se măsoară respingerile FERME ale AI-ului, iar „Decid tot”
  * lucra pe pozele nesigure. O dovadă despre unele nu spune nimic despre celelalte.
  */
-import { withoutSaid } from './likes';
+import { saidIn, withoutSaid } from './likes';
 import { findExactDuplicates, identicalDuplicateSets, type DuplicateCandidate } from './exactDuplicates';
 import { cryingSeen, type FaceSignals } from './evidence';
 import { hasAnimal, hasLife, type LifeInput } from './life';
@@ -78,6 +78,9 @@ export function forgetPilotVerdict(id: string): void {
   const log = readPilotLog();
   if (log.some(e => e.id === id)) write(LOG_KEY, log.filter(e => e.id !== id));
 }
+
+/** „Uită ce a învățat”: dovada era despre notele de dinainte, deci Pilotul își cere din nou verificările. */
+export function forgetPilotLog(): void { try { localStorage.removeItem(LOG_KEY); } catch { /* fără stocare */ } }
 
 export const readPilotSkip = (): ReadonlySet<string> => new Set(read(SKIP_KEY, isIds, []));
 export function skipForPilot(ids: readonly string[]): void {
@@ -228,7 +231,7 @@ export function planProven(photos: readonly PilotPhoto[], rows: ReadonlyMap<stri
 
 /** Nota pentru „Nu păstrez”: fără ce a coborât-o o bifă lipsă la „Ce păstrezi de obicei?” (core/likes.ts). Vorbele nu scot poze. */
 function dropScore(p: PilotPhoto): number {
-  const said = p.aiFactors?.find(f => f.feature === 'said')?.contribution ?? 0;
+  const said = saidIn(p.aiFactors);
   return said < 0 ? 100 * withoutSaid(p.aiScore / 100, said) : p.aiScore;
 }
 

@@ -107,3 +107,19 @@ describe('completarea din fundal a primei priviri', () => {
     expect(atReady.filter(s => s === 'selected')).toHaveLength(1);
   });
 });
+
+it('gruparea nu scrie peste ce a ales omul între timp', async () => {
+  fromUri = true; fullAnalysis = faces;
+  const read = db.photos.bulkGet.bind(db.photos);
+  let chosen = '';
+  const spy = vi.spyOn(db.photos, 'bulkGet').mockImplementation((async (ids: string[]) => {
+    const out = await read(ids);
+    // Omul alege al doilea cadru după ce gruparea a citit rândurile, înainte să scrie.
+    if (!chosen && ids.length === 2) { chosen = ids[1]; await db.photos.update(chosen, { status: 'selected', aiDecided: false, rating: 5 }); }
+    return out;
+  }) as never);
+  await twoShots({});
+  spy.mockRestore();
+  expect(chosen).not.toBe('');
+  expect(await db.photos.get(chosen)).toMatchObject({ status: 'selected', aiDecided: false, rating: 5, groupId: 'g-1' });
+});
