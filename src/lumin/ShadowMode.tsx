@@ -11,6 +11,7 @@ import {
 } from '../core/shadowMode';
 import { applyAutonomousDecisions, isAutonomyOn, setAutonomy } from '../core/autonomy';
 import { syncPhotoStatuses } from './photoStatusSync';
+import { useLxPhotos } from './useLxPhotos';
 
 /**
  * lumin/ShadowMode.tsx
@@ -27,7 +28,8 @@ const CATEGORIES: ShadowCategory[] = ['exactDuplicates', 'oldScreenshots'];
 export function ShadowMode() {
   const tr = useTr();
   const locale = useStore(s => s.locale);
-  const photoIds = useStore(s => s.photos);
+  // Fără pozele private: propunerile se văd cu miniaturi.
+  const photoIds = useLxPhotos();
   const [stored, setState] = useState<ShadowState>(() => readShadowState());
   // Propunerile cu poze șterse între timp nu se mai arată (și nu primesc verdict).
   const state = useMemo(() => pruneShadowProposals(stored, new Set(photoIds.map(p => p.id))), [stored, photoIds]);

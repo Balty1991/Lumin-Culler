@@ -34,3 +34,8 @@ export function favoritePeople(taste: PersonTaste = readPersonTaste()): { name: 
     .filter(x => x.total >= MIN_PERSON_DECISIONS && x.rate >= FAVORITE_RATE)
     .sort((a, b) => b.rate - a.rate);
 }
+
+/** „Uită ce a învățat”: și la cine ții. */
+export function forgetPeopleTaste(): void {
+  try { localStorage.removeItem(KEY); } catch { /* fără stocare */ }
+}

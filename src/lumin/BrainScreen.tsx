@@ -1,67 +1,60 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { contextEngine } from '../core/learning/ContextEngine';
 import { readTasteScore } from '../core/tasteScore';
-import { translateSceneTag } from '../core/sceneTagLabels';
-import { favoritePeople } from '../core/personTaste';
 import { openTasteQuiz } from '../state/tasteQuiz';
-import { baseLocale, plural } from '../i18n';
-import { usePacedPhotos, showLatestPhotos } from './useLxPhotos';
+import { plural } from '../i18n';
+import { useLxPhotos, showLatestPhotos } from './useLxPhotos';
 import { useTr } from './context';
 import { PeopleGrid } from './People';
 import { CloudSection } from './CloudParts';
 import { ShadowMode } from './ShadowMode';
 import { AiJournal } from './AiJournal';
-import { TastePortrait } from './TastePortrait';
-import { LearnedRules } from './LearnedRules';
+import { Portrait } from './Portrait';
 import { ProofSection } from './ProofSection';
 import { forgetBlind } from './blindTest';
 import { forgetMistakes } from '../core/learning/mistakes';
 import { forgetReasons } from '../core/learning/reasons';
-import { SafetyLine } from './TwinParts';
+import { forgetPeopleTaste } from '../core/personTaste';
 import { learningLine, refreshLearning, useLearning, useLessons } from './learning';
 import { readTwin } from './twin';
 import { beautyScore } from './beauty';
 import { coverable } from './coverable';
+import { withoutHidden } from './hiddenPeople';
 import { Thumb } from './Thumb';
 import './v38-ai.css';
 
 /**
  * lumin/BrainScreen.tsx
- * „AI-ul tău”, 3.8: o propoziție mare peste pozele pe care le-ai păstrat, un buton, apoi ce a învățat și
- * oamenii tăi. Cifrele se spun doar când sunt măsurate. Istoricul și „Uită ce a învățat” stau închise jos:
- * erau pagini întregi de text pe care nu le caută nimeni la prima deschidere.
+ * „AI-ul tău”: întâi unde a ajuns și ce ai de făcut acum, apoi ce a învățat (Portrait.tsx, prin pozele tale), cât de
+ * bine alege, ce a hotărât singur și cum se anulează. Oamenii, norul și memoria stau jos, mai liniștite.
+ * Cifrele se spun doar când sunt măsurate.
  */
 export function BrainScreen() {
   const tr = useTr();
-  const photos = usePacedPhotos();
-  const locale = useStore(s => s.locale);
+  // Fără pozele private și fără arhivă: aici se văd mari.
+  const photos = useLxPhotos();
   const askConfirm = useStore(s => s.askConfirm);
   const rescorePhotos = useStore(s => s.rescorePhotos);
-  const [subjects, setSubjects] = useState<string[]>([]);
   const [refresh, setRefresh] = useState(0);
+  /** Oamenii se încarcă la prima deschidere: fețele și întrebările lor sunt cea mai grea parte a paginii. */
+  const [people, setPeople] = useState(false);
+  const persons = useStore(s => s.persons);
   const twin = readTwin();
   const learning = useLearning();
   // Același număr ca în titlu: citit o singură dată la deschidere, după proba oarbă rămânea „Am învățat din 11 alegeri”.
   const lessons = useLessons() ?? 0;
   const training = readTasteScore();
-  const loved = favoritePeople();
 
-  useEffect(() => {
-    let alive = true;
-    void contextEngine.keptSubjects().then(list => {
-      if (alive) setSubjects([...new Set(list.map(x => translateSceneTag(x.tag, baseLocale(locale))))].slice(0, 6));
-    }).catch(() => {});
-    return () => { alive = false; };
-  }, [locale, refresh]);
-
-  const wall = useMemo(() => photos.filter(p => p.status === 'selected' && coverable(p))
-    .sort((a, b) => beautyScore(b) - beautyScore(a)).slice(0, 6), [photos]);
+  // Nota se face o dată pe poză, nu la fiecare comparație: la mii de poze păstrate, sortarea bloca deschiderea.
+  const wall = useMemo(() => withoutHidden(photos).filter(p => p.status === 'selected' && coverable(p))
+    .map(p => ({ p, score: beautyScore(p) })).sort((a, b) => b.score - a.score).slice(0, 6).map(x => x.p), [photos]);
 
   const forget = async () => {
     if (!await askConfirm(tr('lx.brain.forgetConfirm'), { confirmLabel: tr('lx.brain.forget'), danger: true })) return;
     await contextEngine.reset();
     forgetReasons();
+    forgetPeopleTaste();
     forgetMistakes();
     forgetBlind();
     await rescorePhotos({ asked: true });
@@ -87,31 +80,18 @@ export function BrainScreen() {
       <button className="v38-ai-cta" onClick={openTasteQuiz}>{tr(training.total > 0 ? 'lx.brain.trainMore' : 'lx.brain.train')}</button>
       <p className="v38-ai-count">{tr(plural(photos.length, 'v38.ai.seen.one', 'v38.ai.seen'), { count: photos.length })}{lessons > 0 ? ` ${tr(plural(lessons, 'v38.ai.lessons.one', 'v38.ai.lessons'), { count: lessons })}` : ''}</p>
 
+      <Portrait key={refresh} photos={photos} />
       <ProofSection />
       <ShadowMode />
-      <TastePortrait />
-      <LearnedRules key={refresh} />
+      <AiJournal />
 
-      {(loved.length > 0 || subjects.length > 0) && (
-        <section className="v38-ai-block">
-          <h3>{tr('lx.brain.learned')}</h3>
-          {loved.length > 0 && <p><span>{tr('lx.brain.loved')}</span> <b>{loved.map(f => f.name).join(', ')}</b></p>}
-          {subjects.length > 0 && <p><span>{tr('lx.brain.subjects')}</span> <b>{subjects.join(', ')}</b></p>}
-        </section>
-      )}
-
-      <section className="v38-ai-block">
-        <h3>{tr('lx.brain.yourPeople')}</h3>
-        <PeopleGrid />
-      </section>
+      <details className="v38-ai-more" onToggle={e => { if (e.currentTarget.open) setPeople(true); }}>
+        <summary><span>{tr('lx.brain.yourPeople')}<small>{persons.length ? persons.slice(0, 6).map(p => p.name).join(', ') : tr('v41.people.sub')}</small></span></summary>
+        {people && <PeopleGrid />}
+      </details>
 
       <CloudSection />
 
-      <details className="v38-ai-more">
-        <summary>{tr('v38.ai.history')}</summary>
-        <SafetyLine />
-        <AiJournal />
-      </details>
       <details className="v38-ai-more">
         <summary>{tr('v38.ai.memory')}</summary>
         <p>{tr('lx.brain.privacy')}</p>

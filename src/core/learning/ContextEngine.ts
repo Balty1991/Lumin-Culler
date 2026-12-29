@@ -181,7 +181,7 @@ const UNNAMED_FEATURE_DAMPING = 0.6;
  * blendWithGlobal(). Cheia e imposibil de generat de deriveContextKey (care
  * produce mereu "[gen:]sceneType[:subiect]").
  */
-const GLOBAL_CONTEXT_KEY = '__global__';
+export const GLOBAL_CONTEXT_KEY = '__global__';
 /** La sampleCount == GLOBAL_BLEND_K, context si backbone au pondere egala (50/50) in predictie. */
 const GLOBAL_BLEND_K = 12;
 

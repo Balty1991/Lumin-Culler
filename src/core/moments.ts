@@ -132,27 +132,33 @@ export type KeepHabit = Partial<Record<MomentKind, number>>;
 const kindOf = (m: readonly MomentPhoto[]): MomentKind => (m.some(p => (p.faceCount ?? 0) > 0 || p.pet || p.people) ? 'life' : 'other');
 const habitQuota = (share: number, size: number, base: number) => Math.max(1, base - HABIT_LESS, Math.min(base + HABIT_MORE, Math.round(share * size)));
 
+/** Momentele alese de om până la capăt, pe feluri: din ele se învață obiceiul și pe ele se arată („AI-ul tău”). */
+export function chosenMoments<P extends MomentPhoto>(photos: readonly P[]): Record<MomentKind, { size: number; kept: P[] }[]> {
+  const seen: Record<MomentKind, { size: number; kept: P[] }[]> = { life: [], other: [] };
+  for (const m of splitMoments(photos)) {
+    if (m.length < MIN_MOMENT || !m.every(p => p.locked && (p.status === 'selected' || p.status === 'rejected'))) continue;
+    seen[kindOf(m)].push({ size: m.length, kept: m.filter(p => p.status === 'selected') });
+  }
+  return seen;
+}
+
 /**
  * „Din zece poze păstrez mereu două”: învățat doar din momentele pe care omul le-a ales singur, poză cu
  * poză. Se folosește numai dacă, pe chiar momentele lui (fiecare ghicit din celelalte), nimerește numărul
  * mai bine decât regula generală; altfel rămâne regula.
  */
 export function keepHabit(photos: readonly MomentPhoto[], strictness: CullingStrictness): KeepHabit {
-  const seen: Record<MomentKind, { size: number; kept: number }[]> = { life: [], other: [] };
-  for (const m of splitMoments(photos)) {
-    if (m.length < MIN_MOMENT || !m.every(p => p.locked && (p.status === 'selected' || p.status === 'rejected'))) continue;
-    seen[kindOf(m)].push({ size: m.length, kept: m.filter(p => p.status === 'selected').length });
-  }
+  const seen = chosenMoments(photos);
   const out: KeepHabit = {};
   for (const kind of ['life', 'other'] as const) {
     const list = seen[kind];
     if (list.length < HABIT_MIN) continue;
-    const kept = list.reduce((s, m) => s + m.kept, 0), size = list.reduce((s, m) => s + m.size, 0);
+    const kept = list.reduce((s, m) => s + m.kept.length, 0), size = list.reduce((s, m) => s + m.size, 0);
     let mine = 0, rule = 0;
     for (const m of list) {
       const base = keepPerMoment(m.size, strictness);
-      rule += Math.abs(base - m.kept);
-      mine += Math.abs(habitQuota((kept - m.kept) / (size - m.size), m.size, base) - m.kept);
+      rule += Math.abs(base - m.kept.length);
+      mine += Math.abs(habitQuota((kept - m.kept.length) / (size - m.size), m.size, base) - m.kept.length);
     }
     if (mine < rule) out[kind] = kept / size;
   }
