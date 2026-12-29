@@ -10,7 +10,7 @@ import { afterRestore } from './restored';
  * lumin/UndoBar.tsx
  * După orice mutare în coș: „Am mutat N poze în coș · Anulează”, un singur mesaj, 7 secunde sau până schimbi
  * ecranul (raportat cu filmare: întâi un mesaj lat, apoi bara asta, peste galerie mai bine de 20 de secunde).
- * Pe urmă pozele rămân în Curățenie, la „Șterse recent”, 30 de zile.
+ * Pe urmă pozele rămân în Ordine, la „Șterse recent”, 30 de zile.
  * Anularea le scoate din coșul galeriei (cu confirmarea Android), iar
  * Cherrypic le recitește.
  */

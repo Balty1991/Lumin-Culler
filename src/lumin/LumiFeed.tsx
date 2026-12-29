@@ -359,7 +359,7 @@ export function LumiFeed({ limit = 3 }: { limit?: number } = {}) {
       });
     }
 
-    // Curățenia săptămânii: raportul e gata, se confirmă din fila Curățenie.
+    // Curățenia săptămânii: raportul e gata, se confirmă din fila Ordine.
     const weekly = buildWeeklyReport(photos);
     if (native && weekly.photos.length >= 5 && !weeklyDone(weekly.week)) {
       out.unshift({

@@ -265,8 +265,8 @@ export function useQuietItems(i: QuietInput): { items: QuietItem[]; sheet: React
     });
     if (facts.week.length) items.push({ kind: 'week', photo: coverFrom(facts.week) ?? facts.week[0], title: tr('v38.azi.week.title', { count: facts.week.length }), sub: tr('v38.azi.week.sub'), go: () => setCollage({ ids: facts.week.map(p => p.id), title: tr('lx.studio.week.collageTitle') }) });
     if (facts.bytes >= SPACE_MIN_BYTES) items.push({
-      kind: 'space', icon: 'broom', title: tr('v38.azi.space.title', { size: formatBytes(facts.bytes, locale) }),
-      sub: [facts.extras ? tr('v38.azi.space.extras', { count: facts.extras }) : '', facts.shots ? tr('v38.azi.space.shots', { count: facts.shots }) : ''].filter(Boolean).join(' · '),
+      kind: 'space', icon: 'broom', title: tr('v38.azi.space.title'),
+      sub: [facts.extras ? tr('v38.azi.space.extras', { count: facts.extras }) : '', facts.shots ? tr('v38.azi.space.shots', { count: facts.shots }) : '', formatBytes(facts.bytes, locale)].filter(Boolean).join(' · '),
       go: () => lx.setTab('clean')
     });
     if (!working) {

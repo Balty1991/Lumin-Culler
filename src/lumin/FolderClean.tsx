@@ -11,7 +11,7 @@ import { summarizeFolders, type FolderInfo, type FolderSummary } from './folderC
 
 /**
  * lumin/FolderClean.tsx
- * „Curățenie pe dosare” în fila Curățenie: WhatsApp, descărcări, capturi și restul
+ * „Curățenie pe dosare” în fila Ordine: WhatsApp, descărcări, capturi și restul
  * dosarelor din galerie, cu cât se poate elibera din fiecare. „Vezi și alege” deschide
  * sortarea pe pozele dosarului; „Curăță dosarul” (Pro; gratuit intră la curățenia
  * lunii) le trimite pe toate în coșul galeriei, cu confirmarea Android.

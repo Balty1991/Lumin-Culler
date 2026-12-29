@@ -8,7 +8,7 @@ import { trustReport, trustReportHasData, type TrustCorrection } from './trustRe
 
 /**
  * lumin/TrustReport.tsx
- * Cardul „Raportul de încredere” din Curățenie: ce a făcut AI-ul și cum te-a protejat,
+ * Cardul „Raportul de încredere” din Ordine: ce a făcut AI-ul și cum te-a protejat,
  * în cifre pe care le poți verifica (vezi trustReport.ts). Stă lângă „Cum se șterge”,
  * acolo unde omul se întreabă dacă poate avea încredere. Rândurile cu zero nu apar;
  * garanția de jos e mereu adevărată: Android cere confirmarea la fiecare ștergere.

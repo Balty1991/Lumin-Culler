@@ -92,7 +92,7 @@ Fiecare dală are sub titlu un rând cu ce face.
 | poze neclare | Pozele mișcate/neclare. | **reparată**: răspundea „n-am găsit nimic” deși Galeria arăta 7 neclare (prag pe altă scară); acum găsește aceleași ca filtrul „Neclare”. |
 | capturi / bonuri / facturi | Capturile și documentele. | merge |
 | anul meu | Cardul anului, gata de trimis. | merge (descarcă / trimite cardul) |
-| curăță WhatsApp | Te duce la Curățenie, la dosare. | merge |
+| curăță WhatsApp | Te duce la Ordine, la dosare. | merge |
 | studio | Te duce la Studio. | merge |
 | unde trimiți pozele? | Explică ce rămâne pe telefon. | merge |
 | cine apare cel mai des | Oamenii numiți, cu numărul de poze. | merge (fără nume spune unde-i numești) |
@@ -137,7 +137,7 @@ Cartonașe vechi de pe Azi, înlocuite de dalele din Studio și pe care nu le ma
 ecran (cod mort): Anul în zâmbete (card), Alegeți împreună (card), Cum a crescut (card),
 Profilul foto (card), Duelul (card), Cu cine semeni (card), Premierele (card), Un an
 într-un minut (card), Curățenia video de pe Azi (rând). Uneltele în sine au rămas, în
-Studio și la Curățenie.
+Studio și la Ordine.
 
 ## 8. De verificat pe un telefon real
 

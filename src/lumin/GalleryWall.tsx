@@ -678,7 +678,7 @@ export function GalleryWall({ toolbar, menu, periodControl, scale = 'all', onSca
         </div>,
         document.querySelector('.lx') ?? document.body
       )}
-      {/* Seriile de ordonat stau în Curățenie: aici galeria începe direct cu pozele (auditul de interfață). */}
+      {/* Seriile de ordonat stau în Ordine: aici galeria începe direct cu pozele (auditul de interfață). */}
       {filter === 'notToday' && plain && <CleanupCard photos={photos.filter(p => !p.aside)} />}
       {/* „De ales”: le alegi pe rând, cele mai grele întâi (scor aproape de mijloc) — din ele
           învață AI-ul cel mai mult. */}

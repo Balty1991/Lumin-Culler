@@ -8,8 +8,8 @@ import { cleanCategories } from './cleanCategories';
 import { FREE_CLEANUP_STORAGE_KEY, freeCleanupMonthKey } from './freeCleanupStatus';
 
 /**
- * Drumul curățeniei (3.8.0): categoriile nu se suprapun, deci cifra de sus e suma lor; nimic nu pleacă
- * fără foaia cu pozele; „Începe” le ia pe rând și numără ca O curățenie a lunii; finalul spune ce s-a
+ * Pozele în plus din Ordine: categoriile nu se suprapun, deci cifra de sus e suma lor; nimic nu pleacă
+ * fără foaia cu pozele; „Le luăm pe rând” numără ca O curățenie a lunii; finalul spune ce s-a
  * eliberat de fapt. Preia și verificările fostei plăci „Poze neclare” (BlurryClean).
  */
 vi.mock('../core/nativeMediaLibrary', async orig => ({
@@ -40,7 +40,7 @@ const gatePremium = vi.fn((_r?: string) => false);
 
 function Host() {
   const photos = useStore(s => s.photos);
-  return <CleanPath photos={photos} path={useCleanPath(photos)} onSeeTrashed={() => {}} />;
+  return <CleanPath photos={photos} path={useCleanPath(photos)} onSeeTrashed={() => {}} top={now => <p data-testid="acum">{now.count}|{now.open.join()}</p>} />;
 }
 const row = (name: string) => screen.getByText(name).closest('.v38-cat') as HTMLElement;
 const go = async () => fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /în coș/ }));
@@ -85,8 +85,9 @@ describe('drumul', () => {
     fireEvent.click(row('Poze neclare'));
     await go();
     await waitFor(() => expect(trashPhotos.mock.calls[0][0]).toEqual(['blurry']));
-    const end = await screen.findByRole('dialog', { name: 'Ai eliberat' });
-    expect(end.textContent).toContain('2 MB');
+    const end = await screen.findByRole('dialog', { name: 'Gata' });
+    expect(end.textContent).toContain('O poză în plus a plecat');
+    expect(end.textContent).toContain('Ai eliberat 2 MB.');
     fireEvent.click(within(end).getByRole('button', { name: 'Gata' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -100,9 +101,9 @@ describe('drumul', () => {
     expect(gatePremium).not.toHaveBeenCalled();
   });
 
-  it('„Începe” ia pașii pe rând și trece poarta lunii o singură dată', async () => {
+  it('„Le luăm pe rând” trece prin toți pașii și trece poarta lunii o singură dată', async () => {
     render(<Host />);
-    fireEvent.click(screen.getByRole('button', { name: 'Începe curățenia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Le luăm pe rând' }));
     // Pasul 1: seriile, sărite; apoi neclarele, capturile și „Nu păstrez”.
     fireEvent.click(await screen.findByRole('button', { name: 'Sari peste' }));
     await screen.findByText('Pasul 2 din 4');
@@ -111,16 +112,16 @@ describe('drumul', () => {
     await go();
     await screen.findByText('Pasul 4 din 4');
     await go();
-    const end = await screen.findByRole('dialog', { name: 'Ai eliberat' });
+    const end = await screen.findByRole('dialog', { name: 'Gata' });
+    expect(end.textContent).toContain('23 de poze în plus au plecat');
     expect(end.textContent).toContain('46 MB');
-    expect(end.textContent).toContain('23 de poze');
     expect(gatePremium).toHaveBeenCalledTimes(1);
   });
 
   it('anulat în fereastra Android: rămâi la același pas', async () => {
     trashPhotos.mockResolvedValueOnce({ deleted: 0, skipped: 0, cancelled: true });
     render(<Host />);
-    fireEvent.click(screen.getByRole('button', { name: 'Începe curățenia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Le luăm pe rând' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sari peste' }));
     await screen.findByText('Pasul 2 din 4');
     await go();
@@ -130,10 +131,13 @@ describe('drumul', () => {
 
   it('cu luna folosită, cifra de sus numără doar ce se poate gratuit acum', () => {
     localStorage.setItem(FREE_CLEANUP_STORAGE_KEY, freeCleanupMonthKey(new Date()));
-    const { container } = render(<Host />);
-    // Doar „Nu păstrez” (21 × 2 MB); fără neclare și capturi, care țin de curățenia lunii.
-    expect(container.querySelector('.v38-clean-hero')!.textContent).toContain('42 MB');
+    render(<Host />);
+    // Doar seriile și „Nu păstrez” (21); fără neclare și capturi, care țin de curățenia lunii.
+    expect(screen.getByTestId('acum').textContent).toBe('21|series,rejected');
     expect(screen.getByText(/Folosită\. Se reface gratuit/)).toBeTruthy();
+    // Drumul spre Pro rămâne la o atingere, lângă ce ține de el, nu ca buton principal.
+    fireEvent.click(screen.getByRole('button', { name: 'Vezi Pro' }));
+    expect(gatePremium).toHaveBeenCalledWith('cleanup');
   });
 
   it('poarta deschisă lasă foaia deschisă și nu mută nimic', async () => {

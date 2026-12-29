@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════════════
-   3.8.0: Galeria, Curățenia, vizualizatorul și Setările. Pozele sunt interfața.
+   3.8.0: Galeria, Ordinea, vizualizatorul și Setările. Pozele sunt interfața.
    Culori doar din --rc-*; ce stă peste poze e la fel pe ambele teme.
    ════════════════════════════════════════════════════════════════════════════ */
 
@@ -7,15 +7,13 @@
 
 /* ── Comune, peste poze ─────────────────────────────────────────────────── */
 .rc .v38-eyebrow { font-size: 14px; font-weight: 600; color: #f6efe5; }
-.rc .v38-big { font-family: var(--rc-font-display); font-weight: 600; font-size: 60px; line-height: 1; letter-spacing: -.03em; color: #f6efe5; }
-.rc .v38-big.text { font-size: 32px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.rc .v38-big { margin: 0; font: 600 32px/1.12 var(--rc-font-display); letter-spacing: -.02em; text-wrap: balance; color: #f6efe5; }
 .rc .v38-lead { margin: 0; font-size: 15px; line-height: 1.45; color: rgb(246 239 229 / .88); }
-.rc .v38-main { width: 100%; min-height: 58px; border-radius: 29px; font-size: 17px; margin-top: 14px; }
+.rc .v38-main { width: 100%; min-height: 58px; padding: 10px 20px; border-radius: 29px; font-size: 17px; margin-top: 14px; }
 .rc .v38-main:active { transform: scale(.98); }
-.rc .v38-ghost { min-height: 48px; border: 0; background: none; color: #f6efe5; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .rc .v38-round { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 26px; line-height: 1; color: #fff; background: rgb(18 14 12 / .5); border: 1px solid rgb(255 255 255 / .16); }
 
-/* ── Curățenie: drumul ──────────────────────────────────────────────────── */
+/* ── Ordine: partea de sus și pozele în plus ──────────────────────────────────────────────────── */
 /* Pozele urcă până sub ceas; titlul stă peste ele. */
 .rc .v38-clean.over { padding-top: 0; gap: 28px; }
 .rc .v38-clean.over > .lx-head { position: absolute; z-index: 2; top: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))); min-height: 44px; }
@@ -36,7 +34,7 @@
 
 .rc .v38-cats { display: flex; flex-direction: column; }
 .rc .v38-cats header { margin-bottom: 6px; }
-.rc .v38-cats h2 { margin: 0; font: 600 21px/1.2 var(--rc-font-display); letter-spacing: -.01em; color: var(--rc-ink); }
+.rc .v38-cats h3 { margin: 0; font: 600 16px/1.3 var(--rc-font); color: var(--rc-ink); }
 .rc .v38-cats header p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--rc-dim); }
 .rc .v38-cat { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 96px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--rc-hair); background: none; color: var(--rc-ink); text-align: left; }
 .rc .v38-cat:last-child { border-bottom: 0; }
@@ -48,7 +46,7 @@
 .rc .v38-cat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .rc .v38-cat-text b { font-size: 16px; font-weight: 600; line-height: 1.25; }
 .rc .v38-cat-text small { font-size: 13.5px; line-height: 1.35; color: var(--rc-dim); }
-.rc .v38-cat-size { flex: none; font: 600 18px/1 var(--rc-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rc .v38-cat-size { flex: none; font-size: 14px; color: var(--rc-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Foaia cu pozele unei categorii: grila derulează, titlul și butoanele stau pe loc. */
 .lx-sheet-wrap.rc .v38-clean-sheet { height: 92%; max-height: 92%; display: flex; flex-direction: column; overflow: hidden; }
@@ -88,7 +86,7 @@ body:has(.v38-finale) .lx-toast { top: calc(var(--safe-top, env(safe-area-inset-
 .v38-finale-shade { position: absolute; inset: 0; background: linear-gradient(rgb(16 13 11 / .3), transparent 20%); }
 /* Umbra crește odată cu textul (la text mare urcă peste fețe). */
 .v38-finale-ov { position: relative; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(transparent, rgb(16 13 11 / .72) 120px, rgb(16 13 11 / .96) 260px); padding: 120px 22px calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); max-width: 620px; width: 100%; box-sizing: border-box; margin: 0 auto; }
-.rc .v38-finale-ov .v38-big { font-size: 76px; }
+.rc .v38-finale-ov .v38-big { font-size: 40px; line-height: 1.08; }
 .v38-finale-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .v38-finale-links button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px; border: 0; background: none; color: #f6efe5; font-size: 15px; font-weight: 600; }
 

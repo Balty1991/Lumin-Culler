@@ -17,15 +17,15 @@ import { readFreeCleanupStatus } from './freeCleanupStatus';
 import { renderFreedCard, shareCard } from './shareCards';
 import { CleanPreviewSheet } from './CleanPreviewSheet';
 import { BurstTidySheet, TidyDoneCard, tidyGroups, type TidyDone } from './BurstTidy';
-import { cleanCategories, CLEAN_ORDER, isFreeKind, useCopies, type CleanCategory, type CleanKind } from './cleanCategories';
+import { cleanCategories, CLEAN_ORDER, isFreeKind, useCopies, type CleanKind } from './cleanCategories';
 import './v38-galerie.css';
 
 /**
  * lumin/CleanPath.tsx
- * Curățenia ca un singur drum: sus cât poți elibera acum și „Începe”; dedesubt categoriile, fiecare
- * cu pozele ei. „Începe” le ia pe rând: vezi pozele, atingi ce vrei să rămână, muți restul în coș
- * sau sari peste. La final, cât s-a eliberat de fapt (din jurnalul core/freedSpace.ts, nu o estimare).
- * Nimic nu pleacă fără foaia cu pozele și fără confirmarea Android.
+ * Pozele în plus din „Ordine”, pe categorii, fiecare cu pozele ei, și drumul care le ia pe rând: vezi pozele,
+ * atingi ce vrei să rămână, muți restul în coș sau sari peste. La final, câte au plecat și cât s-a eliberat de
+ * fapt (din jurnalul core/freedSpace.ts, nu o estimare). Nimic nu pleacă fără foaia cu pozele și fără
+ * confirmarea Android.
  */
 export function useCleanPath(photos: readonly PhotoView[]) {
   const { dupes, review } = useCopies(photos);
@@ -53,9 +53,6 @@ interface Flow {
   monthly: number;
 }
 
-/** Sub atât, cifra mare e câte poze, nu cât spațiu: „1 MB” cât ecranul nu convinge pe nimeni (raportat cu filmare). */
-const BIG_SPACE = 20 * 1024 * 1024;
-
 /** Pozele de sus, câte una din fiecare listă: clare și luminate întâi, cu oameni înainte; cele negre sau capturile, niciodată. */
 export function pickBackdrop(lists: readonly (readonly PhotoView[])[], max = 6): PhotoView[] {
   const tells = (p: PhotoView) => coverable(p) && (p.exposure ?? 50) >= 15 && (p.exposure ?? 50) <= 92;
@@ -71,32 +68,28 @@ export function pickBackdrop(lists: readonly (readonly PhotoView[])[], max = 6):
   return best ? [best, ...out.filter(p => p !== best)] : out;
 }
 
-/** Fundalul de sus: chiar pozele despre care vorbește cifra, întâi cele din serii și de la „Nu păstrez”. */
-function Backdrop({ cats, leaders }: { cats: readonly CleanCategory[]; leaders: readonly PhotoView[] }) {
-  const shown = useMemo(() => {
-    const lists = (['series', 'rejected', 'blurry', 'dupes', 'shots'] as CleanKind[]).map(k => cats.find(c => c.kind === k)!.list);
-    const own = pickBackdrop(lists);
-    // Doar poze negre de scos: mozaicul rămâne al momentelor cu mai multe cadre, cu poze care se văd.
-    return own.length ? own : pickBackdrop([leaders]);
-  }, [cats, leaders]);
-  // Nimic care să spună ceva (doar poze negre sau capturi): mai bine fără poză.
-  if (!shown.length) return null;
+/** Pozele de sus: șase, trei, două sau una (un mozaic cu locuri goale arăta neterminat). Fără nicio poză care să se vadă, nimic. */
+export function Backdrop({ photos }: { photos: readonly PhotoView[] }) {
+  if (!photos.length) return null;
+  const n = photos.length >= 6 ? 6 : Math.min(3, photos.length);
   return (
-    // Șase, trei, două sau una: un mozaic cu locuri goale arăta neterminat.
-    <div className={`v38-clean-bg n${shown.length === 6 ? 6 : Math.min(3, shown.length)}`} aria-hidden="true">
-      {(shown.length === 6 ? shown : shown.slice(0, 3)).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
+    <div className={`v38-clean-bg n${n}`} aria-hidden="true">
+      {photos.slice(0, n).map(p => <Thumb key={p.id} id={p.id} lqip={p.lqip} edits={p.edits} />)}
     </div>
   );
 }
 
-export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
+/** Ce știe partea de sus a ecranului despre drum: ce se poate face acum, cu ce poze și cum pornește. */
+export interface PathNow { open: CleanKind[]; count: number; moments: number; pics: PhotoView[]; begin: () => void }
+
+export function CleanPath({ photos, path, onSeeTrashed, top, listed = true }: {
   photos: readonly PhotoView[];
   path: ReturnType<typeof useCleanPath>;
   onSeeTrashed: () => void;
-  /** Sub cifra de sus: pe ce e calculată (după prima privire). */
-  footer?: React.ReactNode;
-  /** După prima privire, pasul principal e citirea întreagă; „Începe” devine a doua alegere. */
-  only?: React.ReactNode;
+  /** Partea de sus a ecranului (CleanScreen.tsx): când drumul e chiar lucrul de făcut acum, de acolo pornește. */
+  top?: (now: PathNow) => React.ReactNode;
+  /** Sus e alt lucru de făcut: drumul întreg pornește de sub listă. */
+  listed?: boolean;
 }) {
   const tr = useTr();
   const locale = useStore(s => s.locale);
@@ -115,16 +108,14 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
   const present = CLEAN_ORDER.filter(has);
   // „Acum” = ce chiar se poate acum: cu luna folosită, ce ține de ea se spune separat.
   const open = present.filter(k => isFreeKind(k) || !monthClosed);
-  const sum = (ks: readonly CleanKind[]) => ks.reduce((a, k) => { const c = byKind.get(k)!; return { count: a.count + c.list.length, bytes: a.bytes + c.bytes }; }, { count: 0, bytes: 0 });
-  const now = sum(open);
-  const later = sum(present.filter(k => !open.includes(k)));
-  // În fundal doar pozele despre care vorbește cifra; la „alege din serii”, primele cadre ale lor.
+  const count = open.reduce((n, k) => n + byKind.get(k)!.list.length, 0);
+  // Sus, chiar pozele despre care e vorba, întâi cele din serii și de la „Nu păstrez”; la „alege din serii”, primele cadre ale lor.
   const leaders = useMemo(() => groups.map(g => g[1][0]), [groups]);
-  const backdrop = useMemo(() => {
-    const counted = cats.map(c => (monthClosed && !isFreeKind(c.kind) ? { ...c, list: [] } : c));
-    return counted.some(c => c.list.length) ? counted : cats.map(c => (c.kind === 'series' ? { ...c, list: groups.map(g => g[1][0]) } : c));
-  }, [cats, groups, monthClosed]);
-  const size = (b: number, n: number) => (b > 0 ? formatBytes(b, locale) : tr('lx.clean.heroCount', { count: n }));
+  const pics = useMemo(() => {
+    const own = pickBackdrop((['series', 'rejected', 'blurry', 'dupes', 'shots'] as CleanKind[]).filter(k => isFreeKind(k) || !monthClosed).map(k => cats.find(c => c.kind === k)!.list));
+    // Doar poze negre de scos: rămân momentele cu mai multe cadre, cu poze care se văd.
+    return own.length ? own : pickBackdrop([leaders]);
+  }, [cats, leaders, monthClosed]);
 
   const finish = useCallback((f: Flow | null) => {
     setFlow(null);
@@ -201,49 +192,12 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
 
   return (
     <>
-      {present.length > 0 && (
-        <section className="v38-clean-hero">
-          <Backdrop cats={backdrop} leaders={leaders} />
-          <div className="v38-clean-shade" aria-hidden="true" />
-          <div className="v38-clean-ov">
-            {now.count > 0 ? (
-              <>
-                {now.bytes >= BIG_SPACE ? (
-                  <>
-                    <span className="v38-eyebrow">{tr('lx.clean.heroEyebrow')}</span>
-                    <span className="v38-big">{size(now.bytes, now.count)}</span>
-                    <span className="v38-lead">{tr('v38.gal.clean.heroSub', { count: now.count })}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="v38-big text">{tr(plural(now.count, 'v401.clean.count.one', 'v401.clean.count'), { count: now.count })}</span>
-                    <span className="v38-lead">{now.bytes > 0 ? tr('v401.clean.sub', { size: size(now.bytes, now.count) }) : tr('v401.clean.sub.none')}</span>
-                  </>
-                )}
-              </>
-            ) : open.length > 0 ? (
-              <>
-                <span className="v38-big text">{tr(plural(groups.length, 'v38.gal.clean.seriesOnly.one', 'v38.gal.clean.seriesOnly'), { count: groups.length })}</span>
-                <span className="v38-lead">{tr('v38.gal.clean.seriesOnlySub')}</span>
-              </>
-            ) : month.state === 'used' && (
-              <>
-                <span className="v38-big text">{tr('v38.gal.clean.usedTitle')}</span>
-                <span className="v38-lead">{tr('v38.gal.clean.later', { size: size(later.bytes, later.count), date: month.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' }) })}</span>
-              </>
-            )}
-            {footer}
-            {only}
-            {open.length > 0
-              ? <button type="button" className={only ? 'v38-ghost' : 'rc-pill v38-main'} onClick={begin}>{tr('lx.clean.start')}</button>
-              : <button type="button" className="rc-pill v38-main" onClick={() => useStore.getState().gatePremium('cleanup')}>{tr('v38.gal.clean.seePro')}</button>}
-          </div>
-        </section>
-      )}
+      {top?.({ open, count, moments: groups.length, pics, begin })}
       {tidied && <TidyDoneCard done={tidied} onClear={() => setTidied(null)} />}
+      {(present.length > 0 || review.length > 0) && <h2 className="v41o-extras">{tr('v41.order.extras')}</h2>}
       {free.length > 0 && (
         <section className="v38-cats">
-          <header><h2>{tr('v38.gal.clean.freeHead')}</h2><p>{tr('v38.gal.clean.freeSub')}</p></header>
+          <header><h3>{tr('v38.gal.clean.freeHead')}</h3><p>{tr('v38.gal.clean.freeSub')}</p></header>
           {free.map(row)}
         </section>
       )}
@@ -251,10 +205,11 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
         <section className="v38-cats">
           {monthly.length > 0 && (
             <header>
-              <h2>{tr(premiumLocked ? 'v38.gal.clean.monthHead' : 'v38.gal.clean.foundHead')}</h2>
+              <h3>{tr(premiumLocked ? 'v38.gal.clean.monthHead' : 'v38.gal.clean.foundHead')}</h3>
               {premiumLocked && <p>{month.state === 'used'
                 ? tr('v38.gal.clean.monthUsed', { date: month.refreshOn.toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long' }) })
                 : tr('v38.gal.clean.monthFree')}</p>}
+              {monthClosed && <button type="button" className="v41o-more" onClick={() => useStore.getState().gatePremium('cleanup')}>{tr('v38.gal.clean.seePro')}</button>}
             </header>
           )}
           {monthly.map(row)}
@@ -269,6 +224,7 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
           )}
         </section>
       )}
+      {listed && open.length > 0 && <button type="button" className="v40v-wide" onClick={begin}>{tr('lx.clean.start')}</button>}
 
       {flow && kind === 'series' && !empty && (
         <BurstTidySheet groups={groups} eyebrow={eyebrow} onClose={() => finish(flow)} onSkip={flow.guided ? () => next(flow) : undefined}
@@ -284,7 +240,7 @@ export function CleanPath({ photos, path, onSeeTrashed, footer, only }: {
   );
 }
 
-/** Finalul: ce s-a eliberat de fapt, peste o poză care a rămas. */
+/** Finalul: câte poze în plus au plecat și, mai mic, cât s-a eliberat de fapt, peste o poză care a rămas. */
 export function CleanFinale({ bytes, count, photos, onClose, onSeeTrashed }: {
   bytes: number; count: number; photos: readonly PhotoView[]; onClose: () => void; onSeeTrashed: () => void;
 }) {
@@ -314,8 +270,8 @@ export function CleanFinale({ bytes, count, photos, onClose, onSeeTrashed }: {
       <div className="v38-finale-shade" aria-hidden="true" />
       <div className="v38-finale-ov">
         <span className="v38-eyebrow">{tr('v38.gal.clean.done')}</span>
-        <span className="v38-big">{size ?? tr('lx.clean.heroCount', { count })}</span>
-        <p className="v38-lead">{tr('v38.gal.clean.doneSub', { count })}</p>
+        <span className="v38-big">{tr(plural(count, 'v41.order.gone.one', 'v41.order.gone'), { count })}</span>
+        <p className="v38-lead">{tr('v41.order.goneSub')}{size && ` ${tr('v41.order.freed', { size })}`}</p>
         <button type="button" className="rc-pill v38-main" data-back onClick={onClose}>{tr('lx.gallery.done')}</button>
         <div className="v38-finale-links">
           <button type="button" onClick={onSeeTrashed}>{tr('v38.gal.clean.seeTrashed')}</button>

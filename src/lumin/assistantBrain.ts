@@ -31,6 +31,8 @@ export type AssistantReply =
   | { kind: 'reel'; query: string; ids: string[] }
   /** „Șterge pozele de pe WhatsApp”: duce la curățenia pe dosare (FolderClean). */
   | { kind: 'cleanFolders' }
+  /** „Fă ordine în galerie”: fila Ordine, cu lunile gata și cele care mai au poze de ales. */
+  | { kind: 'order' }
   /** „Cum recuperez o poză ștearsă?”: duce la „Șterse recent”. */
   | { kind: 'recover' }
   /** „Șterge pozele neclare”: exact ele, nu dublurile. */
@@ -126,13 +128,14 @@ export function answer(input: string, photos: readonly PhotoView[], now = Date.n
     return { kind: 'stats', total: photos.length, kept: photos.filter(p => p.status === 'selected').length, waiting: photos.filter(isWaiting).length, extras: seriesExtras(photos).extras.length, people: names.size };
   }
   // WhatsApp și alte dosare primite au curățenia lor (doar capturi, pozele cu oameni rămân).
-  if (has(q, /\b(whatsapp|whats app|primite|descarcat|download|telegram|messenger)\w*/) && has(q, /\b(curat|sterge|elibere|scap|clean|delete|remove)\w*/)) return { kind: 'cleanFolders' };
+  if (has(q, /\b(whatsapp|whats app|primite|descarcat|download|telegram|messenger)\w*/) && has(q, /\b(curat|sterge|elibere|scap|ordine|clean|delete|remove|tidy)\w*/)) return { kind: 'cleanFolders' };
   if (has(q, /\b(curat|sterge|duplicat|dubluri|serii|spatiu|elibere|clean|delete|duplicate|bursts?|free up|space)\w*/)) {
     if (has(q, /\b(neclar|miscat|blurat|blurry|blurred)\w*/)) return { kind: 'cleanBlurry', photos: selectBlurry(photos.filter(p => !p.aside && p.status !== 'selected')).filter(p => !hasLife(p)) };
     const s = seriesExtras(photos);
     const old = now - 30 * 86_400_000;
     return { kind: 'cleanup', photos: s.extras, sets: s.sets, screenshots: photos.filter(p => p.aside === 'screenshot' && photoTime(p) < old).length, bytes: s.extras.reduce((n, p) => n + (p.sizeBytes ?? 0), 0) };
   }
+  if (has(q, /\b(ordine|ordoneaz\w*|tidy|organi[sz]e|in order)\b/)) return { kind: 'order' };
   if (has(q, /\b(astept|asteapt|nesortat|de vazut|sorteaz|waiting|unsorted|to review|sort)\w*/)) return { kind: 'waiting', photos: photos.filter(isWaiting) };
   // „Fă un Reel cu Ada din vacanță”: caută pozele, apoi le face Reel (nu doar deschide Studio).
   if (has(q, /\b(reel|reels|tiktok|filmulet|film|video|clip|movie)\w*/)) {

@@ -19,7 +19,7 @@ import { rejectWhyKey } from './reasons';
  * Pro: în fiecare săptămână. Gratuit: intră la curățenia gratuită a lunii.
  */
 /**
- * După „Vezi raportul” din Azi: fila Curățenie se deschide, iar aici se derulează la primul
+ * După „Vezi raportul” din Azi: fila Ordine se deschide, iar aici se derulează la primul
  * raport (al zilei sau al săptămânii) și se evidențiază scurt. Fila se randează după schimbare,
  * așa că se caută cardul câteva cadre la rând.
  */

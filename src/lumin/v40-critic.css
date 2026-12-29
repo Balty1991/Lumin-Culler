@@ -2,7 +2,7 @@
    Regula: fundalul aplicației e hârtie pe luminos și cafeniu-negru pe întunecat. Negrul rămâne doar unde poza
    umple ecranul (vizualizatorul, povestea, sortarea, scutul). Culori doar din --rc-*. */
 
-/* ── Creații și Curățenie: poza sus, textul sub ea, pe fundalul temei ── */
+/* ── Creații și Ordine: poza sus, textul sub ea, pe fundalul temei ── */
 :root .rc .v38-cre > .lx-head { color: var(--rc-ink); }
 :root .rc .v38-ready { background: var(--rc-bg); color: var(--rc-ink); }
 :root .rc .v38-ready p { color: var(--rc-dim); }
@@ -13,13 +13,13 @@
 :root[data-theme="light"] .rc .v38-ready-art { box-shadow: 0 22px 40px -22px rgb(60 40 25 / .55), 0 0 0 1px rgb(29 23 20 / .06); }
 
 :root .rc .v38-clean-hero { min-height: 0; background: none; justify-content: flex-start; }
-:root .rc .v38-clean-bg { position: relative; inset: auto; height: min(44svh, 400px); }
+:root .rc .v38-clean-bg { position: relative; inset: auto; height: clamp(180px, 34svh, 320px); }
 :root .rc .v38-clean-bg > * { background: var(--rc-raised); }
 /* Doar cât să se citească titlul de sus; jos, poza rămâne întreagă. */
 :root .rc .v38-clean-shade { bottom: auto; height: 130px; background: linear-gradient(rgb(16 13 11 / .7), transparent); }
 :root .rc .v38-clean-ov { padding: 22px 22px 0; }
-:root .rc .v38-clean-ov :is(.v38-big, .v38-ghost) { color: var(--rc-ink); }
-:root .rc .v38-clean-ov :is(.v38-eyebrow, .v38-lead) { color: var(--rc-dim); }
+:root .rc .v38-clean-ov .v38-big { color: var(--rc-ink); }
+:root .rc .v38-clean-ov .v38-lead { color: var(--rc-dim); }
 
 /* ── Galeria: numele lunii nu mai stă sub „Ani · Luni · Zile · Toate” ── */
 :root .rc .lx-hero-tile.v38-cover { height: var(--cover-h, clamp(240px, calc(100svh - 358px - var(--safe-top, 0px) - var(--safe-bottom, 0px)), 520px)); }

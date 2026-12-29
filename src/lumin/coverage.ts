@@ -22,9 +22,15 @@ export interface MonthCoverage {
   waiting: number;
 }
 
+/** Luna fiecărei zile, ținută minte: la 30.000 de poze, câte două date pentru fiecare țineau ecranul pe loc. */
+const monthOfDay = new Map<number, { start: number; end: number }>();
 export function monthStart(at: number): number {
-  const d = new Date(at);
-  return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const day = Math.floor(at / 86_400_000), known = monthOfDay.get(day);
+  // Ziua în care se schimbă luna are poze din amândouă: de aceea se verifică și marginile.
+  if (known && at >= known.start && at < known.end) return known.start;
+  const d = new Date(at), start = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  monthOfDay.set(day, { start, end: nextMonth(start) });
+  return start;
 }
 
 function nextMonth(start: number): number {

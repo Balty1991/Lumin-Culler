@@ -212,8 +212,8 @@ function TabIcon({ name }: { name: string }) {
   const common = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
   if (name === 'today') return <svg {...common}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
   if (name === 'days') return <svg {...common}><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 9h18M8 2v4M16 2v4" /></svg>;
-  // Mătură, nu coș de gunoi (cerut: coșul dădea impresia că pozele sunt deja șterse; aici decizi tu).
-  if (name === 'clean') return <svg {...common}><path d="M20.5 3.5l-6.5 6.5M10.5 8.5l5 5M10.5 8.5C8 9.2 5.2 11 3 13.5l7.5 7.5c2.5-2.2 4.3-5 5-7.5M5.6 16.1l3-2.6M7.9 18.4l2.6-3" /></svg>;
+  // Rânduri puse la locul lor, cu o bifă: nici coș, nici mătură. Aici nu se șterge, se face ordine.
+  if (name === 'clean') return <svg {...common}><path d="M4 6h16M4 12h9M4 18h6M14 17l2.6 2.6L21 14" /></svg>;
   if (name === 'studio') return <svg {...common}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
   return <GearIcon />;
 }
@@ -222,7 +222,7 @@ function TabIcon({ name }: { name: string }) {
  * lumin/LuminApp.tsx
  * Lumin AI: aplicația nouă, construită în jurul unei singure idei — un AI
  * care îți învață gustul și îți alege pozele în fiecare zi. Patru locuri:
- * Azi, Galerie, Curățenie, Creații (plus asistentul din mijloc, AI-ul tău și Setări);
+ * Azi, Galerie, Ordine, Creații (plus asistentul din mijloc, AI-ul tău și Setări);
  * sortarea e un pachet de carduri peste ele.
  *
  * Motorul e cel care exista (state/store.ts: import, analiză pe telefon,

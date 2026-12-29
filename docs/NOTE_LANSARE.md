@@ -6,20 +6,20 @@ Se lipesc așa cum sunt în Play Console → Lansare → Note de lansare. Maximu
 
 ```
 <ro>
-• Dintr-un moment scot doar ce seamănă cu o poză păstrată. Peisajul și mâncarea din aceleași minute rămân.
-• Lunile vechi, pe rând: câteva întrebări, apoi pun eu restul în ordine. Poți da înapoi pe loc.
-• Îmi spui de ce am greșit și țin cont. Cu proba oarbă vezi la câte poze am ales la fel.
-• Ai lipsit câteva zile? La deschidere, aduc și sortez pozele noi.
-• Citirea galeriei continuă și după „Înapoi”.
-• Pilotul Pro păstrează singur și poze cu cei dragi, unde ai ales la fel.
+• Nou: „Ordine”. Vezi lună cu lună ce e în ordine. La cele vechi răspunzi la câteva întrebări, iar restul îl aranjez eu.
+• „AI-ul tău” arată cu pozele tale ce păstrezi și ce lași. Am înțeles greșit? Mă corectezi.
+• „Cele mai bune” cu fiecare om, mereu la zi.
+• Dintr-un moment scot doar ce seamănă cu o poză păstrată.
+• Proba oarbă: vezi la câte poze am ales la fel.
+• Mai stabil: cardul SD scos nu îți mai pierde alegerile.
 </ro>
 <en-US>
-• From one moment, I only leave out photos that look like one you keep. The view and the food both stay.
-• Old months, one at a time: a few questions, then I tidy the rest. You can undo it right there.
-• Tell me why I was wrong and I’ll remember. The blind test shows how often we chose the same.
-• Away for a few days? Open the app and I bring in and sort the new photos.
-• Reading your gallery continues after you press Back.
-• Pilot Pro can keep photos of loved ones where you agreed.
+• New: Tidy. See month by month what’s in order. For old months, answer a few questions and I sort the rest.
+• “Your AI” shows what you keep and what you leave, with your own photos. Got it wrong? Correct me.
+• The best photos of each person, always up to date.
+• From one moment, I only leave out photos that look like one you keep.
+• Blind test: see how often we chose the same.
+• More stable: removing the SD card no longer loses your choices.
 </en-US>
 ```
 

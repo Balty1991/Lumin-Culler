@@ -48,6 +48,12 @@ describe('asistentul galeriei', () => {
     const own = [...photos, p('harta', { aside: 'screenshot', ocrText: 'Sibiu Piața Mare 280 km', capturedAt: Date.UTC(2026, 11, 21) })];
     expect(answer('când am fost ultima dată la Sibiu?', own).kind).toBe('none');
   });
+  it('„ordine” și „curățenie” duc amândouă undeva; sortarea și WhatsApp rămân ale lor', () => {
+    for (const q of ['ordine', 'fă ordine în galerie', 'pune-mi pozele în ordine', 'tidy up my gallery', 'put my photos in order']) expect(answer(q, photos).kind, q).toBe('order');
+    for (const q of ['curățenie', 'fă curățenie', 'cleanup']) expect(answer(q, photos).kind, q).toBe('cleanup');
+    expect(answer('fă ordine în WhatsApp', photos).kind).toBe('cleanFolders');
+    expect(answer('sortează ce așteaptă', photos).kind).toBe('waiting');
+  });
   it('înțelege curățenia, statisticile, antrenamentul și adăugarea', () => {
     const c = answer('șterge duplicatele', photos);
     expect(c.kind === 'cleanup' && c.photos.map(x => x.id)).toEqual(['s2']);

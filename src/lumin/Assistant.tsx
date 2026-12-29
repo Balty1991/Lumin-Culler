@@ -209,7 +209,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       case 'people': return r.top.length ? (<><p className="v40-say">{r.top.map(x => `${x.name}: ${count(x.count)}`).join(' · ')}</p>{shown(r.photos, r.top[0].name)}</>)
         : go(tr('v40.cauta.kin.sub'), tr('v40.cauta.kin.go'), () => { onClose(); lx().setTab('days'); lx().setGalleryView('people'); });
       case 'stats': return say([tr('lx.ask.stats', { total: r.total, kept: r.kept, waiting: r.waiting }), r.extras > 0 && tr('lx.ask.statsExtras', { count: r.extras }), r.people > 0 && tr('lx.ask.statsPeople', { count: r.people })].filter(Boolean).join(' '));
-      case 'cleanup': return r.photos.length ? go(`${tr('lx.ask.cleanup', { count: r.photos.length, sets: r.sets })}${r.bytes >= 1e6 ? ` ${tr('v40.test.ask.size', { size: formatBytes(r.bytes, locale) })}` : ''}`, tr('lx.story.series.cta'), () => sort(r.photos.map(p => p.id), tr('lx.story.series.badge')), r.photos) : say(tr('lx.ask.cleanupNone'));
+      case 'cleanup': return r.photos.length ? go(`${tr('lx.ask.cleanup', { count: r.photos.length, sets: r.sets })}${r.bytes >= 1e6 ? ` ${tr('v40.test.ask.size', { size: formatBytes(r.bytes, locale) })}` : ''}`, tr('lx.story.series.cta'), () => sort(r.photos.map(p => p.id), tr('lx.story.series.badge')), r.photos) : go(tr('lx.ask.cleanupNone'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
       case 'waiting': return r.photos.length ? go(`${tr('lx.story.waiting.title', { count: r.photos.length })}. ${tr('lx.story.waiting.sub')}`, tr('lx.story.waiting.cta'), () => sort(r.photos.map(p => p.id), tr('lx.story.waiting.badge')), r.photos) : say(tr('lx.ask.waitingNone'));
       case 'train': return go(tr('lx.ask.train'), tr('lx.brain.train'), () => { onClose(); openTasteQuiz(); });
       case 'studio': return go(tr('lx.ask.studio'), tr('lx.ask.openStudio'), () => { onClose(); lx().setTab('brain'); });
@@ -218,6 +218,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
         ? go(tr(r.query ? 'lx.ask.reel' : 'lx.ask.reelWeek', { count: r.ids.length, query: named(r.query) }), tr('lx.ask.reelGo'), () => setReel(r.ids), r.ids.map(id => byId.get(id)).filter((p): p is PhotoView => !!p))
         : say(r.query ? tr('lx.ask.reelNone', { query: named(r.query) }) : tr('lx.reel.needKept'));
       case 'cleanFolders': return go(tr('lx.ask.cleanFolders'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
+      case 'order': return go(tr('v41.order.ask.say'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
       case 'recover': return go(tr('v40.test.ask.recover'), tr('lx.ask.openClean'), () => { onClose(); lx().setTab('clean'); });
       case 'cleanBlurry': return r.photos.length ? go(tr(plural(r.photos.length, 'v40.test.ask.blurry.one', 'v40.test.ask.blurry'), { count: r.photos.length }), tr('lx.story.series.cta'), () => sort(r.photos.map(p => p.id), tr('v39.fix.row.blurry')), r.photos) : say(tr('v40.test.ask.blurryNone'));
       case 'collage': return r.photos.length >= 3 ? (

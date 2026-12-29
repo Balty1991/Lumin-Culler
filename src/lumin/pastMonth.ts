@@ -34,8 +34,8 @@ export function pastMonth(photos: readonly PhotoView[], month: number, rules: Pi
 }
 
 /** „În ordine: 12 din 37 de luni”. Doar luni încheiate, citite până la capăt și fără nicio poză de ales. */
-export function monthsInOrder(rows: readonly MonthCoverage[], photos: readonly PhotoView[], now = Date.now()): { done: number; count: number } {
-  const current = monthStart(now), open = openMonths(photos, current);
+export function monthsInOrder(rows: readonly MonthCoverage[], photos: readonly PhotoView[], now = Date.now(), open: ReadonlyMap<number, unknown> = openMonths(photos, monthStart(now))): { done: number; count: number } {
+  const current = monthStart(now);
   const past = rows.filter(r => r.start < current);
   return { done: past.filter(r => r.seen >= r.inGallery && !open.has(r.start)).length, count: past.length };
 }

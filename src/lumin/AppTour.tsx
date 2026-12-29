@@ -13,7 +13,7 @@ import { analysisPool } from '../core/workerPool';
  */
 interface Step {
   key: string;
-  /** Al câtelea buton din bara de jos se luminează (0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Curățenie, 4 Creații). */
+  /** Al câtelea buton din bara de jos se luminează (0 Azi, 1 Galerie, 2 ✦ Asistent, 3 Ordine, 4 Creații). */
   dock?: number;
   /** Ecranul arătat dedesubt cât ține pasul. */
   tab?: LxTab;

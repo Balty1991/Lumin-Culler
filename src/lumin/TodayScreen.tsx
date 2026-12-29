@@ -526,7 +526,7 @@ function ReaderResultCard() {
       )}
       <div className="lx-decide-actions">
         <button className="lx-btn ghost" onClick={() => { setReaderResult(null); setTab('days'); }}>{tr('lx.reader.see')}</button>
-        {/* Seriile sunt gratuite: butonul lor duce la Curățenie, nu la ofertă. */}
+        {/* Seriile sunt gratuite: butonul lor duce la Ordine, nu la ofertă. */}
         {readOffer && (readOffer.free
           ? <button className="lx-btn ghost" onClick={() => { setReaderResult(null); setTab('clean'); }}>{tr('lx.clean.title')}</button>
           : <button className="lx-btn ghost" onClick={() => { setPaywallContext(readOffer.text); gatePremium('acceptAll'); }}>{tr('lx.feed.proGo')}</button>)}

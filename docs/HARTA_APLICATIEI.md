@@ -19,7 +19,7 @@ noi, pe ecranul **Azi**.
 | 1 | **Azi** | Pozele de azi: ce a păstrat AI-ul, ce mai ai de ales, amintirea zilei | zilnic |
 | 2 | **Galerie** | Toate pozele: caută, filtrează, pe zile, oameni, momente | zilnic / des |
 | 3 (mijloc, rotund) | **Asistent** | O acțiune, nu o pagină: deschide „Întreabă-ți galeria” (cauți poze sau ceri ceva: „fă-mi un film”, „găsește dublurile”, „adaugă poze”) | des |
-| 4 | **Curățenie** | Ce poți scoate din galerie: serii, „Nu păstrez”, dosare, capturi vechi, clipuri | săptămânal |
+| 4 | **Ordine** (până la 4.1: Curățenie) | Câte luni sunt în ordine și care urmează; dedesubt, pozele în plus: serii, „Nu păstrez”, dosare, capturi vechi, clipuri | săptămânal |
 | 5 | **Creații** | Filme, colaje, amintiri, jocuri făcute din poze (nu schimbă galeria) | rar |
 
 ### În afara barei
@@ -131,15 +131,16 @@ mai bune poze cu {nume}”, „Găsește dublurile”, „Ce mă așteaptă?”,
 
 **Ce poți face.** Să cauți („Mia la mare”, „geaca roșie”, „ieri”), să numeri, să afli când
 ai făcut prima/ultima poză cu ceva, să deschizi sortarea pe ce așteaptă sau pe serii, să
-faci un Reel sau un colaj, să faci anul în poze, să deschizi Curățenia sau Creațiile, să
+faci un Reel sau un colaj, să faci anul în poze, să deschizi Ordine sau Creațiile, să
 adaugi poze. Diferența față de căutarea din Galerie: căutarea doar filtrează peretele;
 asistentul răspunde și face treaba.
 
-### Curățenie (`CleanScreen.tsx`)
+### Ordine (`CleanScreen.tsx`)
 
-**Ce vezi aici.** „Ce poți scoate din galerie: dubluri, poze ratate, capturi vechi. Nimic nu
-pleacă fără acordul tău.” Sus: cât poți elibera acum (sau „Galeria e curată”). Apoi, doar
-cardurile care au ceva de arătat:
+**Ce vezi aici.** Sus: câte luni sunt în ordine și un singur lucru de făcut acum (citirea galeriei,
+o lună veche, pozele aproape la fel). Apoi ce a hotărât AI-ul singur și harta lunilor, pe ani: o lună
+gata e bifată, una deschisă arată câte poze are de ales și le deschide. Cât galeria nu e citită toată
+sau e mică, nu se spune despre nicio lună că e în ordine. Dedesubt, doar cardurile care au ceva de arătat:
 
 | Card | Ce face |
 |---|---|
@@ -234,13 +235,13 @@ Frecvența: Z = zilnic, S = săptămânal, L = lunar / ocazional, R = rar.
 | Poza mare: Trimite, Similare, Păstrez/Nu păstrez | orice poză | | | Z |
 | Poza perfectă, Poza vie, Refă poza, Votul familiei, Trimite protejat, Capsulă, Mini-film, Copiază textul, Descriere AI, Privată, Șterge | poza mare → Mai mult | Azi (poza zilei, amintiri, vot) | | R |
 | Asistentul | butonul din mijloc | | caută și face (film, colaj, dubluri, sortare) | S |
-| Curățenia săptămânii | Curățenie | notificare | | S |
-| Seriile, dintr-o atingere | Curățenie | Asistent („Găsește dublurile”), Azi (propuneri) | | S |
-| Ștergerea „Nu păstrez” | Curățenie | Galerie → Nu păstrez, zi deschisă | coșul galeriei, 30 de zile | S |
-| Pe dosare | Curățenie | | | L |
-| Curățenia casei (capturi vechi, copii identice) | Curățenie | | | L |
-| Clipuri video | Curățenie | | | L |
-| Spațiu eliberat | Curățenie | | | L |
+| Curățenia săptămânii | Ordine | notificare | | S |
+| Seriile, dintr-o atingere | Ordine | Asistent („Găsește dublurile”), Azi (propuneri) | | S |
+| Ștergerea „Nu păstrez” | Ordine | Galerie → Nu păstrez, zi deschisă | coșul galeriei, 30 de zile | S |
+| Pe dosare | Ordine | | | L |
+| Curățenia casei (capturi vechi, copii identice) | Ordine | | | L |
+| Clipuri video | Ordine | | | L |
+| Spațiu eliberat | Ordine | | | L |
 | Reel, colaj, luna pentru bunici, mini-film, un an într-un minut | Creații | Azi → Mai multe (bandă), zi / lună (Colaj, Poveste), Asistent | | L |
 | Cum a crescut, Cu cine semeni, Premierele | Creații | Galerie → Oameni → omul | | R |
 | Alegeți împreună, Duelul | Creații | | | R |

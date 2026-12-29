@@ -19,9 +19,10 @@ export type Scale = 'years' | 'months' | 'days' | 'all';
 export interface TimeCard { start: number; count: number; kept: number; cover: PhotoView }
 
 /** Coperta: întâi păstratele, apoi cele cu oameni, apoi scorul (raportat: „cea mai bună” era un fierbător). */
-function better(a: PhotoView, b: PhotoView): boolean {
-  const rank = (p: PhotoView) => (p.status === 'selected' ? 4 : p.status === 'rejected' ? 0 : 2) + ((p.faceCount ?? 0) > 0 ? 1 : 0);
-  return rank(a) - rank(b) > 0 || (rank(a) === rank(b) && (!!a.facesPending === !!b.facesPending ? a.aiScore > b.aiScore : !a.facesPending));
+const rank = (p: PhotoView) => (p.status === 'selected' ? 4 : p.status === 'rejected' ? 0 : 2) + ((p.faceCount ?? 0) > 0 ? 1 : 0);
+export function betterCover(a: PhotoView, b: PhotoView): boolean {
+  const d = rank(a) - rank(b);
+  return d > 0 || (d === 0 && (!!a.facesPending === !!b.facesPending ? a.aiScore > b.aiScore : !a.facesPending));
 }
 
 export function timeCards(list: readonly PhotoView[], by: 'years' | 'months'): TimeCard[] {
@@ -33,7 +34,7 @@ export function timeCards(list: readonly PhotoView[], by: 'years' | 'months'): T
     if (!c) { out.set(start, { start, count: 1, kept: p.status === 'selected' ? 1 : 0, cover: p }); continue; }
     c.count++;
     if (p.status === 'selected') c.kept++;
-    if (better(p, c.cover)) c.cover = p;
+    if (betterCover(p, c.cover)) c.cover = p;
   }
   return [...out.values()].sort((a, b) => b.start - a.start);
 }

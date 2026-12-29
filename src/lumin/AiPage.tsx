@@ -7,7 +7,7 @@ import { BrainScreen } from './BrainScreen';
  * „AI-ul tău”: pagina lui, nu o anexă la Studio (acolo stătea sub filme și colaje
  * și nu se înțelegea ce caută). Se deschide din cardul de pe Azi și din Setări;
  * „‹” duce înapoi acolo de unde ai venit. Ce ține de cât decide singur stă în
- * Setări, iar spațiul eliberat în Curățenie: aici doar ce a învățat.
+ * Setări, iar spațiul eliberat în Ordine: aici doar ce a învățat.
  */
 export function AiPage() {
   const tr = useTr();

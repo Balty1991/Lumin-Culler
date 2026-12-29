@@ -3,7 +3,7 @@ import { Icon } from './icons';
 
 /**
  * lumin/CleanRow.tsx
- * Un rând din listele de jos ale Curățeniei: iconiță, titlu, un rând sub el, cifra și săgeata, toate
+ * Un rând din listele de jos din Ordine: iconiță, titlu, un rând sub el, cifra și săgeata, toate
  * pe aceleași coloane. Înlocuiește cutiile cu butoane mici centrate (raportat cu filmare).
  */
 export function CleanRow({ icon, title, sub, value, onClick, disabled }: {
