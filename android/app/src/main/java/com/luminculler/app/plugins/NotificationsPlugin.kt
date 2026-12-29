@@ -74,13 +74,16 @@ class NotificationsPlugin : Plugin() {
     /** Widgetul de pe ecranul telefonului (LuminWidgetProvider): text și poza zilei. */
     @PluginMethod
     fun updateWidget(call: PluginCall) {
-        LuminWidgetProvider.save(
-            context,
-            call.getString("title") ?: "Lumin AI",
-            call.getString("subtitle") ?: "",
-            call.getString("uri"),
-            call.getString("shareLabel")
-        )
+        // Prinsă, ca la „Rama vie”: pe telefoane fără widget-uri excepția închidea aplicația.
+        runCatching {
+            LuminWidgetProvider.save(
+                context,
+                call.getString("title") ?: "Lumin AI",
+                call.getString("subtitle") ?: "",
+                call.getString("uri"),
+                call.getString("shareLabel")
+            )
+        }
         call.resolve()
     }
 
@@ -309,6 +312,8 @@ class NotificationsPlugin : Plugin() {
         val data = JSObject()
         data.put("action", action)
         notifyListeners("launchAction", data)
+        // Primită de pagină: altfel o reîncărcare a paginii o făcea încă o dată.
+        if (hasListeners("launchAction")) intent.removeExtra(DailyDigestReceiver.EXTRA_ACTION)
     }
 
     @PluginMethod

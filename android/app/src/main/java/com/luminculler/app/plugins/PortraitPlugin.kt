@@ -39,8 +39,7 @@ class PortraitPlugin : Plugin() {
     private var lastDepth: FloatArray? = null
 
     override fun handleOnDestroy() {
-        executor.shutdown()
-        runCatching { depth?.close() }
+        executor.opresteSiInchide { depth?.close(); depth = null }
         super.handleOnDestroy()
     }
 

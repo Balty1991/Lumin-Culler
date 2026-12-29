@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -77,10 +76,11 @@ class FaceEmbedPlugin : Plugin() {
     }, { it.close() })
 
     override fun handleOnDestroy() {
-        executor.shutdown()
-        runCatching { session?.close() }
-        session = null
-        runCatching { landmarker.release() }
+        executor.opresteSiInchide {
+            runCatching { session?.close() }
+            session = null
+            landmarker.release()
+        }
         super.handleOnDestroy()
     }
 
@@ -107,14 +107,9 @@ class FaceEmbedPlugin : Plugin() {
                 }
             }.getOrNull()
         } else {
-            runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                var sample = 1
-                while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-            }.getOrNull()
+            // Android 8: cu orientarea din EXIF și la mărimea cerută. Fără ele, cutiile fețelor (măsurate
+            // pe poza dreaptă) cădeau alături la pozele făcute pe verticală.
+            runCatching { decodeUri(context, uri, maxSide) }.getOrNull()
         }
     }
 

@@ -167,6 +167,9 @@ class StageOnePlugin : Plugin() {
      * Dimensiunea reală vine din coloanele WIDTH/HEIGHT, nu din miniatură.
      */
     private fun systemThumb(uri: Uri): Bitmap? {
+        // loadThumbnail există abia de la Android 10; pe 8–9 arunca NoSuchMethodError (nu Exception)
+        // și nicio poză nu primea amprenta aici. Fără miniatură, decodarea de mai jos o face.
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return null
         return try {
             context.contentResolver.loadThumbnail(uri, Size(PREVIEW_MAX, PREVIEW_MAX), null)
         } catch (_: Exception) {

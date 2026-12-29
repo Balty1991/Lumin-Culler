@@ -825,7 +825,7 @@ export const ro = {
   'v38.azi.bday.today': "azi",
   'v38.azi.bday.sub': "Colaj cu {count} poze din ultimul an",
   'v38.azi.week.title': "Un colaj din {countDe} poze ale săptămânii",
-  'v38.azi.week.sub': "Un colaj gata de trimis.",
+  'v38.azi.week.sub': "Gata de trimis.",
   'v38.azi.space.title': "Poți elibera {size}",
   'v38.azi.space.extras': "{count} poze aproape la fel",
   'v38.azi.space.shots': "{count} capturi vechi",

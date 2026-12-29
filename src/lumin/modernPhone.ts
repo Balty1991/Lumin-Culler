@@ -3,7 +3,7 @@ import { importBusy, useStore } from '../state/store';
 import { LOCALES, t, type Locale } from '../i18n';
 import { checkForUpdate, clearSharedFiles, nativeMark, pendingSharePaths, completeUpdate, onShared, setSystemAppLocale, startUpdate, systemAppLocale, takeSharedFiles } from '../core/device';
 import { useLx } from './lxStore';
-import { onBackgroundCancel, onNativeShown, setBackgroundStopLabel, stopBackgroundAnalysis } from '../core/backgroundAnalysis';
+import { onBackgroundCancel, onNativeShown, clearStaleBackground, setBackgroundStopLabel, stopBackgroundAnalysis } from '../core/backgroundAnalysis';
 import { stopGalleryReader } from './galleryReader';
 import { devUnlimitedAvailable } from '../core/entitlement';
 
@@ -89,6 +89,7 @@ export function useModernPhone(booted: boolean, runImport: RunImport): void {
   useEffect(() => {
     if (!booted) return;
     let stop: (() => void) | undefined;
+    void clearStaleBackground();
     void importShared(runImport);
     void onShared(() => { void importShared(runImport); }).then(fn => { stop = fn; });
 

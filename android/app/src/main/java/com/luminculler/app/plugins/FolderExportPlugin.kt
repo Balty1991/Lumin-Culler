@@ -252,11 +252,14 @@ class FolderExportPlugin : Plugin() {
                 call.reject("Could not create file '$name' in the chosen location")
                 return
             }
-            context.contentResolver.openOutputStream(fileUri)?.use { it.write(bytes) }
-                ?: run {
-                    call.reject("Could not open '$name' for writing")
-                    return
-                }
+            try {
+                context.contentResolver.openOutputStream(fileUri)?.use { it.write(bytes) }
+                    ?: throw IllegalStateException("no output stream")
+            } catch (e: Exception) {
+                // Cardul plin sau scos: fișierul gol sau tăiat pe care tocmai l-am creat nu rămâne în folderul omului.
+                runCatching { DocumentsContract.deleteDocument(context.contentResolver, fileUri) }
+                throw e
+            }
             call.resolve(JSObject().put("uri", fileUri.toString()))
         } catch (e: Exception) {
             call.reject("Could not write '$name': ${e.message}", e)

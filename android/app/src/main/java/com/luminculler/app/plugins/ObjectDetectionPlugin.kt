@@ -26,9 +26,10 @@ private const val MAX_RETURNED = 8
 @CapacitorPlugin(name = "ObjectDetection")
 class ObjectDetectionPlugin : Plugin() {
     private val executor = pluginExecutor("ObjectDetection", fundal = true)
+    private val ascultatori = executor.pentruAscultatori()
 
     override fun handleOnDestroy() {
-        executor.shutdown()
+        executor.opresteSiInchide { detectorHolder.release() }
         super.handleOnDestroy()
     }
 
@@ -51,8 +52,8 @@ class ObjectDetectionPlugin : Plugin() {
         val image = InputImage.fromBitmap(bitmap, 0)
         CrashLog.pas(">ObjectDetection")
         detectorHolder.beginUse().process(image)
-            .addOnCompleteListener(executor) { detectorHolder.endUse(); CrashLog.pas("<ObjectDetection") }
-            .addOnSuccessListener(executor) { detected ->
+            .addOnCompleteListener(ascultatori) { detectorHolder.endUse(); CrashLog.pas("<ObjectDetection") }
+            .addOnSuccessListener(ascultatori) { detected ->
                 val objects = JSArray()
                 detected.take(MAX_RETURNED).forEach { item ->
                     val box = item.boundingBox
@@ -74,6 +75,6 @@ class ObjectDetectionPlugin : Plugin() {
                 result.put("objects", objects)
                 call.resolve(result)
             }
-            .addOnFailureListener(executor) { e -> call.reject("Object detection failed: ${e.message}", e) }
+            .addOnFailureListener(ascultatori) { e -> call.reject("Object detection failed: ${e.message}", e) }
     }
 }

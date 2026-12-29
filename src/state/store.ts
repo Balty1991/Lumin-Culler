@@ -116,6 +116,7 @@ import { maybeAskForReview, maybeAskForReviewAfterWin, reviewWinsCleanup } from 
 import { contentNotesOf, peopleInFrame, PEOPLE_TAG } from '../core/contentNotes';
 import { cryingSeen, readFaces } from '../core/evidence';
 import { cleanupOfferHeld, noteLastTrash, passTrashGuard, setLastTrash } from './lastTrash';
+import { abandonTrashIntent, clearTrashIntent, markTrashIntent } from '../core/trashIntent';
 import { inAlbumIds } from '../lumin/trashBreakdown';
 import {
   startBackgroundAnalysis, updateBackgroundAnalysis, stopBackgroundAnalysis,
@@ -4708,9 +4709,11 @@ export const useStore = create<AppState>((set, get) => ({
       if (!deletable.length) return { deleted: 0, skipped: skippedCount, cancelled: false };
     }
     let result: { cancelled: boolean; skippedUris: string[]; favorites?: string[] };
+    markTrashIntent(deletable.map(p => p.mediaUri!));
     try {
       result = await deleteNativePhotos(deletable.map(p => p.mediaUri!));
     } catch (err) {
+      abandonTrashIntent();
       // Poate pozele nu mai sunt deloc în galerie (șterse din altă parte): atunci ies și de aici.
       const { syncGalleryDeletions } = await import('../lumin/gallerySync');
       if (await syncGalleryDeletions(deletable.map(p => p.id)) > 0) return { deleted: 0, skipped: skippedCount, cancelled: false };
@@ -4720,7 +4723,7 @@ export const useStore = create<AppState>((set, get) => ({
     // Utilizatorul a inchis/refuzat dialogul de confirmare al sistemului — o
     // alegere valida, nu o eroare: nu s-a sters nimic, dar nici n-avem ce raporta
     // ca "esec" (spre deosebire de catch-ul de mai sus, unde cererea nici n-a putut porni).
-    if (result.cancelled) return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true };
+    if (result.cancelled) { clearTrashIntent(); return { deleted: 0, skipped: skippedCount + deletable.length, cancelled: true }; }
 
     // Bug real raportat de utilizator: o singura poza inaccesibila (permisiune
     // schimbata intre timp) facea sa esueze STERGEREA INTREGULUI LOT (0 din 29).
@@ -4749,6 +4752,7 @@ export const useStore = create<AppState>((set, get) => ({
       await db.trashed.bulkPut(actuallyDeleted.map((p, k) => ({ uri: p.mediaUri!, at, capturedAt: p.capturedAt, thumb: thumbs[k]?.blob, bytes: p.sizeBytes })));
       await db.trashed.where('at').below(at - 30 * 86_400_000).delete();
     } catch { /* doar lista de recuperare */ }
+    clearTrashIntent();
     // Aceleasi 6 tabele golite la "Goleste sesiunea" (clearAll), dar doar pentru
     // ACESTE id-uri — vezi comentariul de acolo pentru ce contine fiecare.
     // Pozele au plecat deja în coșul Android: dacă baza nu le poate scoate (disc plin, bază închisă),

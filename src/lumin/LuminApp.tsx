@@ -608,7 +608,9 @@ export function LuminApp() {
       // Din AI-ul tău și din Setări: înapoi de unde ai venit (Azi, Galerie, Setări…).
       if ((lx.tab === 'ai' || lx.tab === 'settings') && lx.prevTab !== lx.tab) { lx.setTab(lx.prevTab); return; }
       if (lx.tab !== 'today') { lx.setTab('today'); return; }
-      void CapacitorApp.exitApp();
+      // În spate, nu închisă (cum face Android 12+ cu orice aplicație): exitApp oprea pagina, deci și citirea
+      // galeriei în curs, iar modelele native se închideau sub o analiză neterminată.
+      void CapacitorApp.minimizeApp();
     });
     return () => { void handle.then(h => h.remove()); };
   }, []);

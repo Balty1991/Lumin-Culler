@@ -38,7 +38,7 @@ class PoseDetectionPlugin : Plugin() {
     private val executor = pluginExecutor("PoseDetection", fundal = true)
 
     override fun handleOnDestroy() {
-        executor.shutdown()
+        executor.opresteSiInchide { poseLandmarkerHolder.release() }
         super.handleOnDestroy()
     }
 

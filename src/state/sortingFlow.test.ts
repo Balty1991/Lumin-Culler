@@ -131,9 +131,13 @@ describe('ștergerea (Curățenie, Deoparte)', () => {
       [record('c2', { aside: 'screenshot' }), analysis('c2')],
       [record('f1'), named]
     ]);
-    deleteNativePhotosMock.mockResolvedValue({ cancelled: false, skippedUris: [] });
+    // Scris înainte de fereastra Android: aplicația închisă sub ea nu pierde ce a plecat (core/trashIntent.ts).
+    let written: string | null = null;
+    deleteNativePhotosMock.mockImplementation(async () => { written = localStorage.getItem('cp.trash.pending'); return { cancelled: false, skippedUris: [] }; });
     const r = await useStore.getState().trashPhotos(['c1', 'c2', 'f1']);
     expect(deleteNativePhotosMock).toHaveBeenCalledWith(['content://c1', 'content://c2']);
+    expect(written).toContain('content://c1');
+    expect(localStorage.getItem('cp.trash.pending')).toBeNull();
     expect(r.deleted).toBe(2);
     // Poza cu Ana n-a plecat și nici nu rămâne la „Nu păstrez”, gata de următoarea ștergere.
     expect(await db.photos.get('f1')).toMatchObject({ status: 'review', aiDecided: true });

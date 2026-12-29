@@ -38,8 +38,7 @@ class TranslatePlugin : Plugin() {
     private var padId = 0
 
     override fun handleOnDestroy() {
-        executor.shutdown()
-        close()
+        executor.opresteSiInchide { close() }
         super.handleOnDestroy()
     }
 

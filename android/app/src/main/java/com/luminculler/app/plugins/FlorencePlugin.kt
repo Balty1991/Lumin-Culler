@@ -45,8 +45,7 @@ class FlorencePlugin : Plugin() {
     private var vocab: Array<String>? = null
 
     override fun handleOnDestroy() {
-        executor.shutdown()
-        release()
+        executor.opresteSiInchide { release() }
         super.handleOnDestroy()
     }
 

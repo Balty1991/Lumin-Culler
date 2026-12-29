@@ -33,9 +33,10 @@ class TextRecognitionPlugin : Plugin() {
      * paralelismul efectiv de 1,4 din 4 masurat pe telefon.
      */
     private val executor = pluginExecutor("TextRecognition", fundal = true)
+    private val ascultatori = executor.pentruAscultatori()
 
     override fun handleOnDestroy() {
-        executor.shutdown()
+        executor.opresteSiInchide { recognizerHolder.release() }
         super.handleOnDestroy()
     }
 
@@ -64,8 +65,8 @@ class TextRecognitionPlugin : Plugin() {
         val image = InputImage.fromBitmap(bitmap, 0)
         CrashLog.pas(">TextRecognition")
         recognizerHolder.beginUse().process(image)
-            .addOnCompleteListener(executor) { recognizerHolder.endUse(); CrashLog.pas("<TextRecognition") }
-            .addOnSuccessListener(executor) { text ->
+            .addOnCompleteListener(ascultatori) { recognizerHolder.endUse(); CrashLog.pas("<TextRecognition") }
+            .addOnSuccessListener(ascultatori) { text ->
                 val blocksArray = JSArray()
                 val frameArea = (bitmap.width * bitmap.height).toDouble()
                 var textArea = 0.0
@@ -100,7 +101,7 @@ class TextRecognitionPlugin : Plugin() {
                 // pe care o masoara Play.
                 recycleIfOwned(bitmap)
             }
-            .addOnFailureListener(executor) { e ->
+            .addOnFailureListener(ascultatori) { e ->
                 recycleIfOwned(bitmap)
                 call.reject("Text recognition failed: ${e.message}", e)
             }

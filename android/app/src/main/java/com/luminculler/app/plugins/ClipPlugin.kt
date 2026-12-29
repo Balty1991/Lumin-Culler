@@ -57,12 +57,13 @@ class ClipPlugin : Plugin() {
     private var vocab: Map<String, Int>? = null
 
     override fun handleOnDestroy() {
-        executor.shutdown()
+        executor.opresteSiInchide {
+            runCatching { session?.close() }
+            runCatching { textSession?.close() }
+            session = null
+            textSession = null
+        }
         downloads.shutdown()
-        runCatching { session?.close() }
-        runCatching { textSession?.close() }
-        session = null
-        textSession = null
         super.handleOnDestroy()
     }
 

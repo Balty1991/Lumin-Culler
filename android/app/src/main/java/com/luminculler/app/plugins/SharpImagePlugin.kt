@@ -1,7 +1,6 @@
 package com.luminculler.app.plugins
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -67,13 +66,8 @@ class SharpImagePlugin : Plugin() {
                 // prin ImageDecoder; calea veche, cu BitmapFactory + EXIF, le citește.
                 ?: runCatching { decodeUri(context, uri, size) }.getOrNull()
         }
-        return runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-        }.getOrNull()
+        // Android 8: aceeași decodare ca analiza, cu orientarea din EXIF (JPEG-ul scris mai jos n-o mai are).
+        return runCatching { decodeUri(context, uri, size) }.getOrNull()
     }
 
     /** { uri, size, inline? } → { path, data? } — un JPEG cu latura cea mare ≤ size (data = base64, la cerere). */
@@ -87,9 +81,15 @@ class SharpImagePlugin : Plugin() {
             if (!file.exists() || file.length() == 0L) {
                 val bitmap = decode(Uri.parse(uri), size) ?: run { call.reject("Poza nu s-a putut citi"); return@ruleaza }
                 try {
-                    val tmp = File(dir, file.name + ".tmp")
-                    FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-                    tmp.renameTo(file)
+                    // Nume propriu: două fire pot scrie aceeași poză deodată. Cu discul plin, compress întoarce
+                    // `false`, fără excepție: poza pe jumătate rămânea în cache, ruptă, la fiecare deschidere.
+                    val tmp = File(dir, file.name + "." + System.nanoTime() + ".tmp")
+                    val whole = FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                    if (!whole || !tmp.renameTo(file)) {
+                        tmp.delete()
+                        call.reject("Nu mai e loc pentru poza clară")
+                        return@ruleaza
+                    }
                 } finally {
                     bitmap.recycle()
                 }

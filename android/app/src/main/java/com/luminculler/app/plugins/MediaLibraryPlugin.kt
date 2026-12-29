@@ -200,7 +200,12 @@ class MediaLibraryPlugin : Plugin() {
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
-        startActivityForResult(call, intent, "photosPicked")
+        try {
+            startActivityForResult(call, intent, "photosPicked")
+        } catch (e: android.content.ActivityNotFoundException) {
+            // Telefoane fără aplicația „Fișiere”: spus, nu aplicație căzută (ca la pickDirectory).
+            call.reject("Telefonul nu are un selector de poze", "NO_PICKER", e)
+        }
     }
 
     @ActivityCallback
@@ -228,7 +233,7 @@ class MediaLibraryPlugin : Plugin() {
                 // permisiune persistenta — URI-ul ramane valid doar in sesiunea
                 // curenta, suficient pentru importul de acum.
             }
-            photos.put(JSObject().put("uri", uri.toString()).put("name", queryDisplayName(uri) ?: uri.lastPathSegment))
+            photos.put(JSObject().put("uri", uri.toString()).put("name", runCatching { queryDisplayName(uri) }.getOrNull() ?: uri.lastPathSegment))
         }
         call.resolve(JSObject().put("cancelled", false).put("photos", photos))
     }
@@ -482,7 +487,9 @@ class MediaLibraryPlugin : Plugin() {
     @PermissionCallback
     private fun photoLocationsPermissionCallback(call: PluginCall) {
         if (getPermissionState("mediaLocation") == PermissionState.GRANTED) {
-            resolvePhotoLocations(call)
+            // Răspunsul la permisiune vine pe firul principal: EXIF-ul a sute de poze citit acolo ținea
+            // aplicația înghețată (ANR). La fel și la citirile galeriei de mai jos.
+            Thread { resolvePhotoLocations(call) }.start()
         } else {
             // Refuz explicit — nu e o eroare: importul continua fara coordonate,
             // exact ca inainte de aceasta functie.
@@ -555,7 +562,7 @@ class MediaLibraryPlugin : Plugin() {
     @PermissionCallback
     private fun galleryOverviewPermissionCallback(call: PluginCall) {
         if (getPermissionState(photosPermissionAlias) == PermissionState.GRANTED) {
-            resolveGalleryOverview(call)
+            Thread { resolveGalleryOverview(call) }.start()
         } else {
             // Refuz explicit al utilizatorului — nu e o eroare, doar "nu stim numarul"
             call.resolve(JSObject().put("granted", false).put("totalCount", 0))
@@ -601,7 +608,7 @@ class MediaLibraryPlugin : Plugin() {
     @PermissionCallback
     private fun galleryDateRangePermissionCallback(call: PluginCall) {
         if (getPermissionState(photosPermissionAlias) == PermissionState.GRANTED) {
-            resolveGalleryDateRange(call)
+            Thread { resolveGalleryDateRange(call) }.start()
         } else {
             call.resolve(JSObject().put("granted", false))
         }
@@ -665,7 +672,7 @@ class MediaLibraryPlugin : Plugin() {
     @PermissionCallback
     private fun photosInRangePermissionCallback(call: PluginCall) {
         if (getPermissionState(photosPermissionAlias) == PermissionState.GRANTED) {
-            resolvePhotosInRange(call)
+            Thread { resolvePhotosInRange(call) }.start()
         } else {
             call.resolve(JSObject().put("granted", false).put("photos", JSArray()))
         }
@@ -798,7 +805,10 @@ class MediaLibraryPlugin : Plugin() {
                 val base = MediaStore.Files.getContentUri("external")
                 for (chunk in byId.keys.toList().chunked(400)) {
                     val sel = "${MediaStore.MediaColumns._ID} IN (${chunk.joinToString(",")}) AND ${MediaStore.MediaColumns.IS_FAVORITE} = 1"
-                    context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID), sel, null, null)?.use { c ->
+                    // Fără răspuns (galeria telefonului tocmai a repornit) nu înseamnă „nicio favorită”.
+                    val cursor = context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID), sel, null, null)
+                        ?: throw IllegalStateException("fără răspuns de la galerie")
+                    cursor.use { c ->
                         while (c.moveToNext()) byId[c.getLong(0)]?.forEach { fav.put(it) }
                     }
                 }
@@ -875,7 +885,10 @@ class MediaLibraryPlugin : Plugin() {
                 val base = MediaStore.Files.getContentUri("external")
                 for (chunk in ids.chunked(400)) {
                     val sel = "${MediaStore.MediaColumns._ID} IN (${chunk.joinToString(",")})"
-                    context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID), sel, null, null)?.use { c ->
+                    // Fără răspuns nu înseamnă „toate lipsesc”: mai bine nu spunem nimic acum.
+                    val cursor = context.contentResolver.query(base, arrayOf(MediaStore.MediaColumns._ID), sel, null, null)
+                        ?: throw IllegalStateException("fără răspuns de la galerie")
+                    cursor.use { c ->
                         while (c.moveToNext()) present.add(c.getLong(0))
                     }
                 }
@@ -938,7 +951,7 @@ class MediaLibraryPlugin : Plugin() {
     @PermissionCallback
     private fun galleryFoldersPermissionCallback(call: PluginCall) {
         if (getPermissionState(photosPermissionAlias) == PermissionState.GRANTED) {
-            resolveGalleryFolders(call)
+            Thread { resolveGalleryFolders(call) }.start()
         } else {
             call.resolve(JSObject().put("granted", false).put("folders", JSArray()))
         }
@@ -987,7 +1000,7 @@ class MediaLibraryPlugin : Plugin() {
     @PermissionCallback
     private fun photosInFolderPermissionCallback(call: PluginCall) {
         if (getPermissionState(photosPermissionAlias) == PermissionState.GRANTED) {
-            resolvePhotosInFolder(call)
+            Thread { resolvePhotosInFolder(call) }.start()
         } else {
             call.resolve(JSObject().put("granted", false).put("photos", JSArray()))
         }

@@ -220,3 +220,41 @@ describe('permisiunea de notificari la pornirea importului', () => {
     expect(acces.request).not.toHaveBeenCalled();
   });
 });
+
+describe('serviciul nu rămâne pornit după import', () => {
+  const later = () => { let done!: (v: string) => void; const p = new Promise<string>(r => { done = r; }); return { p, done }; };
+
+  it('importul terminat cât fereastra de notificări e deschisă nu mai pornește serviciul', async () => {
+    const ask = later();
+    acces.check.mockResolvedValue('denied');
+    acces.request.mockReturnValue(ask.p);
+    const m = await modul();
+    const started = m.startBackgroundAnalysis(0, 40);
+    await m.stopBackgroundAnalysis();
+    ask.done('granted');
+    expect(await started).toBe(false);
+    expect(plugin.start).not.toHaveBeenCalled();
+  });
+
+  it('la fel pentru citirea galeriei', async () => {
+    const ask = later();
+    acces.check.mockResolvedValue('denied');
+    acces.request.mockReturnValue(ask.p);
+    const m = await modul();
+    const hold = m.holdBackgroundAnalysis(500);
+    await m.releaseBackgroundAnalysis();
+    ask.done('granted');
+    await hold;
+    expect(plugin.start).not.toHaveBeenCalled();
+  });
+
+  it('la pornirea paginii oprește doar un serviciu rămas de dinainte', async () => {
+    plugin.start.mockResolvedValue({ started: true });
+    const m = await modul();
+    await m.clearStaleBackground();
+    expect(plugin.stop).toHaveBeenCalledTimes(1);
+    await m.holdBackgroundAnalysis(500);
+    await m.clearStaleBackground();
+    expect(plugin.stop).toHaveBeenCalledTimes(1);
+  });
+});

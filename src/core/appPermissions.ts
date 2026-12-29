@@ -99,7 +99,7 @@ export async function requestMissingPermissions(): Promise<{ stare: StarePermisi
   const inainte = await readAppPermissions();
 
   if (galerieSeAplica(inainte.galerie) && !galerieEsteData(inainte.galerie)) {
-    await readGalleryOverview().catch(() => undefined);
+    await readGalleryOverview(true).catch(() => undefined);
   }
   if (notificariSeAplica(inainte.notificari) && inainte.notificari !== 'granted') {
     await requestNotificationAccess().catch(() => undefined);

@@ -36,8 +36,7 @@ class EmotionPlugin : Plugin() {
     private var session: OrtSession? = null
 
     override fun handleOnDestroy() {
-        executor.shutdown()
-        runCatching { session?.close() }
+        executor.opresteSiInchide { session?.close(); session = null }
         super.handleOnDestroy()
     }
 

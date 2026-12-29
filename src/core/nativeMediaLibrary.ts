@@ -61,10 +61,15 @@ export type PhotosAccess = 'full' | 'limited' | 'denied' | 'unavailable';
  */
 let promptAllowed = false;
 export function allowGalleryPrompt(): void { promptAllowed = true; }
-async function mayTouchGallery(): Promise<boolean> {
-  if (promptAllowed) return true;
+/**
+ * Cu acces limitat (Android 14+) nu întrebăm singuri: nativul cere atunci accesul complet, iar Android redeschide
+ * fereastra „Selectează poze” la fiecare intrare pe Azi. Răspunsul rămânea oricum „fără acces”.
+ * `asked`: omul a apăsat pe permisiuni, deci fereastra e chiar ce a cerut.
+ */
+async function mayTouchGallery(asked = false): Promise<boolean> {
+  if (promptAllowed && asked) return true;
   const access = await getPhotosAccess();
-  return access === 'full' || access === 'limited';
+  return access === 'full' || (access === 'limited' ? asked : promptAllowed);
 }
 
 const MediaLibraryNative = registerPlugin<MediaLibraryPluginApi>('MediaLibrary');
@@ -220,8 +225,8 @@ export async function deleteNativePhotos(uris: string[]): Promise<{ cancelled: b
  *
  * NEVALIDAT inca pe device real — vezi comentariul din MediaLibraryPlugin.kt.
  */
-export async function readGalleryOverview(): Promise<{ granted: boolean; totalCount: number }> {
-  if (!(await mayTouchGallery())) return { granted: false, totalCount: 0 };
+export async function readGalleryOverview(asked = false): Promise<{ granted: boolean; totalCount: number }> {
+  if (!(await mayTouchGallery(asked))) return { granted: false, totalCount: 0 };
   return MediaLibraryNative.galleryOverview();
 }
 

@@ -1,8 +1,10 @@
 package com.luminculler.app.plugins
 
 import com.getcapacitor.PluginCall
+import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Un fir propriu pentru fiecare plugin, in loc de firul unic al Capacitor.
@@ -61,9 +63,35 @@ fun ExecutorService.ruleaza(call: PluginCall, mesajEroare: String, treaba: () ->
                 treaba()
             } catch (e: Exception) {
                 call.reject("$mesajEroare: ${e.message}", e)
+            } catch (e: OutOfMemoryError) {
+                // Nu e o Exception: scăpată de pe firul ăsta, închidea aplicația. O poză prea mare
+                // pentru memoria rămasă (telefoane de 3-4 GB) pică singură, iar citirea merge mai departe.
+                releaseBitmapCache()
+                call.reject("$mesajEroare: memorie insuficientă")
+            } catch (e: LinkageError) {
+                // O metodă sau o bibliotecă nativă care lipsește pe telefonul ăsta: tot un eșec, nu o cădere.
+                call.reject("$mesajEroare: ${e.message}")
             }
         }
     } catch (e: java.util.concurrent.RejectedExecutionException) {
         call.reject("$mesajEroare: plugin oprit", e)
     }
+}
+
+/**
+ * Firul plugin-ului, pentru ascultătorii ML Kit. Răspunsul modelului poate sosi după ce plugin-ul
+ * și-a oprit firul (activitatea închisă în timpul citirii); `execute` arunca atunci pe firul ML Kit,
+ * unde n-o prinde nimeni, și aplicația cădea. Pagina care aștepta răspunsul nu mai există.
+ */
+fun ExecutorService.pentruAscultatori(): Executor = Executor { r ->
+    try { execute(r) } catch (_: RejectedExecutionException) { }
+}
+
+/**
+ * Oprește firul și închide modelul pe el, după treaba deja începută. Închis de pe firul principal
+ * în timpul unei inferențe, modelul nativ dispărea de sub ea, iar procesul murea fără mesaj.
+ */
+fun ExecutorService.opresteSiInchide(inchide: () -> Unit) {
+    runCatching { execute { runCatching { inchide() } } }
+    shutdown()
 }

@@ -61,7 +61,7 @@ class DevicePlugin : Plugin() {
             // Val 15 (C-9): pozele copiate înainte ca aplicația să fie omorâtă (sau amânate cât rula un
             // import) stau încă în cache — se oferă din nou, nu se pierd.
             runCatching {
-                val found = File(context.cacheDir, "shared").listFiles()?.filter { it.isFile && it.length() > 0 }?.sortedBy { it.name } ?: emptyList()
+                val found = File(context.cacheDir, "shared").listFiles()?.filter { it.isFile && it.length() > 0 && it.extension != "part" }?.sortedBy { it.name } ?: emptyList()
                 synchronized(shared) {
                     found.forEach { f ->
                         val ext = f.extension.lowercase()
@@ -227,7 +227,15 @@ class DevicePlugin : Plugin() {
                 val ext = when { mime.contains("png") -> "png"; mime.contains("heic") || mime.contains("heif") -> "heic"; mime.contains("webp") -> "webp"; else -> "jpg" }
                 val name = "share-${System.currentTimeMillis()}-$i.$ext"
                 val out = File(dir, name)
-                context.contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
+                // Întâi sub alt nume: întreruptă (disc plin, aplicația închisă), copia pe jumătate se oferea
+                // la pornirea următoare ca o poză întreagă.
+                val part = File(dir, "$name.part")
+                try {
+                    context.contentResolver.openInputStream(uri)?.use { input -> part.outputStream().use { input.copyTo(it) } }
+                    if (part.length() > 0) part.renameTo(out)
+                } finally {
+                    part.delete()
+                }
                 if (out.length() > 0) {
                     synchronized(shared) { shared.add(JSObject().put("path", out.absolutePath).put("name", name).put("mime", mime)) }
                     added++

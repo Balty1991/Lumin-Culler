@@ -1,5 +1,7 @@
 import { useStore } from '../state/store';
-import { missingNativePhotos } from '../core/nativeMediaLibrary';
+import { missingNativePhotos, trashedNativeList } from '../core/nativeMediaLibrary';
+import { clearTrashIntent, interruptedTrash } from '../core/trashIntent';
+import { db } from '../core/db';
 import { t } from '../i18n';
 
 /**
@@ -17,10 +19,30 @@ const suspect = new Map<string, number>();
 export const CONFIRM_MS = 8_000;
 let recheck: ReturnType<typeof setTimeout> | null = null;
 
+/**
+ * O mutare în coș întreruptă (aplicația închisă cât fereastra Android era deschisă): ce a plecat totuși
+ * intră în „Șterse recent”, cu miniatura ei, înainte ca poza să fie uitată mai jos.
+ */
+async function settleInterruptedTrash(): Promise<void> {
+  const left = interruptedTrash();
+  if (!left) return;
+  const { photos: inTrash, complete } = await trashedNativeList();
+  if (!complete) return; // coșul nu s-a putut citi: data viitoare
+  const gone = new Set(inTrash.map(p => p.uri));
+  const uris = left.uris.filter(u => gone.has(u));
+  if (uris.length) {
+    const byUri = new Map(useStore.getState().photos.map(p => [p.mediaUri, p]));
+    const thumbs = await db.thumbnails.bulkGet(uris.map(u => byUri.get(u)?.id ?? ''));
+    await db.trashed.bulkPut(uris.map((uri, k) => ({ uri, at: left.at, capturedAt: byUri.get(uri)?.capturedAt, thumb: thumbs[k]?.blob, bytes: byUri.get(uri)?.sizeBytes })));
+  }
+  clearTrashIntent();
+}
+
 export async function syncGalleryDeletions(onlyIds?: string[]): Promise<number> {
   if (running) return 0;
   running = true;
   try {
+    await settleInterruptedTrash().catch(() => undefined);
     const st = useStore.getState();
     const only = onlyIds ? new Set(onlyIds) : null;
     const list = st.photos.filter(p => p.mediaUri && (!only || only.has(p.id)));

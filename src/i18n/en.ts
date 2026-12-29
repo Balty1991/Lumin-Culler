@@ -828,7 +828,7 @@ export const en: Record<TranslationKey, string> = {
   'v38.azi.bday.today': "today",
   'v38.azi.bday.sub': "Collage with {count} photos from the last year",
   'v38.azi.week.title': "A collage of {count} photos from this week",
-  'v38.azi.week.sub': "A collage, ready to send.",
+  'v38.azi.week.sub': "Ready to send.",
   'v38.azi.space.title': "You can free {size}",
   'v38.azi.space.extras': "{count} near-identical photos",
   'v38.azi.space.shots': "{count} old screenshots",

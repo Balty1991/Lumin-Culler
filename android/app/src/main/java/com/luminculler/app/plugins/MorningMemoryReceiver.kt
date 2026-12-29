@@ -74,7 +74,7 @@ class MorningMemoryReceiver : BroadcastReceiver() {
         }
 
         fun dayKey(cal: Calendar): String =
-            String.format("%02d-%02d", cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
+            String.format(java.util.Locale.US, "%02d-%02d", cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
 
         /** Prima poză din aceeași zi, din anii trecuți (cel mai recent an întâi). */
         private fun fallbackPick(context: Context): Pair<String, Int>? {

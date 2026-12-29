@@ -159,6 +159,14 @@ public class MainActivity extends BridgeActivity {
         androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
             .setKeepOnScreenCondition(() -> !webReady && android.os.SystemClock.uptimeMillis() - splashStart < SPLASH_MAX_MS);
         clearStaleServiceWorker();
+        // Android ne-a închis în fundal și omul s-a întors din Recente: intentul vechi vine din nou, iar
+        // acțiunea lui („Trimite familiei”) sau pozele trimise atunci se făceau a doua oară. O notificare
+        // atinsă acum vine separat, prin onNewIntent.
+        if (savedInstanceState != null && getIntent() != null) {
+            getIntent().removeExtra("lumin_action");
+            String sent = getIntent().getAction();
+            if (android.content.Intent.ACTION_SEND.equals(sent) || android.content.Intent.ACTION_SEND_MULTIPLE.equals(sent)) getIntent().setAction(android.content.Intent.ACTION_MAIN);
+        }
         // Plugin-urile native LOCALE (nu pachete npm separate, ca @capacitor/filesystem)
         // nu sunt descoperite automat de Capacitor — trebuie inregistrate explicit aici,
         // inainte de super.onCreate(). Vezi plugins/FaceDetectionPlugin.kt / ImageAnalysisPlugin.kt /

@@ -63,19 +63,22 @@ class FrameWidgetProvider : AppWidgetProvider() {
             val start = prefs.getInt("next", 0) % items.length()
             var shown = 0
             var k = 0
+            var firstBmp: Bitmap? = null
+            var firstLabel = ""
             while (shown < IMGS.size && k < items.length()) {
                 val item = items.optJSONObject((start + k) % items.length())
                 k++
                 val bmp = item?.optString("uri")?.let { thumbnail(context, it) } ?: continue
                 views.setImageViewBitmap(IMGS[shown], bmp)
                 views.setTextViewText(TXTS[shown], item?.optString("label", "") ?: "")
+                if (firstBmp == null) { firstBmp = bmp; firstLabel = item?.optString("label", "") ?: "" }
                 shown++
             }
-            // Dacă au ieșit mai puține de patru, golurile repetă primele (rama nu arată niciodată negru).
-            for (i in shown until IMGS.size) if (shown > 0) {
-                val item = items.optJSONObject(start % items.length())
-                item?.optString("uri")?.let { thumbnail(context, it) }?.let { views.setImageViewBitmap(IMGS[i], it) }
-                views.setTextViewText(TXTS[i], item?.optString("label", "") ?: "")
+            // Dacă au ieșit mai puține de patru, golurile repetă prima poză care s-a citit (rama nu arată
+            // niciodată negru). Nu prima din listă: ea putea fi tocmai cea ștearsă din galerie.
+            for (i in shown until IMGS.size) firstBmp?.let {
+                views.setImageViewBitmap(IMGS[i], it)
+                views.setTextViewText(TXTS[i], firstLabel)
             }
             prefs.edit().putInt("next", (start + k) % items.length()).apply()
             views.setViewVisibility(R.id.frame_flipper, if (shown > 0) View.VISIBLE else View.GONE)

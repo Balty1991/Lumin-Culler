@@ -171,16 +171,20 @@ export async function onBackgroundCancel(cb: () => void): Promise<() => void> {
  */
 let held = 0;
 let serviceOn = false;
+/** Crește la fiecare oprire: o pornire care aștepta răspunsul omului la notificări află că importul s-a terminat între timp. */
+let stops = 0;
 /**
  * Serviciul din prim-plan ține procesul treaz: un tic de temporizator întârziat înseamnă atunci
  * pagină rărită de Chromium, nu proces înghețat, deci timpul ceasului chiar a trecut (vezi
  * withTimeout). Raportat 13 nov.: un model blocat ținea citirea pe loc 7+ minute în fundal.
  */
 export function processKeptAwake(): boolean { return held > 0 || serviceOn; }
+const stillHeld = (): boolean => held > 0;
 export async function holdBackgroundAnalysis(total: number, text?: string): Promise<void> {
   held++;
   if (held === 1 && isBackgroundAnalysisAvailable()) {
     await ceriVoieDeNotificare();
+    if (!stillHeld()) return;
     try { await BackgroundAnalysis.start({ done: 0, total, text, determinate: true, stopLabel }); } catch { /* fără serviciu: merge doar cu ecranul aprins */ }
   }
 }
@@ -197,7 +201,10 @@ export async function startBackgroundAnalysis(done: number, total: number, text?
   if (!isBackgroundAnalysisAvailable()) return false;
   if (held > 0) return true;
   if (total < MIN_PHOTOS_FOR_BACKGROUND) return false;
+  const before = stops;
   await ceriVoieDeNotificare();
+  // Importul s-a terminat cât fereastra de permisiune era deschisă: serviciul pornit acum nu l-ar mai opri nimeni.
+  if (stops !== before) return false;
   try {
     // `total` e aici pragul de pornire, nu o bara: la pornire nu s-a analizat
     // inca nicio poza, iar o bara reala goala e doar o bara care pare inghetata.
@@ -231,6 +238,7 @@ export async function updateBackgroundAnalysis(
  * nicio explicatie pentru om.
  */
 export async function stopBackgroundAnalysis(): Promise<void> {
+  stops++;
   if (!isBackgroundAnalysisAvailable() || held > 0) return;
   serviceOn = false;
   try {
@@ -238,6 +246,14 @@ export async function stopBackgroundAnalysis(): Promise<void> {
   } catch {
     // Serviciul are si un termen pe lacat, tocmai pentru cazul asta.
   }
+}
+
+/**
+ * La pornirea paginii: un serviciu rămas de la pagina dinainte (WebView-ul repornit de sistem în timpul citirii)
+ * ținea notificarea „42 din 87” și procesorul treaz până la 3 ore. Dacă ceva lucrează deja, nu-l atinge.
+ */
+export async function clearStaleBackground(): Promise<void> {
+  if (held === 0 && !serviceOn) await stopBackgroundAnalysis();
 }
 
 /**

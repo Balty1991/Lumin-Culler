@@ -36,6 +36,15 @@ class BackgroundAnalysisPlugin : Plugin() {
 
     override fun handleOnDestroy() {
         BackgroundAnalysisService.onCancel = null
+        // Pagina care citea nu mai există: fără asta, notificarea („42 din 87”) și lacătul de procesor
+        // rămâneau ore întregi, pentru nimic. ACTION_STOP, nu stopService: vezi opresteTot.
+        if (analizaActiva) runCatching {
+            context.startService(
+                Intent(context, BackgroundAnalysisService::class.java)
+                    .apply { action = BackgroundAnalysisService.ACTION_STOP }
+            )
+        }
+        analizaActiva = false
         super.handleOnDestroy()
     }
 

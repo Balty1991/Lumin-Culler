@@ -30,6 +30,11 @@ object ModelRegistry {
         models.add(model)
     }
 
+    /** Modelul închis iese din listă: altfel ținea în memorie plugin-ul și toată pagina veche. */
+    fun unregister(model: ReleasableModel<*>) {
+        models.remove(model)
+    }
+
     /**
      * Elibereaza tot ce nu e in uz chiar acum.
      *
@@ -145,6 +150,7 @@ class ReleasableModel<T : Any>(
             if (inUse.get() > 0) return false
             val v = value
             value = null
+            ModelRegistry.unregister(this)
             v
         } ?: return true
         runCatching { close(current) }

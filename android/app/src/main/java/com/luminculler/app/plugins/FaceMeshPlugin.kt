@@ -43,8 +43,8 @@ class FaceMeshPlugin : Plugin() {
     private val acum = pluginExecutor("FaceMeshAcum")
 
     override fun handleOnDestroy() {
-        executor.shutdown()
-        acum.shutdown()
+        executor.opresteSiInchide { faceLandmarkerHolder.release() }
+        acum.opresteSiInchide { quickHolder.release() }
         super.handleOnDestroy()
     }
 

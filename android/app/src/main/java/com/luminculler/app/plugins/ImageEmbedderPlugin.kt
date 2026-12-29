@@ -40,7 +40,7 @@ class ImageEmbedderPlugin : Plugin() {
     private val executor = pluginExecutor("ImageEmbedder", fundal = true)
 
     override fun handleOnDestroy() {
-        executor.shutdown()
+        executor.opresteSiInchide { imageEmbedderHolder.release() }
         super.handleOnDestroy()
     }
 

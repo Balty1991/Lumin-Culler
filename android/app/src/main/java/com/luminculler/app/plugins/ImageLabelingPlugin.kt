@@ -63,9 +63,10 @@ class ImageLabelingPlugin : Plugin() {
      * paralelismul efectiv de 1,4 din 4 masurat pe telefon.
      */
     private val executor = pluginExecutor("ImageLabeling", fundal = true)
+    private val ascultatori = executor.pentruAscultatori()
 
     override fun handleOnDestroy() {
-        executor.shutdown()
+        executor.opresteSiInchide { labelerHolder.release() }
         super.handleOnDestroy()
     }
 
@@ -98,8 +99,8 @@ class ImageLabelingPlugin : Plugin() {
         val image = InputImage.fromBitmap(bitmap, 0)
         CrashLog.pas(">ImageLabeling")
         labelerHolder.beginUse().process(image)
-            .addOnCompleteListener(executor) { labelerHolder.endUse(); CrashLog.pas("<ImageLabeling") }
-            .addOnSuccessListener(executor) { labels ->
+            .addOnCompleteListener(ascultatori) { labelerHolder.endUse(); CrashLog.pas("<ImageLabeling") }
+            .addOnSuccessListener(ascultatori) { labels ->
                 val labelsArray = JSArray()
                 labels
                     .sortedByDescending { it.confidence }
@@ -118,6 +119,6 @@ class ImageLabelingPlugin : Plugin() {
                 result.put("labels", labelsArray)
                 call.resolve(result)
             }
-            .addOnFailureListener(executor) { e -> call.reject("Image labeling failed: ${e.message}", e) }
+            .addOnFailureListener(ascultatori) { e -> call.reject("Image labeling failed: ${e.message}", e) }
     }
 }
