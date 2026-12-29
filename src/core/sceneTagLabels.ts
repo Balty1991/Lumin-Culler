@@ -245,7 +245,7 @@ export function translateSceneTag(tag: string, localeIn: string): string {
  * natura/cladiri/vehicule/animale/mancare/evenimente ramase AFARA din lista
  * de mai jos sunt considerate subiecte concrete, deci folosibile).
  */
-const NON_FOLDER_SCENE_TAGS = new Set<string>([
+export const NON_FOLDER_SCENE_TAGS = new Set<string>([
   'selfie', 'photograph', 'snapshot', 'photography', 'vacation', 'fun', 'leisure', 'recreation',
   'interaction', 'smile', 'facial expression', 'happy', 'eyewear', 'glasses', 'skin', 'hairstyle',
   'beard', 'human body', 'muscle', 'gesture', 'standing', 'sitting', 'walking', 'running',

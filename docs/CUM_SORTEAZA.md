@@ -100,7 +100,11 @@ inclusiv cel mișcat; doi oameni diferiți pe același fundal → nu sunt serie,
 ### 5. Momentele (după import)
 
 Pozele făcute la cel mult 3 minute una de alta sunt un **moment**. Din momentele de 3+ poze rămân
-1–3 păstrate (după severitate); restul pozelor **fără oameni și fără animale** trec la „Nu păstrez”.
+1–3 păstrate (după severitate); din restul pozelor **fără oameni și fără animale** trec la „Nu păstrez” doar cele
+care arată la fel cu una păstrată. Peisajul, mâncarea și clădirea din aceleași trei minute rămân cum erau (înainte rămânea
+una singură). O poză slabă iese dacă e aceeași scenă; una pe care AI-ul o ținea, doar dacă e aproape copie. Primele
+30 de alegeri, severitatea „strict”, modul vânzător și obiceiul învățat din momentele tale („din zece păstrez două”) scot și cadre
+bune din aceeași scenă. Până vede CLIP pozele, asemănarea se judecă după amprentă și etichete.
 Pozele cu oameni sau animale nu sunt scoase niciodată după oră (reparat la QA: o poză cu ochii închiși
 putea fi scoasă doar pentru că altcineva, în același moment, avea ochii deschiși; animalele nu erau ocrotite).
 
@@ -198,7 +202,7 @@ vezi core/aiDecision.ts `lockedFromAutoDecision`). Toate trecerile automate cite
 | Serie | ≤ 14 biți; ≤ 24 biți la ≤ 45 s; ≤ 26 biți la ≤ 8 min cu același subiect | workers/hashCompare.worker.ts |
 | Dublură (plasa) | ≤ 18 biți, aceiași oameni | core/trustGuard.ts |
 | Cadru cu cusur vs. curat | marja 12; zgomot 3 | core/seriesVerdict.ts |
-| Moment (oră) | 3 min, ≥ 3 poze; păstrate 1–3 | core/moments.ts |
+| Moment (oră) | 3 min, ≥ 3 poze; păstrate 1–3; iese doar ce arată la fel (CLIP ≥ 0,78; una bună, doar aproape copie: ≤ 10 biți și CLIP ≥ 0,93) | core/moments.ts |
 | Gust | ≥ 0,85 păstrează, ≤ 0,15 coboară (fără oameni/animale) | lumin/tasteApply.ts |
 
 ### Cum s-a testat

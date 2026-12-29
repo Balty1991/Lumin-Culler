@@ -85,16 +85,32 @@ function clipVector(w: World, r: Rnd, kind: Kind, sub: string, event: readonly n
 }
 
 const DAY = 86_400_000;
+/**
+ * O ieșire în oraș: cu șansa asta, următorul lucru pozat vine la un minut după cel dinainte (peisaj, apoi mâncare, apoi
+ * o clădire), deci cade în același „moment” (core/moments.ts), deși e alt subiect. 0 = fiecare lucru în altă parte a zilei.
+ */
+export const OUTING = { mixed: 0 };
+
+/** Amprenta dHash: aceeași scenă, alt cadru = vreo 6–21 de biți diferiți din 64; două scene oarecare, în jur de 29. */
+function scene(r: Rnd): (at: Rnd) => string {
+  // Cerul e sus și pământul jos la aproape orice poză: biții nu sunt o monedă curată.
+  const bits = Array.from({ length: 64 }, (_, i) => r() < (i % 3 ? .35 : .65));
+  return at => { const flip = .05 + at() * .16; return bits.map(b => (at() < flip ? !b : b) ? '1' : '0').join(''); };
+}
+
 /** `count` poze în momente de 1–6 cadre, fiecare moment în altă oră; `prefix` separă antrenarea de probă. */
 export function makeGallery(w: World, seed: number, count: number, prefix: string, firstDay: number): SimPhoto[] {
-  const r = rng(seed), out: SimPhoto[] = [];
+  const r = rng(seed), out: SimPhoto[] = [], extra = rng(seed * 13 + 5);
+  let end = 0;
   const pick = <T,>(l: readonly T[]) => l[Math.floor(r() * l.length)];
   for (let ev = 0; out.length < count; ev++) {
     let x = r(), kind: Kind = 'thing';
     for (const k of KINDS) { x -= SHARE[k]; if (x < 0) { kind = k; break; } }
     const sub = pick(CLIP_KEYS[kind]), tags = pick(ML_TAGS[kind]), event = direction(r);
     const size = Math.min(count - out.length, r() < .5 ? 1 : 2 + Math.floor(r() * 5));
-    const start = firstDay + Math.floor(ev / 2) * DAY + (ev % 2) * 6 * 3_600_000 + 8 * 3_600_000;
+    const apart = firstDay + Math.floor(ev / 2) * DAY + (ev % 2) * 6 * 3_600_000 + 8 * 3_600_000;
+    const start = ev && extra() < OUTING.mixed ? end + 60_000 : apart, look = scene(extra);
+    end = start + (size - 1) * 40_000;
     const eventBeauty = gauss(r) * .15, light = 50 + gauss(r) * 7, who = r() < .7 ? 'Mia' : 'Luca', knows = r() < .85;
     const moment: SimPhoto[] = [];
     for (let i = 0; i < size; i++) {
@@ -141,7 +157,7 @@ export function makeGallery(w: World, seed: number, count: number, prefix: strin
         cameraMake: 'Xiaomi', cameraModel: '15T', iso: t.dark ? 1600 : 100 + Math.floor(r() * 300), exposureTime: .01, fNumber: 1.7, focalLength35mm: 26,
         aesthetic: aestheticOf(clip), clipQuality: qualityOf(clip).score, clipEmbedding: clip, facesPending: false, measured: 4, aiScore: 0, analyzedAt: at
       } as unknown as AnalysisRecord;
-      const record = { id, fileName: `${id}.jpg`, importedAt: at, capturedAt: at, capturedAtExact: true, status: 'review', aiDecided: true, rating: 0 } as unknown as PhotoRecord;
+      const record = { id, fileName: `${id}.jpg`, importedAt: at, capturedAt: at, capturedAtExact: true, status: 'review', aiDecided: true, rating: 0, dHash: look(extra) } as unknown as PhotoRecord;
       return { record, analysis, truth: t };
     }
   }
@@ -163,6 +179,8 @@ export const PEOPLE: Record<string, (t: Latent) => number> = {
   putinDinToate: t => (t.rank > 0 ? -2 : (worth(t) - .4) * 6),
   gurmand: t => (t.kind === 'food' || t.kind === 'pet' ? 2.2 - (t.blurry ? 1.5 : 0) : t.kind === 'place' || t.kind === 'city' || t.kind === 'thing' ? -2 : (worth(t) - .55) * 5) - spare(t)
 };
+/** Cât de des ar spune același om „da” la poza asta, cu tot cu degetele greșite. */
+export const yesShare = (want: number): number => .03 + .94 / (1 + Math.exp(-want * 1.6));
 /** Alegerea omului: logistică în jurul gustului, plus 3% degete greșite. */
 export function chooses(want: number, r: Rnd): boolean {
   const keep = r() < 1 / (1 + Math.exp(-want * 1.6));

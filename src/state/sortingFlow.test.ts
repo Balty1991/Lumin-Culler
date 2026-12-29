@@ -176,4 +176,32 @@ describe('momentele și seriile după import (applyMoments)', () => {
     await useStore.getState().applyMoments();
     expect((await db.photos.get('d2'))?.status).toBe('rejected');
   });
+
+  const at = (n: number) => Date.UTC(2026, 10, 20, 12, 0, n * 40);
+  const axis = (k: number, cos = 1) => Object.assign(new Array<number>(512).fill(0), { 0: cos, [k]: Math.sqrt(1 - cos * cos) });
+  const FAR = '0f0f0f0f0f0f0f0f';
+
+  it('trei subiecte în trei minute: rămân toate; al doilea cadru slab al aceluiași munte iese', async () => {
+    await seed([
+      [record('o1', { status: 'selected', capturedAt: at(0) }), analysis('o1', { aiScore: 92, clipEmbedding: axis(1) })],
+      [record('o2', { status: 'selected', capturedAt: at(1), dHash: FAR }), analysis('o2', { aiScore: 80, sceneTags: ['food'], clipEmbedding: axis(2, .6) })],
+      [record('o3', { status: 'selected', capturedAt: at(2), dHash: FAR }), analysis('o3', { aiScore: 75, sceneTags: ['building'], clipEmbedding: axis(3, .6) })],
+      [record('o4', { status: 'review', capturedAt: at(3), dHash: FAR }), analysis('o4', { aiScore: 45, clipEmbedding: axis(4, .9) })]
+    ]);
+    await useStore.getState().applyMoments();
+    const now = await db.photos.bulkGet(['o1', 'o2', 'o3', 'o4']);
+    expect(now.map(p => p?.status)).toEqual(['selected', 'selected', 'selected', 'rejected']);
+  });
+
+  it('ce hotărăște omul cât se compară pozele rămâne hotărârea lui', async () => {
+    await seed([0, 1, 2].map(i => [record(`h${i}`, { status: 'selected', capturedAt: at(i) }), analysis(`h${i}`, { aiScore: 90 - i, clipEmbedding: axis(1) })]));
+    const read = vi.spyOn(db.clipEmbeddings, 'bulkGet').mockImplementationOnce((async () => {
+      useStore.setState(s => ({ photos: s.photos.map(p => (p.id === 'h2' ? { ...p, aiDecided: false } : p)) }));
+      await db.photos.update('h2', { aiDecided: false });
+      return [];
+    }) as never);
+    await useStore.getState().applyMoments();
+    read.mockRestore();
+    expect((await db.photos.bulkGet(['h0', 'h1', 'h2'])).map(p => p?.status)).toEqual(['selected', 'rejected', 'selected']);
+  });
 });

@@ -10,9 +10,16 @@
  * ținuse AI-ul devin „nu azi”, iar cele la care nu era sigur nu mai cer o
  * decizie. Ce a decis omul nu se atinge niciodată.
  *
+ * Ora nu spune ce e în poză: peisajul, mâncarea și clădirea din aceleași trei minute erau „un moment”, iar din
+ * ele rămânea una (raportat: „40 de poze bune respinse”). Locurile sunt pe moment, dar o poză iese doar dacă
+ * una păstrată arată la fel (vezi covered). Cele diferite rămân cum erau.
+ *
  * Fără DB și fără React: primește pozele, întoarce schimbările.
  */
 import type { CullingStrictness } from './scoreThresholds';
+import { NON_FOLDER_SCENE_TAGS } from './sceneTagLabels';
+import { SAME_SCENE } from './seriesSplit';
+import { cosine, DUPLICATE_MAX_DISTANCE, hashDistance, safeToDropForDuplicate } from './trustGuard';
 
 export interface MomentPhoto {
   id: string;
@@ -35,6 +42,10 @@ export interface MomentPhoto {
   pet?: boolean;
   /** Oameni în cadru fără față găsită (din spate, departe, cu glugă — CLIP sau etichete): ca oamenii. */
   people?: boolean;
+  /** Cum arată: amprenta dHash, vectorul CLIP (când e citit) și etichetele de scenă. */
+  hash?: string;
+  clip?: ArrayLike<number>;
+  sceneTags?: readonly string[];
 }
 
 /** 0 = cineva are ochii închiși; 1 = fără fețe sau toți cu ochii deschiși. */
@@ -49,6 +60,36 @@ export interface MomentOptions {
   rankBy?: 'score' | 'sharpness';
   /** Cât păstrează omul de obicei (keepHabit). Unde există, ține locul bonusului de prioritate. */
   habit?: KeepHabit;
+  /** Câte poze a ales omul până acum (absent = destule). Sub TRUST_AFTER, o notă bună încă nu e gustul lui. */
+  lessons?: number;
+  /** Doar după oră, fără să se uite la poze: care ar putea ieși, ca să se citească vectorii numai pentru momentele lor. */
+  byTimeOnly?: boolean;
+}
+
+/** Atâtea alegeri ale omului (ca pragul antrenamentului, lumin/trainingGate.ts) și nota unei poze bune cântărește mai mult decât plafonul. */
+export const TRUST_AFTER = 30;
+/** Cu atâtea dintre pozele păstrate ale momentului se compară una: o nuntă întreagă poate fi un singur „moment”. */
+const COMPARE_MAX = 60;
+
+/** Același lucru în poză. Fără vectori CLIP: amprenta aproape identică sau o etichetă concretă comună. */
+function sameScene(a: MomentPhoto, b: MomentPhoto): boolean {
+  if (a.clip?.length && a.clip.length === b.clip?.length) return cosine(a.clip, b.clip) >= SAME_SCENE;
+  if (a.hash && b.hash && hashDistance(a.hash, b.hash) <= DUPLICATE_MAX_DISTANCE) return true;
+  const seen = new Set((b.sceneTags ?? []).map(t => t.toLowerCase()));
+  return (a.sceneTags ?? []).some(t => { const k = t.toLowerCase(); return seen.has(k) && !NON_FOLDER_SCENE_TAGS.has(k); });
+}
+
+/**
+ * Ține o poză păstrată locul lui `p`? Una slabă, la care AI-ul nu era sigur, iese dacă arată același lucru. Una pe care
+ * AI-ul o ținea iese doar dacă e aproape copie (aceeași dovadă ca la serii, core/trustGuard.ts), în afară de cazul în care
+ * AI-ul încă nu-l cunoaște pe om, ori omul a arătat câte păstrează sau a cerut el puține (`few`). Măsurat
+ * (lumin/tasteSim.eval.test.ts): după 30 de alegeri, din pozele bune scoase doar fiindcă momentul avea destule omul le voia
+ * pe aproape toate; la început, plafonul nimerește mai des decât nota.
+ */
+function covered(p: MomentPhoto, kept: readonly MomentPhoto[], few: boolean): boolean {
+  const same = (k: MomentPhoto) => (p.status !== 'selected' || few ? sameScene(p, k)
+    : safeToDropForDuplicate({ id: p.id, hash: p.hash, clipEmbedding: p.clip }, { id: k.id, hash: k.hash, clipEmbedding: k.clip }));
+  return kept.slice(0, COMPARE_MAX).some(same);
 }
 
 /** Două poze la mai puțin de atât una de alta sunt același moment. */
@@ -128,9 +169,10 @@ export function momentChanges(photos: readonly MomentPhoto[], strictness: Cullin
     if (options.maxPerMoment !== undefined) quota = Math.min(quota, options.maxPerMoment);
     // Obiceiul lui cu cei dragi e deja măsurat: bonusul ar fi pus de două ori.
     if (hasPriority && share === undefined) quota += options.priorityBonus ?? 0;
+    const few = (options.lessons ?? TRUST_AFTER) < TRUST_AFTER || share !== undefined || options.maxPerMoment !== undefined || strictness === 'strict';
     // Ce a păstrat omul cu mâna lui ocupă din locuri primele.
-    const userKept = moment.filter(p => p.locked && p.status === 'selected').length;
-    let free = Math.max(0, quota - userKept);
+    const kept = moment.filter(p => p.locked && p.status === 'selected');
+    let free = Math.max(0, quota - kept.length);
     const ranked = moment.filter(p => !p.locked && (p.status === 'selected' || p.status === 'review' || p.status === 'pending'))
       .sort((a, b) =>
         Number(!!b.priority) - Number(!!a.priority) ||
@@ -138,7 +180,7 @@ export function momentChanges(photos: readonly MomentPhoto[], strictness: Cullin
         (options.rankBy === 'sharpness' ? (b.sharpness ?? 0) - (a.sharpness ?? 0) : 0) ||
         b.aiScore - a.aiScore);
     for (const p of ranked) {
-      if (p.status === 'selected' && free > 0) { free--; continue; }
+      if (p.status === 'selected' && free > 0) { free--; kept.push(p); continue; }
       // Pozele cu oameni sau cu animale nu se aruncă după oră: le hotărăște omul (aproape
       // identicele le prinde regula seriilor, cu plasa de siguranță din core/trustGuard.ts).
       // Copia ta AI nu aruncă singură poze bune cu copilul tău. Nici cele cu ochii închiși:
@@ -146,9 +188,10 @@ export function momentChanges(photos: readonly MomentPhoto[], strictness: Cullin
       // închiși, ieșea la „Nu păstrez” fiindcă altcineva, cu 2 minute înainte, avea ochii deschiși).
       // La fel pentru oamenii fără față găsită (copilul din spate, în zăpadă): găsit la verificare,
       // ieșeau „Nu păstrez” doar pentru că momentul își umpluse locurile.
-      if ((p.faceCount ?? 0) > 0 || p.pet || p.people) continue;
-      // Locurile momentului sunt ocupate: restul nu mai merită păstrat sau întrebat.
-      if (free === 0) out.set(p.id, 'rejected');
+      const life = (p.faceCount ?? 0) > 0 || p.pet || p.people;
+      // Locurile momentului sunt ocupate: ce arată la fel nu mai merită păstrat sau întrebat.
+      if (!life && free === 0 && (options.byTimeOnly || covered(p, kept, few))) out.set(p.id, 'rejected');
+      else if (p.status === 'selected') kept.push(p);
     }
   }
   return out;

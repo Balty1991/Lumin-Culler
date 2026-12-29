@@ -12,7 +12,7 @@ import { PILOT_MIDPOINT } from '../core/pilot';
 import { toView, useStore } from '../state/store';
 import { blindPool } from './blindTest';
 import { trainAndApplyTaste } from './tasteApply';
-import { chooses, LIFE, makeGallery, makeWorld, MIX, PEOPLE, rng, type SimPhoto } from './tasteSim';
+import { chooses, LIFE, makeGallery, makeWorld, MIX, OUTING, PEOPLE, rng, yesShare, type SimPhoto } from './tasteSim';
 import { aiWouldKeep } from './lookData';
 import { MIN_LESSONS, holdRejectsUntilTrained, holdUntilLearned, keepBestOfDays, protectNamedPeople, redecideIfJustTrained, typicalTrainingSample } from './trainingGate';
 import { recordTwinDecision } from './twin';
@@ -22,10 +22,11 @@ const SEEDS = env('SIM_SEEDS', '1').split(',').map(Number);
 const WHO = env('SIM_WHO', Object.keys(PEOPLE).join(',')).split(',');
 const STEPS = env('SIM_STEPS', '0,60').split(',').map(Number);
 Object.assign(MIX, JSON.parse(env('SIM_MIX', '{}')));
+OUTING.mixed = Number(env('SIM_MIXED', '0'));
 const POOL = 300, TEST = 200, DAY0 = Date.UTC(2026, 0, 5);
 
-/** Pozele noi intră ca la citirea galeriei: notă, verdict, apoi plasele și gustul, toate funcțiile reale. */
-async function importAll(list: readonly SimPhoto[]): Promise<void> {
+/** Pozele noi intră ca la citirea galeriei: notă, verdict, apoi plasele și gustul, toate funcțiile reale. Întoarce ce au scos momentele. */
+async function importAll(list: readonly SimPhoto[]): Promise<Set<string>> {
   const recs: PhotoRecord[] = [], ans: AnalysisRecord[] = [];
   for (const p of list) {
     const pr = await contextEngine.predict(p.analysis);
@@ -35,19 +36,31 @@ async function importAll(list: readonly SimPhoto[]): Promise<void> {
   await db.photos.bulkPut(recs); await db.analyses.bulkPut(ans);
   useStore.setState(s => ({ photos: [...s.photos, ...recs.map((r, i) => toView(r, ans[i]))] }));
   const ids = recs.map(r => r.id);
+  const before = new Map(useStore.getState().photos.map(p => [p.id, p.status]));
+  // Pe telefon, CLIP vede pozele după momente: SIM_LATE=1 le judecă întâi doar după amprentă și etichete.
+  const late = process.env.SIM_LATE === '1' ? await db.clipEmbeddings.toArray() : [];
+  if (late.length) await db.clipEmbeddings.clear();
   await useStore.getState().applyMoments();
+  if (late.length) await db.clipEmbeddings.bulkPut(late);
+  const cut = new Set(useStore.getState().photos.filter(p => p.status === 'rejected' && before.get(p.id) !== 'rejected').map(p => p.id));
   await holdRejectsUntilTrained(ids); await holdUntilLearned(ids);
   await protectNamedPeople(); await keepBestOfDays();
   await trainAndApplyTaste();
+  return cut;
 }
 
-interface Tally { n: number; hit: number; wrongKeep: number; wrongDrop: number; firm: number; firmHit: number; firmWrongKeep: number; firmWrongDrop: number; lifeDropped: number; lifeUnseen: number; keeps: number; score: number; lifeHit: number; life: number }
-function measure(test: readonly SimPhoto[], want: (typeof PEOPLE)[string]): Tally {
+interface Tally { n: number; hit: number; wrongKeep: number; wrongDrop: number; firm: number; firmHit: number; firmWrongKeep: number; firmWrongDrop: number; lifeDropped: number; lifeUnseen: number; keeps: number; score: number; lifeHit: number; life: number; /** Scoase fiindcă momentul avea destule, și câte dintre ele le voia omul. */ cut: number; cutWrong: number; /** Cât ar nimeri aplicația / cineva care știe gustul dacă omul ar alege iar, cu zgomotul lui. */ again: number; best: number }
+function measure(test: readonly SimPhoto[], want: (typeof PEOPLE)[string], cut: ReadonlySet<string>): Tally {
   const views = new Map(useStore.getState().photos.map(p => [p.id, p]));
   const lean = new Map(blindPool(test.map(p => views.get(p.record.id)!)).map(x => [x.id, x]));
-  const t: Tally = { n: 0, hit: 0, wrongKeep: 0, wrongDrop: 0, firm: 0, firmHit: 0, firmWrongKeep: 0, firmWrongDrop: 0, lifeDropped: 0, lifeUnseen: 0, keeps: 0, score: 0, lifeHit: 0, life: 0 };
+  const t: Tally = { n: 0, hit: 0, wrongKeep: 0, wrongDrop: 0, firm: 0, firmHit: 0, firmWrongKeep: 0, firmWrongDrop: 0, lifeDropped: 0, lifeUnseen: 0, keeps: 0, score: 0, lifeHit: 0, life: 0, cut: 0, cutWrong: 0, again: 0, best: 0 };
   for (const p of test) {
-    const v = views.get(p.record.id)!, x = lean.get(p.record.id)!, keep = want(p.truth) > 0, life = LIFE.has(p.truth.kind);
+    const v = views.get(p.record.id)!, x = lean.get(p.record.id), keep = want(p.truth) > 0, life = LIFE.has(p.truth.kind);
+    // Luată drept hârtie sau captură („Deoparte”): acolo AI-ul nu spune dacă ar păstra-o.
+    if (!x) continue;
+    const yes = yesShare(want(p.truth));
+    t.again += x.aiKeep ? yes : 1 - yes; t.best += Math.max(yes, 1 - yes);
+    if (cut.has(p.record.id)) { t.cut++; t.cutWrong += +keep; }
     t.n++; t.keeps += +keep; t.life += +life;
     if (x.aiKeep === keep) { t.hit++; t.lifeHit += +life; } else if (x.aiKeep) t.wrongKeep++; else t.wrongDrop++;
     t.score += +((v.aiScore >= PILOT_MIDPOINT) === keep);
@@ -88,9 +101,9 @@ async function live(who: string, seed: number): Promise<Record<string, unknown>[
       await trainAndApplyTaste();
     }
     const before = useStore.getState().photos, saved = await db.photos.toArray();
-    await importAll(test);
+    const cut = await importAll(test);
     const model = readTasteModel();
-    out.push({ who, seed, step, done, ...measure(test, want), cv: model?.accuracy, mn: model?.n });
+    out.push({ who, seed, step, done, ...measure(test, want, cut), cv: model?.accuracy, mn: model?.n });
     // Pozele de probă dispar cu tot cu ce au mișcat ele: omul nu le-a văzut.
     await db.photos.clear(); await db.photos.bulkPut(saved); await db.analyses.bulkDelete(test.map(p => p.record.id));
     useStore.setState({ photos: before });
@@ -102,7 +115,12 @@ afterEach(() => vi.restoreAllMocks());
 
 /**
  * Rulare mare: SIM_SEEDS=101,102 SIM_STEPS=0,10,30,60,120 SIM_OUT=/cale/rezultate.jsonl npx vitest run --dir src tasteSim
- * (SIM_WHO = doar unii oameni, SIM_MIX = alt amestec de vectori). Implicit: o galerie, la 0 și la 60 de alegeri.
+ * (SIM_WHO = doar unii oameni, SIM_MIX = alt amestec de vectori, SIM_MIXED=.4 = subiecte diferite la un minut unul de
+ * altul, SIM_LATE=1 = momentele judecate înainte de CLIP, ca la prima citire).
+ * `best` e plafonul: cât ar nimeri cineva care știe gustul exact, dacă omul ar alege iar (cam 88%); `again`, cât nimerește
+ * aplicația la aceeași probă. `hit` se măsoară pe gustul fără zgomot; acolo, cu mii de alegeri curate și un model mare,
+ * tot ce măsoară aplicația ajunge pe la 88%: restul nu se vede în măsurători.
+ * Implicit: o galerie, la 0 și la 60 de alegeri.
  */
 it('cât de repede alege ca oameni cu gusturi diferite', async () => {
   const all: Record<string, unknown>[] = [];

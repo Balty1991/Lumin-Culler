@@ -29,12 +29,12 @@ export interface GuardPhoto {
   /** Persoanele numite recunoscute în poză. */
   persons?: readonly string[];
   /** Vectorul CLIP (512), când există. */
-  clipEmbedding?: readonly number[];
+  clipEmbedding?: ArrayLike<number>;
   /** Cineva plânge în ea (core/evidence.ts): alt moment decât cea în care râde, oricât ar semăna cadrul. */
   crying?: boolean;
 }
 
-function cosine(a: readonly number[], b: readonly number[]): number {
+export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let d = 0, na = 0, nb = 0;
   for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
   return na && nb ? d / Math.sqrt(na * nb) : 0;

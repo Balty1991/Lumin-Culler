@@ -40,7 +40,7 @@ import {
   readLibraryScores, invalidateNamedPets, type ImportProgress, type ImportCancelToken, type ImportOutcomeReport, type ImportWarning
 } from '../core/importPipeline';
 import type { PairGuess } from '../core/tasteScore';
-import { keepHabit, momentChanges } from '../core/moments';
+import { keepHabit, momentChanges, splitMoments, type MomentOptions } from '../core/moments';
 import { readSortMode } from '../core/sortMode';
 import { favoritePeople } from '../core/personTaste';
 import { classifyPhoto } from '../core/smartInbox';
@@ -1694,6 +1694,8 @@ const BOOT_OPEN_TIMEOUT_MS = 15_000;
 const MOMENT_SLICE = 150;
 /** Câte rânduri de poze se citesc odată la reorganizarea momentelor. */
 const MOMENT_READ_PAGE = 1500;
+/** Câte poze din momente aglomerate se compară într-o bucată (vectorii lor CLIP sunt în memorie doar atât). */
+const MOMENT_LOOK_PAGE = 300;
 function slices<T>(list: readonly T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
@@ -5028,6 +5030,7 @@ export const useStore = create<AppState>((set, get) => ({
         // Oameni fără față găsită (core/contentNotes.ts): nici ei nu se aruncă după oră.
         people: (view?.faceCount ?? 0) === 0 && ((view?.contentNotes ?? []).includes('peopleFar') || (view?.sceneTags ?? []).some(tag => PEOPLE_TAG.test(tag))),
         hash: r.dHash,
+        sceneTags: view?.sceneTags,
         persons: view?.personNames,
         crying: !!view && cryingSeen(view),
         priority: loved || (mode === 'parent' && (view?.faceCount ?? 0) > 0)
@@ -5054,12 +5057,35 @@ export const useStore = create<AppState>((set, get) => ({
       for (const r of records) if (ids.has(r.id)) r.status = 'review';
       for (const p of input) if (ids.has(p.id)) p.status = 'review';
     }
-    const changes: Map<string, 'rejected' | 'review'> = momentChanges(input, get().cullingStrictness, {
+    const strictness = get().cullingStrictness;
+    const rule: MomentOptions = {
       priorityBonus: 1,
-      habit: keepHabit(input, get().cullingStrictness),
+      habit: keepHabit(input, strictness),
+      lessons: input.filter(p => p.locked && !p.aside && (p.status === 'selected' || p.status === 'rejected')).length,
       ...(mode === 'seller' || mode === 'creator' ? { maxPerMoment: 1 } : {}),
       ...(mode === 'seller' ? { rankBy: 'sharpness' as const } : {})
-    });
+    };
+    const changes = new Map<string, 'rejected' | 'review'>();
+    // Ce ar ieși după oră, apoi cum arată: vectorii se citesc doar pentru momentele acelea, pe rând, nu ai bibliotecii.
+    const crowded = momentChanges(input, strictness, { ...rule, byTimeOnly: true });
+    let page: typeof input = [];
+    const judge = async () => {
+      const looks = await clipVectorsOf(page.filter(p => crowded.has(p.id) || p.status === 'selected').map(p => p.id));
+      for (const [id, status] of momentChanges(page.map(p => ({ ...p, clip: looks.get(p.id) })), strictness, rule)) changes.set(id, status);
+      page = [];
+      await yieldToUi();
+    };
+    for (const moment of crowded.size ? splitMoments(input) : []) {
+      if (!moment.some(p => crowded.has(p.id))) continue;
+      page.push(...moment);
+      if (page.length >= MOMENT_LOOK_PAGE) await judge();
+    }
+    if (page.length) await judge();
+    // Cât s-au citit vectorii, omul poate să fi hotărât el: alegerea lui rămâne.
+    if (crowded.size) {
+      const now = new Map(get().photos.map(p => [p.id, p]));
+      for (const id of [...changes.keys()]) if (now.get(id)?.status !== byId.get(id)?.status || now.get(id)?.aiDecided !== byId.get(id)?.aiDecided) changes.delete(id);
+    }
     // Seriile: un singur cadru păstrat de AI, cel mai bun (dacă omul n-a ales deja unul).
     const viewOf = new Map(get().photos.map(p => [p.id, p]));
     const groups = new Map<string, typeof input>();
