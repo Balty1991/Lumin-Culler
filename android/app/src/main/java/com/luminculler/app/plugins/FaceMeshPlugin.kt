@@ -54,7 +54,7 @@ class FaceMeshPlugin : Plugin() {
      *  fundal — exact ce masoara Play ca Anonymous RSS. */
     private fun createLandmarker(delegate: Delegate): FaceLandmarker {
         val baseOptions = BaseOptions.builder()
-            .setModelAssetPath(MODEL_FILE)
+            .model(context, MODEL_FILE)
             .setDelegate(delegate)
             .build()
         val options = FaceLandmarker.FaceLandmarkerOptions.builder()
@@ -79,7 +79,7 @@ class FaceMeshPlugin : Plugin() {
      */
     private val quickHolder = ReleasableModel<FaceLandmarker>({
         FaceLandmarker.createFromOptions(context, FaceLandmarker.FaceLandmarkerOptions.builder()
-            .setBaseOptions(BaseOptions.builder().setModelAssetPath(MODEL_FILE).setDelegate(Delegate.CPU).build())
+            .setBaseOptions(BaseOptions.builder().model(context, MODEL_FILE).setDelegate(Delegate.CPU).build())
             .setNumFaces(MAX_FACES)
             .setRunningMode(RunningMode.IMAGE)
             .build())

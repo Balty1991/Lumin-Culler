@@ -49,7 +49,7 @@ class ImageEmbedderPlugin : Plugin() {
      *  tinea greutatile in memorie nativa si cat timp aplicatia statea in
      *  fundal — exact ce masoara Play ca Anonymous RSS. */
     private fun createEmbedder(delegate: Delegate): ImageEmbedder {
-        val baseOptions = BaseOptions.builder().setModelAssetPath(MODEL_FILE).setDelegate(delegate).build()
+        val baseOptions = BaseOptions.builder().model(context, MODEL_FILE).setDelegate(delegate).build()
         val options = ImageEmbedder.ImageEmbedderOptions.builder()
             .setBaseOptions(baseOptions)
             .setRunningMode(RunningMode.IMAGE)

@@ -68,7 +68,7 @@ class FaceEmbedPlugin : Plugin() {
     /** Modelul de puncte al feței (același fișier ca FaceMeshPlugin), o singură față pe decupaj. */
     private val landmarker = ReleasableModel<FaceLandmarker>({
         val options = FaceLandmarker.FaceLandmarkerOptions.builder()
-            .setBaseOptions(BaseOptions.builder().setModelAssetPath("face_landmarker.task").setDelegate(Delegate.CPU).build())
+            .setBaseOptions(BaseOptions.builder().model(context, "face_landmarker.task").setDelegate(Delegate.CPU).build())
             .setNumFaces(1)
             .setRunningMode(RunningMode.IMAGE)
             .build()
